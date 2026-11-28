@@ -46,7 +46,8 @@ class LogisticsScreen : public aObject
 		READYTOLOAD,
 		GOTOSPLASH,
 		PREPAREMULTIPLAYER,
-		RETURNMULTIPLAYER
+		RETURNMULTIPLAYER,
+		MECHDESIGNS		// open the 'Mech Designs screen
 	};
 
 	LogisticsScreen();

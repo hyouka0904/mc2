@@ -70,6 +70,7 @@ long OldestSaveGameVersionNumber = 10004;
 //----------------------------------------------------------------------
 
 LogisticsData* LogisticsData::instance = NULL;
+LogisticsData* LogisticsData::designSaved = NULL;
 
 //*************************************************************************************************
 LogisticsData::LogisticsData()
@@ -109,7 +110,8 @@ LogisticsData::~LogisticsData()
 	missionInfo = NULL;
 
 #ifndef VIEWER
-	ChatWindow::static_destroy();
+	if ( !designSaved ) // the designs screen's copy: the room's chat stays
+		ChatWindow::static_destroy();
 #endif
 }
 
@@ -574,6 +576,8 @@ int LogisticsData::removeVariant( const char* varName )
 
 	delete pVar;
 	variants.Delete( vIter );
+	if ( MPlayer || designSaved )	// a shared design: remove its file too
+		deleteDesign( varName );
 
 	return 0;
 }
@@ -2133,6 +2137,7 @@ int LogisticsData::acceptMechModifications( const char* name )
 	currentlyModifiedMech->getVariant()->setName( name );
 	variants.Append( currentlyModifiedMech->getVariant() );
 	missionInfo->decrementCBills( currentlyModifiedMech->getVariant()->getCost() );
+	LogisticsVariant* currentlyModifiedMechVariant = currentlyModifiedMech->getVariant();
 
 	currentlyModifiedMech = 0;
 	oldVariant = 0;
@@ -2150,26 +2155,8 @@ int LogisticsData::acceptMechModifications( const char* name )
  
 #ifndef VIEWER
 
-	if ( MPlayer )
-	{
-		// save the player created variants
-		for ( VARIANT_LIST::EIterator vIter = variants.Begin(); !vIter.IsDone();  vIter++ )
-		{
-			if ( !(*vIter)->isDesignerMech() )
-			{
-				FullPathFileName mechFile;
-				mechFile.init("data" PATH_SEPARATOR "multiplayer" PATH_SEPARATOR ,(*vIter)->getName(),".var");
-
-				FitIniFile file;
-				file.create(mechFile);
-				(*vIter)->save( file, 0 );
-				file.close();
-
-                const char* filename = (const char*)mechFile;
-				encryptFile(filename, filename);
-			}
-		}
-	}
+	if ( MPlayer || designSaved )
+		saveDesign( currentlyModifiedMechVariant );
 
 #endif
 
@@ -2341,36 +2328,8 @@ void LogisticsData::startMultiPlayer()
 	// kill all old designer mechs
 	clearVariants();
 
-	// need to initialize multiplayer variants here...
-	char findString[512];
-	sprintf(findString,"data" PATH_SEPARATOR "multiplayer" PATH_SEPARATOR "*.var");
-
-
-	WIN32_FIND_DATA	findResult;
-	HANDLE searchHandle = FindFirstFile(findString,&findResult); 
-	if (searchHandle != INVALID_HANDLE_VALUE)
-	{
-		do
-		{
-			if ((findResult.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
-			{
-				FullPathFileName path;
-				path.init("data" PATH_SEPARATOR "multiplayer" PATH_SEPARATOR, findResult.cFileName,"");
-				decryptFile(path,"tmp.fit");
-
-				FitIniFile file;
-				file.open("tmp.fit");
-				file.seekBlock( "Variant0" );
-
-				loadVariant(file);
-				file.close();
-
-				DeleteFile("tmp.fit");
-			}
-		} while (FindNextFile(searchHandle,&findResult) != 0);
-
-		FindClose(searchHandle);
-	}
+	// the player's designs
+	loadDesigns();
 
 	missionInfo->setMultiplayer();
 
@@ -2796,3 +2755,113 @@ long LogisticsData::getCurrentMissionNum (void)
 
 //*************************************************************************************************
 // end of file ( LogisticsData.cpp )
+
+//*************************************************************************************************
+// 'Mech Designs
+
+static std::string designsDirectory()
+{
+	char dir[1024];
+	if ( !gos_GetUserDataDirectory( dir, sizeof( dir ) ) )
+		return "data" PATH_SEPARATOR "multiplayer" PATH_SEPARATOR;
+	std::string path = std::string( dir ) + PATH_SEPARATOR "designs" PATH_SEPARATOR;
+	CreateDirectory( path.c_str(), NULL );
+	return path;
+}
+
+void LogisticsData::loadDesigns()
+{
+	// The user folder first: it wins over a design of the same name that an
+	// older version saved in the game's data/multiplayer.
+	const std::string tmpPath = designsDirectory() + "design.tmp";
+	const std::string dirs[2] = { designsDirectory(), "data" PATH_SEPARATOR "multiplayer" PATH_SEPARATOR };
+	for ( const std::string& dir : dirs )
+	{
+		WIN32_FIND_DATA findResult;
+		HANDLE searchHandle = FindFirstFile( ( dir + "*.var" ).c_str(), &findResult );
+		if ( searchHandle == INVALID_HANDLE_VALUE )
+			continue;
+		do
+		{
+			if ( findResult.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY )
+				continue;
+			std::string name = findResult.cFileName;
+			name.resize( name.size() - 4 );
+			if ( getVariant( name.c_str() ) )
+				continue;
+			decryptFile( ( dir + findResult.cFileName ).c_str(), tmpPath.c_str() );
+			FitIniFile file;
+			if ( NO_ERR == file.open( (char*)tmpPath.c_str() ) )
+			{
+				file.seekBlock( "Variant0" );
+				loadVariant( file );
+				file.close();
+			}
+			DeleteFile( tmpPath.c_str() );
+		} while ( FindNextFile( searchHandle, &findResult ) != 0 );
+		FindClose( searchHandle );
+	}
+}
+
+void LogisticsData::saveDesign( LogisticsVariant* pVar )
+{
+	if ( !pVar || pVar->isDesignerMech() )
+		return;
+	const std::string path = designsDirectory() + (const char*)pVar->getName() + ".var";
+	FitIniFile file;
+	if ( NO_ERR != file.create( (char*)path.c_str() ) )
+		return;
+	pVar->save( file, 0 );
+	file.close();
+	encryptFile( path.c_str(), path.c_str() );
+}
+
+void LogisticsData::deleteDesign( const char* name )
+{
+	DeleteFile( ( designsDirectory() + name + ".var" ).c_str() );
+}
+
+void LogisticsData::enterDesigns()
+{
+	if ( designSaved )
+		return;
+	designSaved = instance;
+	instance = NULL;
+	new LogisticsData;	// sets instance
+	instance->init();
+	instance->inventory.Clear();
+	instance->clearVariants();
+	instance->loadDesigns();
+	instance->missionInfo->setMultiplayer();
+	instance->setPurchaseFile( "purchase_All" );
+	instance->missionInfo->incrementCBills( 100000000 );
+
+	// one 'mech of every chassis to start a design from
+	const LogisticsChassis* shown[512];
+	int shownCount = 0;
+	for ( VARIANT_LIST::EIterator iter = instance->variants.Begin(); !iter.IsDone(); iter++ )
+	{
+		LogisticsVariant* pVar = *iter;
+		if ( !pVar->isDesignerMech() || !pVar->isAvailable() || ( pVar->getID() >> 16 ) )
+			continue;
+		bool seen = false;
+		for ( int i = 0; i < shownCount; i++ )
+			seen |= shown[i] == pVar->getChassis();
+		if ( seen || shownCount == 512 )
+			continue;
+		shown[shownCount++] = pVar->getChassis();
+		instance->addMechToInventory( pVar, 0, NULL );
+	}
+}
+
+void LogisticsData::leaveDesigns()
+{
+	if ( !designSaved )
+		return;
+	delete instance;
+	instance = designSaved;
+	designSaved = NULL;
+	// a room under the designs screen buys from them right away
+	if ( MPlayer )
+		instance->loadDesigns();
+}

@@ -39,6 +39,9 @@ class MechBayScreen : public LogisticsScreen
 public:
 
 	static MechBayScreen* instance(){ return s_instance; }
+	// 'Mech Designs: one 'mech per chassis to modify, no deployment team
+	bool designMode = false;
+	EString bayTitle;	// the title outside the designs screen
 	MechBayScreen();
 	virtual ~MechBayScreen();
 

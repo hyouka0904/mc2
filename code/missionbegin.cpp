@@ -473,6 +473,11 @@ const char* MissionBegin::update()
 		if ( LogisticsScreen::RUNNING != mainMenu->getStatus() )
 		{
 			bSplash = 0;
+			if ( LogisticsScreen::MECHDESIGNS == mainMenu->getStatus() )
+			{
+				beginDesigns( true );
+				return NULL;
+			}
 			if ( LogisticsScreen::RESTART == mainMenu->getStatus() )
 			{
 				LogisticsScreen*		pCurScreen = screens[curScreenX][curScreenY];
@@ -589,6 +594,9 @@ const char* MissionBegin::update()
 				break;
 			case LogisticsMenu::LEAVE:
 				leaveToTitle();
+				break;
+			case LogisticsMenu::DESIGNS:
+				beginDesigns( false );
 				break;
 			}
 			return NULL;
@@ -770,6 +778,15 @@ const char* MissionBegin::update()
             restartMPlayer(nullptr);
             return NULL;
         }
+
+		// 'Mech Designs: Back leaves (there is no other way out of the bay)
+		if ( bDesigns && pCurScreen == singlePlayerScreens[2][1] &&
+			pCurScreen->getStatus() != LogisticsScreen::RUNNING &&
+			pCurScreen->getStatus() != LogisticsScreen::DOWN )
+		{
+			endDesigns();
+			return NULL;
+		}
 
 		if ( pCurScreen->getStatus() == LogisticsScreen::READYTOLOAD && 
 			(curScreenX == 4 ||( MPlayer && curScreenX == 3 )) )
@@ -1316,4 +1333,54 @@ void MissionBegin::beginAtConnectionScreen()
 	ChatWindow::init();
 
 
+}
+
+void MissionBegin::beginDesigns( bool fromTitle )
+{
+	if ( bDesigns )
+		return;
+	designsFromTitle = fromTitle;
+	for ( int i = 0; i < 5; i++ )
+		for ( int j = 0; j < 3; j++ )
+		{
+			designsSavedScreens[i][j] = screens[i][j];
+			screens[i][j] = NULL;
+		}
+	designsSavedX = curScreenX;
+	designsSavedY = curScreenY;
+
+	LogisticsData::enterDesigns();
+	bDesigns = true;
+	screens[2][1] = singlePlayerScreens[2][1];
+	screens[2][2] = singlePlayerScreens[2][2];
+	curScreenX = 2;
+	curScreenY = 1;
+	MechBayScreen::instance()->designMode = true;
+	screens[2][1]->beginFadeIn( 0.5 );
+	screens[2][1]->begin();
+}
+
+void MissionBegin::endDesigns()
+{
+	if ( !bDesigns )
+		return;
+	if ( screens[curScreenX][curScreenY] )
+		screens[curScreenX][curScreenY]->end();
+	MechBayScreen::instance()->designMode = false;
+	MechBayScreen::instance()->setMech( NULL );	// it belongs to the copy
+	LogisticsData::leaveDesigns();
+	bDesigns = false;
+	for ( int i = 0; i < 5; i++ )
+		for ( int j = 0; j < 3; j++ )
+			screens[i][j] = designsSavedScreens[i][j];
+	curScreenX = designsSavedX;
+	curScreenY = designsSavedY;
+	soundSystem->playDigitalSample( LOG_NEXTBACKBUTTONS );
+	if ( designsFromTitle || !screens[curScreenX][curScreenY] )
+	{
+		bSplash = true;
+		mainMenu->begin();
+	}
+	else
+		screens[curScreenX][curScreenY]->begin();
 }

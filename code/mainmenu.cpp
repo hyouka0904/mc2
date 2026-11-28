@@ -110,6 +110,8 @@ int MainMenu::init( FitIniFile& file )
 	file.readIdLong("TuneId",tuneId);
 
 	LogisticsScreen::init( file, "Static", "Text", "Rect", "Button" );
+	getButton( MM_MSG_RETURN_TO_GAME )->setText( IDS_MECH_DESIGNS );
+	getButton( MM_MSG_RETURN_TO_GAME )->setHelpID( IDS_MECH_DESIGNS_HELP );
 	// The button help on the right uses AgencyFB 11: its Chinese glyphs are
 	// 9 pixels high and hard to read. AgencyFB 14 has 12 pixel ones.
 	if ( gos_TraditionalChineseActive() )
@@ -331,6 +333,16 @@ int	MainMenu::handleMessage( unsigned long what, unsigned long who )
 			break;
 
 		case MM_MSG_RETURN_TO_GAME:
+			// The title menu had nothing to return to: the button opens the
+			// 'Mech Designs screen instead (a click outside the menu still
+			// returns, see update()).
+			if ( what )
+			{
+				endAnim.begin();
+				beginAnim.end();
+				endResult = MECHDESIGNS;
+				break;
+			}
 			{
 			if ( !bDrawBackground )
 			{

@@ -31,7 +31,8 @@ public:
 		OPEN,           // still showing
 		CLOSED,         // back to the screen underneath
 		LEAVE,          // to the title menu
-		SAVE_AND_LEAVE  // campaign: save, then to the title menu
+		SAVE_AND_LEAVE, // campaign: save, then to the title menu
+		DESIGNS         // open the 'Mech Designs screen
 	};
 
 	LogisticsMenu();

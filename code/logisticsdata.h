@@ -33,6 +33,7 @@ public:
 	bool			rpJustAdded;
 
 	static LogisticsData*		instance;
+	static LogisticsData*		designSaved;
 
 	LogisticsComponent* getComponent( int componentID );
 	LogisticsPilot*		getPilot( int pilotID );
@@ -164,6 +165,17 @@ public:
 	void				startNewCampaign( const char* fileName = "campaign");
 	void				startMultiPlayer();
 	void				setPurchaseFile( const char* fileName );
+
+	// 'Mech Designs: the player's variants shared by every multiplayer game,
+	// kept as .var files in the user folder (designs/).
+	void				loadDesigns();
+	static void			saveDesign( LogisticsVariant* pVar );
+	static void			deleteDesign( const char* name );
+	// The designs screen works on its own copy of the logistics data, so a
+	// campaign or room under it keeps its inventory and money.
+	static void			enterDesigns();
+	static void			leaveDesigns();
+	static bool			inDesigns() { return designSaved != 0; }
 
 	Building*			getBuilding( int nameID );
 	int					getBuildings( Building** bdgs, int& count );

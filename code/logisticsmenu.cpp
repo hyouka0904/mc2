@@ -14,8 +14,9 @@
 #define MENU_OPTIONS		95
 #define MENU_ENCYCLOPEDIA	96
 #define MENU_MAIN			97	// "Exit"
+#define MENU_DESIGNS		93	// "Multiplayer": the 'Mech Designs screen
 
-static const long kMenuButtons[] = { MENU_OPTIONS, MENU_ENCYCLOPEDIA, MENU_MAIN, MENU_CLOSE };
+static const long kMenuButtons[] = { MENU_OPTIONS, MENU_ENCYCLOPEDIA, MENU_DESIGNS, MENU_MAIN, MENU_CLOSE };
 static const int kMenuButtonCount = sizeof(kMenuButtons) / sizeof(kMenuButtons[0]);
 static const long kButtonStep = 42;		// spacing of the main menu buttons
 static const long kPanelPadding = 16;
@@ -147,6 +148,9 @@ void LogisticsMenu::init()
 	}
 	getButton( MENU_MAIN )->setText( IDS_LOGISTICS_MENU_MAIN );
 	getButton( MENU_CLOSE )->setText( IDS_LOGISTICS_MENU_CLOSE );
+	getButton( MENU_DESIGNS )->setText( IDS_MECH_DESIGNS );
+	getButton( MENU_DESIGNS )->setHelpHeader( IDS_MECH_DESIGNS );
+	getButton( MENU_DESIGNS )->setHelpID( IDS_MECH_DESIGNS_HELP );
 	// the main menu help ("Exit the game" ...) does not apply here
 	getButton( MENU_MAIN )->setHelpHeader( 0 );
 	getButton( MENU_MAIN )->setHelpID( 0 );
@@ -209,6 +213,9 @@ int LogisticsMenu::handleMessage( unsigned long, unsigned long who )
 		break;
 	case MENU_CLOSE:
 		state = CLOSED;
+		break;
+	case MENU_DESIGNS:
+		state = DESIGNS;
 		break;
 	}
 	if ( aButton* b = getButton( who ) )

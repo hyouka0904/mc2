@@ -356,6 +356,10 @@ void MechLabScreen::end()
 }
 void MechLabScreen::update()
 {
+	// 'Mech Designs: no System menu (it could leave the copied data behind)
+	if ( aButton* menuButton = getButton( MB_MSG_MAINMENU ) )
+		menuButton->showGUIWindow( !LogisticsData::inDesigns() );
+
 
 	if ( bSaveDlg )
 	{

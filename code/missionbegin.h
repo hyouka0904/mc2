@@ -50,6 +50,9 @@ class MissionBegin
 		void leaveToTitle();
 
 		void beginMPlayer();
+		// 'Mech Designs: the 'mech bay and 'mech lab on a copy of the data
+		void beginDesigns( bool fromTitle );
+		void endDesigns();
 		void beginSPlayer();
 		void beginZone();
 		void setToMissionBriefing();
@@ -92,6 +95,11 @@ class MissionBegin
 		MainMenu*					mainMenu;
 		class LogisticsMenu*		logisticsMenu;
 		bool						bSplash;
+		bool						bDesigns = false;
+		bool						designsFromTitle = false;
+		LogisticsScreen*			designsSavedScreens[5][3] = {};
+		long						designsSavedX = 0;
+		long						designsSavedY = 0;
 
 		bool						animJustBegun;
 

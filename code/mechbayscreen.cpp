@@ -152,6 +152,13 @@ void MechBayScreen::begin()
 {
 	status = RUNNING;
 
+	if ( !bayTitle.Length() )
+		bayTitle = textObjects[0].text;
+	if ( designMode )
+		textObjects[0].setText( IDS_MECH_DESIGNS );
+	else
+		textObjects[0].setText( bayTitle );
+
 	pDragMech = NULL;
 
 	mechListBox.removeAllItems( true );
@@ -260,13 +267,31 @@ void MechBayScreen::render(int xOffset, int yOffset)
 
 
 
-	drawWeightMeter(xOffset, yOffset);
+	if ( !designMode )
+		drawWeightMeter(xOffset, yOffset);
 
 	LogisticsScreen::render(xOffset, yOffset);
 
-	for (int i = 0; i < ICON_COUNT; i++ )
+	if ( designMode )
 	{
-		pIcons[i].render( xOffset, yOffset );
+		// No deployment team, weight limit or money here: one panel with
+		// what to do instead.
+		GUI_RECT panel = { 18 + xOffset, 58 + yOffset, 536 + xOffset, 292 + yOffset };
+		drawRect( panel, 0xff000000 );
+		drawEmptyRect( panel, 0xff005392, 0xff005392 );
+		GUI_RECT money = { 440 + xOffset, 4 + yOffset, 612 + xOffset, 40 + yOffset };
+		drawRect( money, 0xff000000 );
+		char hint[512];
+		cLoadString( IDS_MECH_DESIGNS_HINT, hint, sizeof( hint ) - 1 );
+		textObjects[1].font.render( hint, panel.left + 20, panel.top + 90, panel.right - panel.left - 40, 60,
+			0xffc66600, false, 2 );
+	}
+	else
+	{
+		for (int i = 0; i < ICON_COUNT; i++ )
+		{
+			pIcons[i].render( xOffset, yOffset );
+		}
 	}
 
 	if ( MPlayer && ChatWindow::instance() )
@@ -365,8 +390,12 @@ void MechBayScreen::drawWeightMeter(long xOffset, long yOffset)
 
 void MechBayScreen::update()
 {
+	for ( long id : { (long)MB_MSG_ADD, (long)MB_MSG_REMOVE, (long)MB_MSG_BUY, (long)MB_MSG_MAINMENU, (long)MB_MSG_NEXT } )
+		if ( aButton* button = getButton( id ) )
+			button->showGUIWindow( !designMode );
 
-	mechListBox.disableItemsThatCanNotGoInFG();
+	if ( !designMode )
+		mechListBox.disableItemsThatCanNotGoInFG();
 
 	if ( !pIcons[0].getMech() )
 		getButton( MB_MSG_REMOVE )->disable( true );
@@ -660,6 +689,8 @@ int	MechBayScreen::handleMessage( unsigned long message, unsigned long who )
 
 void MechBayScreen::addSelectedMech()
 {
+	if ( designMode )
+		return;
 	if ( mechListBox.getCurrentMech() )
 	{
 		if ( !LogisticsData::instance->canAddMechToForceGroup( mechListBox.getCurrentMech() ) )
@@ -843,7 +874,7 @@ void MechBayScreen::setMech( LogisticsMech* pMech,  bool bCommandFromLB )
 
 void MechBayScreen::beginDrag( LogisticsMech* pMech )
 {	
-	if ( pDragMech || status != RUNNING )
+	if ( pDragMech || status != RUNNING || designMode )
 		return;
 
 	if ( !pMech )
