@@ -980,7 +980,8 @@ void MultiPlayer::handleEndMission (NETPLAYER sender, MCMSG_EndMission* msg) {
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
 		playerInfo[i].winner = (playerInfo[i].commanderID > -1) && (winningTeam > -1)
 			&& (playerInfo[i].team == winningTeam);
-	endMission = true;
+	endMission = true;	printf("[net] mission over, winning team %ld\n", winningTeam);
+	fflush(stdout);
 }
 
 //---------------------------------------------------------------------------
@@ -1081,6 +1082,8 @@ void MultiPlayer::abortMission (void) {
 		playerInfo[i].winner = false;
 	endMission = true;
 	sendEndMission(-1);
+	printf("[net] mission ended by the host\n");
+	fflush(stdout);
 }
 
 //***************************************************************************

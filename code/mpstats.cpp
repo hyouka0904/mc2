@@ -98,6 +98,9 @@ void MPStats::begin()
 {
 
 	MPlayer->setMode( MULTIPLAYER_MODE_RESULTS );
+	// The mission is over: clear its start and end flags so the room does
+	// not load it again (clients) or end the next one at once.
+	MPlayer->resetForNewGame();
 	bSavingStats = 0;
 	status = RUNNING;
 	beginFadeIn( .5 );

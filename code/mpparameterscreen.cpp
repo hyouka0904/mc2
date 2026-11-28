@@ -257,6 +257,8 @@ void MPParameterScreen::begin()
 	fadeOutTime = 0.f;
 	fadeTime = 0.f;
 	MPlayer->setMode(MULTIPLAYER_MODE_PARAMETERS);
+	printf("[net] room screen\n");	// scripts/run_net_test.py
+	fflush(stdout);
 	forgetCheckedMap();
 	playerCount = 0;
 	bLoading = 0;
