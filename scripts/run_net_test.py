@@ -128,11 +128,16 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
     return proc, work
 
 
+CONTACT_VISUAL = 5  # code/dcontact.h
+
+
 def load_state(path):
+    """Units per second, kills per second, and the units this machine saw."""
     units = defaultdict(dict)
     kills = {}
+    seen = set()
     if not os.path.exists(path):
-        return units, kills
+        return units, kills, seen
     for line in open(path):
         f = line.split()
         if len(f) < 2:
@@ -141,7 +146,10 @@ def load_state(path):
             kills[int(f[0])] = f[2:]
         elif f[1] != "dbg" and len(f) >= 6:
             units[int(f[0])][int(f[1])] = (float(f[2]), float(f[3]), f[4] == "1", f[5] == "1")
-    return units, kills
+            # f[6] team, f[7] the local player's contact status
+            if len(f) >= 8 and int(f[7]) == CONTACT_VISUAL:
+                seen.add(int(f[1]))
+    return units, kills, seen
 
 
 def check(host_dir, client_dir, host_status, client_status, logistics=False, away=False, rejoin=False):
@@ -166,8 +174,8 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
     if "joined as commander 1" not in host_log:
         problems.append("host log lacks the join")
 
-    h_units, h_kills = load_state(os.path.join(host_dir, "state.txt"))
-    c_units, c_kills = load_state(os.path.join(client_dir, "state.txt"))
+    h_units, h_kills, h_seen = load_state(os.path.join(host_dir, "state.txt"))
+    c_units, c_kills, c_seen = load_state(os.path.join(client_dir, "state.txt"))
     common = sorted(set(h_units) & set(c_units))
     if not common or h_units[common[0]] != c_units[common[0]] or len(h_units[common[0]]) != 2:
         problems.append("both players must load the two prepared mechs")
@@ -199,6 +207,10 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
     if len(common) < 30:
         problems.append("only %d seconds of mission on both machines" % len(common))
         return problems
+    # Each player must see the other's mech on screen once they meet.
+    if not h_seen or not c_seen:
+        problems.append("enemy mech never visible (host saw %s, client saw %s)"
+                        % (sorted(h_seen), sorted(c_seen)))
     last = common[-1]
     knocked_out = sum(1 for u in h_units[last].values() if u[2] or u[3])
     if knocked_out == 0:

@@ -549,6 +549,10 @@ BattleMechPtr GameObjectManager::newMech (void) {
 	if (numMechs < maxMechs) {
 		mechs[numMechs]->GameObject::init(false);
 		mechs[numMechs]->init(false);
+		// init(false) skips Mover::init, and GameObject::init cleared the flags:
+		// without this, sensors never see movers added during the mission
+		// (every multiplayer unit, reinforcements).
+		mechs[numMechs]->setFlag(OBJECT_FLAG_SENSOR, true);
 		mechs[numMechs]->setExists(true);
 		setPartId(mechs[numMechs], -1, -1, -1);
 		mechs[numMechs]->watchID = 0;
@@ -570,6 +574,10 @@ GroundVehiclePtr GameObjectManager::newVehicle (void) {
 	if (numVehicles < maxVehicles) {
 		vehicles[numVehicles]->GameObject::init(false);
 		vehicles[numVehicles]->init(false);
+		// init(false) skips Mover::init, and GameObject::init cleared the flags:
+		// without this, sensors never see movers added during the mission
+		// (every multiplayer unit, reinforcements).
+		vehicles[numVehicles]->setFlag(OBJECT_FLAG_SENSOR, true);
 		vehicles[numVehicles]->setExists(true);
 		setPartId(vehicles[numVehicles], -1, -1, -1);
 		vehicles[numVehicles]->watchID = 0;
