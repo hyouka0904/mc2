@@ -37,12 +37,10 @@ void __stdcall gos_GetMouseInfo( float* pXPosition, float* pYPosition, int* pXDe
 
     const input::MouseInfo* mi = input::getMouseInfo();
 
-    // The frame may be letterboxed (see gosRenderer::updateProjection)
-    extern float g_letterbox_x, g_letterbox_y;
     if(pXPosition)
-        *pXPosition = clamp((mi->x_ / w - 0.5f) / g_letterbox_x + 0.5f, 0.0f, 1.0f);
+        *pXPosition = mi->x_ / w;
     if(pYPosition)
-        *pYPosition = clamp((mi->y_ / h - 0.5f) / g_letterbox_y + 0.5f, 0.0f, 1.0f);
+        *pYPosition = mi->y_ / h;
 
 	// as percentage of screen size
     

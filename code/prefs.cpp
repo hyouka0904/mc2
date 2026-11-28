@@ -504,8 +504,11 @@ int CPrefs::applyPrefs(bool applyRes) {
 		land->update();
 	}
 
-	// One window size for menus and missions: no jump when a mission loads
-	gos_SetWindowSizeHint( resolutionX, resolutionY );
+	// The game always lays out its screens at 800x600 (menus, HUD, pause
+	// menu, dialogs) and the frame is stretched to the window: the chosen
+	// resolution only sizes the window, kept at 4:3 so nothing is distorted.
+	// One size for menus and missions: no jump when a mission loads.
+	gos_SetWindowSizeHint( resolutionY * 4 / 3, resolutionY );
 
 	if ( applyRes )
 	{
@@ -520,9 +523,9 @@ int CPrefs::applyPrefs(bool applyRes) {
 
 
         if (renderer == 3)
-            gos_SetScreenMode(this->resolutionX, this->resolutionY, bitDepth,0,0,0,true,localFullScreen,0,localWindow,0,localRenderer);
+            gos_SetScreenMode(800, 600, bitDepth,0,0,0,true,localFullScreen,0,localWindow,0,localRenderer);
         else
-            gos_SetScreenMode(this->resolutionX, this->resolutionY, bitDepth,renderer,0,0,0,localFullScreen,0,localWindow,0,localRenderer);
+            gos_SetScreenMode(800, 600, bitDepth,renderer,0,0,0,localFullScreen,0,localWindow,0,localRenderer);
 
         /*
 		switch (resolution)

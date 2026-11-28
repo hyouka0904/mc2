@@ -233,7 +233,7 @@ bool resize_window(RenderWindowHandle rw_handle, int width, int height)
     // The game switches between 800x600 (menus, loading screen) and the
     // chosen resolution (missions). Keep one window size for both, so the
     // window does not jump while the loading screen is up; the frame is
-    // letterboxed into it (see gosRenderer::updateProjection).
+    // stretched to fill it.
     const int logical_w = width, logical_h = height;
     if (g_window_hint_w > 0 && g_window_hint_h > 0) {
         width = g_window_hint_w;

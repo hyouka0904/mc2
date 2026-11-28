@@ -450,7 +450,9 @@ void OptionsGraphics::init(long xOffset, long yOffset)
             m.yRes = prefs.resolutionY;
             m.bitDepth = prefs.bitDepth;
         }
-        if ( findResolution( m.xRes, m.yRes ) != -1 )
+        // 4:3 only: the 800x600 screens are stretched to the window
+        m.xRes = m.yRes * 4 / 3;
+        if ( m.yRes < 600 || findResolution( m.xRes, m.yRes ) != -1 )
             continue;
         resolutionModes[numResolutionModes] = m;
         resolutionModesStr[numResolutionModes] = new char[64];
@@ -746,7 +748,7 @@ void OptionsGraphics::reset(const CPrefs& newPrefs)
 
     // find index of mode
     // a size the list lacks keeps the current selection
-    int index = findResolution( newPrefs.resolutionX, newPrefs.resolutionY );
+    int index = findResolution( newPrefs.resolutionY * 4 / 3, newPrefs.resolutionY );
     if ( index != -1 )
         resolutionList.SelectItem( index );
 
