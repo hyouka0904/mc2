@@ -2356,6 +2356,10 @@ void	aPlayerParams::setData( const _MC2Player* data)
 				pTmp2->resize( teamNumberDropList.width() - 
 					teamNumberDropList.ListBox().getScrollBarWidth() - 8, pTmp2->height() );
 				pTmp2->sizeToText();
+				// The list is 38 pixels wide with the scroll bar from x 21: the
+				// default "> " indent put the number under it. x 5 is where the
+				// layout file puts the list text (Text1).
+				pTmp2->moveTo( 5, pTmp2->globalY() );
 				teamNumberDropList.AddItem(pTmp2);
 			}
 			if ( oldSel < teamNumberDropList.ListBox().GetItemCount() )
