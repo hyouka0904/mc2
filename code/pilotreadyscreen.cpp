@@ -55,6 +55,18 @@ void PilotReadyScreen::init(FitIniFile* file)
 	mechDisplay.init();
 	// init button, texts, statics, rects
 	LogisticsScreen::init( *file, "PilotReadyStatic", "PilotReadyTextEntry", "PilotReadyRect", "PilotReadyButton" );
+
+	// Specialty names are right aligned from x 475, left of their frame
+	// (x 526): with the data's wide AgencyFB 11 stand-in, names such as
+	// "Medium AC Specialist" ran out of it. Keep them inside the frame in the
+	// narrower AgencyFB 14 (the longest name is 133 pixels).
+	for ( int i = 9; i < 13; i++ )
+	{
+		const long right = (long)(textObjects[i].x() + textObjects[i].width());
+		textObjects[i].font.init( "agencyfb14.d3f" );
+		textObjects[i].moveTo( 528, (long)textObjects[i].y() );
+		textObjects[i].resize( right - 528, (long)textObjects[i].height() );
+	}
 	
 	// initialize little icons
 	FitIniFile iconFile;

@@ -246,6 +246,12 @@ void MechListBoxItem::init( FitIniFile& file )
 		s_templateItem->countText.init( &file, "Text2" );
 		assignAnimation( file, curAnim );
 		s_templateItem->variantName.init( &file, "Text3" );
+		// The data's ArialNarrow8 stand-in is 8 pixels per letter: variant
+		// names like "Bushwacker Prime" wrapped below the entry. AgencyFB 14 is
+		// narrower; its taller line ends on the entry outline.
+		s_templateItem->variantName.font.init( "agencyfb14.d3f" );
+		s_templateItem->variantName.moveTo( s_templateItem->variantName.x(), s_templateItem->variantName.y() - 1 );
+		s_templateItem->variantName.resize( s_templateItem->variantName.width(), 14 );
 		assignAnimation( file, curAnim );
 		s_templateItem->costText.init( &file, "Text4" );
 		assignAnimation( file, curAnim );

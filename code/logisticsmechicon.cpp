@@ -75,17 +75,19 @@ int LogisticsMechIcon::init( FitIniFile& file )
 
 		s_pTemplateIcon->chassisName.init( &file, "MechNameText" );
 		// The data's stand-in for Arial Narrow 8 is too wide for the icon:
-		// a ten letter name ran past it. Use the Mecha font for the 'mech
-		// and the 6 pixel font for the pilot, which stays the smaller one.
-		// The widest 'mech name, BUSHWACKER, fits with room to spare.
+		// a ten letter name ran past it. Both names use the narrower AgencyFB
+		// 14 instead (the original drew them in one font too); the widest
+		// 'mech name, BUSHWACKER, fits with room to spare.
 		s_pTemplateIcon->chassisName.font.init( "agencyfb14.d3f" );
-		s_pTemplateIcon->pilotName.font.init( "arialnarrow6.d3f" );
-		// The Mecha font is taller: keep the pilot line below the name.
+		s_pTemplateIcon->pilotName.font.init( "agencyfb14.d3f" );
+		// The font is taller: move the name up and keep the pilot line right
+		// below it, above the connector art (y 27).
 		aText& mechText = s_pTemplateIcon->chassisName;
 		aText& pilotText = s_pTemplateIcon->pilotName;
-		const float pilotTop = mechText.globalY() + mechText.font.height() + 2;
-		if ( pilotTop > pilotText.globalY() )
-			pilotText.move( 0, pilotTop - pilotText.globalY() );
+		mechText.move( 0, -3 );
+		pilotText.move( 0, mechText.globalY() + 12 - pilotText.globalY() );
+		mechText.resize( mechText.width(), mechText.font.height() );
+		pilotText.resize( pilotText.width(), pilotText.font.height() );
 		assignAnimation( file, s_pTemplateIcon->chassisNameID );
 
 		s_pTemplateIcon->iconConnector.init( &file, "IconConnector" );
