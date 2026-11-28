@@ -226,6 +226,7 @@ cd game && ./mc2
 - `scripts/run_net_test.py game`：在同一台機器開兩個遊戲實例，用腳本操作主選單 → 開房／加入 → 任務整備 → 開始遊戲，進入 WetWork 作戰；比對兩邊的擊毀與失能狀態、擊殺數及位置。
 - `scripts/run_net_test.py game --scenario version`：主機假裝成 9.9.9 版、協定也不同；客端的房間列表要顯示「VERSION 9.9.9」，按 Join 要跳出版本對話框，而且不能連上。
 - `scripts/run_net_test.py game --scenario rejoin`：客端進入整備後，從簡報的 System 選單離開房間，再加入一次並整備；兩邊都要載入兩台整備好的機甲（不能沿用舊的整備）。
+- `scripts/run_net_test.py game --scenario abort`：開戰後房主從暫停選單結束任務（Abort → Yes），兩邊看到結算畫面後回到房間，客端不能再載入一次任務。
 
 ### 房間裡的版本
 

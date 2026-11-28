@@ -64,7 +64,7 @@ scripts/run_flow_tests.py game --renderer gl
 timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away]
 ```
 
-- 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄，否則會跑到舊版本，或出現 missing string res。
+- 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan：`-DCMAKE_BUILD_TYPE=Debug -DMC2_ENABLE_ASAN=ON`。`unit_stuff` 的洩漏報告來自原版記憶體池，可以忽略。
 
 ## 最近一次結果（2026-11-28，`fe4c558`）

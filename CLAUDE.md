@@ -24,10 +24,10 @@ ctest --test-dir build --output-on-failure
 MC2_PLACEHOLDER_MOVIES=1 scripts/prepare_game_dir.sh build mc2srcdata game   # data: github.com/alariq/mc2srcdata
 scripts/run_screenshot_tests.py game shots [--renderer gpu] [--update]
 scripts/run_flow_tests.py game --renderer gl [--only <flow>]
-timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin]
+timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort]
 ```
 
-- Copy a fresh `build/mc2` and `build/out/res/libmc2res_64.so` into the game directory before end-to-end tests.
+- Copy a fresh `build/mc2` and `build/out/res/libmc2res_64.so` into the game directory before end-to-end tests; on Linux the library must be named `libmc2res.so` there (the game loads that name).
 - `MC2_NO_DIALOGS=1` turns dialogs into stderr; `MC2_USER_DIR` gives a fresh user folder. Flow tests fail on `STOP`, `FATAL`, `ASSERT`, `MSGBOX`, `Segmentation` in the log. Release builds have no `SPEW`; use `fprintf(stderr, ...)` for messages tests check.
 - Unit tests use `tests/framework/mc2test.h` and `mc2_add_unit_test(...)`. Debug builds define `_ARMOR`.
 - Build options, deterministic mode, CI and packaging: `doc/DEVELOPMENT.md` ("Automated tests", "Packages and releases").
