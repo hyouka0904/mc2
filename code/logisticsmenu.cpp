@@ -166,7 +166,7 @@ void LogisticsMenu::open( bool campaign, bool multiplayer )
 	for ( int i = 0; i < kMenuButtonCount; i++ )
 		if ( aButton* b = getButton( kMenuButtons[i] ) )
 			b->press( false );
-	soundSystem->playDigitalSample( LOG_MAINMENUBUTTON );
+	// no sound here: the System button that opens the menu already clicked
 	gos_KeyboardFlush();
 }
 

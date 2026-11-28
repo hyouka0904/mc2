@@ -637,8 +637,10 @@ void aAnimButton::update()
 			{
 
 				getParent()->handleMessage( aMSG_LEFTMOUSEDOWN, data.ID );
+				// The mouse is still over the button: ENABLED made the next
+				// frame play the highlight sound again right after the click.
 				if ( !toggleButton )
-					state = ENABLED;
+					state = HIGHLIGHT;
 			}
 
 	//		sndSystem->playDigitalSample( clickSFX );
