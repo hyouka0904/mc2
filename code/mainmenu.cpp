@@ -110,6 +110,10 @@ int MainMenu::init( FitIniFile& file )
 	file.readIdLong("TuneId",tuneId);
 
 	LogisticsScreen::init( file, "Static", "Text", "Rect", "Button" );
+	// The button help on the right uses AgencyFB 11: its Chinese glyphs are
+	// 9 pixels high and hard to read. AgencyFB 14 has 12 pixel ones.
+	if ( gos_TraditionalChineseActive() )
+		textObjects[helpTextArrayID].font.init( "agencyfb14.d3f" );
 
 	FullPathFileName name;
 	name.init( artPath, "mcl_sp", ".fit" );
