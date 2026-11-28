@@ -22,6 +22,7 @@ STOP, assertion or crash in the log:
   solo_mission   Solo Mission lists the completed mission; briefing, 'mech bay
                  and pilot screens of that mission
   quick_save     quick load before any save, quick save, quick load (keys)
+  mech_designs   'Mech Designs: modify a 'mech, save the design, back to the menu
   pause_menu     after a box selection: pause menu Quick Save, Quick Load,
                  Options -> Accept, Exit -> Yes
 
@@ -72,8 +73,8 @@ PAUSE = {"quick_save": (728, 156), "quick_load": (728, 182), "options": (728, 20
          "abort": (728, 234), "exit": (728, 262)}
 OPTIONS_ACCEPT = (570, 544)
 SYSTEM_BUTTON = (702, 28)    # logistics screens: top right System button
-SYSTEM_MENU = {"options": (402, 232), "encyclopedia": (402, 274), "main": (402, 316),
-               "close": (402, 358)}
+SYSTEM_MENU = {"options": (402, 211), "encyclopedia": (402, 253), "designs": (402, 295),
+               "main": (402, 337), "close": (402, 379)}
 LEAVE_DIALOG_YES = (499, 396)
 
 
@@ -111,6 +112,19 @@ FLOWS["exit"] = {
 # New campaign: first mission, won with the debug key, results, the
 # logistics screens (briefing, 'mech bay, pilots) and the launch of the
 # second mission. Leaves the campaign save the next two flows use.
+# 'Mech Designs (the title menu's former Return to game button): modify the
+# Atlas, save it as "test", back to the title menu; the design is a file in
+# the user folder
+FLOWS["mech_designs"] = {
+    "args": [],
+    "script": click(600, 402, 433) + click(1300, 605, 500) + click(1610, 85, 270) +
+              click(1660, 440, 126) + click(1910, 729, 566) + click(2060, 290, 221) +
+              ["2080 key T", "2084 key E", "2088 key S", "2092 key T"] +
+              click(2160, 546, 437) + click(2410, 65, 566),
+    "frames": 2800,
+    "expect_files": ["designs/test.var"],
+}
+
 FLOWS["campaign"] = {
     "args": [],
     "script": menu(600, "campaign") + click(710, 550, 436) + combo(1300, "W") +

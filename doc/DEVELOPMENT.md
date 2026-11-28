@@ -427,6 +427,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `load_game` | Load Game must list the save from `campaign`; loading it enters the logistics screens |
 | `solo_mission` | Solo Mission must list completed missions; selecting one enters the briefing, 'Mech bay and pilot screens |
 | `quick_save` | With hotkeys: Quick Load before any save exists (the mouse must not stay locked), then Quick Save and Quick Load; the log must contain `Saved game` / `Loaded game` |
+| `mech_designs` | Title menu → 'Mech Designs: modify the Atlas, save the design as "test", Back; `designs/test.var` must exist in the user folder |
 | `pause_menu` | Box-select units, then use the pause menu: Quick Save, Quick Load, Options → Accept, Exit → Yes |
 | `old_campaign_save` | Load Game with the campaign save of every release in `tests/saves`; the log must show the format, 3 'mechs and 80000 C-Bills and nothing left out |
 | `old_quick_save` | Quick Load of the 0.1.0 quick save; must print `Loaded game` |
