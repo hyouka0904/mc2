@@ -26,12 +26,22 @@
    - Windows 網卡名稱（中文 Windows）。
    - 打開 Map Info 時，後面的玩家列仍在。
    - TEAM 下拉清單展開時數字完整（`7efe2f9`）。
-4. 戰役 System → 回到主選單 → 儲存，`Autosave.fit` 能否讀回。
-5. 機甲顏色預覽（選項畫面和戰場）、繁中語言切換、小字清晰度。
-6. 擱置：選項畫面預覽機甲「穿模」，使用者說先不處理。
+   - 重新進 Prepare 再按 Back 仍保持 ready；離開房間再加入不會閃退。
+4. 聯機對戰（這一輪修正）：
+   - 雙方看得到對方機甲，中立單位會正常反應（`29ce86c`）。
+   - 房主暫停選單「中止任務」→ 所有人經結算回到房間，第二局能正常開始。
+   - 對戰中按 F9：記分板下方有聊天面板，可選收件人；打字時快捷鍵不作用。
+5. 畫面：
+   - 遊戲解析度大於桌面時，視窗縮小置中，HUD 完整。
+   - 主選單右側中文說明字變大；機甲庫存變體名、駕駛員專長、部署圖示上的駕駛員名不再超框或過小；專長名稱有中文。
+6. 戰役 System → 回到主選單 → 儲存，`Autosave.fit` 能否讀回。
+7. 機甲顏色預覽（選項畫面和戰場）、繁中語言切換、小字清晰度。
+8. 擱置：選項畫面預覽機甲「穿模」，使用者說先不處理。
 
 ## 未完成事項
 
+- 機甲配置編輯畫面（主選單「Return to game」改成入口、System 選單加按鈕）：等使用者決定配置存放與適用模式。
+- 進任務時載入畫面「放大位移」：原版在門關上後才切解析度，視窗模式下視窗會當面變大。要根治得讓視窗大小固定、選單加黑邊；等使用者決定。
 - U4 minisign 簽章：需要使用者建立 secret `MINISIGN_KEY`，不急。
 - 之後的里程碑：M2–M8、U5–U7、L4–L6，見 ROADMAP。
 
@@ -67,11 +77,10 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan：`-DCMAKE_BUILD_TYPE=Debug -DMC2_ENABLE_ASAN=ON`。`unit_stuff` 的洩漏報告來自原版記憶體池，可以忽略。
 
-## 最近一次結果（2026-11-28，`fe4c558`）
+## 最近一次結果（2026-11-28，`74bcd53`）
 
-- 檔案結構重整＋新測試 `unit_netlayout`（聯機格式，三平台同一個 hash `8cb28b61`）、`zh_tw_translations`：本機 ctest 25/25、截圖 gl 18/18、流程 gl 12/12、聯機 battle、version 通過；CI run 134 三平台與全部聯機情境綠燈。
-- 更新流程：本機假伺服器實測預計下載量、下載進度、「稍後」後由選項按鈕下載再安裝。
-- Release workflow run 46：三平台打包、安裝和區塊更新測試都通過，已發佈 test.46。
+- 本機 ctest 25/25、截圖 gl 18/18、流程 pause_menu／quick_save／campaign／main_menu 通過；聯機 battle（新增「雙方都看得到敵機」檢查）、logistics、rejoin、abort（新情境）通過。
+- 注意：Linux 遊戲載入的是 `libmc2res.so`；之前本機測試一直用舊字串庫，已改正說明。
 
 ## 下一步
 
