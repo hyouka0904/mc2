@@ -240,6 +240,8 @@ void MechListBoxItem::init( FitIniFile& file )
 
 		// texts
 		s_templateItem->chassisName.init( &file, "Text0" );
+		// Same font as the variant name below (one look for every 'mech name)
+		s_templateItem->chassisName.font.init( "agencyfb14.d3f" );
 		assignAnimation( file, curAnim );
 		s_templateItem->weightText.init( &file, "Text1" );
 		assignAnimation( file, curAnim );
