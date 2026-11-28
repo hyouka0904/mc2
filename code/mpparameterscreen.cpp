@@ -543,7 +543,15 @@ void MPParameterScreen::completePreparation()
     auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID);
     const int remaining = LogisticsData::instance->getCBills();
     const int faction = player->faction >= 0 && player->faction < 4 ? player->faction : 0;
-    preparedOk = hasPreparation && preparationRevision == MPlayer->missionSettings.preparationRevision
+    // At least one mech in the drop with a pilot in it
+    bool piloted = false;
+    EList<LogisticsMech*, LogisticsMech*> force;
+    LogisticsData::instance->getForceGroup(force);
+    for (auto iter = force.Begin(); !iter.IsDone(); iter++)
+        if ((*iter)->getPilot())
+            piloted = true;
+    preparedOk = hasPreparation && piloted
+        && preparationRevision == MPlayer->missionSettings.preparationRevision
         && preparationBudget == player->cBills && preparationFaction == faction
         && remaining >= 0 && remaining <= preparationBudget
         && LogisticsData::instance->getCurrentDropWeight() <= MPlayer->missionSettings.dropWeight;

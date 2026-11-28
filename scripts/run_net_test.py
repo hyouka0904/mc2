@@ -25,8 +25,9 @@ kill/loss tallies, live units are within a couple of map cells of each
 other, and neither game logged a STOP, assertion or crash.
 
 --scenario logistics: each player buys a mech, assigns a pilot and returns
-to the room. The client reopens preparation, backs out, then completes it
-again. The host must observe ready, unready and ready before launching.
+to the room. The client reopens preparation, backs out (still ready: its
+drop has a piloted mech), then goes through preparation again. The host
+must observe ready, unready, ready, unready and ready before launching.
 Both games must load the two prepared mechs.
 
 --scenario away: after preparing, the client opens and closes Map Info (players stay
@@ -191,8 +192,9 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
         ready_updates = re.findall(r"player update from commander 1: ready ([01])", host_log)
         transitions = "".join(state for i, state in enumerate(ready_updates)
                               if i == 0 or state != ready_updates[i - 1])
-        if not transitions.endswith("101"):
-            problems.append("client must be ready, cancel readiness, then finish preparation again")
+        if not transitions.endswith("10101"):
+            problems.append("client readiness seen by the host: %s (expected ...10101: Prepare "
+                            "unreadies, Back and Next ready again)" % transitions)
         return problems
     if len(common) < 30:
         problems.append("only %d seconds of mission on both machines" % len(common))

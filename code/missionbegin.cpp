@@ -764,10 +764,9 @@ const char* MissionBegin::update()
             (pCurScreen == singlePlayerScreens[1][1] && pCurScreen->getStatus() == LogisticsScreen::PREVIOUS)))
         {
             auto* lobby = static_cast<MPParameterScreen*>(multiplayerScreens[2][1]);
-            if (pCurScreen->getStatus() == LogisticsScreen::RETURNMULTIPLAYER)
-                lobby->completePreparation();
-            else
-                lobby->cancelPreparation();
+            // Launch or Back: ready again whenever the drop still holds a
+            // piloted mech that fits the room's rules
+            lobby->completePreparation();
             restartMPlayer(nullptr);
             return NULL;
         }
