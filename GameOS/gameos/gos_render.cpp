@@ -221,7 +221,26 @@ bool resize_window(RenderWindowHandle rw_handle, int width, int height)
     RenderWindow* rw = (RenderWindow*)rw_handle;
     assert(rw);
 
-    SDL_SetWindowSize(rw->window_, width, height);
+    // A window larger than the desktop's usable area (minus the frame) ends
+    // up under the taskbar or off screen, cutting off the bottom of the UI.
+    // Shrink it to fit, keeping the aspect ratio: the frame is scaled to the
+    // drawable size. Fullscreen ignores the window size.
+    int w = width, h = height;
+    SDL_Rect usable;
+    if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(rw->window_), &usable)) {
+        int top = 0, left = 0, bottom = 0, right = 0;
+        SDL_GetWindowBordersSize(rw->window_, &top, &left, &bottom, &right);
+        const int room_w = usable.w - left - right;
+        const int room_h = usable.h - top - bottom;
+        if (room_w > 0 && room_h > 0 && (w > room_w || h > room_h)) {
+            const float scale = SDL_min((float)room_w / w, (float)room_h / h);
+            w = SDL_max(1, (int)(w * scale));
+            h = SDL_max(1, (int)(h * scale));
+        }
+    }
+    SDL_SetWindowSize(rw->window_, w, h);
+    // Re-centre: growing from the menu size kept the old top-left corner
+    SDL_SetWindowPosition(rw->window_, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     SDL_SyncWindow(rw->window_); // SDL3 applies window changes asynchronously
     rw->width_ = width;
     rw->height_ = height;
