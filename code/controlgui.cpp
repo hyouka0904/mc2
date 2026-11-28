@@ -795,6 +795,17 @@ void ControlGui::renderPlayerStatus(float xDelta)
 		mpStats[i].render( xDelta, ((i) * (mpStats[0].height() + 4) ));
 	}
 
+	// The room's chat panel, recipient menu included, right under the scores
+	if ( ChatWindow* chat = ChatWindow::instance() )
+	{
+		chat->placeAt( rect.left, rect.bottom + 8 );
+		const GUI_RECT panel = chat->panelRect();
+		const GUI_RECT back = { panel.left - 5, panel.top - 5, panel.right + 5, panel.bottom + 5 };
+		drawRect( back, 0xc0000000 );
+		chat->render( 0, 0 );
+		chatPanelShown = true;
+	}
+
 
 /*	long xLocs[4] = {	mpStats[0].getPlayerHeadingX(),
 						mpStats[0].getRankingX(),
@@ -926,10 +937,25 @@ void ControlGui::renderObjective( CObjective* pObjective, long xPos, long yPos, 
 	}		
 }
 
+bool ControlGui::isTypingInChatPanel()
+{
+	return chatPanelActive && MPlayer && ChatWindow::instance() && ChatWindow::instance()->isTyping();
+}
+
 void ControlGui::update( bool bPaused, bool bLOS )
 {
 	mouseInVehicleStopButton = 0;
 	bool bMouseInButton = 0;
+
+	chatPanelActive = chatPanelShown;
+	chatPanelShown = false;
+	if ( MPlayer && ChatWindow::instance() )
+	{
+		if ( chatPanelActive )
+			ChatWindow::instance()->update();
+		else
+			ChatWindow::instance()->restorePlace();
+	}
 
 	showServerMissing();
 
@@ -1254,6 +1280,14 @@ bool ControlGui::isOverTacMap()
 
 bool ControlGui::inRegion( int mouseX, int mouseY, bool bPaused )
 {
+	if ( chatPanelActive && MPlayer && ChatWindow::instance() )
+	{
+		ChatWindow* chat = ChatWindow::instance();
+		const GUI_RECT panel = chat->panelRect();
+		if ( ( panel.left <= mouseX && mouseX <= panel.right && panel.top <= mouseY && mouseY <= panel.bottom )
+			|| chat->pointInside( mouseX, mouseY ) )
+			return true;
+	}
 
 	for ( int i = 0; i < LAST_COMMAND; i++ )
 	{

@@ -193,6 +193,52 @@ bool ChatWindow::isExpanded()
 {
 	return getButton( MP_CHAT_EXPAND )->isPressed();
 }
+
+void ChatWindow::move( long xOffset, long yOffset )
+{
+	LogisticsScreen::move( xOffset, yOffset );
+	listBox.move( xOffset, yOffset );
+	chatWidget.move( xOffset, yOffset );
+	chatWidget.listBox.move( xOffset, yOffset );
+}
+
+GUI_RECT ChatWindow::panelRect()
+{
+	return { rects[0].globalLeft(), rects[0].globalTop(), getButton( MP_CHAT_EXPAND )->globalRight(),
+			 std::max( rects[0].globalBottom(), edits[0].globalBottom() ) };
+}
+
+void ChatWindow::placeAt( long left, long top )
+{
+	const GUI_RECT rect = panelRect();
+	if ( !placed )
+	{
+		placed = true;
+		homeLeft = rect.left;
+		homeTop = rect.top;
+		// No room above the panel for the expanded list, and the help text
+		// would hide the messages: keep both off while it is placed.
+		getButton( MP_CHAT_EXPAND )->press( 0 );
+		getButton( MP_CHAT_HELPTOGGLE )->press( 0 );
+		getButton( MP_CHAT_EXPAND )->showGUIWindow( 0 );
+		getButton( MP_CHAT_HELPTOGGLE )->showGUIWindow( 0 );
+	}
+	if ( rect.left != left || rect.top != top )
+		move( left - rect.left, top - rect.top );
+}
+
+void ChatWindow::restorePlace()
+{
+	if ( !placed )
+		return;
+	placed = false;
+	const GUI_RECT rect = panelRect();
+	move( homeLeft - rect.left, homeTop - rect.top );
+	audienceOpen = false;
+	edits[0].setFocus( false );
+	getButton( MP_CHAT_EXPAND )->showGUIWindow( 1 );
+	getButton( MP_CHAT_HELPTOGGLE )->showGUIWindow( 1 );
+}
 int ChatWindow::handleMessage( unsigned long, unsigned long who )
 {
 	if ( who == MP_CHAT_HELPTOGGLE )

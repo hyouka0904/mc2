@@ -1702,6 +1702,12 @@ int MissionInterfaceManager::update( bool leftClickedClick, bool rightClickedCli
 		last = 102;
 		bRetVal = 1;
 	}
+	// typing in the objectives chat panel: no hotkeys at all (it sends on Enter)
+	if ( controlGui.isTypingInChatPanel() )
+	{
+		i = last;
+		bRetVal = 1;
+	}
 
 
 	if ( gos_GetKeyStatus( WAYPOINT_KEY ) == KEY_RELEASED )

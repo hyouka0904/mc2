@@ -161,6 +161,8 @@ class ControlGui
 		bool isOverTacMap();
 
 		bool isChatting() { return bChatting; }
+		// The lobby chat panel under the scoreboard (multiplayer objectives)
+		bool isTypingInChatPanel();
 		
 		//TUTORIAL
 		bool animateTacMap (int buttonId,float timeToScroll,long numFlashes);
@@ -388,6 +390,8 @@ class ControlGui
 		bool				twoMinWarningPlayed;
 		bool				thirtySecondWarningPlayed;
 		bool				bChatting;
+		bool				chatPanelShown = false;		// drawn this frame
+		bool				chatPanelActive = false;	// drawn last frame
 
 		long					idToUnPress;
 		aFont					guiFont;

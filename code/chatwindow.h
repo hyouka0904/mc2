@@ -79,6 +79,14 @@ class ChatWindow: public LogisticsScreen
 		virtual bool pointInside( long xPos, long yPos );
 		bool		 isExpanded();
 
+		virtual void move( long xOffset, long yOffset );
+		// In a multiplayer mission the panel sits under the scoreboard
+		// (ControlGui); restorePlace() puts it back for the logistics screens.
+		GUI_RECT	panelRect();
+		void		placeAt( long left, long top );
+		void		restorePlace();
+		bool		isTyping() { return audienceOpen || edits[0].hasFocus(); }
+
 
 	private:
 
@@ -88,6 +96,9 @@ class ChatWindow: public LogisticsScreen
 
         int audience = -2;
         bool audienceOpen = false;
+        bool placed = false;
+        long homeLeft = 0;
+        long homeTop = 0;
         EString recipientName;
         aFont audienceFont;
 
