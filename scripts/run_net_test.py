@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away]
+                    [--scenario battle|logistics|version|away|rejoin]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
 keys), each with its own user data directory, and talk over 127.0.0.1:
@@ -34,6 +34,11 @@ visible behind it, capture 3500), steps away (Away), comes back
 (I'm back), opens the System menu and closes it. The host tries to start
 while the client is away. The host must see ready, away, ready, unready,
 ready, and the game must only start after that.
+
+--scenario rejoin: the client opens preparation, leaves the room from the
+briefing's System menu, joins again and prepares (this used to reuse the
+old preparation and lose the mission). Then as --scenario logistics: both
+games must load the two prepared mechs.
 
 --scenario version: the host pretends to be release 9.9.9 with another
 network protocol (MC2_NET_TEST_VERSION / MC2_NET_TEST_PROTOCOL). The client
@@ -74,6 +79,8 @@ SYSTEM = (702, 28)            # room: System menu
 SYSTEM_CLOSE = (402, 358)     # System menu: Close
 MAP_INFO = (700, 175)         # room: Map Info
 MAP_INFO_CLOSE = (555, 436)   # Map Info dialog: Close
+MENU_MAIN = (400, 317)        # System menu: Back to main menu
+LEAVE_YES = (497, 397)        # "Leave the room?" dialog: Yes
 
 HOST_FRAMES = 15000
 CLIENT_FRAMES = 9500
@@ -136,7 +143,7 @@ def load_state(path):
     return units, kills
 
 
-def check(host_dir, client_dir, host_status, client_status, logistics=False, away=False):
+def check(host_dir, client_dir, host_status, client_status, logistics=False, away=False, rejoin=False):
     problems = []
     host_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
     client_log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
@@ -175,6 +182,10 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
         setup = host_log.find("[net] mission setup")
         if setup != -1 and setup < last_ready:
             problems.append("the game started before the client was back and ready")
+        return problems
+    if rejoin:
+        if client_log.count("[net] joined as commander") != 2:
+            problems.append("client must join the room twice")
         return problems
     if logistics:
         ready_updates = re.findall(r"player update from commander 1: ready ([01])", host_log)
@@ -247,7 +258,7 @@ def main():
     ap.add_argument("--renderer", default="gl")
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
-    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away"), default="battle")
+    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin"), default="battle")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
@@ -258,7 +269,8 @@ def main():
     host = client = None
     try:
         version_test = args.scenario == "version"
-        logistics = args.scenario == "logistics"
+        rejoin = args.scenario == "rejoin"
+        logistics = args.scenario in ("logistics", "rejoin")
         away = args.scenario == "away"
         # Try starting before preparation, then give both players time to finish.
         start_frame = 7900 if logistics else 6700
@@ -296,6 +308,15 @@ def main():
                       click(6600, *SYSTEM) + click(7000, *SYSTEM_CLOSE))
             client, client_dir = start("client", script, 11000, game_dir, out, args.renderer, display, {},
                                        captures="3500,3600,3900,6400,6800")
+        elif rejoin:
+            # leave from the briefing, join again at 2600, prepare at 3800
+            script = (join_room_script() + click(1600, *PREPARE) + click(1900, *SYSTEM) +
+                      click(2000, *MENU_MAIN) + click(2150, *LEAVE_YES) +
+                      [e for f, xy in ((2600, MP_BUTTON), (2800, LAN), (2900, LAN_BROWSER),
+                                       (3400, FIRST_ROOM), (3450, NEXT)) for e in click(f, *xy)] +
+                      prepare_mech(3800))
+            client, client_dir = start("client", script, 10500, game_dir, out, args.renderer, display, {},
+                                       captures="1960,2060,3500,3900,5000")
         elif logistics:
             script = (join_room_script() + prepare_mech(2200) +
                       click(3850, *PREPARE) + click(4200, *BACK) +
@@ -335,7 +356,7 @@ def main():
     if version_test:
         problems = check_version(host_dir, client_dir, statuses["host"], statuses["client"])
     else:
-        problems = check(host_dir, client_dir, statuses["host"], statuses["client"], logistics, away)
+        problems = check(host_dir, client_dir, statuses["host"], statuses["client"], logistics, away, rejoin)
     for p in problems:
         print("  FAIL: " + p)
     print("PASS" if not problems else "FAILED")

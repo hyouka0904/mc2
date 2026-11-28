@@ -153,6 +153,9 @@ jobs:
       - name: LAN multiplayer, away and System menu clear Ready
         run: python3 scripts/run_net_test.py game --scenario away --out net_away --timeout 900
 
+      - name: LAN multiplayer, leave during preparation and join again
+        run: python3 scripts/run_net_test.py game --scenario rejoin --out net_rejoin --timeout 900
+
       - name: Upload screenshot and log
         if: always()
         uses: actions/upload-artifact@v4
@@ -169,6 +172,7 @@ jobs:
             net_version/
             net_away/
             net_logistics/
+            net_rejoin/
 
   build-macos:
     # Apple Silicon, Metal through SDL3 GPU. No GPU on the runner for the

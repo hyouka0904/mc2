@@ -269,7 +269,12 @@ void MPParameterScreen::begin()
     const bool returningFromPreparation = status == PREPAREMULTIPLAYER;
     // Back from the System menu, Player Prefs or Add AI: the preparation
     // still counts (setPresent below shows Ready again)
-    const bool returning = returningFromPreparation || status == MAINMENU || status == UP || status == DOWN;
+    // A new room (left from preparation or the System menu, then joined
+    // again) never reuses the old preparation: its mission data is gone.
+    const bool sameRoom = roomSerial == MultiPlayer::instanceSerial;
+    roomSerial = MultiPlayer::instanceSerial;
+    const bool returning = sameRoom &&
+        (returningFromPreparation || status == MAINMENU || status == UP || status == DOWN);
     if (!returning)
     {
         hasPreparation = false;

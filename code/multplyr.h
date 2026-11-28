@@ -1347,6 +1347,11 @@ class MultiPlayer {
 
 	public:
 
+		// Counts MultiPlayer objects (one per host or join; only one exists at
+		// a time): screens that keep per-room state compare it to notice they
+		// are in a new room. Static because init() clears the object.
+		static inline unsigned long	instanceSerial = 0;
+
 		// LAN transport state (see multplyr.cpp)
 		GosNetSession*		net;
 		GosNetScanner*		scanner;
@@ -1541,6 +1546,7 @@ class MultiPlayer {
 
 		MultiPlayer (void) {
 			init();
+			++instanceSerial;
 		}
 		
 		void destroy (void);

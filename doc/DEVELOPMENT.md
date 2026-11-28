@@ -232,6 +232,7 @@ For playing, see the [LAN skirmish manual](manual/lan-skirmish.md).
 - `unit_net` (CTest): host and client in one process; 1000 reliable packets each way (order and contents), 64 KB fragmentation, broadcast, room discovery (broadcast and direct IP), local interface enumeration (every address answers a direct IP query), timeout when nobody is listening.
 - `scripts/run_net_test.py game`: two game instances on one machine, driven by script through main menu → host / join → prepare loadouts → Start game, into WetWork for a battle; compares destroyed and disabled units, kill counts and positions on both sides.
 - `scripts/run_net_test.py game --scenario version`: the host pretends to be release 9.9.9 with another protocol; the client must show the room as "VERSION 9.9.9", show the version dialog on Join and never connect.
+- `scripts/run_net_test.py game --scenario rejoin`: the client opens preparation, leaves the room from the briefing's System menu, joins again and prepares; both games must load the two prepared mechs (an old preparation must not be reused).
 
 ### Versions in the lobby
 

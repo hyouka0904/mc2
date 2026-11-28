@@ -188,6 +188,7 @@ private:
     aFont lobbyActionFont;
     aFont hoverLabelFont;
     bool hasPreparation = false;
+    unsigned long roomSerial = 0;  // MultiPlayer::instanceSerial of the room above
     uint32_t preparationRevision = 0;
     int preparationBudget = 0;
     int preparationFaction = -1;
