@@ -32,6 +32,8 @@ class gosFont;
 static const DWORD INVALID_TEXTURE_ID = 0;
 
 static gosRenderer* g_gos_renderer = NULL;
+extern float g_letterbox_x;
+extern float g_letterbox_y;
 
 void gos_FlushDrawBatch(); // defined after gosRenderer
 gosRenderer* getGosRenderer() {
@@ -1178,6 +1180,30 @@ class gosRenderer {
             return renderStates_[RenderState];
         }
 
+        // Screen coordinates to clip space. The frame keeps its aspect ratio
+        // in the window: a 4:3 menu in a 16:9 window gets bars at the sides.
+        void updateProjection() {
+            const float dw = (float)SDL_max(1, Environment.drawableWidth);
+            const float dh = (float)SDL_max(1, Environment.drawableHeight);
+            const float aspect = ((float)width_ / (float)height_) / (dw / dh);
+            g_letterbox_x = aspect < 1.0f ? aspect : 1.0f;
+            g_letterbox_y = aspect > 1.0f ? 1.0f / aspect : 1.0f;
+            // x = 1/w; x =2*x - 1;
+            // y = 1/h; y= 1- y; y =2*y - 1;
+            // z = z;
+            projection_ = mat4(2.0f * g_letterbox_x / (float)width_, 0, 0.0f, -g_letterbox_x,
+                    0, -2.0f * g_letterbox_y / (float)height_, 0.0f, g_letterbox_y,
+                    0, 0, 1.0f, 0.0f,
+                    0, 0, 0.0f, 1.0f);
+        }
+
+        // The window size hint changed: resize now, same resolution
+        void refreshWindow() {
+            reqWidth = width_;
+            reqHeight = height_;
+            pendingRequest = true;
+        }
+
         void setScreenMode(DWORD width, DWORD height, DWORD bit_depth, bool GotoFullScreen, bool anti_alias) {
             reqWidth = width;
             reqHeight = height;
@@ -1362,13 +1388,8 @@ void gosRenderer::init() {
     // x = 1/w; x =2*x - 1;
     // y = 1/h; y= 1- y; y =2*y - 1;
     // z = z;
-    projection_ = mat4(
-            2.0f / (float)width_, 0, 0.0f, -1.0f,
-            0, -2.0f / (float)height_, 0.0f, 1.0f,
-            0, 0, 1.0f, 0.0f,
-            0, 0, 0.0f, 1.0f);
-
 	graphics::get_drawable_size(win_h_, &Environment.drawableWidth, &Environment.drawableHeight);
+    updateProjection();
 
     // setup viewport
     setupViewport(true, 1.0f, true, 0, 0.0f, 0.0f, 1.0f, 1.0f);
@@ -1606,6 +1627,23 @@ void gosRenderer::endFrame()
     }
 }
 
+// Part of the window the frame covers (1 = all of it): see updateProjection
+float g_letterbox_x = 1.0f;
+float g_letterbox_y = 1.0f;
+
+void gos_UpdateProjection()
+{
+    if (g_gos_renderer)
+        g_gos_renderer->updateProjection();
+}
+
+void __stdcall gos_SetWindowSizeHint(int width, int height)
+{
+    graphics::set_window_size_hint(width, height);
+    if (g_gos_renderer)
+        g_gos_renderer->refreshWindow();
+}
+
 // -windowed: ignore the game's fullscreen setting (tests, debugging)
 static bool g_force_windowed = false;
 void gos_SetForceWindowed(bool windowed) { g_force_windowed = windowed; }
@@ -1618,14 +1656,6 @@ void gosRenderer::handleEvents()
         width_ = reqWidth;
         height_ = reqHeight;
 
-        // x = 1/w; x =2*x - 1;
-        // y = 1/h; y= 1- y; y =2*y - 1;
-        // z = z;
-        projection_ = mat4(2.0f / (float)width_, 0, 0.0f, -1.0f,
-                0, -2.0f / (float)height_, 0.0f, 1.0f,
-                0, 0, 1.0f, 0.0f,
-                0, 0, 0.0f, 1.0f);
-
         if(graphics::resize_window(win_h_, width_, height_))
 		{
             graphics::set_window_fullscreen(win_h_, reqGotoFullscreen && !g_force_windowed);
@@ -1636,6 +1666,7 @@ void gosRenderer::handleEvents()
 			graphics::get_drawable_size(win_h_, &Environment.drawableWidth, &Environment.drawableHeight);
 
         }
+        updateProjection();
         pendingRequest = false;
     }
 }

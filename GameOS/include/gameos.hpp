@@ -838,6 +838,9 @@ typedef struct _gosIME_Appearance
 //
 HSTRRES __stdcall gos_OpenResourceDLL( const char* FileName, const char** strings, int num, const char* language = nullptr);
 bool gos_TraditionalChineseActive();
+// Window size for every screen mode (0, 0 = follow the mode): the game
+// passes its mission resolution so menus do not shrink the window.
+void __stdcall gos_SetWindowSizeHint(int width, int height);
 
 //
 // Use to close a resource DLL

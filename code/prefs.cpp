@@ -504,6 +504,9 @@ int CPrefs::applyPrefs(bool applyRes) {
 		land->update();
 	}
 
+	// One window size for menus and missions: no jump when a mission loads
+	gos_SetWindowSizeHint( resolutionX, resolutionY );
+
 	if ( applyRes )
 	{
 		long localRenderer = renderer;

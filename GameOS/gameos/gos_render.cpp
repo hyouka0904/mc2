@@ -216,10 +216,29 @@ void make_current_context(RenderContextHandle ctx_h)
 }
 
 //==============================================================================
+static int g_window_hint_w = 0;
+static int g_window_hint_h = 0;
+
+void set_window_size_hint(int width, int height)
+{
+    g_window_hint_w = width;
+    g_window_hint_h = height;
+}
+
 bool resize_window(RenderWindowHandle rw_handle, int width, int height)
 {
     RenderWindow* rw = (RenderWindow*)rw_handle;
     assert(rw);
+
+    // The game switches between 800x600 (menus, loading screen) and the
+    // chosen resolution (missions). Keep one window size for both, so the
+    // window does not jump while the loading screen is up; the frame is
+    // letterboxed into it (see gosRenderer::updateProjection).
+    const int logical_w = width, logical_h = height;
+    if (g_window_hint_w > 0 && g_window_hint_h > 0) {
+        width = g_window_hint_w;
+        height = g_window_hint_h;
+    }
 
     // A window larger than the desktop's usable area (minus the frame) ends
     // up under the taskbar or off screen, cutting off the bottom of the UI.
@@ -238,12 +257,16 @@ bool resize_window(RenderWindowHandle rw_handle, int width, int height)
             h = SDL_max(1, (int)(h * scale));
         }
     }
-    SDL_SetWindowSize(rw->window_, w, h);
-    // Re-centre: growing from the menu size kept the old top-left corner
-    SDL_SetWindowPosition(rw->window_, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
-    SDL_SyncWindow(rw->window_); // SDL3 applies window changes asynchronously
-    rw->width_ = width;
-    rw->height_ = height;
+    int cur_w = 0, cur_h = 0;
+    SDL_GetWindowSize(rw->window_, &cur_w, &cur_h);
+    if (cur_w != w || cur_h != h) {
+        SDL_SetWindowSize(rw->window_, w, h);
+        // Re-centre: growing from the menu size kept the old top-left corner
+        SDL_SetWindowPosition(rw->window_, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+        SDL_SyncWindow(rw->window_); // SDL3 applies window changes asynchronously
+    }
+    rw->width_ = logical_w;
+    rw->height_ = logical_h;
 
     return true;
 }

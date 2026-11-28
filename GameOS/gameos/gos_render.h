@@ -13,6 +13,8 @@ void set_verbose(bool is_verbose);
 
 RenderWindowHandle  create_window           (const char* pwinname, int width, int height);
 bool                resize_window           (RenderWindowHandle rw_handle, int width, int height);
+// Window size to use whatever the game resolution (0 = the resolution)
+void                set_window_size_hint    (int width, int height);
 void                get_window_size         (RenderWindowHandle rw_handle, int* width, int* height);
 // may be different than window size (e.g. when switching to fullscreen)
 void                get_drawable_size       (RenderWindowHandle rw_handle, int* width, int* height);

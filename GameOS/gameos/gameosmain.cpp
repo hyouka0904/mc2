@@ -33,6 +33,7 @@ extern bool gos_RenderGetEnableDebugDrawCalls();
 
 extern bool gosExitGameOS();
 extern void gos_SetForceWindowed(bool windowed);
+extern void gos_UpdateProjection();
 extern void gos_SetShaderHotReload(bool enable);
 extern void gos_SetDrawBatching(bool enable);
 extern void gos_SetGPUShapes(bool enable);
@@ -81,6 +82,7 @@ static void process_events( void ) {
             Environment.drawableWidth = event.window.data1;
             Environment.drawableHeight = event.window.data2;
             gos_render::device()->setViewport(0, 0, event.window.data1, event.window.data2);
+            gos_UpdateProjection(); // keep the frame's aspect ratio
             SPEW(("INPUT", "resize event: w: %d h:%d\n", event.window.data1, event.window.data2));
             break;
         case SDL_EVENT_MOUSE_MOTION:
