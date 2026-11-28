@@ -1796,6 +1796,9 @@ class MultiPlayer {
 
 		bool calcMissionStatus (void);
 
+		// Host: end the mission for everyone with no winner (stats, then the room)
+		void abortMission (void);
+
 		void handleChat (NETPLAYER sender, MCMSG_Chat* msg);
 
 		void handlePlayerCID (NETPLAYER sender, MCMSG_PlayerCID* msg);

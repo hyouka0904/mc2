@@ -1072,6 +1072,17 @@ bool MultiPlayer::calcMissionStatus (void) {
 	return(true);
 }
 
+void MultiPlayer::abortMission (void) {
+
+	if (!iAmHost || endMission)
+		return;
+	winningTeam = -1;
+	for (long i = 0; i < MAX_MC_PLAYERS; i++)
+		playerInfo[i].winner = false;
+	endMission = true;
+	sendEndMission(-1);
+}
+
 //***************************************************************************
 // Host -> clients state updates
 //***************************************************************************
@@ -1542,7 +1553,8 @@ void MultiPlayer::playerLeftGame (DWORD commanderId) {
 
 //---------------------------------------------------------------------------
 // Test aid: with MC2_NET_STATEFILE=<path>, write every second of mission
-// time one line per live roster mover: time, index, cell position, status.
+// time one line per live roster mover: time, index, position, destroyed,
+// disabled, team, contact status for the local player.
 // scripts/run_net_test.py compares the host's and the client's files.
 
 void MultiPlayer::logState (void) {
@@ -1568,8 +1580,10 @@ void MultiPlayer::logState (void) {
 		if (!mover)
 			continue;
 		Stuff::Vector3D pos = mover->getPosition();
-		fprintf(file, "%ld %ld %.1f %.1f %d %d\n", second, i, pos.x, pos.y,
-			mover->isDestroyed() ? 1 : 0, mover->isDisabled() ? 1 : 0);
+		// team and the local player's contact status (what this machine draws)
+		fprintf(file, "%ld %ld %.1f %.1f %d %d %ld %ld\n", second, i, pos.x, pos.y,
+			mover->isDestroyed() ? 1 : 0, mover->isDisabled() ? 1 : 0, mover->getTeamId(),
+			Team::home ? mover->getContactStatus(Team::home->getId(), true) : -1L);
 	}
 	if (getenv("MC2_NET_DEBUG_COMBAT") && (second % 10 == 0))
 		for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++) {

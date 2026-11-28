@@ -78,12 +78,14 @@ void PauseWindow::update()
 			if ( bPromptToQuit )
 				gos_TerminateApplication();
 			else {
-				//if (MPlayer) {
-				//	MPlayer->leaveSession();
-				//	}
-				//else
-				scenarioResult = mis_PLAYER_LOST_BIG;
-				aborted = true;
+				// The host ends the game for everyone: no winner, stats,
+				// then back to the room
+				if (MPlayer && MPlayer->isHost())
+					MPlayer->abortMission();
+				else {
+					scenarioResult = mis_PLAYER_LOST_BIG;
+					aborted = true;
+				}
 			}
 
 			bPromptToQuit = bPromptToAbort = 0;
@@ -395,7 +397,7 @@ void PauseWindow::handleClick( int id )
 		break;
 	case RESTART:
 		bPromptToAbort = true;
-		LogisticsOKDialog::instance()->setText( IDS_DIALOG_ABORT_PROMPT,
+		LogisticsOKDialog::instance()->setText( (MPlayer && MPlayer->isHost()) ? IDS_DIALOG_MP_HOST_ABORT_PROMPT : IDS_DIALOG_ABORT_PROMPT,
 				IDS_DIALOG_NO, IDS_DIALOG_YES );				
 		LogisticsOKDialog::instance()->begin();
 		sound = LOG_MAINMENUBUTTON;
