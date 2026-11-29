@@ -83,10 +83,9 @@ void aButton::update()
 			if ( getParent() )
 				getParent()->handleMessage( aMSG_LEFTMOUSEDOWN, data.ID );
 
+			// a disabled button already buzzed when it was clicked
 			if ( state != DISABLED && state != HIDDEN )
 				sndSystem->playDigitalSample( clickSFX );
-			else
-				sndSystem->playDigitalSample( disabledSFX );
 
 		}
 		if (userInput->isLeftClick())
