@@ -125,6 +125,7 @@ struct Config {
     std::string statePath; // update.ini
     int64_t now = 0;       // 0: the current time
     bool force = false;    // ignore the once-a-day limit
+    bool toStable = false; // switchToStable: offer the stable release even if older
 };
 
 // Starts the background check (once). Config.statePath must be writable.
@@ -149,6 +150,13 @@ bool disabledByEnvironment();
 bool testChannel();
 // Saves the option and checks again at once when it changed.
 void setTestChannel(bool on);
+// A test version (1.5.0-test.7) is running: switchToStable can go back.
+bool isTestVersion(const std::string& version);
+// Turns the test channel off and checks again; the latest stable release is
+// then available() even when it is older than the running test version.
+void switchToStable();
+// switchToStable was asked in this run of the game.
+bool switchingToStable();
 // The check asks a server other than GitHub (Config.url or MC2_UPDATE_URL):
 // downloads may then come from it too.
 bool usingTestServer();

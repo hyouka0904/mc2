@@ -1271,6 +1271,7 @@ void runCheck(Config cfg)
         }
         c.recheck = false;
         cfg.force = true;
+        cfg.toStable = c.config.toStable;
         cfg.now = (int64_t)time(nullptr);
     }
 }
@@ -1312,7 +1313,12 @@ void runCheckBody(const Config& cfg)
         if (!saveState(cfg.statePath, state))
             fprintf(stderr, "update check: cannot write %s\n", cfg.statePath.c_str());
     }
-    if (shouldNotify(state, cfg.currentVersion)) {
+    // Back to stable from a test version: any other stable release will do
+    Version latest, cur;
+    const bool downgrade = cfg.toStable && !state.testChannel && parseVersion(state.latestVersion, &latest) &&
+                           latest.pre.empty() && parseVersion(cfg.currentVersion, &cur) && !cur.pre.empty() &&
+                           compareVersions(latest, cur) != 0;
+    if (shouldNotify(state, cfg.currentVersion) || downgrade) {
         Release r;
         r.version = state.latestVersion;
         r.url = state.latestUrl.empty() ? kReleasesPage : state.latestUrl;
@@ -1426,12 +1432,43 @@ void setTestChannel(bool on)
         return;
     State state;
     loadState(c.statePath, &state);
+    if (on)
+        c.config.toStable = false; // test versions again: no going back
     if (state.testChannel == on)
         return;
     state.testChannel = on;
     saveState(c.statePath, state);
     // Check again with the new channel (unless the check is off for good)
     recheckLocked(c);
+}
+
+bool isTestVersion(const std::string& version)
+{
+    Version v;
+    return parseVersion(version, &v) && !v.pre.empty();
+}
+
+void switchToStable()
+{
+    Checker& c = checker();
+    std::lock_guard<std::mutex> lock(c.m);
+    if (c.statePath.empty())
+        return;
+    c.config.toStable = true;
+    State state;
+    loadState(c.statePath, &state);
+    if (state.testChannel) {
+        state.testChannel = false;
+        saveState(c.statePath, state);
+    }
+    recheckLocked(c);
+}
+
+bool switchingToStable()
+{
+    Checker& c = checker();
+    std::lock_guard<std::mutex> lock(c.m);
+    return c.config.toStable;
 }
 
 bool usingTestServer()
@@ -1468,6 +1505,7 @@ void resetForTests()
     c.release = Release();
     c.started = false;
     c.recheck = false;
+    c.config.toStable = false;
 }
 
 } // namespace gos_update

@@ -207,6 +207,12 @@ public:
 	bool			updateButtonText( char* text, size_t size ); // true: clickable
 	void			updateButtonClicked();
 	void			renderUpdateButton();
+	// "Back to stable" beside the test versions box while a test version runs;
+	// once the check offers that release its download starts by itself
+	bool			stableButtonVisible();
+	void			stableButtonRect( GUI_RECT& rect );
+	bool			stableDownloadPending = false;
+	void			renderTextButton( const GUI_RECT& r, const char* text, bool clickable );
 };
 
 class HotKeyListItem : public aListItem

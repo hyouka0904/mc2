@@ -1014,6 +1014,14 @@ void OptionsGamePlay::render()
 	if ( showLanguageOption )
 		traditionalChinese.render();
 	renderUpdateButton();
+	if ( stableButtonVisible() )
+	{
+		GUI_RECT r;
+		stableButtonRect( r );
+		char text[256];
+		cLoadString( IDS_UPDATE_BUTTON_TO_STABLE, text, 255 );
+		renderTextButton( r, text, true );
+	}
 
 	camera.render();
 
@@ -1049,6 +1057,34 @@ void OptionsGamePlay::update()
 			soundSystem->playDigitalSample( LOG_SELECT );
 			updateButtonClicked();
 		}
+	}
+	if ( stableButtonVisible() )
+	{
+		GUI_RECT r;
+		stableButtonRect( r );
+		const long mx = userInput->getMouseX(), my = userInput->getMouseY();
+		if ( userInput->isLeftClick() && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom )
+		{
+			soundSystem->playDigitalSample( LOG_SELECT );
+			testVersions.press( false );
+			appliedTestChannel = false;
+			gos_update::switchToStable();
+			stableDownloadPending = true;
+			fprintf( stderr, "options: back to the latest stable version\n" );
+		}
+	}
+	if ( stableDownloadPending )
+	{
+		const gos_update::Status st = gos_update::status();
+		if ( st == gos_update::Status::Available && !gos_update::available().prerelease )
+		{
+			stableDownloadPending = false;
+			if ( gos_update::canInstall() && gos_update::downloadStatus() == gos_update::DownloadStatus::Idle )
+				gos_update::startDownload(); // the main menu offers to install it when done
+		}
+		else if ( st == gos_update::Status::UpToDate || st == gos_update::Status::CheckFailed ||
+				  st == gos_update::Status::Disabled )
+			stableDownloadPending = false;
 	}
 	
 	aRect* pRect = getButton( MSG_BASE )->isPressed() ? 
@@ -1163,7 +1199,26 @@ bool OptionsGamePlay::updateButtonVisible()
 {
 	if ( !getButton( MSG_UNLIMITED_AMMO ) )
 		return false;
-	return testVersions.isPressed() || gos_update::status() == gos_update::Status::Available;
+	return testVersions.isPressed() || gos_update::status() == gos_update::Status::Available ||
+		gos_update::switchingToStable();
+}
+
+bool OptionsGamePlay::stableButtonVisible()
+{
+	if ( !getButton( MSG_UNLIMITED_AMMO ) )
+		return false;
+	return gos_update::isTestVersion( MC2_VERSION ) && !gos_update::switchingToStable() &&
+		gos_update::status() != gos_update::Status::Disabled;
+}
+
+// At the right end of the test versions row, above the update button's
+// right edge (the label leaves room there; the rows below are taken)
+void OptionsGamePlay::stableButtonRect( GUI_RECT& rect )
+{
+	updateButtonRect( rect );
+	rect.left = rect.right - 136;
+	rect.top = (long)( testVersions.globalY() + ( testVersions.height() - 16 ) / 2 );
+	rect.bottom = rect.top + 16;
 }
 
 // The row below the last check box, as wide as the check box column
@@ -1261,6 +1316,11 @@ void OptionsGamePlay::renderUpdateButton()
 	updateButtonRect( r );
 	char text[256];
 	const bool clickable = updateButtonText( text, sizeof(text) );
+	renderTextButton( r, text, clickable );
+}
+
+void OptionsGamePlay::renderTextButton( const GUI_RECT& r, const char* text, bool clickable )
+{
 	const long mx = userInput->getMouseX(), my = userInput->getMouseY();
 	const bool hovered = clickable && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
 	// Colors as the check box labels; geometry colors are BGR

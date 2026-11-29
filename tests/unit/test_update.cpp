@@ -1046,6 +1046,60 @@ TEST(update_test_channel_check)
     resetForTests();
 }
 
+// Options: Back to the latest stable version from a test version
+TEST(update_switch_to_stable)
+{
+#ifdef _WIN32
+    _putenv("MC2_NO_UPDATE_CHECK=");
+    _putenv("MC2_UPDATE_URL=");
+#else
+    unsetenv("MC2_NO_UPDATE_CHECK");
+    unsetenv("MC2_UPDATE_URL");
+#endif
+    CHECK(isTestVersion("1.5.0-test.7"));
+    CHECK(!isTestVersion("1.4.0"));
+    CHECK(!isTestVersion("dev"));
+
+    TinyServer server;
+    CHECK(server.start());
+    server.body = kReleaseList;
+    const std::string path = statePath("tostable");
+    Config cfg;
+    cfg.currentVersion = "1.5.0-test.7";
+    cfg.url = server.url("/releases");
+    cfg.statePath = path;
+    cfg.now = 1700000000;
+
+    // The newest test version runs: nothing newer on either channel
+    resetForTests();
+    startCheck(cfg);
+    waitForCheck();
+    setTestChannel(true);
+    waitForCheck();
+    CHECK(status() == Status::UpToDate);
+    CHECK(!switchingToStable());
+
+    // Back to stable offers 1.4.0 although it is older
+    switchToStable();
+    waitForCheck();
+    CHECK(switchingToStable());
+    CHECK(!testChannel());
+    CHECK(status() == Status::Available);
+    CHECK_EQ(available().version, std::string("1.4.0"));
+    CHECK(!available().prerelease);
+
+    // A stable version that runs has nothing to go back to
+    resetForTests();
+    cfg.currentVersion = "1.4.0";
+    startCheck(cfg);
+    waitForCheck();
+    switchToStable();
+    waitForCheck();
+    CHECK(status() == Status::UpToDate);
+    remove(path.c_str());
+    resetForTests();
+}
+
 namespace {
 
 std::string hexOf(const std::string& s) { return sha256Hex(s.data(), s.size()); }
