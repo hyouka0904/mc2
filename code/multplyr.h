@@ -1378,6 +1378,7 @@ class MultiPlayer {
 		bool				netPaused;
 		bool				onLAN;
 		bool				hostLeft;
+		char				lostHostName[64];	// set when the host's connection dropped
 		VersionStatus		versionStatus;
 		long				numSessions;
 		bool				availableCIDs[MAX_MC_PLAYERS];

@@ -1070,8 +1070,10 @@ void MainMenu::setHostLeftDlg( const char* playerName )
 	char leaveStr[256];
 	char formatStr[256];
 
-	cLoadString( IDS_PLAYER_LEFT, leaveStr, 255 );
-	sprintf( formatStr, leaveStr, playerName );
+	// only called when the host's connection dropped
+	cLoadString( IDS_MP_HOST_CONNECTION_LOST, leaveStr, 255 );
+	snprintf( formatStr, sizeof(formatStr), leaveStr, playerName );
+	fprintf( stderr, "mp: host lost dialog\n" );
 
 	LogisticsOneButtonDialog::instance()->setText( IDS_PLAYER_LEFT,
 					IDS_DIALOG_OK, IDS_DIALOG_OK );

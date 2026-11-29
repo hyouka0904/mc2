@@ -2171,3 +2171,4 @@ IDS_DIALOG_MP_HOST_ABORT_PROMPT	結束所有玩家的這場遊戲並回到房間
 IDS_MECH_DESIGNS	機甲設計
 IDS_MECH_DESIGNS_HELP	為每種機甲設計配置，多人遊戲中可以購買。
 IDS_MECH_DESIGNS_HINT	選擇一台機甲，按「改裝機甲」編輯它的配置。儲存的配置在每場多人遊戲中都能使用。
+IDS_MP_HOST_CONNECTION_LOST	與房主（%s）的連線已中斷。

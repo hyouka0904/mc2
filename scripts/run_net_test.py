@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|abort]
+                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
 keys), each with its own user data directory, and talk over 127.0.0.1:
@@ -44,6 +44,9 @@ games must load the two prepared mechs.
 --scenario abort: as battle, then the host opens the pause menu, ends the
 mission for everyone (Abort -> Yes), and both players go from the stats
 screen back to the room.
+--scenario hostlost: as battle, then the host's game is killed during the
+mission. The client must leave the mission by itself and show the lost-host
+dialog on the main menu (client/capture_*.png).
 --scenario version: the host pretends to be release 9.9.9 with another
 network protocol (MC2_NET_TEST_VERSION / MC2_NET_TEST_PROTOCOL). The client
 must list the room as incompatible, show the version dialog when Join is
@@ -285,13 +288,26 @@ def check_version(host_dir, client_dir, host_status, client_status):
     return problems
 
 
+def check_hostlost(client_dir, client_status):
+    problems = []
+    log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
+    if client_status != 0:
+        problems.append("client exit status %s" % client_status)
+    problems += ["client log has %r" % b for b in FORBIDDEN if b in log]
+    for expect in ("[net] mission setup 4 from commander 0", "mp: lost the connection to the host",
+                   "mp: host lost dialog"):
+        if expect not in log:
+            problems.append("client log lacks %r" % expect)
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game_dir")
     ap.add_argument("--renderer", default="gl")
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
-    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort"), default="battle")
+    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost"), default="battle")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
@@ -306,6 +322,7 @@ def main():
         logistics = args.scenario in ("logistics", "rejoin")
         away = args.scenario == "away"
         abort = args.scenario == "abort"
+        hostlost = args.scenario == "hostlost"
         # Try starting before preparation, then give both players time to finish.
         start_frame = 7900 if logistics else 6700
         host_preparation = (host_room_script() + click(1500, *START_GAME) +
@@ -325,6 +342,9 @@ def main():
                       click(10800, *DIALOG_YES) + click(11800, *NEXT))
             host, host_dir = start("host", script, 13000, game_dir, out, args.renderer, display, {},
                                    captures="10750,10850,11700,12900")
+        elif hostlost:
+            # killed below once its mission runs (from about frame 9200)
+            host, host_dir = start("host", host_preparation, 20000, game_dir, out, args.renderer, display, {})
         elif version_test:
             # The host keeps its room open until the client is done (stopped below)
             host, host_dir = start("host", host_room_script(), HOST_FRAMES, game_dir, out, args.renderer, display,
@@ -354,6 +374,9 @@ def main():
             client, client_dir = start("client", join_room_script() + prepare_mech(2200) + click(12000, *NEXT),
                                        12800, game_dir, out, args.renderer, display, {},
                                        captures="10000,11900,12700")
+        elif hostlost:
+            client, client_dir = start("client", join_room_script() + prepare_mech(2200), 14000, game_dir, out,
+                                       args.renderer, display, {}, captures="13000,13990")
         elif rejoin:
             # leave from the briefing, join again at 2600, prepare at 3800
             script = (join_room_script() + click(1600, *PREPARE) + click(1900, *SYSTEM) +
@@ -376,6 +399,17 @@ def main():
             client, client_dir = start("client", join_room_script() + prepare_mech(2200), CLIENT_FRAMES, game_dir, out,
                                        args.renderer, display, {})
         statuses = {}
+        if hostlost:
+            # a crash, not a goodbye: the client only notices the silence
+            state = os.path.join(host_dir, "state.txt")
+            while time.time() < deadline and host.poll() is None:
+                if os.path.exists(state) and os.path.getsize(state) > 0:
+                    break
+                time.sleep(0.5)
+            time.sleep(5)
+            host.kill()
+            host.wait()
+            statuses["host"] = 0
         if version_test:
             try:
                 statuses["client"] = client.wait(timeout=max(1, deadline - time.time()))
@@ -401,6 +435,8 @@ def main():
     print("net test (%s, %s): logs in %s" % (args.scenario, args.renderer, out))
     if version_test:
         problems = check_version(host_dir, client_dir, statuses["host"], statuses["client"])
+    elif hostlost:
+        problems = check_hostlost(client_dir, statuses["client"])
     else:
         problems = check(host_dir, client_dir, statuses["host"], statuses["client"], logistics, away, rejoin,
                          abort)

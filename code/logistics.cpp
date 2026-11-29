@@ -187,8 +187,9 @@ void Logistics::start (long startMode)
 				else
 					gos_SetScreenMode(800,600,16,prefs.renderer,0,0,0,localFullScreen,0,localWindow,0,localRenderer);
 
+				// a client that lost the host hears why on the main menu
 				if ( missionBegin )
-					missionBegin->beginSplash();
+					missionBegin->beginSplash( ( MPlayer && MPlayer->hostLeft ) ? MPlayer->lostHostName : NULL );
 
 				if ( MPlayer )
 				{
@@ -376,7 +377,7 @@ long Logistics::update (void)
 
 				if ( MPlayer->hostLeft || MPlayer->commanderID < 0 )
 				{
-					missionBegin->beginSplash( NULL );
+					missionBegin->beginSplash( MPlayer->hostLeft ? MPlayer->lostHostName : NULL );
 					MPlayer->closeSession();
 				}
 				else

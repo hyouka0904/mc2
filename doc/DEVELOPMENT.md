@@ -234,12 +234,13 @@ For playing, see the [LAN skirmish manual](manual/lan-skirmish.md).
 - `scripts/run_net_test.py game --scenario version`: the host pretends to be release 9.9.9 with another protocol; the client must show the room as "VERSION 9.9.9", show the version dialog on Join and never connect.
 - `scripts/run_net_test.py game --scenario rejoin`: the client opens preparation, leaves the room from the briefing's System menu, joins again and prepares; both games must load the two prepared mechs (an old preparation must not be reused).
 - `scripts/run_net_test.py game --scenario abort`: after the battle starts, the host ends the mission from the pause menu (Abort → Yes); both players see the stats screen and return to the room, and the client must not load the mission again.
+- `scripts/run_net_test.py game --scenario hostlost`: the host's game is killed during the battle; the client must leave the mission by itself and show "The connection to the host was lost" on the main menu.
 
 ### Versions in the lobby
 
 - The room beacon ends with the host's game version (hosts before 0.2 send the shorter beacon; it is still accepted and shown as "< 0.2"). The client marks a room compatible when the protocol stamp and the game data hash match its own.
 - Incompatible rooms show `VERSION x.y.z` (or `DIFFERENT GAME DATA`) in the map column. Join does not connect; it shows both versions. If the host is newer the room list dialog offers **Download** (opens the release page); the direct IP panel says where to download it. If the host is older it says the host needs to update.
-- The protocol stamp (`MC2NET-4` in `code/multplyr_wire.h`) still decides whether two games can play together; the version string is only shown. Bump the stamp whenever a network message changes. `unit_netlayout` hashes the sizes of every message and wire structure and fails when one changes while the stamp stays: bump the stamp, then set `kStamp` and `kCurrent` in `tests/unit/test_netlayout.cpp` (one value for every platform: a size that differs between systems would break cross-platform games). Changes that keep sizes, such as a new bit layout inside a chunk, still need a bump by hand.
+- The protocol stamp (`MC2NET-5` in `code/multplyr_wire.h`) still decides whether two games can play together; the version string is only shown. Bump the stamp whenever a network message changes. `unit_netlayout` hashes the sizes of every message and wire structure and fails when one changes while the stamp stays: bump the stamp, then set `kStamp` and `kCurrent` in `tests/unit/test_netlayout.cpp` (one value for every platform: a size that differs between systems would break cross-platform games). Changes that keep sizes, such as a new bit layout inside a chunk, still need a bump by hand.
 
 ---
 

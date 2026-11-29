@@ -24,7 +24,7 @@ ctest --test-dir build --output-on-failure
 MC2_PLACEHOLDER_MOVIES=1 scripts/prepare_game_dir.sh build mc2srcdata game   # data: github.com/alariq/mc2srcdata
 scripts/run_screenshot_tests.py game shots [--renderer gpu] [--update]
 scripts/run_flow_tests.py game --renderer gl [--only <flow>]
-timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort]
+timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost]
 ```
 
 - Copy a fresh `build/mc2` and `build/out/res/libmc2res_64.so` into the game directory before end-to-end tests; on Linux the library must be named `libmc2res.so` there (the game loads that name).
@@ -39,7 +39,7 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 - **Files**: loose files in the game directory win over `.fst` archives. Settings and saves go to `SDL_GetPrefPath`.
 - **Shaders**: GLSL in `shaders/`, cross-compiled at build time for SDL3 GPU. `PerDraw` must match its C++ struct (`shader_spirv` test).
 - **UI strings**: a new `IDS_*` goes into `res/strings/strings.res.h` (number), `res/strings/strings.res.cpp` (English text, latin-1) and `localization/zh-TW/strings.txt`. `res/strings/original/` is the frozen upstream `.rc` source; do not edit or rerun it.
-- **LAN multiplayer**: host-authoritative star. Fixed-size `MCMSG_*` structs in `code/multplyr.h`. Non-MCMSG wire structs live in `code/multplyr_wire.h` with the protocol stamp (`MC2NET-4`); bump it whenever a message or a synced struct changes. `unit_netlayout` fails when a size changes: bump the stamp, then update `kStamp` and `kCurrent` in its test (one value for every platform). UDP 27015.
+- **LAN multiplayer**: host-authoritative star. Fixed-size `MCMSG_*` structs in `code/multplyr.h`. Non-MCMSG wire structs live in `code/multplyr_wire.h` with the protocol stamp (`MC2NET-5`); bump it whenever a message or a synced struct changes. `unit_netlayout` fails when a size changes: bump the stamp, then update `kStamp` and `kCurrent` in its test (one value for every platform). UDP 27015.
 - **Saves**: campaign `.fit` must keep loading (`OldestSaveGameVersionNumber..SaveGameVersionNumber`). Quick saves carry a layout hash; when a saved struct changes size, update `kCurrent` in `unit_savelayout`, never the legacy table.
 - **CRLF files**: many sources are CRLF; keep line endings when editing.
 

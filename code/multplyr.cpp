@@ -751,6 +751,7 @@ bool MultiPlayer::hostSession (char* sessionName, char* playerName, long mxPlaye
 	iAmHost = true;
 	inSession = true;
 	hostLeft = false;
+	lostHostName[0] = 0;
 	hostDroppedOut = false;
 	// same limit as the room broadcast, so host and clients show the same name
 	CopyString(this->sessionName, sessionName, MAXLEN_SESSION_NAME);
@@ -839,6 +840,7 @@ long MultiPlayer::joinSession (MC2Session* session, char* playerName) {
 		NETLOG(1, "joined as commander %ld", commanderID);
 		inSession = true;
 		hostLeft = false;
+		lostHostName[0] = 0;
 		hostDroppedOut = false;
 		serverPlayer = HOST_NETPLAYER;
 		CopyString(sessionIPAddress, session->address, sizeof(sessionIPAddress));
@@ -1280,8 +1282,10 @@ void MultiPlayer::handlePeerDisconnected (int peer) {
 			char format[256];
 			cLoadString(IDS_PLAYER_LEFT, format, 255);
 			long host = findPlayer(HOST_NETPLAYER);
-			sprintf(text, format, (host > -1) ? playerInfo[host].name : "Host");
+			CopyString(lostHostName, (host > -1) ? playerInfo[host].name : "Host", sizeof(lostHostName));
+			sprintf(text, format, lostHostName);
 			addLocalChat(host, text, true, false);
+			fprintf(stderr, "mp: lost the connection to the host\n");
 		}
 		return;
 	}
@@ -1425,6 +1429,10 @@ void MultiPlayer::handlePlayerLeftSession (NETPLAYER leftPlayer) {
 
 void MultiPlayer::handleTerminateSession (void) {
 
+	if (!iAmHost && !hostLeft) {
+		long host = findPlayer(HOST_NETPLAYER);
+		CopyString(lostHostName, (host > -1) ? playerInfo[host].name : "Host", sizeof(lostHostName));
+	}
 	hostLeft = true;
 	inSession = false;
 }

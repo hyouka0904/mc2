@@ -46,6 +46,8 @@ extern long helpTextHeaderID;
 extern long helpTextID;
 
 extern bool neverEndingStory;
+extern bool aborted;
+extern unsigned long scenarioResult;
 
 ButtonData*	ControlGui::buttonData = NULL;
 ButtonData* ControlGui::vehicleData = NULL;
@@ -3228,6 +3230,15 @@ void ControlGui::showServerMissing()
 
 	if ( !MPlayer )
 		return;
+
+	// There is no host migration: once the host's connection is gone, leave
+	// the mission like Abort does; the main menu then says why.
+	if ( !MPlayer->isHost() && MPlayer->hostLeft && !aborted )
+	{
+		scenarioResult = mis_PLAYER_LOST_BIG;
+		aborted = true;
+		return;
+	}
 
 	if ( MPlayer->isServerMissing() )
 	{
