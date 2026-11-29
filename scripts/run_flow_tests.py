@@ -289,7 +289,6 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout):
             return ["needs the saves of flow %r (run it first)" % flow["seed_from"]]
         shutil.copytree(saves, os.path.join(user_dir, "savegame"))
     if "seed_dir" in flow:
-        import glob
         dest = os.path.join(user_dir, "savegame")
         os.makedirs(dest, exist_ok=True)
         found = sorted(glob.glob(os.path.join(SAVES, flow["seed_dir"])))
