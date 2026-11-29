@@ -208,6 +208,9 @@ struct Part {
     std::string sha256;
     std::string dest;   // folder below the install root ("" or "usr/share/mechcommander2/")
     std::vector<PartFile> files;
+    // Installed only where it already is (the mod studio, an installer
+    // option): updated when any of its files exists, skipped otherwise.
+    bool optional = false;
 };
 struct Manifest {
     std::string version;
@@ -238,7 +241,8 @@ bool buildFromBlocks(const std::string& oldPath, const BlockMap& map, const std:
 std::string manifestSuffix(InstallKind kind);
 bool parseManifest(const std::string& json, Manifest* out);
 // The files of each part that are missing in root or differ from it (same
-// order as manifest.parts). hashCache: optional file of known hashes (keyed
+// order as manifest.parts); an optional part none of whose files exist in
+// root is left out (no files). hashCache: optional file of known hashes (keyed
 // by path, size and modification time), read and rewritten.
 std::vector<std::vector<PartFile>> changedFiles(const Manifest& manifest, const std::string& root,
                                                 const std::string& hashCache = std::string());

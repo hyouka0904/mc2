@@ -945,6 +945,13 @@ std::vector<std::vector<PartFile>> changedFiles(const Manifest& manifest, const 
     std::vector<std::vector<PartFile>> out(manifest.parts.size());
     for (size_t i = 0; i < manifest.parts.size(); ++i) {
         const Part& part = manifest.parts[i];
+        if (part.optional) {
+            bool installed = false;
+            for (const PartFile& f : part.files)
+                installed = installed || stampOf(r + part.dest + f.path).size >= 0;
+            if (!installed)
+                continue;
+        }
         for (const PartFile& f : part.files) {
             const std::string path = r + part.dest + f.path;
             const FileStamp st = stampOf(path);

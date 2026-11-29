@@ -1234,6 +1234,22 @@ TEST(update_parts_changed_and_apply)
     changed = changedFiles(m, root, cache);
     CHECK_EQ(changed[0].size() + changed[1].size(), (size_t)0);
 
+    // An optional part (the mod studio) is updated only where it is installed
+    {
+        const std::string tool = "studio", toolZip = makeZip({{"tools/studio", tool}});
+        const std::string opt = "{\"format\":1,\"version\":\"2.0.0\",\"parts\":[{\"name\":\"studio.zip\",\"size\":" +
+                                std::to_string(toolZip.size()) + ",\"sha256\":\"" + hexOf(toolZip) +
+                                "\",\"dest\":\"\",\"optional\":true,\"files\":[" + fileJson("tools/studio", tool, 1) + "]}]}";
+        Manifest om;
+        CHECK(parseManifest(opt, &om));
+        CHECK(om.parts[0].optional);
+        CHECK_EQ(changedFiles(om, root)[0].size(), (size_t)0); // not installed: left out
+        std::filesystem::create_directories(root + "/tools", ec);
+        writeFile(root + "/tools/studio", "old studio");
+        CHECK_EQ(changedFiles(om, root)[0].size(), (size_t)1); // installed: updated
+        std::filesystem::remove_all(root + "/tools", ec);
+    }
+
     // The helper's plan file, as the elevated process reads it
     writeFile(root + "/usr/share/mc2/data/a.txt", "damaged");
     changed = changedFiles(m, root, cache);

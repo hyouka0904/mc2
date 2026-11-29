@@ -571,6 +571,7 @@ bool parseManifest(const std::string& json, Manifest* out)
         p.size = pn.getInt("size");
         p.sha256 = pn.getString("sha256");
         p.dest = pn.getString("dest");
+        p.optional = pn.getBool("optional");
         if (p.name.empty() || p.name.find_first_of("/\\|\r\n") != std::string::npos || p.name[0] == '.' ||
             !isHex(p.sha256) || !safePath(p.dest, true))
             return false;
