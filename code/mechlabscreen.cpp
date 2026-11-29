@@ -367,6 +367,8 @@ void MechLabScreen::update()
 
 		if ( pCurDialog->isDone() )
 		{
+			if ( LogisticsData::inDesigns() )
+				fprintf( stderr, "[designs] save dialog: %s \"%s\"\n", pCurDialog->getStatus() == YES ? "yes" : "no", (const char*)pCurDialog->getFileName() );
 			if ( pCurDialog->getStatus() == YES )
 			{
 				LogisticsData::instance->acceptMechModifications( pCurDialog->getFileName() );
@@ -1047,6 +1049,8 @@ int	MechLabScreen::handleMessage( unsigned long msg, unsigned long who)
 				{				
 					// see if it's the same as the current variant...
 					LogisticsVariant* pCurVar = LogisticsData::instance->getVariant( varName );
+					if ( LogisticsData::inDesigns() )
+						fprintf( stderr, "[designs] accept: %s\n", pCurVar && *pCurVar == *pVariant ? "unchanged" : "save dialog" );
 					if ( pCurVar && *pCurVar == *pVariant )
 					{
 						LogisticsData::instance->acceptMechModificationsUseOldVariant( pCurVar->getName() );

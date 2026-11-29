@@ -292,6 +292,9 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout):
             where = os.path.dirname(os.path.join(user_dir, f))
             found = sorted(os.listdir(where)) if os.path.isdir(where) else "no folder"
             problems.append("no %s (found: %s)" % (f, found))
+    if problems and os.path.exists(log_path):
+        with open(log_path, errors="replace") as fh:
+            problems += [l.strip() for l in fh if l.startswith("[designs]")]
     if "expect_cfg" in flow:
         problems += check_cfg(os.path.join(user_dir, "options.cfg"), flow["expect_cfg"])
     return problems
