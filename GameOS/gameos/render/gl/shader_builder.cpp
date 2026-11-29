@@ -251,7 +251,7 @@ bool parse_includes(const char* fname, const char* psource, std::vector<std::str
             break;
     }
 
-    if(*start)
+    if(start && *start)
     {
         append_line_directive(parsed_source, current_line, fname);
         parsed_source.append(std::string(start));
