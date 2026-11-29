@@ -992,6 +992,42 @@ int g_retryAttempts = 40;      // ~15 minutes with the delays below
 int g_retryFirstDelayMs = 2000;
 int g_retryMaxDelayMs = 30000;
 int g_stallSec = 20;           // less than 1 byte/s for this long: reconnect
+std::atomic<int> g_reconnecting{0}; // downloads waiting to try again
+
+// Counts this download as reconnecting until it is destroyed or cleared.
+struct Reconnecting {
+    bool on = false;
+    void set(bool v)
+    {
+        if (v != on)
+            g_reconnecting += v ? 1 : -1;
+        on = v;
+    }
+    ~Reconnecting() { set(false); }
+};
+
+std::string readSmallFile(const std::string& path)
+{
+    std::string s;
+    if (FILE* f = fopen(path.c_str(), "rb")) {
+        char buf[4096];
+        size_t n = fread(buf, 1, sizeof(buf), f);
+        s.assign(buf, n);
+        fclose(f);
+    }
+    return s;
+}
+}
+
+bool downloadReconnecting()
+{
+    return g_reconnecting > 0;
+}
+
+void discardPartial(const std::string& path)
+{
+    remove(path.c_str());
+    remove((path + ".url").c_str());
 }
 
 void setDownloadRetry(int attempts, int firstDelayMs, int maxDelayMs, int stallSec)
@@ -1005,16 +1041,36 @@ void setDownloadRetry(int attempts, int firstDelayMs, int maxDelayMs, int stallS
 bool httpDownload(const std::string& url, const std::string& path, std::atomic<int64_t>* received,
                   const std::atomic<bool>* cancel, std::string* error)
 {
-    FILE* f = fopen(path.c_str(), "wb");
+    // Go on with a file this URL left incomplete (the game was closed, the
+    // network was gone for too long)
+    const std::string note = path + ".url";
+    int64_t have = 0;  // bytes in the file
+    FILE* f = nullptr;
+    if (readSmallFile(note) == url && (f = fopen(path.c_str(), "ab")) != nullptr) {
+        fseek(f, 0, SEEK_END);
+        have = ftell(f);
+        if (have < 0)
+            have = 0;
+        if (have > 0)
+            fprintf(stderr, "update: going on with %s at %lld bytes\n", path.c_str(), (long long)have);
+    } else {
+        f = fopen(path.c_str(), "wb");
+        FILE* n = f ? fopen(note.c_str(), "wb") : nullptr;
+        if (n) {
+            fwrite(url.data(), 1, url.size(), n);
+            fclose(n);
+        }
+    }
     if (!f) {
         if (error) *error = "cannot write " + path;
         return false;
     }
     if (received)
-        *received = 0;
-    int64_t have = 0;  // bytes in the file
+        *received = have;
     std::string err;
     bool ok = false;
+    bool keep = false; // a failure that a later try can continue
+    Reconnecting reconnecting;
     int delay = g_retryFirstDelayMs;
     for (int attempt = 0; ; ++attempt) {
         err.clear();
@@ -1030,6 +1086,7 @@ bool httpDownload(const std::string& url, const std::string& path, std::atomic<i
             }
             if (first) {
                 first = false;
+                reconnecting.set(false);
                 // A full answer to a range request: start the file again
                 if (from > 0 && status != 206) {
                     f = freopen(path.c_str(), "wb", f);
@@ -1058,8 +1115,12 @@ bool httpDownload(const std::string& url, const std::string& path, std::atomic<i
 #else
         ok = httpFetchCurl(url, "application/octet-stream", g_stallSec, false, onData, &err, from, &status);
 #endif
-        if (ok || fatal || !f)
+        if (ok || !f)
             break;
+        if (fatal) {
+            keep = cancel && *cancel; // closing the game keeps the bytes
+            break;
+        }
         // The server answered with an error page: retrying asks the same
         if (status >= 400 && status < 500 && status != 408 && status != 429) {
             // 416: the range starts at or past the end; ask for everything
@@ -1074,15 +1135,19 @@ bool httpDownload(const std::string& url, const std::string& path, std::atomic<i
                 break;
             }
         }
-        if (attempt + 1 >= g_retryAttempts)
+        if (attempt + 1 >= g_retryAttempts) {
+            keep = true;
             break;
+        }
         fflush(f);
+        reconnecting.set(true);
         fprintf(stderr, "update: download interrupted (%s) at %lld bytes, trying again in %d s\n", err.c_str(),
                 (long long)have, delay / 1000);
         for (int waited = 0; waited < delay && !(cancel && *cancel); waited += 100)
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         if (cancel && *cancel) {
             err = "cancelled";
+            keep = true;
             break;
         }
         delay = delay * 2 > g_retryMaxDelayMs ? g_retryMaxDelayMs : delay * 2;
@@ -1094,8 +1159,12 @@ bool httpDownload(const std::string& url, const std::string& path, std::atomic<i
         ok = false;
         err = "disk full?";
     }
-    if (!ok) {
-        remove(path.c_str());
+    if (ok)
+        remove(note.c_str());
+    else {
+        // kept with its note: the next download of this URL goes on from here
+        if (!keep || !f)
+            discardPartial(path);
         if (error) *error = err;
     }
     return ok;
@@ -1106,6 +1175,7 @@ bool httpGetRange(const std::string& url, int64_t from, int64_t to, std::string*
 {
     const int64_t want = to - from + 1;
     std::string err;
+    Reconnecting reconnecting;
     int delay = g_retryFirstDelayMs;
     for (int attempt = 0; ; ++attempt) {
         std::string data;
@@ -1121,6 +1191,7 @@ bool httpGetRange(const std::string& url, int64_t from, int64_t to, std::string*
                 return false;
             }
             data.append(p, n);
+            reconnecting.set(false);
             return true;
         };
 #ifdef _WIN32
@@ -1143,6 +1214,7 @@ bool httpGetRange(const std::string& url, int64_t from, int64_t to, std::string*
             if (error) *error = err.empty() ? "HTTP " + std::to_string(status) : err;
             return false;
         }
+        reconnecting.set(true);
         fprintf(stderr, "update: range request interrupted (%s), trying again in %d s\n", err.c_str(), delay / 1000);
         for (int waited = 0; waited < delay && !(cancel && *cancel); waited += 100)
             std::this_thread::sleep_for(std::chrono::milliseconds(100));

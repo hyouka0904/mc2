@@ -782,9 +782,15 @@ TEST(update_download)
     CHECK(!httpDownload(server.url("/missing"), "unit_update_dl2.bin", &got, nullptr, &err));
     CHECK(err.find("404") != std::string::npos);
     CHECK(!exists("unit_update_dl2.bin"));
+    CHECK(!exists("unit_update_dl2.bin.url"));
+    // A cancel (the game closes) keeps what came so far for the next try
     std::atomic<bool> cancel{true};
     CHECK(!httpDownload(server.url("/pkg.zip"), "unit_update_dl3.bin", &got, &cancel, &err));
+    CHECK(exists("unit_update_dl3.bin.url"));
+    discardPartial("unit_update_dl3.bin");
     CHECK(!exists("unit_update_dl3.bin"));
+    CHECK(!exists("unit_update_dl3.bin.url"));
+    CHECK(!exists("unit_update_dl.bin.url"));
     remove("unit_update_dl.bin");
 }
 
@@ -835,11 +841,45 @@ TEST(update_download_resumes)
     CHECK_EQ(server.rangeLog.size(), (size_t)2);
     CHECK_EQ(server.rangeLog[1], std::string("100000-"));
 
+    // Out of retries: the bytes stay, and the next download of the same URL
+    // (after a restart of the game) asks only for the rest
+    server.rangeLog.clear();
+    setDownloadRetry(1, 50, 100, 5);
+    server.dropAfter = 400000;
+    remove("unit_update_resume.bin");
+    CHECK(!httpDownload(server.url("/pkg.zip"), "unit_update_resume.bin", &got, nullptr, &err));
+    CHECK(exists("unit_update_resume.bin"));
+    CHECK(exists("unit_update_resume.bin.url"));
+    CHECK(httpDownload(server.url("/pkg.zip"), "unit_update_resume.bin", &got, nullptr, &err));
+    CHECK_EQ(got.load(), (int64_t)payload.size());
+    CHECK(sha256File("unit_update_resume.bin", &hex));
+    CHECK_EQ(hex, sha256Hex(payload.data(), payload.size()));
+    CHECK_EQ(server.rangeLog.size(), (size_t)2);
+    CHECK_EQ(server.rangeLog[1], std::string("400000-"));
+    CHECK(!exists("unit_update_resume.bin.url"));
+    // Bytes left by another URL (an older release) are not reused
+    {
+        FILE* f = fopen("unit_update_resume.bin", "wb");
+        fputs("stale", f);
+        fclose(f);
+        f = fopen("unit_update_resume.bin.url", "wb");
+        fputs("http://old/pkg.zip", f);
+        fclose(f);
+    }
+    server.rangeLog.clear();
+    CHECK(httpDownload(server.url("/pkg.zip"), "unit_update_resume.bin", &got, nullptr, &err));
+    CHECK(sha256File("unit_update_resume.bin", &hex));
+    CHECK_EQ(hex, sha256Hex(payload.data(), payload.size()));
+    CHECK_EQ(server.rangeLog.size(), (size_t)1);
+    CHECK_EQ(server.rangeLog[0], std::string());
+    setDownloadRetry(5, 50, 100, 2);
+
     // A missing file is not tried again
     server.rangeLog.clear();
     CHECK(!httpDownload(server.url("/gone"), "unit_update_resume2.bin", &got, nullptr, &err));
     CHECK_EQ(server.rangeLog.size(), (size_t)1);
     CHECK(!exists("unit_update_resume2.bin"));
+    CHECK(!downloadReconnecting());
     remove("unit_update_resume.bin");
     setDownloadRetry(40, 2000, 30000, 20);
 }

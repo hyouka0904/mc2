@@ -100,9 +100,16 @@ bool shouldNotify(const State& state, const std::string& current);
 bool httpGet(const std::string& url, std::string* body, std::string* error, int timeoutSec);
 // Downloads to a file (any size). *received counts the bytes as they come;
 // setting *cancel stops it. A dropped or stalled connection is tried again
-// and resumes where it stopped (HTTP range). Removes the file on failure.
+// and resumes where it stopped (HTTP range). <path>.url names the source
+// while the file is incomplete: a later call for the same URL (after a
+// cancel, a network failure or a restart of the game) goes on from the bytes
+// already there. Errors that retrying cannot fix (HTTP 4xx, disk) remove the
+// file; discardPartial() removes it and its note.
 bool httpDownload(const std::string& url, const std::string& path, std::atomic<int64_t>* received,
                   const std::atomic<bool>* cancel, std::string* error);
+void discardPartial(const std::string& path);
+// True while a download waits to try a dropped connection again.
+bool downloadReconnecting();
 // Bytes from..to (inclusive) of a file, retried like httpDownload. Fails
 // when the server does not answer with exactly that range (HTTP 206).
 bool httpGetRange(const std::string& url, int64_t from, int64_t to, std::string* body,

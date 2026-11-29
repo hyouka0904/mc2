@@ -940,7 +940,7 @@ void MainMenu::render()
 		int64_t received = 0, total = 0;
 		if ( ds == gos_update::DownloadStatus::Downloading && gos_update::downloadBytes( &received, &total ) )
 		{
-			cLoadString( IDS_UPDATE_DOWNLOADING, fmt, 255 );
+			cLoadString( gos_update::downloadReconnecting() ? IDS_UPDATE_RECONNECTING : IDS_UPDATE_DOWNLOADING, fmt, 255 );
 			snprintf( text, sizeof(text), fmt, version.c_str(),
 				gos_update::formatProgress( received, total ).c_str(),
 				(int)(gos_update::downloadProgress() * 100.f) );

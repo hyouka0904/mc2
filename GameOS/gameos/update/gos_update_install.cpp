@@ -1351,13 +1351,17 @@ void downloadThread(Release rel, Asset asset, Asset sums, std::string dir)
         kind = in.kind;
         oldFile = in.root;
     }
+    // The block build has a file of its own: <name>.part may hold an earlier,
+    // unfinished full download to go on with
+    const std::string blocks = target + ".blocks";
     bool built = false;
     if (kind == InstallKind::LinuxAppImage)
-        built = blockDownload(rel, asset, sumsText, oldFile, part);
+        built = blockDownload(rel, asset, sumsText, oldFile, blocks);
     if (!built && in.cancel) {
         fail("download: cancelled");
         return;
     }
+    const std::string& got = built ? blocks : part;
     if (!built) {
         fprintf(stderr, "update: downloading %s\n", asset.url.c_str());
         if (!httpDownload(asset.url, part, &in.received, &in.cancel, &err)) {
@@ -1365,12 +1369,14 @@ void downloadThread(Release rel, Asset asset, Asset sums, std::string dir)
             return;
         }
     }
-    if (!sha256File(part, &actual) || actual != expected) {
-        remove(part.c_str());
+    if (!sha256File(got, &actual) || actual != expected) {
+        discardPartial(got);
         fail(asset.name + ": checksum does not match");
         return;
     }
-    if (!renameReplace(part, target)) {
+    if (built)
+        discardPartial(part); // an unfinished full download is not needed now
+    if (!renameReplace(got, target)) {
         fail("cannot write " + target);
         return;
     }
@@ -1526,7 +1532,7 @@ void partsThread(Release rel, Asset manifestAsset, Asset sums, std::string root,
                 return;
             }
             if (!sha256File(tmp, &actual) || actual != part.sha256) {
-                remove(tmp.c_str());
+                discardPartial(tmp);
                 fail(part.name + ": checksum does not match");
                 return;
             }
@@ -2022,14 +2028,15 @@ void cleanupAfterUpdate(const std::string& currentVersion)
     // Downloaded packages are not needed once the game starts again (the
     // Windows installer may still be finishing: removing it fails then, and
     // it goes next time). Only the package names the release has.
-    // Unfinished downloads and packages of this version or older go; a newer
-    // one that was downloaded but not installed is used again.
+    // Packages of this version or older go; a newer one that was downloaded
+    // but not installed is used again, and an unfinished one (.part with its
+    // .url note) goes on from where it stopped. Block builds start over.
     Version cur;
     const bool curOk = parseVersion(currentVersion, &cur);
     for (const std::string& name : listDir(dir)) {
         if (name.compare(0, 15, "MechCommander2-") != 0)
             continue;
-        bool drop = name.size() > 5 && name.compare(name.size() - 5, 5, ".part") == 0;
+        bool drop = name.size() > 7 && name.compare(name.size() - 7, 7, ".blocks") == 0;
         std::string ver;
         for (const char* platform : {"-windows-", "-linux-", "-macos-", "-data-"}) {
             const size_t at = name.find(platform, 15);

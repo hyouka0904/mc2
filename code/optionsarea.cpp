@@ -1188,7 +1188,7 @@ bool OptionsGamePlay::updateButtonText( char* text, size_t size )
 		int64_t received = 0, total = 0;
 		if ( gos_update::downloadBytes( &received, &total ) )
 		{
-			cLoadString( IDS_UPDATE_BUTTON_DOWNLOADING, fmt, 255 );
+			cLoadString( gos_update::downloadReconnecting() ? IDS_UPDATE_BUTTON_RECONNECTING : IDS_UPDATE_BUTTON_DOWNLOADING, fmt, 255 );
 			snprintf( text, size, fmt, version.c_str(), gos_update::formatProgress( received, total ).c_str(),
 				(int)( gos_update::downloadProgress() * 100.f ) );
 		}
