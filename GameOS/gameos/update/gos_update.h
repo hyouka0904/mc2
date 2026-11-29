@@ -99,9 +99,12 @@ bool shouldNotify(const State& state, const std::string& current);
 // HTTP 200. Blocks for up to timeoutSec.
 bool httpGet(const std::string& url, std::string* body, std::string* error, int timeoutSec);
 // Downloads to a file (any size). *received counts the bytes as they come;
-// setting *cancel stops it. Removes the file on failure.
+// setting *cancel stops it. A dropped or stalled connection is tried again
+// and resumes where it stopped (HTTP range). Removes the file on failure.
 bool httpDownload(const std::string& url, const std::string& path, std::atomic<int64_t>* received,
                   const std::atomic<bool>* cancel, std::string* error);
+// Retry policy of httpDownload (tests use short delays).
+void setDownloadRetry(int attempts, int firstDelayMs, int maxDelayMs, int stallSec);
 
 enum class Status { Idle, Disabled, Checking, UpToDate, Available, CheckFailed };
 

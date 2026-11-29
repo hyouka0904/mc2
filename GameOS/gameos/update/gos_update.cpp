@@ -2,6 +2,7 @@
 #include "gos_update.h"
 
 #include <cctype>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -705,8 +706,10 @@ static std::wstring widen(const std::string& s)
 }
 
 // timeoutSec applies to each step (connect, each read), not the whole transfer.
+// rangeFrom > 0 asks for the rest of the file from that byte; *status gets
+// the HTTP status (200, or 206 for a partial answer) before the first data.
 static bool httpFetch(const std::string& url, const char* accept, int timeoutSec, const DataFn& onData,
-                      std::string* error)
+                      std::string* error, int64_t rangeFrom = 0, long* status = nullptr)
 {
     std::wstring wurl = widen(url);
     URL_COMPONENTS uc;
@@ -740,13 +743,18 @@ static bool httpFetch(const std::string& url, const char* accept, int timeoutSec
         request = WinHttpOpenRequest(connect, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER,
                                      WINHTTP_DEFAULT_ACCEPT_TYPES, secure ? WINHTTP_FLAG_SECURE : 0);
     if (request) {
-        const std::wstring headers = widen(std::string("Accept: ") + accept + "\r\n");
+        std::string h = std::string("Accept: ") + accept + "\r\n";
+        if (rangeFrom > 0)
+            h += "Range: bytes=" + std::to_string((long long)rangeFrom) + "-\r\n";
+        const std::wstring headers = widen(h);
         if (WinHttpSendRequest(request, headers.c_str(), (DWORD)-1L, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) &&
             WinHttpReceiveResponse(request, nullptr)) {
             DWORD code = 0, size = sizeof(code);
             WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
                                 WINHTTP_HEADER_NAME_BY_INDEX, &code, &size, WINHTTP_NO_HEADER_INDEX);
-            if (code != 200) {
+            if (status)
+                *status = (long)code;
+            if (code != 200 && !(code == 206 && rangeFrom > 0)) {
                 if (error) *error = "HTTP " + std::to_string(code);
             } else {
                 std::vector<char> buf(64 * 1024);
@@ -857,6 +865,7 @@ struct Sink {
     CURL* curl;
     CurlApi* api;
     bool stopped = false;
+    bool partialOk = false; // a range was asked for: 206 is an answer too
 };
 
 size_t writeBody(char* ptr, size_t size, size_t n, void* user)
@@ -866,8 +875,9 @@ size_t writeBody(char* ptr, size_t size, size_t n, void* user)
     // Only the final response's body counts (not error pages)
     long code = 0;
     s->api->easy_getinfo(s->curl, kCurlInfoResponseCode, &code);
-    if (code != 200)
+    if (code != 200 && !(code == 206 && s->partialOk))
         return bytes;
+    *s->code = code;
     if (!(*s->fn)(ptr, bytes)) {
         s->stopped = true;
         return 0;
@@ -879,8 +889,11 @@ size_t writeBody(char* ptr, size_t size, size_t n, void* user)
 
 // timeoutSec: whole request when totalTimeout, else the connection and
 // stalls (less than 1 byte/s for that long).
+// rangeFrom > 0 asks for the rest of the file from that byte; *status gets
+// the HTTP status (200, or 206 for a partial answer) before the first data.
 static bool httpFetchCurl(const std::string& url, const char* accept, int timeoutSec, bool totalTimeout,
-                          const DataFn& onData, std::string* error)
+                          const DataFn& onData, std::string* error, int64_t rangeFrom = 0,
+                          long* status = nullptr)
 {
     CurlApi* api = curlApi();
     if (!api->loaded) {
@@ -893,9 +906,13 @@ static bool httpFetchCurl(const std::string& url, const char* accept, int timeou
         return false;
     }
     long code = 0;
-    Sink sink{&onData, &code, c, api};
+    Sink sink{&onData, status ? status : &code, c, api};
+    sink.partialOk = rangeFrom > 0;
     const std::string acceptHeader = std::string("Accept: ") + accept;
     curl_slist* headers = api->slist_append(nullptr, acceptHeader.c_str());
+    const std::string rangeHeader = "Range: bytes=" + std::to_string((long long)rangeFrom) + "-";
+    if (rangeFrom > 0)
+        headers = api->slist_append(headers, rangeHeader.c_str());
     api->easy_setopt(c, kCurlOptUrl, url.c_str());
     api->easy_setopt(c, kCurlOptUserAgent, kUserAgent);
     api->easy_setopt(c, kCurlOptHttpHeader, headers);
@@ -915,6 +932,10 @@ static bool httpFetchCurl(const std::string& url, const char* accept, int timeou
     api->easy_getinfo(c, kCurlInfoResponseCode, &code);
     api->easy_cleanup(c);
     api->slist_free_all(headers);
+    if (status)
+        *status = code;
+    if (code == 206 && rangeFrom > 0)
+        code = 200;
     if (code != 200 && code != 0) {
         if (error) *error = "HTTP " + std::to_string(code);
         return false;
@@ -960,6 +981,23 @@ bool httpGet(const std::string& url, std::string* body, std::string* error, int 
     return true;
 }
 
+namespace {
+// Download retries: a dropped or stalled connection (another network, Wi-Fi
+// waking up) is tried again and goes on from the bytes already written.
+int g_retryAttempts = 40;      // ~15 minutes with the delays below
+int g_retryFirstDelayMs = 2000;
+int g_retryMaxDelayMs = 30000;
+int g_stallSec = 20;           // less than 1 byte/s for this long: reconnect
+}
+
+void setDownloadRetry(int attempts, int firstDelayMs, int maxDelayMs, int stallSec)
+{
+    g_retryAttempts = attempts;
+    g_retryFirstDelayMs = firstDelayMs;
+    g_retryMaxDelayMs = maxDelayMs;
+    g_stallSec = stallSec;
+}
+
 bool httpDownload(const std::string& url, const std::string& path, std::atomic<int64_t>* received,
                   const std::atomic<bool>* cancel, std::string* error)
 {
@@ -970,26 +1008,85 @@ bool httpDownload(const std::string& url, const std::string& path, std::atomic<i
     }
     if (received)
         *received = 0;
+    int64_t have = 0;  // bytes in the file
     std::string err;
-    const DataFn onData = [&](const char* p, size_t n) {
+    bool ok = false;
+    int delay = g_retryFirstDelayMs;
+    for (int attempt = 0; ; ++attempt) {
+        err.clear();
+        long status = 0;
+        bool first = true;
+        bool fatal = false; // disk or cancel: retrying cannot help
+        const int64_t from = have;
+        const DataFn onData = [&](const char* p, size_t n) {
+            if (cancel && *cancel) {
+                err = "cancelled";
+                fatal = true;
+                return false;
+            }
+            if (first) {
+                first = false;
+                // A full answer to a range request: start the file again
+                if (from > 0 && status != 206) {
+                    f = freopen(path.c_str(), "wb", f);
+                    have = 0;
+                    if (received)
+                        *received = 0;
+                    if (!f) {
+                        err = "cannot write " + path;
+                        fatal = true;
+                        return false;
+                    }
+                }
+            }
+            if (fwrite(p, 1, n, f) != n) {
+                err = "disk full?";
+                fatal = true;
+                return false;
+            }
+            have += (int64_t)n;
+            if (received)
+                *received += (int64_t)n;
+            return true;
+        };
+#ifdef _WIN32
+        ok = httpFetch(url, "application/octet-stream", g_stallSec, onData, &err, from, &status);
+#else
+        ok = httpFetchCurl(url, "application/octet-stream", g_stallSec, false, onData, &err, from, &status);
+#endif
+        if (ok || fatal || !f)
+            break;
+        // The server answered with an error page: retrying asks the same
+        if (status >= 400 && status < 500 && status != 408 && status != 429) {
+            // 416: the range starts at or past the end; ask for everything
+            if (status == 416 && have > 0) {
+                f = freopen(path.c_str(), "wb", f);
+                have = 0;
+                if (received)
+                    *received = 0;
+                if (!f)
+                    break;
+            } else {
+                break;
+            }
+        }
+        if (attempt + 1 >= g_retryAttempts)
+            break;
+        fflush(f);
+        fprintf(stderr, "update: download interrupted (%s) at %lld bytes, trying again in %d s\n", err.c_str(),
+                (long long)have, delay / 1000);
+        for (int waited = 0; waited < delay && !(cancel && *cancel); waited += 100)
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
         if (cancel && *cancel) {
             err = "cancelled";
-            return false;
+            break;
         }
-        if (fwrite(p, 1, n, f) != n) {
-            err = "disk full?";
-            return false;
-        }
-        if (received)
-            *received += (int64_t)n;
-        return true;
-    };
-#ifdef _WIN32
-    bool ok = httpFetch(url, "application/octet-stream", 30, onData, &err);
-#else
-    bool ok = httpFetchCurl(url, "application/octet-stream", 30, false, onData, &err);
-#endif
-    if (fclose(f) != 0 && ok) {
+        delay = delay * 2 > g_retryMaxDelayMs ? g_retryMaxDelayMs : delay * 2;
+    }
+    if (!f) {
+        ok = false;
+        if (err.empty()) err = "cannot write " + path;
+    } else if (fclose(f) != 0 && ok) {
         ok = false;
         err = "disk full?";
     }

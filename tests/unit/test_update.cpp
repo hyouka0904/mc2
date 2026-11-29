@@ -72,6 +72,11 @@ struct TinyServer {
     std::string status = "200 OK";
     std::string body;
     std::map<std::string, std::string> routes; // path -> body (else `body`)
+    std::atomic<int> dropAfter{-1};  // >= 0: the next answer stops after that many body bytes
+    bool ranges = true;               // answer "Range: bytes=N-" with 206
+    std::atomic<bool> hold{false};    // a dropped answer keeps its socket open (a stall)
+    sock_t held = (sock_t)-1;
+    std::vector<std::string> rangeLog; // the Range header of each request ("" if none)
     std::thread thread;
     std::atomic<bool> stop{false};
 
@@ -128,11 +133,38 @@ struct TinyServer {
                         b = "missing";
                     }
                 }
-                const std::string resp = "HTTP/1.1 " + st + "\r\nContent-Type: application/json\r\n" +
+                std::string range;
+                const size_t rp = req.find("\r\nRange: bytes=");
+                if (rp != std::string::npos)
+                    range = req.substr(rp + 15, req.find("\r\n", rp + 2) - rp - 15);
+                rangeLog.push_back(range);
+                std::string extra;
+                if (!range.empty() && ranges && st == "200 OK") {
+                    const size_t from = (size_t)strtoull(range.c_str(), nullptr, 10);
+                    if (from >= b.size()) {
+                        st = "416 Range Not Satisfiable";
+                        b.clear();
+                    } else {
+                        extra = "Content-Range: bytes " + std::to_string(from) + "-" +
+                                std::to_string(b.size() - 1) + "/" + std::to_string(b.size()) + "\r\n";
+                        b = b.substr(from);
+                        st = "206 Partial Content";
+                    }
+                }
+                const std::string head = "HTTP/1.1 " + st + "\r\nContent-Type: application/json\r\n" + extra +
                                          "Content-Length: " + std::to_string(b.size()) +
-                                         "\r\nConnection: close\r\n\r\n" + b;
+                                         "\r\nConnection: close\r\n\r\n";
+                const int drop = dropAfter.exchange(-1);
+                const std::string resp = head + (drop >= 0 && (size_t)drop < b.size() ? b.substr(0, drop) : b);
                 send(c, resp.data(), (int)resp.size(), 0);
-                CLOSESOCK(c);
+                if (held != (sock_t)-1) {
+                    CLOSESOCK(held);
+                    held = (sock_t)-1;
+                }
+                if (drop >= 0 && hold.exchange(false))
+                    held = c; // closed at the next request: the client must give up first
+                else
+                    CLOSESOCK(c);
             }
         });
         return true;
@@ -156,6 +188,8 @@ struct TinyServer {
         CLOSESOCK(s);
         if (thread.joinable())
             thread.join();
+        if (held != (sock_t)-1)
+            CLOSESOCK(held);
         CLOSESOCK(listener);
     }
 };
@@ -747,6 +781,62 @@ TEST(update_download)
     CHECK(!httpDownload(server.url("/pkg.zip"), "unit_update_dl3.bin", &got, &cancel, &err));
     CHECK(!exists("unit_update_dl3.bin"));
     remove("unit_update_dl.bin");
+}
+
+// A connection that drops halfway (another network) is tried again and the
+// download goes on from where it stopped.
+TEST(update_download_resumes)
+{
+    setDownloadRetry(5, 50, 100, 5);
+    TinyServer server;
+    CHECK(server.start());
+    std::string payload(1024 * 1024 + 5, '\0');
+    for (size_t i = 0; i < payload.size(); ++i)
+        payload[i] = (char)(i * 7 + (i >> 11));
+    server.routes["/pkg.zip"] = payload;
+    std::atomic<int64_t> got{0};
+    std::string err, hex;
+
+    server.dropAfter = 300000;
+    CHECK(httpDownload(server.url("/pkg.zip"), "unit_update_resume.bin", &got, nullptr, &err));
+    CHECK_EQ(got.load(), (int64_t)payload.size());
+    CHECK(sha256File("unit_update_resume.bin", &hex));
+    CHECK_EQ(hex, sha256Hex(payload.data(), payload.size()));
+    CHECK_EQ(server.rangeLog.size(), (size_t)2);
+    CHECK_EQ(server.rangeLog[0], std::string());
+    CHECK_EQ(server.rangeLog[1], std::string("300000-"));
+
+    // A server without ranges sends everything again: the file starts over
+    server.rangeLog.clear();
+    server.ranges = false;
+    server.dropAfter = 200000;
+    CHECK(httpDownload(server.url("/pkg.zip"), "unit_update_resume.bin", &got, nullptr, &err));
+    CHECK_EQ(got.load(), (int64_t)payload.size());
+    CHECK(sha256File("unit_update_resume.bin", &hex));
+    CHECK_EQ(hex, sha256Hex(payload.data(), payload.size()));
+    CHECK_EQ(server.rangeLog.size(), (size_t)2);
+
+    // A connection that stalls (no data, not closed) is dropped and resumed
+    server.rangeLog.clear();
+    server.ranges = true;
+    setDownloadRetry(5, 50, 100, 2);
+    server.hold = true;
+    server.dropAfter = 100000;
+    const auto t0 = std::chrono::steady_clock::now();
+    CHECK(httpDownload(server.url("/pkg.zip"), "unit_update_resume.bin", &got, nullptr, &err));
+    CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(20));
+    CHECK(sha256File("unit_update_resume.bin", &hex));
+    CHECK_EQ(hex, sha256Hex(payload.data(), payload.size()));
+    CHECK_EQ(server.rangeLog.size(), (size_t)2);
+    CHECK_EQ(server.rangeLog[1], std::string("100000-"));
+
+    // A missing file is not tried again
+    server.rangeLog.clear();
+    CHECK(!httpDownload(server.url("/gone"), "unit_update_resume2.bin", &got, nullptr, &err));
+    CHECK_EQ(server.rangeLog.size(), (size_t)1);
+    CHECK(!exists("unit_update_resume2.bin"));
+    remove("unit_update_resume.bin");
+    setDownloadRetry(40, 2000, 30000, 20);
 }
 
 TEST(update_test_channel_check)
