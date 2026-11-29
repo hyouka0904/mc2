@@ -1340,6 +1340,7 @@ void MissionBegin::beginDesigns( bool fromTitle )
 	if ( bDesigns )
 		return;
 	designsFromTitle = fromTitle;
+	fprintf( stderr, "[designs] screen\n" );
 	for ( int i = 0; i < 5; i++ )
 		for ( int j = 0; j < 3; j++ )
 		{

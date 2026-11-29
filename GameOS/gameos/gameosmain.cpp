@@ -128,6 +128,8 @@ static void apply_script_event(const input_script::Event& e)
         input::scriptedMouseMove(e.x, e.y);
         break;
     case input_script::Type::ButtonDown:
+        fprintf(stderr, "[input] click %d at %d,%d\n", e.button, (int)input::getMouseInfo()->x_, (int)input::getMouseInfo()->y_);
+        [[fallthrough]];
     case input_script::Type::ButtonUp:
         input::scriptedMouseButton(e.button, e.type == input_script::Type::ButtonDown);
         break;

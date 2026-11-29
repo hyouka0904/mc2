@@ -229,6 +229,8 @@ void MechLabScreen::begin()
 	componentCount = 0;
 	bSaveDlg = 0;
 	status = RUNNING;
+	if ( LogisticsData::inDesigns() )
+		fprintf( stderr, "[designs] mech lab\n" );
 	bDragLeft= 0;
 	bErrorDlg = 0;
 
