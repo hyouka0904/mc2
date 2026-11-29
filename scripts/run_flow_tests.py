@@ -287,8 +287,11 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout):
     problems += ["log lacks %r" % e for e in flow.get("expect", []) if e not in text]
     problems += ["log has %r" % b for b in FORBIDDEN if b in text]
     problems += ["log has %r" % b for b in flow.get("forbid", []) if b in text]
-    problems += ["no %s" % f for f in flow.get("expect_files", [])
-                 if not os.path.exists(os.path.join(user_dir, f))]
+    for f in flow.get("expect_files", []):
+        if not os.path.exists(os.path.join(user_dir, f)):
+            where = os.path.dirname(os.path.join(user_dir, f))
+            found = sorted(os.listdir(where)) if os.path.isdir(where) else "no folder"
+            problems.append("no %s (found: %s)" % (f, found))
     if "expect_cfg" in flow:
         problems += check_cfg(os.path.join(user_dir, "options.cfg"), flow["expect_cfg"])
     return problems
