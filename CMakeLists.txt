@@ -45,6 +45,8 @@ endif()
 if(MSVC)
 	add_definitions(-DPLATFORM_WINDOWS)
 	add_definitions(-D_CRT_SECURE_NO_WARNINGS)
+	# Sources are UTF-8: read them so whatever the system code page is
+	add_compile_options(/utf-8)
 	message("Compiling on M$ Windows")
 endif()
 

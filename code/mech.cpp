@@ -2097,7 +2097,7 @@ void BattleMech::resetComponents (long totalComponents, long *componentList)
 	}
 
 	//-----------------------------------------------------------------------------
-	// Reset the weapon Node Data in the mech Appearance..�.
+	// Reset the weapon Node Data in the mech Appearance...
 	appearance->resetWeaponNodes();
 		
 	//--------------------------------------------------------------------------

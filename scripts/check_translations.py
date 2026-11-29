@@ -25,7 +25,7 @@ def load_translations(root=ROOT):
     ))
     originals = dict(re.findall(
         r'\{\s*(IDS_\w+)\s*,\s*"((?:\\.|[^"\\])*)"\s*\}',
-        (root / "res/strings/strings.res.cpp").read_text(encoding="cp1252"),
+        (root / "res/strings/strings.res.cpp").read_text(encoding="utf-8"),
     ))
     path = root / "localization/zh-TW/strings.txt"
     entries, names, errors = {}, set(), []
