@@ -546,8 +546,6 @@ class gosTexture {
         gosTexture(gos_TextureFormat fmt, const char* fname, DWORD hints, BYTE* pdata, DWORD size, bool from_memory)
         {
 
-	        //if(fmt == gos_Texture_Detect || /*fmt == gos_Texture_Keyed ||*/ fmt == gos_Texture_Bump || fmt == gos_Texture_Normal)
-            //     PAUSE((""));
 
             format_ = fmt;
             if(fname) {
@@ -576,8 +574,6 @@ class gosTexture {
 
         gosTexture(gos_TextureFormat fmt, DWORD hints, DWORD w, DWORD h, const char* texname)
         {
-	        //if(fmt == gos_Texture_Detect /*|| fmt == gos_Texture_Keyed*/ || fmt == gos_Texture_Bump || fmt == gos_Texture_Normal)
-            //     PAUSE((""));
 
             format_ = fmt;
             if(texname) {
@@ -604,7 +600,6 @@ class gosTexture {
 
         ~gosTexture() {
 
-            //SPEW(("Destroying texture: %s\n", filename_));
 
             gosASSERT(is_locked_ == false);
 
@@ -1180,9 +1175,6 @@ class gosRenderer {
 
         // Screen coordinates to clip space; the frame fills the window
         void updateProjection() {
-            // x = 1/w; x =2*x - 1;
-            // y = 1/h; y= 1- y; y =2*y - 1;
-            // z = z;
             projection_ = mat4(2.0f / (float)width_, 0, 0.0f, -1.0f,
                     0, -2.0f / (float)height_, 0.0f, 1.0f,
                     0, 0, 1.0f, 0.0f,
@@ -1377,9 +1369,6 @@ const std::string gosRenderer::s_Foreground = std::string("Foreground");
 void gosRenderer::init() {
     initRenderStates();
 
-    // x = 1/w; x =2*x - 1;
-    // y = 1/h; y= 1- y; y =2*y - 1;
-    // z = z;
 	graphics::get_drawable_size(win_h_, &Environment.drawableWidth, &Environment.drawableHeight);
     updateProjection();
 
@@ -2137,7 +2126,6 @@ void gosRenderer::drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLAR
 	mat->getShader()->setMat4("projection_", projection_);
 
     mat->setTransform(transform);
-    //mat->setFogColor(fog_color_);
 
 	gosMesh::drawIndexed(ib, vb, vdecl, mat);
 
@@ -2156,8 +2144,6 @@ void gosRenderer::drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLAR
 
 	// maybe getCurMaterial->set.... to not set it from outer code?
 	//vec4 vp = g_gos_renderer->getRenderViewport();
-	//mat->getShader()->setFloat4("vp", vp);
-	//mat->getShader()->setMat4("projection_", projection_);
 
 	gosMesh::drawIndexed(ib, vb, vdecl);
 
@@ -2698,7 +2684,6 @@ void __stdcall gos_LockTexture( DWORD Handle, DWORD MipMapSize, bool ReadOnly, T
     TextureInfo->Pitch = pitch;
     TextureInfo->Type = info.format_;
 
-    //gosASSERT(0 && "Not implemented");
 }
 
 void __stdcall gos_UnLockTexture( DWORD Handle )
@@ -2706,7 +2691,6 @@ void __stdcall gos_UnLockTexture( DWORD Handle )
     gosTexture* ptex = g_gos_renderer->getTexture(Handle);
     ptex->Unlock();
 
-    //gosASSERT(0 && "Not implemented");
 }
 
 void __stdcall gos_UpdateTextureRGBA( DWORD Handle, const void* Pixels )
@@ -2761,7 +2745,6 @@ void __stdcall gos_SetRenderState( gos_RenderState RenderState, int Value )
 {
     gosASSERT(g_gos_renderer);
     // gos_BlendDecal mode is not suported (currently texture color always modulated with vertex color)
-    //gosASSERT(RenderState!=gos_State_TextureMapBlend || (Value == gos_BlendDecal));
     g_gos_renderer->setRenderState(RenderState, Value);
 }
 
@@ -2783,7 +2766,6 @@ void __stdcall gos_SetupViewport( bool FillZ, float ZBuffer, bool FillBG, DWORD 
 void __stdcall gos_SetRenderViewport(float x, float y, float w, float h)
 {
     gosASSERT(g_gos_renderer);
-	//glViewport(x, y, w, h);
 	g_gos_renderer->setRenderViewport(vec4(x, y, w, h));
 }
 
@@ -2829,7 +2811,6 @@ void __stdcall gos_TextDrawBackground( int Left, int Top, int Right, int Bottom,
 {
     gosASSERT(g_gos_renderer);
 
-    //PAUSE((""));
 
     gos_VERTEX v[4];
     v[0].x = (float)Left;

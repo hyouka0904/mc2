@@ -413,8 +413,6 @@ void MPConnectionType::update()
 
 
 
-	//helpTextID = 0;
-	//helpTextHeaderID = 0;
 
 	/*
 	for ( int i = 0; i < buttonCount; i++ )

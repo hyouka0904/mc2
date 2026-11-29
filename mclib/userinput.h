@@ -496,8 +496,6 @@ class UserInput
 		}
 
 //		bool isLeftHeld() { 
-//			return isLeftClick && lastLeftMouseButtonState == MC2_MOUSE_DOWN;
-//		}
 
 		bool isLeftDoubleClick (void)
 		{

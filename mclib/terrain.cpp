@@ -300,7 +300,6 @@ long Terrain::init (PacketFile* pakFile, int whichPacket, unsigned long visibleV
 		(realVerticesMapSide != 60))
 	{
 		PAUSE(("This map size NO longer supported %d.  Must be 120, 100, 80 or 60 now!  Can Continue, for NOW!!",realVerticesMapSide));
-//		return -1;
 	}
 	
 	init( realVerticesMapSide, pakFile, visibleVertices, percent, percentRange );	
@@ -750,11 +749,9 @@ long Terrain::update (void)
 
 	//----------------------------------------------------------------
 	// Nothing is ever visible.  We recalc every frame.  True LOS!
-//	Terrain::VisibleBits->resetAll(0);
 		
 	if (godMode)	
 	{
-//		Terrain::VisibleBits->resetAll(0xff);
 	}
 
 	if (turn > terrainLineChanged+10)
@@ -1044,8 +1041,6 @@ void Terrain::geometry (void)
 			
 			//----------------------------------------------------------------------------------
 			//We must transform these but should NOT draw any face where all three are fogged. 
-//			if (currentVertex->hazeFactor == 1.0f)		
-//				onScreen = false;
 		}
 		else
 		{

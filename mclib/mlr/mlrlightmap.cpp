@@ -114,7 +114,6 @@ MLRLightMap::MLRLightMap(MLRTexture *tex) :
 	state.SetTextureHandle(tex->GetTextureHandle());
 	state.SetRenderDeltaMask(MLRState::TextureMask);
 
-//	state.SetFogData(0xffffffff, 0.0f, 1.0f, 100.0f);
 #ifdef OLDFOG
 	state.SetFogMode(MLRState::DisableFogMode);
 #else
@@ -432,7 +431,6 @@ void
 								{
 									if(theTest.IsClipped(mask))
 									{
-			//							GetDoubleBC(l, bc0, bc1, transformedCoords[k0], transformedCoords[k1]);
 
 										//
 										//-------------------------------------------
@@ -976,7 +974,6 @@ void
 								{
 									if(theTest.IsClipped(mask))
 									{
-			//							GetDoubleBC(l, bc0, bc1, transformedCoords[k0], transformedCoords[k1]);
 
 										//
 										//-------------------------------------------

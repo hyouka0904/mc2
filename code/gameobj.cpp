@@ -551,7 +551,6 @@ void WeaponFireChunk::buildTerrainTarget (GameObjectPtr target,
 	targetType = WEAPONFIRECHUNK_TARGET_TERRAIN;
 	targetId = target->getPartId();
 
-	//target->getCellPosition(targetCell[0], targetCell[1]);
 
 	weaponIndex = _weaponIndex;
 	hit = _hit;
@@ -868,10 +867,7 @@ void WeaponFireChunk::unpack (GameObjectPtr attacker) {
 		target = (GameObjectPtr)MPlayer->moverRoster[targetId];
 		//----------------------------------------------------------------------------
 		// Mover targets could be NULL now, since we free them when they're destroyed.
-		//if (target == NULL) {
 		//	DebugWeaponFireChunk (this, NULL, attacker);
-		//	Assert(false, 0, " WeaponFireChunk.unpack: NULL Mover Target (save wfchunk.dbg file) ");
-		//}
 		}
 	else if (targetType == 1 /*WEAPONFIRECHUNK_TARGET_TERRAIN*/) {
 		target = ObjectManager->findByPartId(targetId);
@@ -1115,13 +1111,10 @@ void WeaponHitChunk::buildMoverTarget (GameObjectPtr target,
 
 	targetType = WEAPONHITCHUNK_TARGET_MOVER;
 	targetId = ((MoverPtr)target)->getNetRosterIndex();
-	//Assert((targetId > -1) && (targetId < MPlayer->numMovers), targetId, " WeaponHitChunk.buildMoverTarget: bad targetId ");
 	cause = _cause;
 	//Assert((cause
 	damage = _damage;
-	//Assert((damage >= ) && (damage < 1024), damage, " WeaponHitChunk.buildMoverTarget: bad damage ");
 	hitLocation = _hitLocation;
-	//Assert((hitLocation > -2) && (hitLocation < 12), hitLocation, " WeaponHitChunk.buildMoverTarget: bad hitLocation ");
 	if ((_entryAngle >= -45.0) && (_entryAngle <= 45.0))
 		entryAngle = 0; //MECH_HIT_ARC_FRONT;
 	else if ((_entryAngle  > -135.0) && (_entryAngle < -45.0))
@@ -1161,7 +1154,6 @@ void WeaponHitChunk::buildCameraDroneTarget (GameObjectPtr target,
 	specialId = targetId - MIN_CAMERA_DRONE_ID;
 
 	damage = _damage;
-	//Assert((damage >= ) && (damage < 1024), damage, " WeaponHitChunk.buildMoverTarget: bad damage ");
 
 	if ((_entryAngle >= -45.0) && (_entryAngle <= 45.0))
 		entryAngle = 0; //MECH_HIT_ARC_FRONT;
@@ -1213,7 +1205,6 @@ void WeaponHitChunk::build (GameObjectPtr target, WeaponShotInfoPtr shotInfo, bo
 				buildCameraDroneTarget(target, shotInfo->damage, shotInfo->entryAngle);
 				break;
 			default:
-				//Fatal(0, " WeaponHitChunk.build: bad target type ");
 				break;
 		}
 	}
@@ -1409,17 +1400,10 @@ bool WeaponHitChunk::valid (long from) {
 		shotInfo.masterId = cause;
 		shotInfo.damage = damage;
 		shotInfo.hitLocation = hitLocation;
-		//shotInfo.entryAngle = entryQuadTable[entryAngle];
 		switch (targetType) {
 			case WEAPONHITCHUNK_TARGET_MOVER:
 				#ifdef _DEBUG
-				//if (WeaponHitLog)
-				//	WeaponHitLog->writeString("==>handleAppWeaponHit\n");
 				#endif
-				//FromMP = true;
-				//if (moverRoster[chunk.targetId])
-				//	moverRoster[chunk.targetId]->handleWeaponHit(&shotInfo);
-				//FromMP = false;
 				break;
 			case WEAPONHITCHUNK_TARGET_TERRAIN:
 			case WEAPONHITCHUNK_TARGET_SPECIAL: {
@@ -1432,7 +1416,6 @@ bool WeaponHitChunk::valid (long from) {
 					if (CombatLog) {
 						CombatLog->write(s);
 						CombatLog->dump();
-						//CombatLog->close();
 					}
 					DebugWeaponHitChunk(this, NULL);
 					return(false);
@@ -1490,7 +1473,6 @@ void GameObject::init (bool create) {
 	status = OBJECT_STATUS_NORMAL;
 	tonnage = 0.0;
 	d_vertexNum = -1;
-	//team = 255;
 	collisionFreeFromWID = 0;
 	collisionFreeTime = 0.0;
 	screenPos.x = 0.0f;
@@ -1553,7 +1535,6 @@ void GameObject::init (bool create, ObjectTypePtr _type) {
 
 	typeHandle = _type->whatAmI();
 #ifdef _DEBUG
-//	id = _type->getName();
 #endif
 	objectClass = GAMEOBJECT;
 }
@@ -1651,7 +1632,6 @@ Stuff::Vector3D GameObject::relativePosition (float angle, float distance, unsig
 	shiftVect.y *= cosine;
 	shiftVect.y -= (tx * sine);
 
-	//shiftVect.rotate(angle);
 	shiftVect *= distance;
 
 	Stuff::Vector2DOf<float> relPos;
@@ -1916,12 +1896,10 @@ inline bool GameObject::lineOfSight (GameObjectPtr target, float startExtRad, bo
 					//Inverse is NOT always true!!!!
 					// I can demonstrate a case!!
 					// -fs
-				   // ObjectManager->moverLineOfSightTable[(target->handle * ObjectManager->maxMovers) + handle] = 1;
 				}
 				else 
 				{
 					ObjectManager->moverLineOfSightTable[index] = 0;
-					// ObjectManager->moverLineOfSightTable[(target->handle * ObjectManager->maxMovers) + handle] = 0;
 				}
 			}
 			
@@ -1960,12 +1938,6 @@ inline bool GameObject::lineOfSight (GameObjectPtr target, float startExtRad, bo
 	//Try yanking these and just use the location the weapon fire is going to.
 	// With the extent radius, like I originally did.
 	// -fs
-	//long lineOfSightNodes[20];
-	//long numNodes = target->getLineOfSightNodes(cellPositionRow, cellPositionCol, lineOfSightNodes);
-//	for (long i = 0; i < numNodes; i++)
-//	{
-//		if (land->IsGameSelectTerrainPosition(getLOSPosition()))
-//		{
 			float elev = land->getTerrainElevation(getLOSPosition());
 			(void)(getLOSPosition().z - elev);
 
@@ -1990,7 +1962,6 @@ inline bool GameObject::lineOfSight (GameObjectPtr target, float startExtRad, bo
 void GameObject::destroy (void) {
 
 	//Never need to call this.  Heap destruct will get this!!
-//	ObjectManager->removeObjectType(typeHandle);
 
 }
 

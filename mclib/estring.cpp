@@ -640,7 +640,6 @@ void EString::Format( const EChar* p_Str, ... )
 				{
 					unsigned short buffer;
 					GetStringTypeEx(LOCALE_SYSTEM_DEFAULT, CT_CTYPE1, p_Tmp, 1, &buffer);
-					//if (buffer == C1_DIGIT || buffer == C1_XDIGIT)
 					if (buffer & C1_DIGIT)	//mh
 						p_Tmp = KSInc(p_Tmp);
 					else
@@ -954,10 +953,6 @@ int EString::Compare( const EChar* p_String, bool Case_Sensitive ) const
 		return 1;
 	}
 	
-	//if ( m_pBuffer->m_Data_Length != Length )
-	//{
-	//	return ( m_pBuffer->m_Data_Length < Length ? -1 : 1 );
-	//}
 	if ( Case_Sensitive )
 	{
 		// compare the common part only: memcmp over Length read past a

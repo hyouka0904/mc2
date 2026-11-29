@@ -437,12 +437,10 @@ class GroundVehicle : public Mover {
 
 #ifdef USE_SALVAGE
 		virtual bool isCaptureable (long capturingTeamID) {
-			//return ((captureable || salvage != NULL) && (getTeamId() != capturingTeamID) && !isDestroyed());
 			return ((getFlag(OBJECT_FLAG_CAPTURABLE) || (salvage != NULL)) && (getTeamId() != capturingTeamID) && !isDestroyed());
 		}
 #else
 		virtual bool isCaptureable (long capturingTeamID) {
-			//return (captureable && (getTeamId() != capturingTeamID) && !isDestroyed());
 			return (getFlag(OBJECT_FLAG_CAPTURABLE) && (getTeamId() != capturingTeamID) && !isDestroyed());
 		}
 #endif

@@ -367,8 +367,6 @@ void ComponentIconListBox::setType( int newType, int otherNewType, int orThis )
 		int count = 256;
 		LogisticsComponent* pComp[256];
 		LogisticsData::instance->getAllComponents( pComp, count );
-		//for ( int j = 0; j < 2048; j++ )
-		//{
 			for ( int i = 0; i < count; i++ )
 			{
 				ComponentListItem* pItem = new ComponentListItem( pComp[i] );
@@ -376,15 +374,10 @@ void ComponentIconListBox::setType( int newType, int otherNewType, int orThis )
 			}			
 	
 
-	//	for ( EList< ComponentListItem*, ComponentListItem* >::EIterator iter = masterComponentList.Begin();
 	//	!iter.IsDone(); iter++ )
 	//	{
 	///		delete *iter;
-	//		turn++;
-	//	}
 
-	//	masterComponentList.Clear();
-	//	}
 	}
 
 	for ( EList< ComponentListItem*, ComponentListItem* >::EIterator iter = masterComponentList.Begin();

@@ -47,7 +47,6 @@ namespace MidLevelRenderer {
 
 					Verify(!Stuff::Small_Enough(v.w));
 
-//					Tell_Value(v);
 
 					rhw = 1.0f / v.w;
 

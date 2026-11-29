@@ -39,7 +39,6 @@ ChatWindow::ChatWindow(  )
 
 ChatWindow::~ChatWindow()
 {
-//	listBox.destroy( );
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -544,7 +543,6 @@ ChatWidget::ChatWidget()
 
 ChatWidget::~ChatWidget()
 {
-//	listBox.destroy();
 }
 
 void ChatWidget::init( )

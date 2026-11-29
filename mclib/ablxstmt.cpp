@@ -221,8 +221,6 @@ void execAssignmentStatement (SymTableNodePtr idPtr) {
 	
 	//------------------------
 	// Pop the size, if nec...
-	//if (targetTypePtr->form == FRM_ARRAY)
-	//	pop();
 
 	//---------------------------------------------------------------
 	// Routine execExpression() leaves the expression value on top of
@@ -245,7 +243,6 @@ void execAssignmentStatement (SymTableNodePtr idPtr) {
         // sebi: ORIG BUG FIX
         // in arr[25];
         // ...
-        // arr = "aaa";
         // this will copy size bytes (25) from "aaa", which is effectively only 4 bytes!
         // so this fixes it
         const int srclen = strlen(src) + 1;
@@ -343,7 +340,6 @@ TypePtr execDeclaredRoutineCall (SymTableNodePtr routineIdPtr, bool skipOrder) {
 		StaticDataPtr = CurModule->getStaticData();
 		CallModuleInit = !CurModule->getInitCalled();
 		CurModule->setInitCalled(true);
-	//	routineEntry(ModuleRegistry[CurModule->getHandle()].moduleIdPtr);
 	}
 
 	if (ProfileLog) {
@@ -369,7 +365,6 @@ TypePtr execDeclaredRoutineCall (SymTableNodePtr routineIdPtr, bool skipOrder) {
 	// If we're calling a library function, reset some module-specific
 	// info...
 	if (isLibraryCall) {
-	//	routineExit(ModuleRegistry[CurModule->getHandle()].moduleIdPtr);
 		CurModule = PrevModule;
 		CurModuleHandle = CurModule->getHandle();
 		if (debugger)

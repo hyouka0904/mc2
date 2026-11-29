@@ -597,7 +597,6 @@ GameObjectPtr GroundVehicleType::createInstance (void) {
 		return(NULL);
 
 	newVehicle->init(true, this);
-	//newVehicle->setIdNumber(NextIdNumber++);
 
 	return(newVehicle);
 }
@@ -732,7 +731,6 @@ void GroundVehicle::init (bool create) {
 
 	longName[0] = 0;
 
-	//Mover::init();
 	objectClass = GROUNDVEHICLE;
 
 	numBodyLocations = NUM_GROUNDVEHICLE_LOCATIONS;
@@ -1007,7 +1005,6 @@ long GroundVehicle::init (FitIniFile* vehicleFile)
 				break;
 			case COMPONENT_FORM_ECM:
 				ecm = curItem;
-				//if (sensor != 255)
 				//	SensorManager->addEcm(this, MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
 				break;
 			case COMPONENT_FORM_PROBE:
@@ -1215,14 +1212,6 @@ long GroundVehicle::calcCV (bool calcMax) {
 
 	//---------------
 	// Heat Factor...
-//	float heatFactor = 0;
-//	for (weaponIndex = numOther; weaponIndex < (numOther + numWeapons); weaponIndex++)
-//		if (calcMax || !inventory[weaponIndex].disabled)
-//			heatFactor -= inventory[weaponIndex].heatPerSec;
-//	heatFactor *= 10.0;
-//	if (heatFactor > 0.0)
-//		heatFactor = 0.0;
-//	defensiveBR += heatFactor;
 
 	//--------------------------------
 	// Any other special Components..?
@@ -1294,8 +1283,6 @@ void GroundVehicle::mineCheck (void) {
 			if (MPlayer) 
 			{
 				gosASSERT("Fix more multiplyer--make sure position of mine is right!");
-				//long tilePos[4];
-				//getTileCellPosition(tilePos[0], tilePos[1], tilePos[2], tilePos[3]);
 				//MPlayer->addMineChunk(tilePos[2],
 				//					  tilePos[3],
 				//					  1,
@@ -1325,8 +1312,6 @@ void GroundVehicle::mineCheck (void) {
 				if (MPlayer) 
 				{
 					gosASSERT("Fix position!");
-					//long tilePos[4];
-					//getTileCellPosition(tilePos[0], tilePos[1], tilePos[2], tilePos[3]);
 					//MPlayer->addMineChunk(tilePos[2],
 					//					  tilePos[3],
 					//					  1,
@@ -1363,14 +1348,12 @@ bool GroundVehicle::pivotTo (void) {
 	{
 		targetPosition = target->getPosition();
 		relFacingToTarget = relFacingTo(targetPosition);
-		//maxVehiclePivotRate = ((GroundVehicleDynamicsTypePtr)(((GroundVehicleTypePtr)type)->dynamicsType))->maxTurretYawRate * frameLength;
 		hasTarget = true;
 	}
 	else if (pilot->getCurTacOrder()->code == TACTICAL_ORDER_ATTACK_POINT) 
 	{
 		targetPosition = pilot->getAttackTargetPoint();
 		relFacingToTarget = relFacingTo(targetPosition);
-		//maxVehiclePivotRate = ((GroundVehicleDynamicsTypePtr)(((GroundVehicleTypePtr)type)->dynamicsType))->maxTurretYawRate * frameLength;
 		hasTarget = true;
 	}
 
@@ -1698,7 +1681,6 @@ bool GroundVehicle::updateMovePath (float& newRotate, char& newThrottleSetting, 
 		float myDistanceFromGoal = pilot->getMoveDistanceLeft();
 		aheadOfPointVehicle = (myDistanceFromGoal < pointDistanceFromGoal);
 		if (aheadOfPointVehicle) {
-			//allowedToRun = false;
 			if (getSpeedState() == SPEED_STATE_MOVING_FAST) 
 			{
 				//-------------------------------------------------
@@ -1984,7 +1966,6 @@ void GroundVehicle::setNextMovePath (char& newThrottleSetting) {
 	//----------------------------------------
 	// If this is only an intermediate path,
 	// let's check where we need to go next...
-	//pilot->clearMovePath(ORDER_CURRENT);
 
 	Stuff::Vector3D nextWayPoint;
 	bool haveWayPoint = pilot->getNextWayPoint(nextWayPoint, true);
@@ -1995,7 +1976,6 @@ void GroundVehicle::setNextMovePath (char& newThrottleSetting) {
 		}
 	else {
 		pilot->clearMoveOrders();
-		//pilot->setMoveGoal(MOVEGOAL_NONE, NULL);
 		newThrottleSetting = 0;
 	}
 }
@@ -2118,7 +2098,6 @@ void GroundVehicle::updateMovement (void) {
 
 	calcThrottleLimits(minThrottle, maxThrottle);
 	
-//	if (!pilot->isYielding())
 		goalReached = updateMovePath(newRotate, newThrottleSetting, newMoveState, minThrottle, maxThrottle);
 
 	if (goalReached)
@@ -2528,7 +2507,6 @@ bool GroundVehicle::crashAvoidanceSystem (void) {
 		clippingCorner = (firstCornerClipped && secondCornerClipped);
 	}
 
-	//bool stepOnMover = getPathLocked(tileR, tileC, cellR, cellC, crashAvoidSelf);
 	bool reachedEnd;
 	bool blockReachedEnd;
 	bool nearingMover = getPathRangeLock(crashAvoidPath, &reachedEnd);
@@ -2564,10 +2542,7 @@ bool GroundVehicle::crashAvoidanceSystem (void) {
 					pilot->clearMovePath(ORDER_CURRENT, i);
 				pilot->setMoveGlobalPath(ORDER_CURRENT, NULL, 0);
 				*/
-				//pilot->clearMoveOrders(ORDER_CURRENT);
 				pilot->rethinkPath(0);
-				//pilot->pausePath();
-				//pilot->setMoveYieldTime(scenarioTime + crashYieldTime);
 				control.brake();
 				}
 			else {
@@ -3407,7 +3382,6 @@ long GroundVehicle::update (void)
 			float posDelta = curPos.GetLength();
 			if (posDelta > MPlayer->warpFactor)
 				newPosition = correctPos;
-				//vel.Subtract(correctPos, curPos);
 			if (!GameMap->inBounds(moveChunk.stepPos[0][0], moveChunk.stepPos[0][1]))
 				Fatal(0, " gvehicl.update: newMoveChunk stepPos not on map! ");
 		}
@@ -4134,7 +4108,6 @@ long GroundVehicle::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 		return(NO_ERR);
 
 	numWeaponHitsHandled++;
-	//if (addMultiplayChunk)
 	//	MPlayer->addWeaponHitChunk(this, shotInfo);
 
 	//------------------------------------------------------------
@@ -4270,7 +4243,6 @@ long GroundVehicle::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 		// Change per design meeting.  4/23/01.
 		if ((mineLayer == 0) && (getCommanderId() == Commander::home->getId())) 
 		{
-		//	disable( POWER_USED_UP );
 			soundSystem->playBettySample( BETTY_MINES_GONE );
 		}
 	}
@@ -4368,8 +4340,6 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 	//------------------------------------------
 	// As of 4/9/97, missiles cannot be aimed...
 	// As of 4/30/98, they can be again... -fs
-	//if ((aimLocation != -1) && (MasterComponent::masterList[inventory[weaponIndex].masterID].getForm() == COMPONENT_FORM_WEAPON_MISSILE))
-	//	return(4);
 
 	MechWarriorPtr targetPilot = NULL;
 	if (target && target->isMover()) {
@@ -4392,8 +4362,6 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 	//---------------------------------------------------------------
 	// HACK: If aiming a shot and moving, make chance to hit equal to
 	// zero, yet still take shot (denny request: 4/22/98)
-	//if ((aimLocation != -1) && (getVelocity().GetLength() > 0.0))
-	//	attackChance = 0;
 
 	long hitLocation = -1;
 	if (target && (hitRoll < attackChance)) {
@@ -4481,7 +4449,6 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 			//-----------------------------------------------
 			// a MissileGen Object is ALL of the clusters.
 			// Don't make a thousand of them or the game implodes!
-			//numClusters = 1;
 	
 			//----------------------------------------------------
 			// Need to know which hotspot this comes from.
@@ -4669,8 +4636,6 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 		}
 		}
 	else {
-		//if ((aimLocation != -1) && (RandomNumber(100) < AimedFireAbort))
-		//	return(NO_ERR);
 		if (!isStreakMissile) { 
 
 			if (numShots != UNLIMITED_SHOTS) {
@@ -5074,7 +5039,6 @@ long GroundVehicle::handleWeaponFire (long weaponIndex,
 				//-----------------------------------------------
 				// a MissileGen Object is ALL of the clusters.
 				// Don't make a thousand of them or the game implodes!
-				//numClusters = 1;
 				unsigned char effectType = MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponSpecialEffect();
 				weaponFX = ObjectManager->createWeaponBolt(effectType);
 				if (!weaponFX)

@@ -230,7 +230,6 @@ long HeapManager::commitHeap (unsigned long commitSize)
 #endif
 #else
 		// only correct for 64bit?
-        // currentEbp = esp;
 #if defined(__x86_64__)
         asm("mov %%rsp, %0;"
             : "=r"(currentEbp)
@@ -1452,7 +1451,6 @@ Dealloc_Done:
 			count++;
 
 		//This may be OK?  Not logging when allocated!
-		//gosASSERT (count < NUMMEMRECORDS);		
 		
 		recordArray[count].ptr = NULL;
 		recordArray[count].size = 0;
@@ -1748,7 +1746,6 @@ bool UserHeap::mergeWithLower (HeapBlockPtr block)
 Fatal1:
 
 	walkHeap(FALSE,FALSE);
-	//Fatal(HEAP_CORRUPTED);
 
 	__asm
 	{

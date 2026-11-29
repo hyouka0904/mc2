@@ -135,8 +135,6 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 	result = textureFile.readIdLong("MaxTerrainDetails",numDetails);
 	gosASSERT(result == NO_ERR);
 
-	//result = textureFile.readIdLong("MaxTerrainTransitions",numTransitions);
-	//gosASSERT(result == NO_ERR);
 	numTransitions = MAX_MC2_TRANSITIONS;
 
 	unsigned long terrainTileCacheSize = 0;
@@ -896,10 +894,6 @@ void TerrainTextures::combineTxm (MemoryPtr dest, DWORD binNumber, long type, lo
 
 				//This is the alpha channel.  DO NOT COMBINE!!!
 				// Just copy in the CombineTXM AlphA!!
-				//combValue = combPercent * float(*combineRAM);
-				//destValue = destPercent * float(*dest);
-				//combValue += destValue;
-				//value = (unsigned char)combValue;
 				if (*dest < maskRAM[i])
 					*dest = maskRAM[i];
 				dest++;
@@ -1040,10 +1034,6 @@ void TerrainTextures::combineOverlayTxm (MemoryPtr dest, long type, long mipLeve
 				dest++;
 				combineRAM++;
 	
-				//combValue = combPercent * float(*combineRAM);
-				//destValue = destPercent * float(*dest);
-				//combValue += destValue;
-				//value = (unsigned char)combValue;
 				if (*dest < *combineRAM)
 					*dest = *combineRAM;
 				dest++;

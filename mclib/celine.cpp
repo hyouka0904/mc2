@@ -88,7 +88,6 @@ void LineElement::draw (void)
 			gos_SetRenderState( gos_State_Dither, 0);
 			gos_SetRenderState( gos_State_TextureMapBlend, gos_BlendModulate);
 			gos_SetRenderState( gos_State_Filter, gos_FilterNone);
-//			gos_SetRenderState( gos_State_TextureAddress, gos_TextureClamp );
 			gos_SetRenderState( gos_State_Texture, 0);
 		}
 		//--------------------------------
@@ -105,7 +104,6 @@ void LineElement::draw (void)
 			gos_SetRenderState( gos_State_Dither, 1);
 			gos_SetRenderState( gos_State_TextureMapBlend, gos_BlendModulate);
 			gos_SetRenderState( gos_State_Filter, gos_FilterBiLinear);
-//			gos_SetRenderState( gos_State_TextureAddress, gos_TextureClamp );
 			gos_SetRenderState( gos_State_Texture, 0);
 			if (!fadeTable)
 			{

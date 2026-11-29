@@ -630,7 +630,6 @@ void BldgAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 			}
 			else
 			{
-				//PAUSE(("Warning: %s texture name not found",textureName));
 				bldgShape->SetTextureHandle(i,0xffffffff);
 			}
 		}
@@ -791,8 +790,6 @@ void BldgAppearance::setObjStatus (long oStatus)
 				bldgShadowShape = appearType->bldgDmgShadowShape->CreateFrom();
 				
 				//Do shadows need to animate??
-				//if (bdAnimationState != -1)
-					//appearType->setAnimation(bldgShadowShape,bdAnimationState);
 				
 				beenInView = false; 
 			}
@@ -830,8 +827,6 @@ void BldgAppearance::setObjStatus (long oStatus)
 				bldgShadowShape = appearType->bldgShadowShape->CreateFrom();
 				
 				//Do shadows need to animate??
-//				if (bdAnimationState != -1)
-					//appearType->setAnimation(bldgShadowShape,bdAnimationState);
 				
 				beenInView = false; 
 			}
@@ -871,7 +866,6 @@ void BldgAppearance::setObjStatus (long oStatus)
 				}
 				else
 				{
-					//PAUSE(("Warning: %s texture name not found",textureName));
 					bldgShape->SetTextureHandle(i,0xffffffff);
 				}
 			}
@@ -1370,7 +1364,6 @@ bool BldgAppearance::recalcBounds (void)
 								}
 								else
 								{
-									//PAUSE(("Warning: %s texture name not found",textureName));
 									bldgShape->SetTextureHandle(j,0xffffffff);
 								}
 							}
@@ -1422,7 +1415,6 @@ bool BldgAppearance::recalcBounds (void)
 								}
 								else
 								{
-									//PAUSE(("Warning: %s texture name not found",textureName));
 									bldgShape->SetTextureHandle(i,0xffffffff);
 								}
 							}
@@ -1470,14 +1462,9 @@ bool BldgAppearance::playDestruction (void)
 			Stuff::LinearMatrix4D	localToWorld;
 			
             //Stuff::Vector3D offsetPosition;
-			//offsetPosition.x = Terrain::worldUnitsPerVertex / 3.0f;
-			//offsetPosition.y = -(Terrain::worldUnitsPerVertex / 3.0f);
-			//offsetPosition.z = 0.0f;
 
-			//OppRotate(offsetPosition,rotation);
 
 			Stuff::Vector3D actualPosition = position;
-			//actualPosition.Add(position,offsetPosition);
 
 			tPosition.x = -actualPosition.x;
 			tPosition.y = actualPosition.z;
@@ -1547,7 +1534,6 @@ long BldgAppearance::render (long depthFixup)
 			{
 				drawBars();
 
-				//drawSelectBrackets(color);
 			}
 		}
 
@@ -1583,14 +1569,9 @@ long BldgAppearance::render (long depthFixup)
 			Stuff::Point3D			tPosition;
 			
 			//Stuff::Vector3D offsetPosition;
-			//offsetPosition.x = Terrain::worldUnitsPerVertex / 3.0f;
-			//offsetPosition.y = -(Terrain::worldUnitsPerVertex / 3.0f);
-			//offsetPosition.z = 0.0f;
 
-			//OppRotate(offsetPosition,rotation);
 
 			Stuff::Vector3D actualPosition = position;
-			//actualPosition.Add(position,offsetPosition);
 
 			tPosition.x = -actualPosition.x;
 			tPosition.y = actualPosition.z;
@@ -1699,7 +1680,6 @@ long BldgAppearance::render (long depthFixup)
 		}
 
  			   
-//		selected = FALSE;
 //#define DRAW_BOX
 #ifdef DRAW_BOX
 		//---------------------------------------------------------
@@ -2123,14 +2103,9 @@ long BldgAppearance::update (bool animate)
 			Stuff::Point3D			tPosition;
 				
 			//Stuff::Vector3D offsetPosition;
-			//offsetPosition.x = Terrain::worldUnitsPerVertex / 3.0f;
-			//offsetPosition.y = -(Terrain::worldUnitsPerVertex / 3.0f);
-			//offsetPosition.z = 0.0f;
 
-			//OppRotate(offsetPosition,rotation);
 
 			Stuff::Vector3D actualPosition = position;
-			//actualPosition.Add(position,offsetPosition);
 
 			tPosition.x = -actualPosition.x;
 			tPosition.y = actualPosition.z;
@@ -2503,10 +2478,8 @@ long BldgAppearance::calcCellsCovered (Stuff::Vector3D& pos, short* cellList) {
 					if ((0 > cellR) || (Terrain::realVerticesMapSide * MAPCELL_DIM <= cellR)
 						|| (0 > cellC) || (Terrain::realVerticesMapSide * MAPCELL_DIM <= cellC))
 					{
-						//gosASSERT(false);
 						continue;
 					}
-	//				if (GameMap->inBounds(cellR, cellC)) {
 						//-------------------
 						// Record the cell...
 						if (numCoords > (maxCoords - 2))
@@ -2577,8 +2550,6 @@ void BldgAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int cou
 						pTmp->passable = true;
 						pTmp->gate = false;
 						pTmp->forest = true;
-						//pTmp->specialType = type;
-						//pTmp->specialID = counter;
 					}
 					
 					float cellLocalHeight = vertexPos.z * metersPerWorldUnit * 0.25f;
@@ -2948,7 +2919,6 @@ void BldgAppearance::markLOS (bool clearIt)
 			{
 				Stuff::Vector3D vertexPos, worldPos;
 				vertexPos = tempBldgShape->GetShapeVertexInEditor(i,j,-rotation);
-//				vertexPos = tempBldgShape->GetShapeVertexInWorld(i,j,-rotation);
 				worldPos.Add(position,vertexPos);
 	
 				int cellR, cellC;
@@ -3026,7 +2996,6 @@ void BldgAppearance::calcAdjCell (long& row, long& col)
 				land->worldToCell(worldPos,cellR,cellC);
 				
 				//MapCellPtr curCell = GameMap->getCell(cellR, cellC);
-				//curCell->setPassable(passable);	
 			}
 		}
 	}
@@ -3290,7 +3259,6 @@ void TreeAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 			}
 			else
 			{
-				//PAUSE(("Warning: %s texture name not found",textureName));
 				treeShape->SetTextureHandle(i,0xffffffff);
 			}
 		}
@@ -3500,7 +3468,6 @@ void TreeAppearance::setObjStatus (long oStatus)
 				}
 				else
 				{
-					//PAUSE(("Warning: %s texture name not found",textureName));
 					treeShape->SetTextureHandle(i,0xffffffff);
 				}
 			}
@@ -3540,7 +3507,6 @@ void TreeAppearance::setObjStatus (long oStatus)
 				}
 				else
 				{
-					//PAUSE(("Warning: %s texture name not found",textureName));
 					treeShadowShape->SetTextureHandle(i,0xffffffff);
 				}
 			}
@@ -3835,7 +3801,6 @@ bool TreeAppearance::recalcBounds (void)
 							}
 							else
 							{
-								//PAUSE(("Warning: %s texture name not found",textureName));
 								treeShape->SetTextureHandle(j,0xffffffff);
 							}
 						}
@@ -3885,7 +3850,6 @@ bool TreeAppearance::recalcBounds (void)
 							}
 							else
 							{
-								//PAUSE(("Warning: %s texture name not found",textureName));
 								treeShape->SetTextureHandle(i,0xffffffff);
 							}
 						}
@@ -3908,12 +3872,9 @@ long TreeAppearance::render (long depthFixup)
 	if (inView)
 	{
 		long color = SD_BLUE;
-		//unsigned long highLight = 0x007f7f7f;
 		if ((teamId > -1) && (teamId < 8)) {
-			//static unsigned long highLightTable[3] = {0x00007f00, 0x0000007f, 0x007f0000};
 			static uint32_t colorTable[3] = {SB_GREEN | 0xff000000, SB_BLUE | 0xff000000, SB_RED | 0xff000000};
 			color = colorTable[homeTeamRelationship];
-			//highLight = highLightTable[homeTeamRelationship];
 		}
 		//---------------------------------------------
 		// Call Multi-shape render stuff here.
@@ -3942,7 +3903,6 @@ long TreeAppearance::render (long depthFixup)
 		}
 
 		// I don't want my selection reset each time I draw HKG
-//		selected = FALSE;
 
 		//---------------------------------------------------------
 		// Render the Bounding Box to see if it is OK.
@@ -4269,7 +4229,6 @@ void TreeAppearance::markLOS (bool clearIt)
 			{
 				Stuff::Vector3D vertexPos, worldPos;
 				vertexPos = treeShape->GetShapeVertexInEditor(i,j,-rotation);
-//				vertexPos = treeShape->GetShapeVertexInWorld(i,j,-rotation);
 				worldPos.Add(position,vertexPos);
 	
 				int cellR, cellC;

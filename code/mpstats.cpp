@@ -79,10 +79,8 @@ int __cdecl sortStats( const void* pPlayer1, const void* pPlayer2 )
 		return -1;
 
 	//else if ( (player1)->kills > (player2)->kills )
-	//	return 1;
 
 	//else if ( (player1)->losses > (player2)->losses )
-	//	return 1;
 
 
 	return 0;
@@ -430,11 +428,7 @@ MPStatsResultsEntry::~MPStatsResultsEntry()
 void MPStatsResultsEntry::render( int x, int y )
 {
 	LogisticsScreen::render( x, y );
-	//if ( overlayColor )
-	//{
 	//	GUI_RECT rect = { textObjects[5].left(), rects[0].top(), rects[5].right(), rects[0].y() + rects[0].height() };
-	//	drawRect( rect, overlayColor );
-	//}
 }
 
 void MPStatsResultsEntry::init()

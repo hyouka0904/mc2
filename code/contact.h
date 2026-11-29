@@ -51,7 +51,6 @@ class ContactInfo {
 	public:
 
 		unsigned char				contactStatus[MAX_TEAMS];
-		//unsigned char				allContactStatus[MAX_TEAMS];
 		unsigned char				contactCount[MAX_TEAMS];	//How many mechs/vehicles have me on sensors?
 		unsigned char				sensors[MAX_SENSORS];		//index into sensor's contact list
 		unsigned short				teams[MAX_TEAMS];			//index into team's contact list
@@ -69,7 +68,6 @@ class ContactInfo {
 		void init (void) {
 			for (long i = 0; i < MAX_TEAMS; i++) {
 				contactStatus[i] = CONTACT_NONE;
-				//allContactStatus[i] = CONTACT_NONE;
 				contactCount[i] = 0;
 				teams[i] = 0;
 				teamSpotter[i] = 0;
@@ -267,9 +265,7 @@ class TeamSensorSystem {
 		long				numContactUpdatesPerPass;
 		long				curContactUpdate;
 		long				contacts[MAX_MOVERS];
-		//long				allContacts[MAX_MOVERS];
 		long				numContacts;
-		//long				numAllContacts;
 		long				numEnemyContacts;
 		SensorSystemPtr		sensors[MAX_SENSORS_PER_TEAM];
 		long				numSensors;

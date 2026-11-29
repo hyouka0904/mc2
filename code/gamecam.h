@@ -94,8 +94,6 @@ class GameCamera : public Camera
 			targetObject = target;
 			if( target )
 			{
-				//float newRotation = targetObject->getRotation();
-				//setCameraRotation(newRotation,newRotation);
 			}
 		}
 

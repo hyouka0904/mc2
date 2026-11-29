@@ -46,11 +46,9 @@ void
 #endif
 #ifdef I_SAY_YES_TO_MULTI_TEXTURES
 	int m;
-//	gos_PushCurrentHeap(StaticHeap);
 //	static DynamicArrayOf<int> *tex2count = new DynamicArrayOf<int>(Limits::Max_Number_Of_Multitextures);
 	int tex2count[Limits::Max_Number_Of_Multitextures];
 //	SPEW(("micgaert", "Michael!!! The new() on line 42 can cause memory leaks!"));
-//	gos_PopCurrentHeap();
 	for(m=0;m<currentNrOfPasses;m++)
 	{
 		tex2count[m] = 0;
@@ -101,8 +99,6 @@ void
 #endif
 			);
 
-//			gos_vertices[numGOSVertices].u = texCoords[j][0];
-//			gos_vertices[numGOSVertices].v = texCoords[j][1];
 
 #ifdef I_SAY_YES_TO_COLOR
 	#ifdef I_SAY_YES_TO_LIGHTING
@@ -586,7 +582,6 @@ int
 					{
 						if(theTest.IsClipped(mask))
 						{
-//							GetDoubleBC(l, bc0, bc1, transformedCoords[k0], transformedCoords[k1]);
 
 							//
 							//-------------------------------------------

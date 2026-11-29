@@ -352,7 +352,6 @@ void TG_TypeNode::SaveBinaryCopy (File &binFile)
 TG_ShapePtr TG_TypeShape::CreateFrom (void)
 {
 	TG_ShapePtr newShape = NULL;
-	//newShape = (TG_ShapePtr)TG_Shape::tglHeap->Malloc(sizeof(TG_Shape));
 	void* memarea = TG_Shape::tglHeap->Malloc(sizeof(TG_Shape));
 	newShape = ::new(memarea) TG_Shape();
 	gosASSERT(newShape != NULL);
@@ -1922,7 +1921,6 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 
 									if (specular < 0.0f)
 									{
-										//specular = fabs(specular);
 										specular *= specular;
 										specular *= specular;
 										specular *= specular;
@@ -2599,7 +2597,6 @@ void TG_Shape::Render (float forceZ, bool isHudElement, BYTE alphaValue, bool is
 
 	if (fogColor != 0xffffffff)
 	{
-		//gos_SetRenderState( gos_State_Fog, (int)&(fogColor));
 		gos_SetRenderState( gos_State_Fog, fogColor); // sebi
 	}
 	else
@@ -2976,7 +2973,6 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 							{
 								long index = j + (shadowNum * numVertices);
 
-								//if (!recalcShadows)
 								{
 									if (listOfShadowVertices[index].bDataIsNotValid)
 									{
@@ -3019,8 +3015,6 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 			
 									//-------------------------------------------------------------------
 									// Do transform math for the vertex.
-									//RotateLight(s_position,rotation);
-									//post.Add(s_position,*pos);
 									
 									Stuff::Vector3D rPos;
 									rPos.x = -s_position.x;
@@ -3039,7 +3033,6 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 								eye->projectZ(listOfShadowVertices[index].position,listOfShadowTVertices[index].transformedPosition);
 								shadowsVisible[shadowNum] = true;
 								
-								//eye->projectZ(listOfShadowVertices[index].position,listOfShadowTVertices[index].transformedPosition);
 		
 								DWORD fogRGB = 0xff000000;
 								if (useFog)
@@ -3159,8 +3152,6 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 		
 									//-------------------------------------------------------------------
 									// Do transform math for the vertex.
-									//RotateLight(s_position,rotation);
-									//post.Add(s_position,*pos);
 	
 									Stuff::Vector3D rPos;
 									rPos.x = -s_position.x;
@@ -3301,7 +3292,6 @@ long TG_Shape::RenderShadows (long startFace)
 
  	if (fogColor != 0xffffffff)
 	{
-		//gos_SetRenderState( gos_State_Fog, (int)&(fogColor));
 		gos_SetRenderState( gos_State_Fog, fogColor); //sebi
 	}
 	else

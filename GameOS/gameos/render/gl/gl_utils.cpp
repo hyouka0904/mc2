@@ -146,7 +146,6 @@ Texture create2DTexture(int w, int h, TexFormat fmt, const uint8_t* texdata)
             w, h, 0, textureFormats[fmt], textureFormatChannelType[fmt], texdata);
     CHECK_GL_ERROR
 
-	//glGenerateMipmap(GL_TEXTURE_2D);
 
 	Texture t;
 	t.id = texID;
@@ -168,12 +167,9 @@ void updateTexture(const Texture& t, void* pdata, TexFormat pdata_format/*= TF_C
         //GLint int_fmt = textureInternalFormats[t.fmt_];
         GLenum fmt = (pdata_format == TF_COUNT) ? textureFormats[t.fmt_] : textureFormats[pdata_format];
         GLenum ch_type = textureFormatChannelType[t.fmt_];
-	    //glTexImage2D(GL_TEXTURE_2D, 0, int_fmt, t.w, t.h, 0, fmt, ch_type, pdata);
         
-	    //glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, t.w, t.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pdata);
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, t.w, t.h, fmt, ch_type, pdata);
 		CHECK_GL_ERROR
-		//glGenerateMipmap(GL_TEXTURE_2D);
     } else {
         // deprecated
 	    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, t.w, t.h, 0, t.format, GL_UNSIGNED_BYTE, pdata);

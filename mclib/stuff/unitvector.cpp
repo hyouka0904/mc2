@@ -74,7 +74,6 @@ void
 	#ifdef _ARMOR
 		Scalar length = Vector3D::GetLengthSquared();
 		Scalar diff = 1.0f - length;
-		//Verify(Small_Enough(diff,3e-5f));
 		Verify(Small_Enough(diff));
 	#endif
 

@@ -30,7 +30,6 @@ bool
 
 
 	SPEW((GROUP_STUFF_TEST, "Starting MemoryStream MultipleBitPacking Test..."));
-	//Test_Assumption(MultipleBitStreamTest(100));
 	SPEW((GROUP_STUFF_TEST, "Complete MemoryStream MultipleBitPacking Test!"));
 
 
@@ -406,7 +405,6 @@ bool MultipleBitStreamTest(int total_sections_to_write)
 		Test_Assumption(bit_depth[i] > 0);
 
 
-		//SPEW((GROUP_STUFF_TEST, "%d ---- Bit Depth : %d", i, bit_depth[i]));
 
 		bits_to_write[i] = 0x00;
 		bits_to_read[i] = 0x00;
@@ -426,7 +424,6 @@ bool MultipleBitStreamTest(int total_sections_to_write)
 		for (int byte_count = 0; byte_count < number_of_bytes; ++byte_count)
 		{
 			byte_array[byte_count] = (BYTE)Random::GetLessThan(256);
-			//byte_array[byte_count] = 0xff;
 		}
 
 
@@ -485,7 +482,6 @@ bool MultipleBitStreamTest(int total_sections_to_write)
 		total_bits_read += bit_depth[i];
 
 		int total_bytes_read = (int)(total_bits_read/8.0f);
-		//int total_remainder_bits_read = total_bits_read - (total_bytes_read*8);
 
 
 		// one is in the pipe so it doesn't count
@@ -502,13 +498,11 @@ bool MultipleBitStreamTest(int total_sections_to_write)
 
 		SPEW((GROUP_STUFF_TEST, "%d\t---- Bit Depth : %d", i, bit_depth[i]));
 
-		//SPEW((GROUP_STUFF_TEST, "%d ---- Src Bit Value : +", i));
 
 		MString text = "\t---- Src Bit Value : "; 
 
 		for (int byte_count = 0; byte_count < 8; ++byte_count)
 		{
-			//Test_Assumption(source_byte_array == copy_byte_array);
 
 			
 
@@ -518,7 +512,6 @@ bool MultipleBitStreamTest(int total_sections_to_write)
 
 				bit_value &= 0x01;
 
-				//SPEW((GROUP_STUFF_TEST, "%d+", bit_value));
 
 				if (bit_value)
 				{
@@ -533,7 +526,6 @@ bool MultipleBitStreamTest(int total_sections_to_write)
 
 				if (bit_count == 4)
 				{
-					//SPEW((GROUP_STUFF_TEST, "|+"));
 					MString value = "|";
 					text += value;
 				}
@@ -548,7 +540,6 @@ bool MultipleBitStreamTest(int total_sections_to_write)
 
 		SPEW((GROUP_STUFF_TEST, "%s", (const char *)text));
 
-		//SPEW((GROUP_STUFF_TEST, "%d ---- Dst Bit Value : +", i));
 
 		text = "\t---- Dst Bit Value : "; 
 
@@ -573,7 +564,6 @@ bool MultipleBitStreamTest(int total_sections_to_write)
 
 				if (bit_count == 4)
 				{
-					//SPEW((GROUP_STUFF_TEST, "|+"));
 					MString value = "|";
 					text += value;
 				}

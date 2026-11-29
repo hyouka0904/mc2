@@ -174,8 +174,6 @@ LONG WINAPI DwExceptionFilter(LPEXCEPTION_POINTERS pep)
 	strcpy(pdwsm->szRegSubPath, "Software\\Microsoft\\Microsoft Games\\");
 	strcat(pdwsm->szRegSubPath, Environment.applicationName);
 
-//	strcpy(pdwsm->szLCIDKeyValue, "");
-//	strcpy(pdwsm->szPIDRegKey, "HKLM\\Software\\Microsoft\\Internet Explorer\\Registration\\DigitalProductID");
 
 #if defined(FINAL) || defined(EXTERNAL)
 	strcpy(pdwsm->szServer, "watson.microsoft.com"); 

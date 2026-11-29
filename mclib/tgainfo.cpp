@@ -279,12 +279,9 @@ void loadTGATexture (FilePtr tgaFile, MemoryPtr ourRAM, long width, long height)
 			}
 			else if (!top && left)
 			{
-				//flipTopToBottom(ourRAM,header->pixel_depth,width,height);
-				//flipRightToLeft(ourRAM,header->pixel_depth,width,height);
 			}
 			else if (top && left)
 			{
-				//flipRightToLeft(ourRAM,header->pixel_depth,width,height);
 			}
 		}
 		break;
@@ -314,12 +311,9 @@ void loadTGATexture (FilePtr tgaFile, MemoryPtr ourRAM, long width, long height)
 			}
 			else if (!top && left)
 			{
-				//flipTopToBottom(ourRAM,header->pixel_depth,width,height);
-				//flipRightToLeft(ourRAM,header->pixel_depth,width,height);
 			}
 			else if (top && left)
 			{
-				//flipRightToLeft(ourRAM,header->pixel_depth,width,height);
 			}
 		}
 		break;
@@ -399,11 +393,9 @@ void loadTGAMask (FilePtr tgaFile, MemoryPtr ourRAM, long width, long height)
 			else if (!top && left)
 			{
 				flipTopToBottom(ourRAM,header->pixel_depth,width,height);
-				//flipRightToLeft(ourRAM,header->pixel_depth,width,height);
 			}
 			else if (top && left)
 			{
-				//flipRightToLeft(ourRAM,header->pixel_depth,width,height);
 			}
 		}
 		break;

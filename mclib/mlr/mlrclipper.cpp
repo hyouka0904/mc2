@@ -315,7 +315,6 @@ void
 
 	cameraPosition = cameraToWorldMatrix;
 
-//	Tell_Value(cameraPosition);
 
 	sorter->Reset();
 

@@ -115,7 +115,6 @@ class IDString
 				return TRUE;
 
 			return (other_id[7]==id[7]);
-//			return (strncmp(id,other_id,ID_SIZE-1) == 0);
 		}
 
 		bool operator == (const IDString &other_ids)
@@ -156,7 +155,6 @@ class IDString
 				return TRUE;
 
 			return (other_ids.id[7]==id[7]);
-//			return (strncmp(id,other_ids.id,ID_SIZE-1) == 0);
 		}
 
 		bool operator != (const char *other_id)

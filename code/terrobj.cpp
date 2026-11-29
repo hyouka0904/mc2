@@ -87,7 +87,6 @@ GameObjectPtr TerrainObjectType::createInstance (void) {
 		return NULL;
 
 	result->init(true, this);
-	//result->setIdNumber(NextIdNumber++);
 	
 	return(result);
 }
@@ -572,8 +571,6 @@ void TerrainObject::render (void) {
 		}
 
 		//For debug purposes only.  Will crash pause!!	Sorry Heidi!
-//		if (windowsVisible != turn)
-//			STOP(("Rendering without an update!"));
 
 		appearance->setVisibility(true,true);
 		appearance->render();

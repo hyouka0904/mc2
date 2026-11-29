@@ -515,7 +515,6 @@ bool
 		u0v1 = 	(*lightMapUVs)[k0][0] * (*lightMapUVs)[k1][1];
 
 		if( sign*(u1v0 - u0v1) < 0.0f )
-//		if( (u1v0 - u0v1) < 0.0f )
 		{
 			continue;
 		}

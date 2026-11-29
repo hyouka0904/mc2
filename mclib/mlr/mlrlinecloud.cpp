@@ -175,8 +175,6 @@ int
 
 	for(i=0;i<*usedNrOfVertices;i+=2)
 	{
-//		if(IsOn(i) == false)
-//		{
 //			continue;
 //		}
 

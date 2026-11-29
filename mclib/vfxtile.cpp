@@ -1026,8 +1026,6 @@ ClipYmajor:
 
 Xmaj_x0_lo:
 
-        // x0_ = CP_L;
-        // y0_ = y0 + sgndxdy * floor ((x0_-x0)*slope)+1/2);
     
 				mov		eax,_L
 				mov		x0_,eax
@@ -1052,8 +1050,6 @@ Xmaj_x0_lo:
 
 Ymaj_x0_lo:
 
-        // x0_ = CP_L;
-        // y0_ = y0 + sgndxdy * ceil ((x0_-x0-1/2)/slope);
     
 				mov		eax, _L
 				mov		x0_, eax
@@ -1080,8 +1076,6 @@ Ymaj_x0_lo:
     
 Xmaj_x0_hi:
 
-        // x0_ = CP_R;
-        // y0_ = y0 - sgndxdy * floor ((x0-CP_R)*slope)+1/2);
 
 				mov		eax,_R
 				mov		x0_,eax
@@ -1108,8 +1102,6 @@ Xmaj_x0_hi:
     
 Ymaj_x0_hi:
 
-        // x0_ = CP_R;
-        // y0_ = y0 - sgndxdy * ceil ((x0-x0_-1/2)/slope);
 
 				mov		eax,_R
 				mov		x0_,eax
@@ -1139,8 +1131,6 @@ Ymaj_x0_hi:
 
 Ymaj_y0_lo:
 
-        // y0_ = CP_T;
-        // x0_ = x0 + sgndxdy * floor ((y0_-y0)*slope)+1/2);
 
 				mov		eax,_T
 				mov		y0_,eax
@@ -1165,8 +1155,6 @@ Ymaj_y0_lo:
     
 Xmaj_y0_lo:
 
-        // y0_ = CP_T;
-        // x0_ = x0 + sgndxdy * ceil ((y0_-y0-1/2)/slope);
     
 				mov		eax,_T
 				mov		y0_,eax
@@ -1194,8 +1182,6 @@ Xmaj_y0_lo:
 
 Ymaj_y0_hi:
 
-        // y0_ = CP_B;
-        // x0_ = x0 - sgndxdy * floor ((y0-y0_)*slope+1/2);
 
 				mov		eax,_B
 				mov		y0_,eax
@@ -1222,8 +1208,6 @@ Ymaj_y0_hi:
 
 Xmaj_y0_hi:
 
-        // y0_ = CP_B;
-        // x0_ = x0 - sgndxdy * ceil ((y0-y0_-1/2)/slope);
     
 				mov		eax,_B
 				mov		y0_,eax
@@ -1253,8 +1237,6 @@ Xmaj_y0_hi:
 
 Xmaj_x1_lo:
 
-        // x1_ = CP_L;
-        // y1_ = y0 - sgndxdy * floor ((x0-x1_)*slope+1/2);
 
 				mov		eax,_L
 				mov		x1_,eax
@@ -1281,8 +1263,6 @@ Xmaj_x1_lo:
 
 Ymaj_x1_lo:
 
-        // x1_ = CP_L;
-        // y1_ = y0 - sgndxdy * (ceil ((x0-x1_+1/2)/slope) - 1);
 
 				mov		eax,_L
 				mov		x1_,eax
@@ -1311,8 +1291,6 @@ Ymaj_x1_lo:
 
 Xmaj_x1_hi:
 
-        // x1_ = CP_R;
-        // y1_ = y0 + sgndxdy * floor ((x1_-x0)*slope+1/2);
     
 				mov		eax,_R
 				mov		x1_,eax
@@ -1337,8 +1315,6 @@ Xmaj_x1_hi:
 
 Ymaj_x1_hi:
 
-        // x1_ = CP_R;
-        // y1_ = y0 + sgndxdy * (ceil ((x1_-x0+1/2)/slope) - 1);
 
 				mov		eax,_R
 				mov		x1_,eax
@@ -1365,8 +1341,6 @@ Ymaj_x1_hi:
 
 Ymaj_y1_lo:
 
-        // y1_ = CP_T;
-        // x1_ = x0 - sgndxdy * floor ((y0-y1_)*slope+1/2);
 
 				mov		eax,_T
 				mov		y1_,eax
@@ -1393,8 +1367,6 @@ Ymaj_y1_lo:
 
 Xmaj_y1_lo:
 
-        // y1_ = CP_T;
-        // x1_ = x0 - sgndxdy * (ceil ((y0-y1_+1/2)/slope) - 1);
     
 				mov		eax,_T
 				mov		y1_,eax
@@ -1423,8 +1395,6 @@ Xmaj_y1_lo:
     
 Ymaj_y1_hi:
 
-        // y1_ = CP_B;
-        // x1_ = x0 + sgndxdy * floor ((y1_-y0)*slope+1/2);
 
 				mov		eax,_B
 				mov		y1_,eax
@@ -1449,8 +1419,6 @@ Ymaj_y1_hi:
 
 Xmaj_y1_hi:
 
-        // y1_ = CP_B;
-        // x1_ = x0 + sgndxdy * (ceil ((y1_-y0+1/2)/slope) - 1);
 
 				mov		eax,_B
 				mov		y1_,eax

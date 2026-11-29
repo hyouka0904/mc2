@@ -261,7 +261,6 @@ long Camera::init (FitIniFilePtr cameraFile )
 		day2NightTransitionTime = -1.0f;
 		dayLightTime = 0.0f;
 		gosASSERT((lightYaw >= -360.0) && (lightYaw <= 360.0));
-		//gosASSERT((lightPitch >= 0.0) && (lightPitch <= 90.0));
 	
 		lightDirection.x = cos((lightYaw + 45.0f) * DEGREES_TO_RADS);
 		lightDirection.y = sin((lightYaw + 45.0f) * DEGREES_TO_RADS);
@@ -348,7 +347,6 @@ long Camera::init (FitIniFilePtr cameraFile )
 		lightGreen = dayLightGreen;
 		
 		gosASSERT((lightYaw >= -360.0) && (lightYaw <= 360.0));
-		//gosASSERT((lightPitch >= 0.0) && (lightPitch <= 90.0));
 	
 		lightDirection.x = cos((lightYaw + 45.0f) * DEGREES_TO_RADS);
 		lightDirection.y = sin((lightYaw + 45.0f) * DEGREES_TO_RADS);
@@ -379,11 +377,9 @@ long Camera::init (FitIniFilePtr cameraFile )
 
 	FOVMax = 90.0f;
 	result = cameraFile->readIdFloat("FOVMax",FOVMax);
-//	gosASSERT(result == NO_ERR);
 	
 	FOVMin = 20.0f;
 	result = cameraFile->readIdFloat("FOVMin",FOVMin);
-//	gosASSERT(result == NO_ERR);
 	
  	setClass(BASE_CAMERA);
 	
@@ -463,11 +459,6 @@ long Camera::init (FitIniFilePtr cameraFile )
 	terrainLightNight = false;
 	terrainLightCalc = true;
 	
-//	if (ready)
-//	{
-//		activate();
-//		update();
-//	}
 
 	return(NO_ERR);
 }
@@ -718,7 +709,6 @@ unsigned long Camera::inverseProject (Stuff::Vector2DOf<long> &screenPos, Stuff:
 				closestTiles[currentClosest] = currentTile;
 				currentClosest++;
 
-	//			if (currentClosest >= 100)
 	//				STOP(("FOUND Too Many Tiles Under the mouse cursor"));
 			}
 		}
@@ -1305,7 +1295,6 @@ void Camera::updateDaylight (bool bInitialize)
 			float moonPitch = 180.0f/*degrees*/ - fabs(180.0f/*degrees*/ - lightPitch);
 			lightPitch = moonPitch;
 
-			//float fSineOfPitch = sin(moonPitch * DEGREES_TO_RADS);
 
 			/* these calculations are sort of based on optics */
 			// DO NOT ever get darker then the night Ambient.  Change hue with moon.
@@ -1346,9 +1335,6 @@ void Camera::updateDaylight (bool bInitialize)
 
 		static const float fBlackSkyLevel = 32.0f; /* If the light is below this level, the sky is effectively black. */
 
-		//float fFogRed = fLightRed - fBlackSkyLevel;
-		//float fFogGreen = fLightGreen - fBlackSkyLevel;
-		//float fFogBlue = fLightBlue - fBlackSkyLevel;
 		float fFogRed = fAmbientRed - fBlackSkyLevel;
 		float fFogGreen = fAmbientGreen - fBlackSkyLevel;
 		float fFogBlue = fAmbientBlue - fBlackSkyLevel;
@@ -1356,9 +1342,6 @@ void Camera::updateDaylight (bool bInitialize)
 		if (0.0f > fFogGreen) { fFogGreen = 0.0f; }
 		if (0.0f > fFogBlue) { fFogBlue = 0.0f; }
 
-		//float fTmpRed = (float)(dayLightRed) - fBlackSkyLevel;
-		//float fTmpGreen = (float)(dayLightGreen) - fBlackSkyLevel;
-		//float fTmpBlue = (float)(dayLightBlue) - fBlackSkyLevel;
 		float fTmpRed = (float)(dayAmbientRed) - fBlackSkyLevel;
 		float fTmpGreen = (float)(dayAmbientGreen) - fBlackSkyLevel;
 		float fTmpBlue = (float)(dayAmbientBlue) - fBlackSkyLevel;
@@ -1416,7 +1399,6 @@ void Camera::updateLetterboxAndFade (void)
 		// see (*) and that means that on next iteration this condition will be false
 		// but inMovieMode and startEnding will not be updated, causeing infinit stay in movie mode 
 		if (letterBoxTime <= 0.0f)
-		//if (letterBoxTime < 0.0f)
 		{
 			letterBoxPercent = 0.0f;
 			inMovieMode = false;
@@ -1461,7 +1443,6 @@ long Camera::update (void)
 
 	float oldNightFactor = nightFactor;
 	
-	//updateDaylight();
 	
 	//----------------------------------------------------
 	// Check if light moved.
@@ -1477,7 +1458,6 @@ long Camera::update (void)
 	//If we ARE transitioning, they have already been set in updateDaylight!
 	//
 	// WE ARE NEVER TRANSITIONING ANYMORE
-	//if (day2NightTransitionTime <= 0.0f)
 	{
    	 	//Set flags to help renderer with light sources.
    		float lightAltitude = lightPitch;
@@ -1564,7 +1544,6 @@ long Camera::update (void)
 	//--------------------------------------------------------
 	// Get new viewport values to scale stuff.  No longer uses
 	// VFX stuff for this.  ALL GOS NOW!
-	//gos_GetViewport(&viewMulX, &viewMulY, &viewAddX, &viewAddY);
 
 	if (land)
 	{
@@ -1667,7 +1646,6 @@ void Camera::render (void)
 
 		//Only the GameCamera knows about this.  Heidi, override this function in EditorCamera
 		//and have your objectManager draw.
-//		ObjectManager->render(true, true, true);	//render all other objects
 	}
 
 	//-----------------------------------------------------
@@ -1937,8 +1915,6 @@ bool CameraLineOfSight (Stuff::Vector3D position, Stuff::Vector3D targetPosition
 	land->getCellPos(tCellRow,tCellCol,endPos);
 	startPos = position;
 	
-//	land->getCellPos(mCellRow,mCellCol,startPos);
-//	startPos.z = position.z;
 
 	Stuff::Vector3D deltaCellVec;
 	deltaCellVec.y = tCellRow - mCellRow;
@@ -1994,8 +1970,6 @@ bool CameraLineOfSight (Stuff::Vector3D position, Stuff::Vector3D targetPosition
 			int startCellR = startCellRow;
 
 			land->getCellPos(startCellR,startCellC,currentPos);
-			//float localElev = (worldUnitsPerMeter * 4.0f * (float)GameMap->getLocalHeight(startCellR,startCellC));
-			//currentPos.z += localElev;
 			
 			if (startHeight < currentPos.z)
 			{
@@ -2015,7 +1989,6 @@ void Camera::setCameraOrigin (void)
 		//--------------------
 		//Parallel Projection
 		cameraDirection.range = -3000.0f;
-		//cameraDirection.pitch = cameraDirection.pitch;
 		cameraOrigin.BuildRotation(Stuff::EulerAngles(cameraDirection.pitch, cameraDirection.yaw, 0.0f));
 
 		Stuff::Point3D translation(cameraDirection);
@@ -2056,16 +2029,10 @@ void Camera::setCameraOrigin (void)
 			
 			if (land && (turn > 3) && (useLOSAngle))
 			{
-				//bool isLOS = CameraLineOfSight(actualPosition,position);
 				bool isLOS = actualPosition.z > (land->getTerrainElevation(actualPosition) + 75.0f);
 				if (!isLOS)
 				{
 					//Try moving closer to get above terrain.
-					//if (localAltitude > AltitudeMinimum)
-					//{
-					//	isOKView = false;
-					//	localAltitude -= MOVE_IN_INC;
-					//}
 					//else	//We are as tight as we can go, pull localAngle up.
 					{
 						isOKView = false;

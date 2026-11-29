@@ -169,10 +169,8 @@ namespace MidLevelRenderer {
 			FindBackFace(const Stuff::Point3D&);
 
 //		void
-//			Transform(Stuff::Matrix4D*);
 
 //		void
-//			Transform();
 
 		Stuff::DynamicArrayOf<MLRPrimitiveBase*>
 			allPrimitives;

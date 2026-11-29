@@ -299,7 +299,6 @@ MString*
 		}
 		while (*p);
 		// The following does not handle all cases...
-		// file_name->SetLength(p - (char *)*file_name);
 		file_name->SetLength(strlen(*file_name));
 	}
 	Check_Object(file_name);

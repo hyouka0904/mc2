@@ -202,12 +202,7 @@ void SalvageMechScreen::render()
 	LogisticsScreen::render(xOffset, yOffset);
 
 // this animation draw a big white square and looks like crap
-//	if ( !entryAnim.isDone() )
-//	{
-//		unsigned long color = entryAnim.getColor();
 //		GUI_RECT rect = { 0, 0, Environment.screenWidth, Environment.screenHeight };
-//		drawRect( rect, color );
-//	}
 
 	
 }

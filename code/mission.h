@@ -181,7 +181,6 @@ class Mission
 		ObjectivePtr					objectives;
 		float						m_timeLimit;
 		//CObjectives						missionObjectives;
-		//int						numPrimaryObjectives;
 		unsigned long					duration;
 		bool							warning1;
 		bool							warning2;

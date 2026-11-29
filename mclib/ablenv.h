@@ -173,7 +173,6 @@ class ABLModule {
 		bool					traceEntry;
 		bool					traceExit;
 
-		//static long				numModules;
 
 	public:
 

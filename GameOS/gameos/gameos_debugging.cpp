@@ -57,7 +57,6 @@ int __cdecl InternalFunctionStop( const char* fmt, ... )
     logmsg("STOP", fmt, ap);
     va_end(ap);
 
-    //exit(1);
     return enter_debugger;
 }
 

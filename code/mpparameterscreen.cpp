@@ -1557,17 +1557,11 @@ void MPParameterScreen::update()
 			{
 				getButton( MAP_INFO )->disable( true );
 			}
-//			else
-//				getButton( MAP_INFO )->disable( false );
 
 	
 			textObjects[1].setText( MPlayer->missionSettings.name );
 
 			
-//			cLoadString( IDS_MP_LM_MAP_LIST_TYPE, tmp, 255 );
-//			cLoadString( IDS_MP_LM_TYPE0 + MPlayer->missionSettings.missionType, tmp2, 127 );
-//			sprintf( text, tmp, tmp2 );
-//			textObjects[7].setText( text );
 			sprintf( text, "%dk", MPlayer->missionSettings.defaultCBills/1000 );
 			if ( !edits[1].hasFocus() )
 				edits[1].setEntry( text  );

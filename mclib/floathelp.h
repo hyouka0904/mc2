@@ -153,7 +153,6 @@ class FloatHelp
 				// must use global scale, incase of True Type fonts.
 				gos_TextSetAttributes (gosFontHandle, foregroundColor, gosFontScale, wordWrap, proportional, bold, italic);
 
-				//gos_TextDrawBackground ((int)screenPos.x, (int)screenPos.y, (int)(screenPos.x+screenPos.z), (int)(screenPos.y+screenPos.w), SD_BLACK);
 
 				gos_TextSetPosition((int)screenPos.x,(int)screenPos.y);
 

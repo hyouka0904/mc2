@@ -345,8 +345,6 @@ void PauseWindow::init( FitIniFile& file )
 
 		backgrounds[0].left += ControlGui::hiResOffsetX;
 		backgrounds[0].right += ControlGui::hiResOffsetX;
-//		backgrounds[0].top += ControlGui::hiResOffsetY;
-//		backgrounds[0].bottom += ControlGui::hiResOffsetY;
 	}
 
 	if ( NO_ERR == file.seekBlock( "PauseText" ) )
@@ -358,8 +356,6 @@ void PauseWindow::init( FitIniFile& file )
 
 		backgrounds[1].left += ControlGui::hiResOffsetX;
 		backgrounds[1].right += ControlGui::hiResOffsetX;
-//		backgrounds[1].top += ControlGui::hiResOffsetY;
-//		backgrounds[1].bottom += ControlGui::hiResOffsetY;
 	}
 
 

@@ -356,7 +356,6 @@ int main(int argc, char** argv)
         fprintf(perf_csv, "frame,frame_ms,draw_calls,pipeline_changes,pipelines,cpu_ms\n");
     }
 
-    //signal(SIGTRAP, SIG_IGN);
 
     // gather command line
 	size_t cmdline_len = 0;

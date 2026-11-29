@@ -176,8 +176,6 @@ int
 			//
 			for(i=0,j=0;i<len;i++,j += numOfVertices)
 			{
-//				if(IsOn(i) == false)
-//				{
 //					continue;
 //				}
 
@@ -227,8 +225,6 @@ int
 	//
 	for(i=0,j=0;i<len;i++,j+=numOfVertices)
 	{
-//		if(IsOn(i) == false)
-//		{
 //			continue;
 //		}
 
@@ -652,7 +648,6 @@ int
 							//
 							srcPolygon.coords = clipBuffer[dstBuffer].coords.GetData();
 							srcPolygon.colors = clipBuffer[dstBuffer].colors.GetData();
-	//						srcPolygon.texCoords = clipBuffer[dstBuffer].texCoords.GetData();
 							srcPolygon.clipPerVertex = clipBuffer[dstBuffer].clipPerVertex.GetData();	
 							srcPolygon.length = dstPolygon.length;
 
@@ -660,7 +655,6 @@ int
 
 							dstPolygon.coords = clipBuffer[dstBuffer].coords.GetData();
 							dstPolygon.colors = clipBuffer[dstBuffer].colors.GetData();
-	//						dstPolygon.texCoords = clipBuffer[dstBuffer].texCoords.GetData();
 							dstPolygon.clipPerVertex = clipBuffer[dstBuffer].clipPerVertex.GetData();
 							dstPolygon.length = 0;
 

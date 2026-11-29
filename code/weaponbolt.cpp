@@ -442,7 +442,6 @@ long WeaponBolt::update (void)
 			laserDirection.Normalize(laserDirection);
 
 		laserDirection *= ((WeaponBoltTypePtr)getObjectType())->projLength;
-		//laserPosition.Add(laserPosition,laserDirection);
 		
 		if (((WeaponBoltTypePtr)getObjectType())->isBeam)
 		{
@@ -816,7 +815,6 @@ long WeaponBolt::update (void)
 					if (missEffect)		//We missed and hit land.  Otherwise, we hit water, do NOT add crater
 						craterManager->addCrater(CRATER_1+randomCrater,*targetPosition,RandomNumber(180));
 		
-					//if (MasterComponentList[weaponShot.masterId].getWeaponAmmoType() != WEAPON_AMMO_NONE)	
 					// energy weapons don't set off mines
 					// Yes, they should DT, 5/30/98
 					{
@@ -1068,7 +1066,6 @@ long WeaponBolt::update (void)
  					if (missEffect)
 						craterManager->addCrater(CRATER_1+randomCrater,*targetPosition,RandomNumber(180));
 		
-					//if (MasterComponentList[weaponShot.masterId].getWeaponAmmoType() != WEAPON_AMMO_NONE)	
 					// energy weapons don't set off mines
 					// Yes, they should DT, 5/30/98
 					{
@@ -1604,14 +1601,11 @@ void WeaponBolt::render (void)
 		drawInfo.m_clipper = theClipper;
 		
 		MidLevelRenderer::MLRState mlrState;
-		//mlrState.SetBackFaceOn();
 		mlrState.SetDitherOn();
 		mlrState.SetTextureCorrectionOn();
 		mlrState.SetZBufferCompareOn();
 		mlrState.SetZBufferWriteOn();
 
-		//mlrState.SetFilterMode(MidLevelRenderer::MLRState::BiLinearFilterMode);
-		//mlrState.SetAlphaMode(MidLevelRenderer::MLRState::AlphaInvAlphaMode);
 
 		drawInfo.m_state = mlrState;
 		drawInfo.m_clippingFlags = 0x0;
@@ -2375,7 +2369,6 @@ void WeaponBolt::init (bool create, ObjectTypePtr _type)
 			
 				MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
 			
-				//gosEffect->SetScalar(BASE_EFFECT_SCALAR);
 			}
 		}
 		
@@ -2395,7 +2388,6 @@ void WeaponBolt::init (bool create, ObjectTypePtr _type)
 				
 				MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
 			
-				//muzzleEffect->SetScalar(BASE_EFFECT_SCALAR);
 			}
 		}
 		
@@ -2415,7 +2407,6 @@ void WeaponBolt::init (bool create, ObjectTypePtr _type)
 			
 				MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
 			
-				//hitEffect->SetScalar(BASE_EFFECT_SCALAR);
 			}
 		}
 		
@@ -2435,7 +2426,6 @@ void WeaponBolt::init (bool create, ObjectTypePtr _type)
 			
 				MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
 			
-				//hitEffect->SetScalar(BASE_EFFECT_SCALAR);
 			}
 		}
 		
@@ -2456,7 +2446,6 @@ void WeaponBolt::init (bool create, ObjectTypePtr _type)
 			
 				MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
 			
-				//hitEffect->SetScalar(BASE_EFFECT_SCALAR);
 			}
 		}
 		else

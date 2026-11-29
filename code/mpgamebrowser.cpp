@@ -53,7 +53,6 @@ MPGameBrowser::MPGameBrowser()
 
 MPGameBrowser::~MPGameBrowser()
 {
-//	gameList.destroy();
 }
 
 int MPGameBrowser::indexOfButtonWithID(int id)
@@ -152,7 +151,6 @@ void MPGameBrowser::begin()
 	if ( MPlayer )
 	{
 		MPlayer->closeSession();
-//		MPlayer->leaveSession(); // make sure I'm not hosting or already in a game....
 		MPlayer->beginSessionScan (NULL);
 		MPlayer->setMode(MULTIPLAYER_MODE_BROWSER);
 	}
@@ -622,7 +620,6 @@ long aGameListItem::init( FitIniFile* file, const char* blockName )
 	}
 	if (gameName.globalRight() - globalX() > width)
 	{
-		//width = gameName.globalRight() - globalX();
 	}
 
 	textBlockName = "Text1";
@@ -633,7 +630,6 @@ long aGameListItem::init( FitIniFile* file, const char* blockName )
 	}
 	if (numPlayers.globalRight() - globalX() > width)
 	{
-		//width = numPlayers.globalRight() - globalX();
 	}
 
 	textBlockName = "Text2";
@@ -644,7 +640,6 @@ long aGameListItem::init( FitIniFile* file, const char* blockName )
 	}
 	if (mapName.globalRight() - globalX() > width)
 	{
-		//width = mapName.globalRight() - globalX();
 	}
 
 	textBlockName = "Text3";
@@ -655,7 +650,6 @@ long aGameListItem::init( FitIniFile* file, const char* blockName )
 	}
 	if (latency.globalRight() - globalX() > width)
 	{
-		//width = latency.globalRight() - globalX();
 	}
 
 	EString rectBlockName;

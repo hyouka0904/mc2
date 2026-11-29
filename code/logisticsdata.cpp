@@ -1236,7 +1236,6 @@ long	LogisticsData::load( FitIniFile& file )
 
 
 	//Start finding the Leaks
-	//systemHeap->dumpRecordLog();
 
 	return 0;
 }
@@ -1428,8 +1427,6 @@ void	LogisticsData::setMissionCompleted( )
   				if ( pPilot )
 				{
 					pPilot->update( pMover->getPilot() );
-//					if ( pMover->isDestroyed() || pMover->isDisabled() )
-//						pPilot->setUsed( false );
 
 				}
 			}
@@ -1643,10 +1640,8 @@ long LogisticsData::updateAvailability()
 				{
 					if ( !available[componentArray[i]] ) // unavailable componets
 					{
-						//char errorStr[256];
 						//sprintf( errorStr, "mech %s discarded because it contains a %ld", 
 						//	chassisFileName, componentArray[i] );
-						//PAUSE(( errorStr ));
 						bRight= false;
 						break;
 					}
@@ -1787,10 +1782,8 @@ void LogisticsData::appendAvailability(const char* pFileName, bool* availableArr
 					LogisticsComponent* pComp = getComponent(componentArray[i]);
 					if ( !pComp->isAvailable() ) // unavailable componets
 					{
-						//char errorStr[256];
 						//sprintf( errorStr, "mech %s discarded because it contains a %ld", 
 						//	chassisFileName, componentArray[i] );
-						//PAUSE(( errorStr ));
 						bRight= false;
 						break;
 					}

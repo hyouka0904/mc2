@@ -233,7 +233,6 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 			*c = '/';
 #endif
 	fileMode = _mode;
-	//_fmode = _O_BINARY;
 
     if(!doNotLower)
 	    S_strlwr_path(fileName);
@@ -385,9 +384,6 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 				physicalLength = getLength();
 				//------------------------------------
 				//-- Image is in RAM.  Shut the file.
-				//fastFile->closeFast(fastFileHandle);
-				//fastFile = NULL;
-				//fastFileHandle = -1;
 
 				logicalPosition = 0;
 			}
@@ -575,7 +571,6 @@ long File::createWithCase(const char* fName )
 		
 	strncpy(fileName,fName,fNameLength+1);
 	fileMode = CREATE;
-	//_fmode = _O_BINARY;
 
 	handle = _creat(fileName,_S_IWRITE);
 	if (handle == INVALID_HANDLE_VALUE)
@@ -1170,8 +1165,6 @@ long File::readLine (MemoryPtr buffer, long maxLength)
 		buffer[i++]=0;
 		logicalPosition += i;
 
-		//if( buffer[i]=='\n' )
-		//	logicalPosition+=1;
         logicalPosition+=skipChar;
 
 		fastFile->seekFast(fastFileHandle,logicalPosition);
@@ -1200,8 +1193,6 @@ long File::readLine (MemoryPtr buffer, long maxLength)
 
 			logicalPosition+=i;
 
-			//if( buffer[i]=='\n' )
-			//	logicalPosition+=1;
 #if 1
 			logicalPosition+=skipChar;
 #endif

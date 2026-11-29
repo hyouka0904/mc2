@@ -73,7 +73,6 @@ void AttributeMeter::render( long xOffset, long yOffset )
 	tmpOutside.right += xOffset;
 	tmpOutside.top += yOffset;
 	tmpOutside.bottom += yOffset;	
-	//drawRect( tmpOutside, 0xff000000 );
 	drawEmptyRect( tmpOutside, rectColor, rectColor );
 
 	GUI_RECT tmpRect;

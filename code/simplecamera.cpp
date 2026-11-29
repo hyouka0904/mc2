@@ -325,7 +325,6 @@ void SimpleCamera::setMech(const char* fileName, long baseColor, long highlight1
 
 	if ( !fileName )
 	{
-//		allNormal();
 		this->popContext();
 		return;
 	}

@@ -236,7 +236,6 @@ long Commander::Load (PacketFilePtr file, long packetNum)
 
 		for (long j=0;j<MAX_MOVERGROUPS;j++)
 		{
-//			commanders[i]->groups[j] = new MoverGroup;
 			commanders[i]->groups[j]->init(data.groups[j]);
 		}
 

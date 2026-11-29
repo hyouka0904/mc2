@@ -196,8 +196,6 @@ MechListBoxItem::MechListBoxItem( LogisticsMech* pRefMech, long count )
 	addChild( &variantName );
 	addChild( &costText );
 
-	//	addChild( &line );
-	//	addChild( &outline );
 
 	bDim = 0;
 
@@ -362,8 +360,6 @@ void MechListBoxItem::update()
 		for ( int i = 0; i < ANIMATION_COUNT; i++ )
 			animations[bOrange][i].setState( aAnimGroup::PRESSED );
 
-	//	if ( userInput->isLeftClick() && isInside )
-	//		setMech();
 		
 		if ( userInput->isLeftDrag() &&
 			pointInside( userInput->getMouseDragX(), userInput->getMouseDragY() ) )

@@ -87,9 +87,7 @@ void ComponentListBox::setComponents( long componentCount, LogisticsComponent** 
 
 
 		uint32_t finalListCount[64];
-//		long stringIDs[4] = { IDS_SHORT, IDS_MEDIUM, IDS_LONG, IDS_COMPONENT};
 		uint32_t colors[4] = { 0xff6E7C00, 0xff005392, 0xffA21600, 0xffc29b00};
-//		long headerColors[4] = { 0xFFC8E100, 0xff0091FF, 0xFFFF0000, 0xffFF8A00 };
 
 		for ( int i = 0; i < 4; i++ ) // do short, medium long
 		{
@@ -128,9 +126,6 @@ void ComponentListBox::setComponents( long componentCount, LogisticsComponent** 
 				// add the header
 				// no more headers, keeping code just in case
 //				aTextListItem* textItem = new aTextListItem( IDS_SALVAGE_AREA_COMPONENTS );
-//				textItem->setText( stringIDs[i] );
-//				textItem->setColor( headerColors[i] );
-//				AddItem( textItem );
 
 				// add each componet
 				for( int j = 0; j < 64; j++ )

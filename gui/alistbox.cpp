@@ -699,7 +699,6 @@ long aDropList::init( FitIniFile* file, const char* blockName )
 	}
 
 	listBoxMaxHeight = rects[2].height();
-	//rects[2].resize(rects[2].width(), rects[1].height());
 
 	listBox.init( rects[2].globalX(), rects[2].globalY(), rects[2].width(), listBoxMaxHeight );
 
@@ -1049,7 +1048,6 @@ long aComboBox::init( FitIniFile* file, const char* blockName )
 
 
 	listBoxMaxHeight = rects[2].height();
-	//rects[2].resize(rects[2].width(), entry.height());
 	listBox.init( rects[2].globalX(), rects[2].globalY(), rects[2].width(), listBoxMaxHeight );
 
 	rects[2].showGUIWindow(false);

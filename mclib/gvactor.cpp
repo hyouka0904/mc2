@@ -596,8 +596,6 @@ long GVAppearance::getWeaponNode (long weaponType)
 					(appearType->nodeData[numSmokeNodes+i].weaponType == MECH3D_WEAPONTYPE_ANY) || 
 					(appearType->nodeData[numSmokeNodes+i].weaponType == MECH3D_WEAPONTYPE_NONENERGY))
 				{
-//					if (getWeaponNodePosition(i + numSmokeNodes).z != position.z)
-//					{
 						if (nodeUsed[i] < leastUsed)
 						{
 							leastUsed = nodeUsed[i];
@@ -612,8 +610,6 @@ long GVAppearance::getWeaponNode (long weaponType)
 					(appearType->nodeData[numSmokeNodes+i].weaponType == MECH3D_WEAPONTYPE_ANY) || 
 					(appearType->nodeData[numSmokeNodes+i].weaponType == MECH3D_WEAPONTYPE_NONENERGY))
 				{
-//					if (getWeaponNodePosition(i + numSmokeNodes).z != position.z)
-//					{
 	 					if (nodeUsed[i] < leastUsed)
 						{
 							leastUsed = nodeUsed[i];
@@ -627,8 +623,6 @@ long GVAppearance::getWeaponNode (long weaponType)
 				if ((appearType->nodeData[numSmokeNodes+i].weaponType == weaponType) || 
 					(appearType->nodeData[numSmokeNodes+i].weaponType == MECH3D_WEAPONTYPE_ANY))
 				{
-//					if (getWeaponNodePosition(i + numSmokeNodes).z != position.z)
-//					{
 	 					if (nodeUsed[i] < leastUsed)
 						{
 							leastUsed = nodeUsed[i];
@@ -639,8 +633,6 @@ long GVAppearance::getWeaponNode (long weaponType)
 			break;
 			
 			case MECH3D_WEAPONTYPE_ANY:
-//				if (getWeaponNodePosition(i + numSmokeNodes).z != position.z)
-//				{
 	 				if (nodeUsed[i] < leastUsed)
 					{
 						leastUsed = nodeUsed[i];
@@ -794,7 +786,6 @@ void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 			}
 			else
 			{
-				//PAUSE(("Warning: %s texture name not found",textureName));
 				gvShape->SetTextureHandle(i,0xffffffff);
 			}
 		}
@@ -875,7 +866,6 @@ void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 			}
 			else
 			{
-				//PAUSE(("Warning: %s texture name not found",textureName));
 				sensorTriangleShape->SetTextureHandle(i,0xffffffff);
 			}
 		}
@@ -911,7 +901,6 @@ void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 			}
 			else
 			{
-				//PAUSE(("Warning: %s texture name not found",textureName));
 				sensorCircleShape->SetTextureHandle(i,0xffffffff);
 			}
 		}
@@ -1104,7 +1093,6 @@ void GVAppearance::setObjStatus (long oStatus)
 			}
 			else
 			{
-				//PAUSE(("Warning: %s texture name not found",textureName));
 				gvShape->SetTextureHandle(i,0xffffffff);
 			}
 		}
@@ -1275,7 +1263,6 @@ void GVAppearance::resetPaintScheme (DWORD red, DWORD green, DWORD blue)
    	FullPathFileName textureName;
    	textureName.init(texturePath,txmName,"");
 
-	//DWORD paintInstance = (red << 16) + (green << 8) + (blue);
 	/* The texture manager asks for a unique 32bit identifier for every texture instance.
 	However, it requires 72 bits to fully describe a mech texture (the base color (stored in
 	the variable "red"), highlight color1 (blue), and highlight color2 (green), each of which
@@ -1355,7 +1342,6 @@ void GVAppearance::resetPaintScheme (DWORD red, DWORD green, DWORD blue)
 	}
 	else
 	{
-		//PAUSE(("Warning: %s texture name not found",textureName));
 		gvShape->SetTextureHandle(0,0xffffffff);
 	}
 	
@@ -1817,7 +1803,6 @@ bool GVAppearance::recalcBounds (void)
 								}
 								else
 								{
-									//PAUSE(("Warning: %s texture name not found",textureName));
 									gvShape->SetTextureHandle(j,0xffffffff);
 								}
 							}
@@ -1872,7 +1857,6 @@ bool GVAppearance::recalcBounds (void)
 								}
 								else
 								{
-									//PAUSE(("Warning: %s texture name not found",textureName));
 									gvShape->SetTextureHandle(i,0xffffffff);
 								}
 							}
@@ -2107,7 +2091,6 @@ long GVAppearance::render (long depthFixup)
 			}
 		
 			
-			//selected = FALSE;
 			
 			//------------------------------------------
 			// Render GOS FX if necessary
@@ -2285,8 +2268,6 @@ long GVAppearance::render (long depthFixup)
 //-----------------------------------------------------------------------------
 void GVAppearance::updateGeometry (void)
 {
-	//if (visible)
-	//{
 		if (rotation > 180)
 			rotation -= 360;
 	
@@ -2428,7 +2409,6 @@ void GVAppearance::updateGeometry (void)
 			gvShadowShape->TransformMultiShape (&xlatPosition,&rot);
 		}
 		
-//		Camera::HazeFactor = hazeFactor;
 		gvShape->SetLightList(eye->getWorldLights(),eye->getNumLights());
 		gvShape->TransformMultiShape (&xlatPosition,&totalRotation);
 	//}

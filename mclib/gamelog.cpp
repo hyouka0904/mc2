@@ -107,7 +107,6 @@ void GameLog::write (const char* s) {
 	//if (strlen(s) > (MAX_GAMELOG_LINELEN - 1))
 	//	s[MAX_GAMELOG_LINELEN - 1] = '\0';
 
-	//sprintf(buffer, "%s\n", s);
 	S_snprintf(buffer, MAX_GAMELOG_LINES-1, "%s\n", s);
 
     // sebi

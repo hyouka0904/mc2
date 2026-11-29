@@ -365,7 +365,6 @@ int CPrefs::save() {
 	_chmod(backupPath, _S_IWRITE);
 	remove(backupPath);
 	rename(originalPath, backupPath);
-	//MoveFileEx(originalPath, backupPath, MOVEFILE_COPY_ALLOWED | MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
 
 	FitIniFilePtr prefsFile = new FitIniFile;
 	int result = prefsFile->create( (char*)originalPath );

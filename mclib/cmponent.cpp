@@ -482,9 +482,6 @@ long MasterComponent::saveEXCEL (FilePtr componentFile, unsigned char masterId, 
 			strcat(dataLine,piece);
 			strcat(dataLine,comma);
 			
-			//sprintf(piece,"%d",stats.weapon.type);
-			//strcat(dataLine,piece);
-			//strcat(dataLine,comma);
 
 			sprintf(piece,"%d",stats.weapon.specialEffect);
 			strcat(dataLine,piece);
@@ -524,9 +521,6 @@ long MasterComponent::saveEXCEL (FilePtr componentFile, unsigned char masterId, 
 			strcat(dataLine,piece);
 			strcat(dataLine,comma);
 			
-//			sprintf(piece,"%d",stats.weapon.type);
-//			strcat(dataLine,piece);
-//			strcat(dataLine,comma);
 
 			sprintf(piece,"%d",stats.weapon.specialEffect);
 			strcat(dataLine,piece);
@@ -562,9 +556,6 @@ long MasterComponent::saveEXCEL (FilePtr componentFile, unsigned char masterId, 
 			strcat(dataLine,piece);
 			strcat(dataLine,comma);
 			
-//			sprintf(piece,"%d",stats.weapon.type);
-//			strcat(dataLine,piece);
-//			strcat(dataLine,comma);
 
 			sprintf(piece,"%d",stats.weapon.specialEffect);
 			strcat(dataLine,piece);

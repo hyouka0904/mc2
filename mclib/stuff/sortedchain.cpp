@@ -242,7 +242,6 @@ void
 {
 	Check_Object(this);
 	STOP(("Must use AddValue call"));
-	// AddValueImplementation(plug, NULL);	
 }
 
 //

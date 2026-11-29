@@ -562,7 +562,6 @@ typedef struct _SaveableMoveOrders {
 		orders.curGlobalStep = curGlobalStep;
 		for (long i = 0; i < 2; i++)
 		{
-			//orders.path[i] = new MovePath;
 			if (!orders.path[i])
 				Fatal(0, " No RAM for warrior path ");
 

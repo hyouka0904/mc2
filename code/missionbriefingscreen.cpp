@@ -632,8 +632,6 @@ int  MissionBriefingScreen::addItem( int ID, unsigned long color, int LBid)
 
 void MissionBriefingScreen::end()
 {
-//	statics[MAP_INDEX].setTexture( (long)0 );
-// 	statics[MAP_INDEX].setColor( 0 );
 
 	camera.setMech( NULL );
 

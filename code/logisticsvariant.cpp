@@ -312,8 +312,6 @@ bool LogisticsVariant::operator==( const LogisticsVariant& src )
 			}
 		}	
 
-//		if ( variantName != src.variantName )
-//			return 0;
 		
 		return 1;
 
@@ -473,7 +471,6 @@ bool LogisticsVariant::addComponent( int idFromFitFile, long& x, long& y )
 						char errorString[1024];
 						sprintf( errorString, "couldn't add component %s to variant %s because another object was in the specified location", 
 							pComponent->getName(), (const char*)this->getName() );
-		//				Assert( 0, 0, errorString );
 						return false; 
 					}
 				}

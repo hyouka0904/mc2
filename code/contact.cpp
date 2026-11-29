@@ -181,7 +181,6 @@ void SensorSystem::setShutdown (bool setting) {
 					removeContact(i);
 			}
 		}
-//		clearContacts();
 		notShutdown = false;
 		}
 	else {
@@ -643,7 +642,6 @@ long SensorSystem::scanMover (Mover* mover) {
 			else
 			{
 				modifyContact(mover, contactStatus == CONTACT_VISUAL ? true : false);
-				//getLargest(currentLargest,mover,contactStatus);
 			}
 		}
 		else 
@@ -651,7 +649,6 @@ long SensorSystem::scanMover (Mover* mover) {
 			if (contactStatus != CONTACT_NONE) 
 			{
 				addContact(mover, contactStatus == CONTACT_VISUAL ? true : false);
-				//getLargest(currentLargest,mover,contactStatus);
 				totalContacts++;
 			}
 		}
@@ -1086,7 +1083,6 @@ void TeamSensorSystem::removeContact (SensorSystemPtr sensor, MoverPtr contact) 
 			Assert(sensor != NULL, 0, " dumb ");
 		long bestStatus;
 		SensorSystemPtr bestSensor = findBestSpotter(contact, &bestStatus);
-//		Assert(bestSensor != NULL, 0, " hit ");
 		if (bestSensor) {
 			contact->contactInfo->contactStatus[teamId] = bestStatus;
 			contact->contactInfo->teamSpotter[teamId] = bestSensor->owner->getHandle();
@@ -1286,7 +1282,6 @@ void SensorSystemManager::update (void)
 {
 	updateEcmEffects();
 	updateSensors();
-//	updateTeamContactLists();
 }
 
 //---------------------------------------------------------------------------

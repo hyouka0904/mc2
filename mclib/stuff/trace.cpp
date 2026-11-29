@@ -173,7 +173,6 @@
 			#endif
 
 			#if defined(USE_TRACE_LOG)
-				// Check_Object(traceManager);
 				IncrementSampleCount();
 				MemoryStream *log = GetTraceLog();
 				if (log)
@@ -215,7 +214,6 @@
 			#endif
 
 			#if defined(USE_TRACE_LOG)
-				//Check_Object(traceManager);
 				IncrementSampleCount();
 				MemoryStream *log = GetTraceLog();
 				if (log)

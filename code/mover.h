@@ -242,7 +242,6 @@ class MoverDynamics {
 		void operator = (MoverDynamics copy) {
 			type = copy.type;
 			max = copy.max;
-			//cur = copy.cur;
 		}
 		
 		virtual void init (void);
@@ -850,7 +849,6 @@ class Mover : public GameObject {
 		float				prevPilotCheckUpdate;
 		bool				failedPilotingCheck;			// Passed or failed this frame...
 //		BaseObjectPtr		collisionFreeFrom;
-//		float				collisionFreeTime;
 		float				lastWeaponEffectivenessCalc;	// time of last calc
 		float				lastOptimalRangeCalc;			// time of last calc
 		GameObjectWatchID	challengerWID;
@@ -862,7 +860,6 @@ class Mover : public GameObject {
 		MoverDynamics		dynamics;						// dynamics settings for this mover
 		
 		// Network
-		//DWORD				netPlayerId;
 		char				netPlayerName[MAXLEN_NET_PLAYER_NAME];	// netPlayerName is the player who owns this mover
 		long				localMoverId;					// if >= 0, is locally controlled
 		long				netRosterIndex;					// used for mover id in net packets
@@ -1080,9 +1077,6 @@ class Mover : public GameObject {
 		void updateDrawWaypointPath();
 		
 //		virtual frame_of_ref getFrame (void)
-//		{
-//			return(frame);
-//		}
 
 		virtual long getSpeedState (void) {
 			return(SPEED_STATE_STATIONARY);
@@ -1093,9 +1087,6 @@ class Mover : public GameObject {
 		virtual float getVelocityTilt (void);
 
 //		virtual void setFrame (frame_of_ref &newFrame)
-//		{
-//			frame = newFrame;
-//		}
 		
 		virtual Stuff::Vector3D relativePosition (float angle, float radius, unsigned long flags);
 
@@ -1131,9 +1122,6 @@ class Mover : public GameObject {
 		}
 
 //		virtual float getAppearRadius (void)
-//		{
-//			return appearance->getRadius();
-//		}
 
 		virtual void reduceAntiMissileAmmo (long numAntiMissiles);
 
@@ -1264,12 +1252,8 @@ class Mover : public GameObject {
 		long getContactStatus (long scanningTeamID, bool includingAllies);
 
 //		void setNetPlayerId (DWORD playerId) {
-//			netPlayerId = playerId;
-//		}
 
 //		DWORD getNetPlayerId (void) {
-//			return(netPlayerId);
-//		}
 
 		void setNetPlayerName(const char *name) {
             strncpy(netPlayerName,name,255);
@@ -1435,12 +1419,8 @@ class Mover : public GameObject {
 		}
 		
 		//ContactWatchPtr addContactWatch (GameObjectPtr who, ContactRecPtr contact) {
-		//	return(contactWatches.add(who, contact));
-		//}
 
 		//void removeContactWatch (ContactWatchPtr watch) {
-		//	contactWatches.remove(watch);
-		//}
 
 		void setChallenger (GameObjectPtr challenger);
 		

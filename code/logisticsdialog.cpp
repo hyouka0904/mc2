@@ -342,7 +342,6 @@ void	LogisticsOneButtonDialog::setText( int textID, int CancelButton, int OKButt
 {
 	textObjects[0].setText( textID );
 	buttons[0].setText( CancelButton );
-//	buttons[1].setText( OKButton );
 
 }
 

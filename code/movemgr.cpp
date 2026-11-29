@@ -230,17 +230,12 @@ void MovePathManager::update (void) {
 	#endif
 
 	long numPathsToProcess = 6;
-	//if (numPaths > 15)
-	//	numPathsToProcess = 10;
 	for (long i = 0; i < numPathsToProcess; i++) {
 		if (!queueFront)
 			break;
 		calcPath();
 	}
 
-//	char s[50];
-//	sprintf(s, "num paths = %d", numPaths);
-//	DEBUGWINS_print(s, 0);
 
 	#ifdef MC_PROFILE
 	QueryPerformanceCounter(endCk);

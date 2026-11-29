@@ -650,7 +650,6 @@ void ECharString::Format( const ECSChar* p_Str, ... )
 				{
 					unsigned short buffer;
 					GetStringTypeEx(LOCALE_SYSTEM_DEFAULT, CT_CTYPE1, p_Tmp, 1, &buffer);
-					//if (buffer == C1_DIGIT || buffer == C1_XDIGIT)
 					if (buffer & C1_DIGIT)	//mh
 						p_Tmp = KSInc(p_Tmp);
 					else
@@ -699,7 +698,6 @@ void ECharString::Format( const ECSChar* p_Str, ... )
 			Item_Len = 2;
             // (*) sebi: !NB to avoid  "char is promoted to int when passed through ... waring"
             // which says that program will abort if I leave char
-			//va_arg(Arg_List, char);
 			va_arg(Arg_List, int );
 			break;
 		case 'c'|s_Force_Unicode:
@@ -964,10 +962,6 @@ int ECharString::Compare( const ECSChar* p_String, bool Case_Sensitive ) const
 		return 1;
 	}
 	
-	//if ( m_pBuffer->m_Data_Length != Length )
-	//{
-	//	return ( m_pBuffer->m_Data_Length < Length ? -1 : 1 );
-	//}
 	if ( Case_Sensitive )
 	{
 		return ( memcmp( m_pBuffer->Data(), p_String, Length ) );

@@ -1271,7 +1271,6 @@ void SoundSystem::playABLSFX (long sfxId)
 //---------------------------------------------------------------------------
 void SoundSystem::playABLDigitalMusic (long musicId)
 {
-//	PAUSE(("Switching to Tune %d.  Playing Tune %d.",musicId,currentMusicId));
 	playDigitalMusic(musicId);
 }	
 

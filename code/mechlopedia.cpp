@@ -208,13 +208,8 @@ void Mechlopedia::SubScreen::update()
 		int index = groupListBox->GetSelectedItem();
 		if ( index != -1 )
 		{
-		//	for ( int i = 0; i < groupListBox->GetItemCount(); i++ )
-		//	{
-		//		groupListBox->GetItem( i )->setColor( 0xff43311C );
-		//	}
 
 			aTextListItem* pItem = (aTextListItem*)groupListBox->GetItem( index );
-		//	pItem->setColor( 0xff866234 );
 			select( pItem );
 		
 		}
@@ -483,16 +478,8 @@ void Mechlopedia::MechScreen::setVehicle( LogisticsVehicle* pVehicle )
 
 	
 	long color = textObjects[0].getColor();
-	//	pItem = new aTextListItem( IDS_EN_LISTBOX_FONT );
 	// add house stats NO HOUSE FOR VEHICLES
-//	long houseID = pVehicle->getHouseID();
-//	cLoadString( IDS_HOUSE0 + houseID, tmp, 255 );
-//	cLoadString( IDS_EN_HOUSE, text, 255 );
-//	sprintf( formatText, text, tmp );
 
-//	pItem->setText( formatText );
-//	pItem->setColor( color );
-//	statsListBox.AddItem( pItem );
 
 	pItem = new aTextListItem( IDS_EN_LISTBOX_FONT );
 	// add weight stats
@@ -808,7 +795,6 @@ void Mechlopedia::WeaponScreen::setWeapon ( LogisticsComponent* pComponent )
 		sprintf( final, buffer, 32 );
 		pEntry->setText( final );
 		pEntry->setColor( textObjects[0].getColor() );
-//		pEntry->setHelpID( IDS_EN_WEAPON_ARMOR_HELP );
 		statsListBox.AddItem( pEntry );
 
 

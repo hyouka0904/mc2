@@ -313,7 +313,6 @@ MLRTexture*
 			{
 				Verify(image == textureArray[j]->GetImage());
 				return textureArray[j];
-//				STOP(("Image allready in texture pool !"));
 			}
 		}
 	}

@@ -199,7 +199,6 @@ void
 	Check_Pointer(data);
 
 	Verify(coords.GetLength() == 0 || dataSize == coords.GetLength());
-//	Verify(texCoords.GetLength() == 0 || dataSize == texCoords.GetLength());
 
 	colors.AssignData(data, dataSize);
 }

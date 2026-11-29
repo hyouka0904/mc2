@@ -105,7 +105,6 @@ void Logistics::start (long startMode)
 {
 	bMissionLoaded  = 0;
 	userInput->setMouseCursor( mState_LOGISTICS );
-//	userInput->mouseOn();
 
 	DWORD localRenderer = prefs.renderer;
 	if (prefs.renderer != 0 && prefs.renderer != 3)
@@ -550,7 +549,6 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 	Stuff::Vector3D dropZoneList[255]; // ubsurdly large, but sometimes we overrun this.
 	long dropZoneID = 0;
 	if (MPlayer) {
-		//dropZoneID = MPlayer->commanderID;
 		for (long i = 0; i < MAX_MC_PLAYERS; i++)
 			if (commandersToLoad[i][0] == MPlayer->commanderID) {
 				dropZoneID = i;
@@ -749,7 +747,6 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 			scaled = vector;
 			scaled *= 128.;
 			data.position.Add(dropZoneList[0], scaled);
-			//data.position = dropZoneList[dropZoneIndex++];
 			data.objNumber = (*iter)->getFitID();
 			strcpy( data.csvFileName, (*iter)->getFileName() );
 			if ( !(*iter)->getPilot() )

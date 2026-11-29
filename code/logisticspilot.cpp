@@ -96,8 +96,6 @@ int LogisticsPilot::init( char* pilotFileName )
 	
 	result = pilotFile.readIdLong( "Rank", rank );
 	gosASSERT( result == 0 );
-//	result = pilotFile.readIdULong( "ID", id );
-//	gosASSERT( result == 0 );
 	result = pilotFile.readIdLong( "FlavorText", flavorTextID );
 	
 	result = pilotFile.readIdString( "pilotAudio", path, 256 );
@@ -149,11 +147,8 @@ const char* LogisticsPilot::getSkillText( int skillID )
 		return skillTexts[skillID];
 	}
 
-//	char tmp[256];
  
-//	cLoadString( IDS_SKILL0 + skillID, tmp, 256 );
 
-//	skillTexts[skillID] = tmp;
 	
 	return skillTexts[skillID];
 

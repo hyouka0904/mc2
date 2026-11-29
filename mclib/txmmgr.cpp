@@ -528,7 +528,6 @@ bool MC_TextureManager::flushCache (void)
 		}
 	}
 	
-  	//gosASSERT(cacheNotFull);
 	return cacheNotFull;
 }
 
@@ -925,7 +924,6 @@ void MC_TextureManager::renderLists (void)
 	// FOG time.  Set Render state to FOG on!
 	if (useFog)
 	{
-		//gos_SetRenderState( gos_State_Fog, (int)&fogColor);
 		gos_SetRenderState( gos_State_Fog, fogColor); // sebi
 	}
 	else
@@ -969,7 +967,6 @@ void MC_TextureManager::renderLists (void)
     sceneData_->fog_color[3] = fc.w;
     sceneData_->baseVertexColor = uint32_to_vec4(BaseVertexColor).zyxw();
     gos_UpdateBuffer(sceneDataBuffer_, sceneData_, 0, sizeof(TG_HWSceneData));
-    //gos_BindBufferBase(lightDataBuffer_, LIGHT_DATA_ATTACHMENT_SLOT);
     
     
 
@@ -1003,7 +1000,6 @@ void MC_TextureManager::renderLists (void)
 					gos_SetRenderViewport(rs->viewport_[2], rs->viewport_[3], rs->viewport_[0], rs->viewport_[1]);
 
 
-					//gos_SetRenderViewport(0, 0, Environment.drawableWidth, Environment.drawableHeight);
 					// TODO: set mvp_ in a separate function, like gos_set_render_camera(mvp_)...
 					gos_RenderIndexedArray(rs->ib_, rs->vb_, rs->vdecl_, (const float*)rs->mvp_);
 				}
@@ -1027,7 +1023,6 @@ void MC_TextureManager::renderLists (void)
 			//Reset the list to zero length to avoid drawing more then once!
 			//Also comes in handy if gameLogic is not called.
 			masterHardwareVertexNodes[i].currentShape = masterHardwareVertexNodes[i].shapes;
-			//masterHardwareVertexNodes[i].numShapes = 0;
 		}
 	}
 

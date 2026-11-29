@@ -219,8 +219,6 @@ int
 	//
 	for(i=0,j=0;i<len;i++,j+=3)
 	{
-//		if(IsOn(i) == false)
-//		{
 //			continue;
 //		}
 
@@ -273,11 +271,9 @@ int
 		if (theAnd != 0)
 		{
 			continue;
-//			TurnInVisible(i);
 		}
 		else if (theOr == 0)
 		{
-//			TurnVisible(i);
 
 			GOSCopyTriangleData(
 				&gos_vertices[numGOSVertices],

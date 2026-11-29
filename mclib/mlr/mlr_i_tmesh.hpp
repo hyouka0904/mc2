@@ -102,7 +102,6 @@ namespace MidLevelRenderer {
 			);
 
 //		void
-//			Transform(Stuff::Matrix4D*);
 
 		virtual void
 			TransformNoClip(Stuff::Matrix4D*, GOSVertexPool*,bool=false);

@@ -849,7 +849,6 @@ void TerrainQuad::setupTextures (void)
 					TG_LightPtr thisLight = eye->getTerrainLight(i);
 					if (thisLight)
 					{
-	//					if (useShadows)
 						{
 							if ((thisLight->lightType == TG_LIGHT_POINT) || 
 								(thisLight->lightType == TG_LIGHT_SPOT) ||
@@ -1003,7 +1002,6 @@ void TerrainQuad::setupTextures (void)
 					TG_LightPtr thisLight = eye->getTerrainLight(i);
 					if (thisLight)
 					{
-	//					if (useShadows)
 						{
 							if ((thisLight->lightType == TG_LIGHT_POINT) || 
 								(thisLight->lightType == TG_LIGHT_SPOT) ||
@@ -1157,7 +1155,6 @@ void TerrainQuad::setupTextures (void)
 					TG_LightPtr thisLight = eye->getTerrainLight(i);
 					if (thisLight)
 					{
-	//					if (useShadows)
 						{
 							if ((thisLight->lightType == TG_LIGHT_POINT) || 
 								(thisLight->lightType == TG_LIGHT_SPOT) ||
@@ -1311,7 +1308,6 @@ void TerrainQuad::setupTextures (void)
 					TG_LightPtr thisLight = eye->getTerrainLight(i);
 					if (thisLight)
 					{
-	//					if (useShadows)
 						{
 							if ((thisLight->lightType == TG_LIGHT_POINT) || 
 								(thisLight->lightType == TG_LIGHT_SPOT) ||
@@ -2039,7 +2035,6 @@ void TerrainQuad::drawWater (void)
 		if (useFog)
 		{
 			DWORD fogColor = eye->fogColor;
-			//gos_SetRenderState( gos_State_Fog, (int)&fogColor);
 			gos_SetRenderState( gos_State_Fog, fogColor);
 		}
 		else
@@ -2798,7 +2793,6 @@ void TerrainQuad::drawLine (void)
 		// Display the ScenarioMap cell grid, as well, displaying open\blocked
 		// states...
 		float cellWidth = Terrain::worldUnitsPerVertex / MAPCELL_DIM;
-		//cellWidth -= 5.0;
 		
 		long rowCol = vertices[0]->posTile;
 		long tileR = rowCol>>16;
@@ -3153,7 +3147,6 @@ void TerrainQuad::drawDebugCellLine (void)
 			
 			{
 				//LineElement newElement(pos1,pos2,color,NULL);
-				//newElement.draw();
 			}
 			
 			pos1.x = vertices[1]->px;
@@ -3164,7 +3157,6 @@ void TerrainQuad::drawDebugCellLine (void)
 
 			{
 				//LineElement newElement(pos1,pos2,color,NULL);
-				//newElement.draw();
 			}
 			
 			pos1.x = vertices[2]->px;
@@ -3175,7 +3167,6 @@ void TerrainQuad::drawDebugCellLine (void)
 
 			{
 				//LineElement newElement(pos1,pos2,color,NULL);
-				//newElement.draw();
 			}
 		}
 		
@@ -3186,7 +3177,6 @@ void TerrainQuad::drawDebugCellLine (void)
 			
 			{
 				//LineElement newElement(pos1,pos2,color,NULL);
-				//newElement.draw();
 			}
 			
 			pos1.x = vertices[2]->px;
@@ -3197,7 +3187,6 @@ void TerrainQuad::drawDebugCellLine (void)
 
 			{
 				//LineElement newElement(pos1,pos2,color,NULL);
-				//newElement.draw();
 			}
 			
 			pos1.x = vertices[3]->px;
@@ -3208,7 +3197,6 @@ void TerrainQuad::drawDebugCellLine (void)
 
 			{
 				//LineElement newElement(pos1,pos2,color,NULL);
-				//newElement.draw();
 			}
 		}
 	}
@@ -3221,7 +3209,6 @@ void TerrainQuad::drawDebugCellLine (void)
 			
 			{
 				//LineElement newElement(pos1,pos2,color,NULL);
-				//newElement.draw();
 			}
 			
 			pos1.x = vertices[1]->px;
@@ -3232,7 +3219,6 @@ void TerrainQuad::drawDebugCellLine (void)
 
 			{
 				//LineElement newElement(pos1,pos2,color,NULL);
-				//newElement.draw();
 			}
 			
 			pos1.x = vertices[3]->px;
@@ -3243,7 +3229,6 @@ void TerrainQuad::drawDebugCellLine (void)
 
 			{
 				//LineElement newElement(pos1,pos2,color,NULL);
-				//newElement.draw();
 			}
 		}
 		
@@ -3254,7 +3239,6 @@ void TerrainQuad::drawDebugCellLine (void)
 			
 			{
 				//LineElement newElement(pos1,pos2,color,NULL);
-				//newElement.draw();
 			}
 			
 			pos1.x = vertices[2]->px;
@@ -3265,7 +3249,6 @@ void TerrainQuad::drawDebugCellLine (void)
 
 			{
 				//LineElement newElement(pos1,pos2,color,NULL);
-				//newElement.draw();
 			}
 			
 			pos1.x = vertices[3]->px;
@@ -3276,7 +3259,6 @@ void TerrainQuad::drawDebugCellLine (void)
 
 			{
 				//LineElement newElement(pos1,pos2,color,NULL);
-				//newElement.draw();
 			}
 		}
 	}
@@ -3291,7 +3273,6 @@ void TerrainQuad::drawDebugCellLine (void)
 		// Display the ScenarioMap cell grid, as well, displaying open\blocked
 		// states...
 		float cellWidth = Terrain::worldUnitsPerVertex / MAPCELL_DIM;
-		//cellWidth -= 5.0;
 		
 		long rowCol = vertices[0]->posTile;
 		long tileR = rowCol>>16;

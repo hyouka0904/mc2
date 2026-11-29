@@ -149,7 +149,6 @@ GameObjectPtr BuildingType::createInstance (void) {
 		return(NULL);
 
 	result->init(true, this);
-	//result->setIdNumber(NextIdNumber++);
 	
 	return(result);
 }
@@ -961,7 +960,6 @@ long Building::setTeamId (long _teamId, bool setup)
 		if (MPlayer) {
 			if (MPlayer->isServer())
 				MPlayer->sendReinforcement(((BuildingTypePtr)getObjectType())->resourcePoints, 0, "noname", commanderId, getPosition(), 6);
-				//MPlayer->playerInfo[commanderId].resourcePoints += ((BuildingTypePtr)getObjectType())->resourcePoints;
 			if (teamId == Team::home->getId())
 				soundSystem->playBettySample(BETTY_RESOURCES);
 		}
@@ -1040,9 +1038,6 @@ void Building::lightOnFire (float timeToBurn)
 
 bool Building::isCaptureable (long capturingTeamID) {
 
-//	if (MPlayer)
-//		return(getFlag(OBJECT_FLAG_CAPTURABLE) && !isDestroyed());
-//	else
 		return(getFlag(OBJECT_FLAG_CAPTURABLE) && getAwake() && (getTeamId() != capturingTeamID)  && !isDestroyed());
 }
 

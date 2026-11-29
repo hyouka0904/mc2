@@ -569,8 +569,6 @@ void MainMenu::update()
 			{
 				LogisticsData::instance->startNewCampaign( LogisticsSaveDialog::instance()->getFileName());
 				status = endResult = RESTART;
-//				background.beginFadeOut( 1.0f );
-//				beginFadeOut( 1.0f );
 				bLoadCampaign = 0;
 			}
 			else

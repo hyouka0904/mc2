@@ -1043,7 +1043,6 @@ class MCMSG_MoverUpdate {
 		unsigned char		type;
 		int                 teamScore[MAX_MC_PLAYERS];
 		int                 playerScore[MAX_MC_PLAYERS];
-		//int				resourcePoints[MAX_MC_PLAYERS];
 		unsigned short		updateId;
 		unsigned char		numRLEs;
 		unsigned char		moveData[];
@@ -1440,7 +1439,6 @@ class MultiPlayer {
 		TurretPtr			turretRoster[MAX_MULTIPLAYER_TURRETS];
 
 		bool				iAmHost;
-		//long				serverCID;
 		NETPLAYER			myPlayer;
 		NETPLAYER			serverPlayer;
 
@@ -1454,7 +1452,6 @@ class MultiPlayer {
 		MC2PlayerSlot			playerList[MAX_MC_PLAYERS];
 		bool				insigniaList[MAX_MC_PLAYERS];		// list of insignia data
 		long				insigniaSizeList[MAX_MC_PLAYERS];
-		//long				maxPlayers;						// max number of players allowed in session
 		MC2Player			playerInfo[MAX_MC_PLAYERS];		// list of players--indexed by commanderID
 
 		bool				playerReady[MAX_MC_PLAYERS];

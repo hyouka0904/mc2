@@ -745,7 +745,6 @@ void languageDirective (void) {
 		if (!DebugCodeEnabled) {
 			long nestedLevel = 1;
 			getChar();
-//			getChar();
 			do {
 				while ((curChar != '#') && (curChar != CHR_EOF))
 					getChar();
@@ -1046,12 +1045,6 @@ void getNumber (void) {
 	{
 		// This line can never be true, right?  
 		// If I cast to long it can't be outside that range!!
-//		if (((long)numberValue < -MAX_INTEGER) || ((long)numberValue > MAX_INTEGER)) 
-//		{
-//			syntaxError(ABL_ERR_SYNTAX_INTEGER_OUT_OF_RANGE);
-//			curToken = TKN_ERROR;
-//			return;
-//		}
 		curLiteral.value.integer = (int)numberValue;
 		}
 	else
@@ -1098,8 +1091,6 @@ void getSpecial (void) {
 
 	switch (curChar) {
 //		case '^':
-//			curToken = TKN_UPARROW;
-//			getChar();
 //			break;
 		case '*':
 			curToken = TKN_STAR;
@@ -1145,12 +1136,8 @@ void getSpecial (void) {
 // If popular demand is to get rid of the begin/end keywords and switch
 // to braces, we can do so...
 //		case '{':
-//			curToken = TKN_BEGIN;
-//			getChar();
 //			break;
 //		case '}':
-//			curToken = TKN_END;
-//			getChar();
 //			break;
 		case ',':
 			curToken = TKN_COMMA;
@@ -1386,7 +1373,6 @@ void initPageHeader (char* fileName) {
 
 void printPageHeader (void) {
 
-	//putchar(CHAR_FORMFEED);
 	printf("Page %d   %s   %s\n\n", ++pageNumber, sourceName, date);
 }
 

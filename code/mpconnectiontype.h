@@ -150,7 +150,6 @@ class MPPlaceHolderScreen : public LogisticsScreen
 {
 public:
 	
-	//MPPlaceHolderScreen();
 	//virtual ~MPPlaceHolderScreen();
 	
 	virtual void		begin() { status = RUNNING; }

@@ -726,10 +726,8 @@ long CSVFile::seekRowCol (DWORD row, DWORD col)
 	{
 		return -1;
 		// CAN'T do this, for some reason excel writes out empty rows.
-		//STOP(("Unable to parse CSV %s, ROW %d, COL %D, ERROR: NULL",getFilename(),row,col));
 	}
 	
-	//return(NO_ERR);
 }
 
 //---------------------------------------------------------------------------

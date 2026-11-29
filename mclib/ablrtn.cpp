@@ -655,7 +655,6 @@ int32_t ABLi_preProcess (const char* sourceFileName, long* numErrors, long* numL
 	//-------------------------------------------------------------
 	// Parse the module's block. Use to call block(), now we do the
 	// stuff right here...
-	//block(moduleIdPtr);
 	declarations(moduleIdPtr, true);
 	if ((moduleIdPtr->defn.info.routine.flags & ROUTINE_FLAG_FSM) == 0) {
 		synchronize(followModuleDeclsList, NULL, NULL);
@@ -709,7 +708,6 @@ int32_t ABLi_preProcess (const char* sourceFileName, long* numErrors, long* numL
 	// Done with the source file, so close it...
 	closeSourceFile();
 
-	//extractSymTable(&SymTableDisplay[0], moduleIdPtr);
 
 	//--------------------------------------------------
 	// Register the new module in the ABL environment...
@@ -783,7 +781,6 @@ int32_t ABLi_preProcess (const char* sourceFileName, long* numErrors, long* numL
 
 long ABLi_execute (SymTableNodePtr moduleIdPtr, SymTableNodePtr functionIdPtr, ABLParamPtr paramList, StackItemPtr returnVal) {
 
-	//insertSymTable(&SymTableDisplay[0], moduleIdPtr);
 
 	//--------------------------
 	// Execute the ABL module...
@@ -796,17 +793,8 @@ long ABLi_execute (SymTableNodePtr moduleIdPtr, SymTableNodePtr functionIdPtr, A
 
 	//---------------------------------
 	// Init some important variables...
-	//lineNumber = 0;
-	//printFlag = true;
-	//blockFlag = false;
-	//blockType = BLOCK_MODULE;
 	CurModuleIdPtr = NULL;
 	CurRoutineIdPtr = NULL;
-	//bufferOffset = 0;
-	//bufferp = sourceBuffer;
-	//tokenp = tokenString;
-	//digitCount = 0;
-	//countError = false;
 	errorCount = 0;
 	execStatementCount = 0;
 
@@ -835,7 +823,6 @@ long ABLi_execute (SymTableNodePtr moduleIdPtr, SymTableNodePtr functionIdPtr, A
 	// Return Address...
 	pushAddress(NULL);
 
-	//initDebugger();
 
 	//----------
 	// Run it...
@@ -895,7 +882,6 @@ long ABLi_execute (SymTableNodePtr moduleIdPtr, SymTableNodePtr functionIdPtr, A
 				else
 					return(0);
 				//SymTableNodePtr idPtr = getCodeSymTableNodePtr();
-				//execVariable(idPtr, USE_REFPARAM);
 			}
 			curParam++;
 		}
@@ -906,7 +892,6 @@ long ABLi_execute (SymTableNodePtr moduleIdPtr, SymTableNodePtr functionIdPtr, A
 	if (returnVal)
 		memcpy(returnVal, &returnValue, sizeof(StackItem));
 
-	//extractSymTable(&SymTableDisplay[0], moduleIdPtr);
 
 	//-----------
 	// Summary...
@@ -1204,19 +1189,12 @@ SymTableNodePtr moduleHeader (void) {
 		long paramCount;
 		long totalParamSize;
 		SymTableNodePtr paramListPtr = formalParamList(&paramCount, &totalParamSize);
-		//if (forwardFlag)
-		//	syntaxError(ABL_ERR_SYNTAX_ALREADY_FORWARDED);
-		//else {
 			moduleIdPtr->defn.info.routine.paramCount = (unsigned char)paramCount;
 			moduleIdPtr->defn.info.routine.totalParamSize = (unsigned char)totalParamSize;
 			moduleIdPtr->defn.info.routine.params = paramListPtr;
 		//}
 	}
 	//else if (!forwardFlag) {
-	//	functionIdPtr->defn.info.routine.paramCount = 0;
-	//	functionIdPtr->defn.info.routine.totalParamSize = 0;
-	//	functionIdPtr->defn.info.routine.params = NULL;
-	//}
 
 	//-----------------------------
 	// Now, check if return type...
@@ -1230,7 +1208,6 @@ SymTableNodePtr moduleHeader (void) {
 			if (typeIdPtr->defn.key != DFN_TYPE)
 				syntaxError(ABL_ERR_SYNTAX_INVALID_TYPE);
 
-			//if (!forwardFlag)
 				moduleIdPtr->typePtr = typeIdPtr->typePtr;
 
 			getToken();
@@ -1240,8 +1217,6 @@ SymTableNodePtr moduleHeader (void) {
 			moduleIdPtr->typePtr = &DummyType;
 		}
 
-		//if (forwardFlag)
-		//	syntaxError(ABL_ERR_SYNTAX_ALREADY_FORWARDED);
 	}
 
 	return(moduleIdPtr);
@@ -1276,7 +1251,6 @@ void routine (void) {
 
 	if (strcmp(wordString, "forward") != 0) {
 		routineIdPtr->defn.info.routine.key = RTN_DECLARED;
-		//analyzeRoutineHeader(routineIdPtr);
 
 		routineIdPtr->defn.info.routine.locals = NULL;
 
@@ -1291,7 +1265,6 @@ void routine (void) {
 
 		routineIdPtr->defn.info.routine.orderCallIndex = (unsigned short)NumOrderCalls;
 
-		//compoundStatement();
 		getToken();
 
 		TokenCodeType endToken = TKN_END_FUNCTION;
@@ -1538,15 +1511,8 @@ SymTableNodePtr formalParamList (long* count, long* totalSize) {
 			if (lastIdPtr != NULL)
 				lastIdPtr->next = paramIdPtr;
 			lastIdPtr = paramIdPtr;
-			//if (firstIdPtr == NULL)
-			//	firstIdPtr = lastIdPtr = paramIdPtr;
-			//else {
-			//	lastIdPtr->next = paramIdPtr;
-			//	lastIdPtr = paramIdPtr;
-			//}
 
 			getToken();
-			//ifTokenGet(TKN_COMMA);
 			}
 		else {
 			syntaxError(ABL_ERR_SYNTAX_MISSING_IDENTIFIER);
@@ -1557,16 +1523,9 @@ SymTableNodePtr formalParamList (long* count, long* totalSize) {
 
 		//------------------------------------------------------------------
 		// Assign the offset and the type to all param ids in the sublist...
-		//for (paramIdPtr = firstIdPtr; paramIdPtr != NULL; paramIdPtr = paramIdPtr->next) {
-		//	paramIdPtr->typePtr = paramTypePtr;
-		//	paramIdPtr->defn.info.data.offset = paramOffset++;
-		//}
 
 		//-----------------------------------------------
 		// Link this list to the list of all param ids...
-		//if (prevLastIdPtr != NULL)
-		//	prevLastIdPtr->next = firstIdPtr;
-		//prevLastIdPtr = lastIdPtr;
 
 		//-------------------------------
 		// Error synch... should be ; or )

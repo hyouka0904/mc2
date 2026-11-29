@@ -413,7 +413,6 @@ namespace Stuff {
 		MStringRepresentation::operator char*() const
    {
       Check_Object(this);
-//		Verify(stringText != NULL);
 		return stringText;
    }
 
@@ -803,7 +802,6 @@ namespace Stuff {
 		MString::operator char*() const
 	{
 		Check_Object(representation);
-//		Verify(representation->stringText != NULL);
 		return representation->stringText;
 	}
 

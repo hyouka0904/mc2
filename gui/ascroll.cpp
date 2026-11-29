@@ -170,9 +170,6 @@ void aScrollBar::update()
 						&& !scrollTab.pointInside( mouseX, mouseY )
 						&& ( userInput->leftMouseReleased() || userInput->getMouseLeftHeld() > .5 ) )
 					{
-					//	float physicalRange = height() - topButton.height() - bottomButton.height() - scrollTab.height();
-					//	float RealRange = scrollMax;
-					//	float delta = (float)mouseY - (topButton.globalY() + topButton.height());
 				
 						float newScrollPos = scrollPos;
 						// if above the thumb, page up, otherwise page down

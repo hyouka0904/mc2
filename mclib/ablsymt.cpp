@@ -61,7 +61,6 @@ Type DummyType = {		// for erroneous type definitions
 };
 
 StandardFunctionInfo		FunctionInfoTable[MAX_STANDARD_FUNCTIONS];
-//void*						FunctionCallbackTable[MAX_STANDARD_FUNCTIONS];
 void						(*FunctionCallbackTable[MAX_STANDARD_FUNCTIONS])(void);
 long						NumStandardFunctions = NUM_ABL_ROUTINES;
 
@@ -584,7 +583,6 @@ void enterStandardRoutine (const char* name, long routineKey, bool isOrder, cons
 	if (returnType)
 		switch (returnType[0]) {
 			//case 'c':
-			//	FunctionInfoTable[NumStandardFunctions].returnType = RETURN_TYPE_CHAR;
 			//	break;
 			case 'i':
 				FunctionInfoTable[tableIndex].returnType = RETURN_TYPE_INTEGER;

@@ -28,7 +28,6 @@ bool
 	Test_Assumption(!a.x && !a.y && !a.z);
 
 	Test_Assumption(Small_Enough(a));
-//	Test_Assumption(!a);
 
 	b = c;
 	Test_Assumption(Close_Enough(b,c));

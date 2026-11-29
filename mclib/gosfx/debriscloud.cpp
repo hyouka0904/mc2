@@ -429,7 +429,6 @@ void
 		Stuff::Vector3D v;
 
 		v.Subtract(spec->debrisPositions[i], spec->centerOfForce);
-//		v.y = 0.0f;
 
 		Stuff::Scalar lerpFactor =
 			Stuff::Lerp(

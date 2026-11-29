@@ -677,13 +677,11 @@ void __stdcall UpdateRenderers()
 	if (!SnifferMode)
 	{
 		hasGuardBand = true;
-		//hasGuardBand = gos_GetMachineInformation(gos_Info_HasGuardBandClipping) != 0;
 		canMultiTextureDetail = (gos_GetMachineInformation(gos_Info_CanMultitextureDetail) != 0);
 
 		//---------------------------------------------------------------------------------
 		//Doesn't work.  Always returns 0 for TNT in Win2K build 2183 with 3.55 detonator
 		//Assume worst case is +/- 8.0 for now.
-		//MaxMinUV = gos_GetMachineInformation(gos_Info_GetMaximumUVSize);
 
 		DWORD bColor = 0x0;
 		if (eye && mission->isActive())
@@ -765,8 +763,6 @@ void __stdcall UpdateRenderers()
 				gos_SetRenderState( gos_State_TextureAddress, gos_TextureWrap);
 				gos_SetRenderState( gos_State_ZCompare, 1);
 				gos_SetRenderState(	gos_State_ZWrite, 1);
-				//DWORD fogColor = 0x009f9f9f;
-				//gos_SetRenderState( gos_State_Fog, (int)&fogColor);
 			}
 			else
 			{
@@ -963,10 +959,6 @@ void __stdcall InitializeGameEngine()
 		// look in CD Install Path for files.
 		
 		//Changed for the shared source release, just set to current directory
-		//DWORD maxPathLength = 1023;
-		//gos_LoadDataFromRegistry("CDPath", CDInstallPath, &maxPathLength);
-		//if (!maxPathLength)
-		//	strcpy(CDInstallPath,"..\\");
 		// The "CD" is the game directory itself on every platform. The CD
 		// check in File::open() relies on finding tgl.fst here to tell a
 		// legally missing file apart from a missing CD; pointing it anywhere
@@ -987,7 +979,6 @@ void __stdcall InitializeGameEngine()
 		systemHeap->init(systemHeapSize,"SYSTEM");
 	
 		//Start finding the Leaks
-//		systemHeap->startHeapMallocLog();
 
 		//Check for OrgPrefs.cfg.  If this file is not present,
 		// We need to create it because sniffer didn't run.
@@ -1053,8 +1044,6 @@ void __stdcall InitializeGameEngine()
 				result = systemFile->readIdString("fontPath",fontPath,79);
 				gosASSERT(result == NO_ERR);
 	
-				//result = systemFile->readIdString("savePath",savePath,79);
-				//gosASSERT(result == NO_ERR);
 
                 // sebi: get user dependent savegame directory
                 char userDataDir[1024] = {0};
@@ -1319,9 +1308,6 @@ void __stdcall InitializeGameEngine()
 				if ((renderer < 0) || (renderer > 3))
 					renderer = 0;
 	
-				//result = optsFile->readIdLong("Resolution",resolution);
-				//if (result != NO_ERR)
-				//	resolution = 0;
                 
 				result = optsFile->readIdLong("ResolutionX",resolutionX);
 				if (result != NO_ERR)
@@ -1716,10 +1702,6 @@ void __stdcall InitializeGameEngine()
 		
 		//Changed for the shared source release, just set to current directory
 
-		//DWORD maxPathLength = 1023;
-		//gos_LoadDataFromRegistry("CDPath", CDInstallPath, &maxPathLength);
-		//if (!maxPathLength)
-		//	memset(CDInstallPath,0,1024);
 		memset(CDInstallPath,0,1024);
 
 		//Set ScreenMode to 800x600x16 FULLSCREEN!!!!
@@ -1864,7 +1846,6 @@ void __stdcall TerminateGameEngine()
             // by calling it here before destructor, we a are causing memory leak:
             // lzBuffer1 & lzBuffer2 will not be freed because
             // textureCacheHeap will be NULL
-			//mcTextureManager->destroy();
 
 			delete mcTextureManager;
 			mcTextureManager = NULL;
@@ -1924,7 +1905,6 @@ void __stdcall TerminateGameEngine()
 		//Redundant.  Something else is shutting this down.
 		//GOS sure does think its bad to delete something multiple times though.
 		//Even though it simply never is!
-		//gos_DeleteFont(gosFontHandle);
 
 		gos_CloseResourceDLL(gosResourceHandle);
 
@@ -2017,8 +1997,6 @@ void __stdcall DoGameLogic()
 		//-------------------------------------
 		// Get me the current frameRate.
 		// Convert to frameLength and any other timing stuff.
-		//if (frameRate < 15.0)
-		//	frameRate = 15.0;
 	
 		//FrameRate can be zero in GameOS for some unknown fu-cocked reason.
 		if (frameRate < Stuff::SMALL)
@@ -2096,7 +2074,6 @@ void __stdcall DoGameLogic()
 				if (result == 9999) {
 					mission->destroy();
 					//delete mission;
-					//mission = NULL;
 					for (long i = 0; i < 3; i++) {
 						DebugGameObject[i] = NULL;
 						DebugWindow[i + 1]->clear();
@@ -2107,8 +2084,6 @@ void __stdcall DoGameLogic()
 				}
 				else if (result != mis_PLAYING)
 				{
-					//if (MPlayer && MPlayer->isServer())
-					//	MPlayer->sendEndMission(1);
 					if (result < mis_PLAYER_DRAW)
 						soundSystem->playBettySample(BETTY_MISSION_LOST);
 					else if (result > mis_PLAYER_DRAW)
@@ -2129,7 +2104,6 @@ void __stdcall DoGameLogic()
 					if ( !LogisticsData::instance->campaignOver() || MPlayer || LogisticsData::instance->isSingleMission() ) {
 						mission->destroy();
 						//delete mission;
-						//mission = NULL;
 					}
 	
 					for (long i = 0; i < 3; i++) {
@@ -2168,7 +2142,6 @@ void __stdcall DoGameLogic()
 		// Somewhere in all of the updates, we have asked to be excused!
 		if (quitGame)
 		{
-			//EnterWindowMode();				//Game crashes if _TerminateApp called from fullScreen
 			gos_TerminateApplication();
 		}
 

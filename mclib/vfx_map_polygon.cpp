@@ -4,7 +4,6 @@
 
 extern char AlphaTable[];
 static unsigned int SourceWidth,tWidth,tHeight,DestWidth;			// Used for code optimizing
-//static _int64 xmask=-1;
 
 
 

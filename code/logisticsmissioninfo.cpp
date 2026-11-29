@@ -30,7 +30,6 @@ LogisticsMissionInfo::LogisticsMissionInfo()
 		currentMissionName = "m0101";
 
 	bMultiplayer = 0;
-//	maxTeams = maxPlayers = 2;
 }
 
 LogisticsMissionInfo::~LogisticsMissionInfo()
@@ -616,8 +615,6 @@ long LogisticsMissionInfo::setNextMission( const char* missionName )
 
 			readMissionInfo( missionFile, pInfo );
 	
-//			result = missionFile.readIdLong( "MaximumNumberOfTeams", maxTeams );
-//			result = missionFile.readIdLong( "MaximumNumberOfPlayers", maxPlayers );
 			
 			MC2Player* pPlayerInfo =MPlayer->getPlayerInfo( MPlayer->commanderID );;
 			if ( pPlayerInfo )

@@ -399,7 +399,6 @@ long GameCamera::activate (void)
 		
 	allNormal();
 	
-	//updateDaylight(true);
 	
 	lastShadowLightPitch = lightPitch;
 	
@@ -565,19 +564,9 @@ long GameCamera::update (void)
 
 	long result = Camera::update();
 	
-//	if ((day2NightTransitionTime > 0.0f) && !getIsNight() && (fabs(lastShadowLightPitch-lightPitch) > MAX_SHADOW_PITCH_CHANGE))
-//	{
-//		forceShadowRecalc = true;
-//		lastShadowLightPitch = lightPitch;
-//	}
-//	else
-//	{
-//		forceShadowRecalc = false;
-//	}
 	
 	//Always TRUE for right now.  Debugging....
 	//-fs
-	//forceShadowRecalc = true;
 	
 	bool oldFog = useFog;
 	bool oldShadows = useShadows;

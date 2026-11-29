@@ -544,8 +544,6 @@ void Gate::openGate (void)
 			lastMarkedOpen = false;
 		}
 		
-		//GlobalMoveMap[0]->clearPathExistsTable();
-		//GlobalMoveMap[1]->clearPathExistsTable();
 
 		reasonToOpen = false;		//Always reset the electric eye
 	}

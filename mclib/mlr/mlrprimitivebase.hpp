@@ -308,10 +308,8 @@ namespace MidLevelRenderer {
 		unsigned char	visible;	//	primitive visibilty per frame
 		unsigned char	passes;
 
-//		int		numPrimitives;	// Number of primitives, e.g. - num quads 
 //		Replaced by GetNumPrimitives
 
-//		int		numVertices;	// number of verts for stats and vert arrays
 //		Replaced by GetNumVertices
 
 		Stuff::DynamicArrayOf<Stuff::Point3D> coords;	// Base address of coordinate list 

@@ -606,7 +606,6 @@ void aRect::init( FitIniFile* file, const char* blockName )
 	}
 	else
 	{
-		//aObject::init(file, blockName);
 		/*we're not using */
 		long x, y, width, height;
 		file->readIdLong( "XLocation", 	x );

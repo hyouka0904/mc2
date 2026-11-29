@@ -450,14 +450,9 @@ long Mission::update (void)
 		// happens to return 0 (one millisecond every approx. 49 days). I can live
 		// with that...
 
-//		if (MPlayer && (MPlayer->startTime >= 0.0))
-//			runningTime = (float)(gos_GetElapsedTime()) - MPlayer->startTime;
 //		else if (MPlayer && (scenarioTime > 10.0))
 //			Fatal(MissionStartTime, " runningTime is not working...why? ");
 
-//		if (MPlayer)
-//			actualTime = runningTime;
-//		else
 		//Try ALWAYS using SCENARIO Time.  This has been specially coded to be nummies!!
 			actualTime = scenarioTime;
 
@@ -1091,7 +1086,6 @@ void Mission::createPartObject (long partIndex, MoverPtr mover) {
 
 		//-----------------------------------------------------------------
 		// Set object Unique ID to be Part Number
-		//parts[i].object->setIdNumber(i);
 
 		if (MPlayer) {
 			MPlayer->addToMoverRoster((MoverPtr)ObjectManager->getByWatchID(parts[partIndex].objectWID));
@@ -1311,7 +1305,6 @@ typedef struct _MoverInitData {
 
 			//-----------------------------------------------------------------
 			// Set object Unique ID to be Part Number
-			//parts[i].object->setIdNumber(i);
 
 			if (MPlayer) {
 				MPlayer->addToMoverRoster(mover);
@@ -1637,8 +1630,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	terminationResult = mis_PLAYING; 
 
 	//Start finding the Leaks
-	//systemHeap->startHeapMallocLog();
-	//systemHeap->dumpRecordLog();
 
 	loadProgress = 0.0f;
 
@@ -1832,8 +1823,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	result = Mover::loadGameSystem(gameSystemFile, maxVisualRange);
 	gosASSERT(result == NO_ERR);
 
-	//result = loadMultiplayerGameSystem(gameSystemFile);
-	//gosASSERT(result == NO_ERR);
 
 	result = BattleMech::loadGameSystem(gameSystemFile);
 	gosASSERT(result == NO_ERR);
@@ -2079,7 +2068,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 	//-----------------------------------------------------------------
 	// Load the names of the scenario tunes.
-	//result = missionFile->seekBlock("Music");
 	result = missionFile->seekBlock("MissionSettings");
 	gosASSERT(result == NO_ERR);
 		
@@ -2249,7 +2237,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	gosASSERT(brainErr == NO_ERR);
 	
 	missionBrain->setName("Mission");
-	//MissionBrain->setStep(TRUE);
 
 	missionBrainParams = new ABLParam;
 	gosASSERT(missionBrainParams != NULL);
@@ -2348,7 +2335,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		// Load the brain parameter file and load 'em for each warrior...
 		for (unsigned long i = 1; i <= numWarriors; i++) {
 			result = MechWarrior::warriorList[i]->loadBrainParameters(missionFile, i);
-			//Assert(result == NO_ERR, result, " Could not load Warrior Brain Parameters ");
 		}
 				
 	}	
@@ -2902,7 +2888,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	loadProgress = 100.0;
 
 	
-	//MechWarrior::initGoalManager(200);
 
 	if (tempSpecialAreaFootPrints) {
 		systemHeap->Free(tempSpecialAreaFootPrints);
@@ -2915,16 +2900,9 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	//--------------------------------------------------
 	// Close all walls and open gates and landbridges...
 //	GameObjectPtr wallObjects[MAX_WALL_OBJECTS];
-//	long numWalls = ObjectManager->getSpecificObjects(BUILDING, BUILDING_SUBTYPE_WALL, wallObjects, MAX_WALL_OBJECTS);
-//	for (i = 0; i < numWalls; i++)
 //		((BuildingPtr)wallObjects[i])->closeSubAreas();
-//	long numLandBridges = ObjectManager->getSpecificObjects(BUILDING, BUILDING_SUBTYPE_LANDBRIDGE, wallObjects, MAX_WALL_OBJECTS);
-//	for (i = 0; i < numLandBridges; i++)
 //		((BuildingPtr)wallObjects[i])->openSubAreas();
-//	for (i = 0; i < ObjectManager->getNumGates(); i++) {
 //		GatePtr gate = ObjectManager->getGate(i);
-//		gate->openSubAreas();
-//	}
 
 	if (CombatLog)
 		MechWarrior::logPilots(CombatLog);
@@ -3081,7 +3059,6 @@ void Mission::destroy (bool initLogistics)
 	delete missionBrainParams;
 	missionBrainParams = NULL;
 
-	//Team::home->objectives.Clear();
 
 	//---------------------------------------------------------------
 	// End the Camera and Lists
@@ -3182,12 +3159,7 @@ void Mission::destroy (bool initLogistics)
 	//-----------------------------------
 	// Sensors now stored in the missionHeap
 	// Which goes away several lines below this
-	//if (SensorManager)
-	//{
-	//	SensorManager->destroy();
 	//	delete SensorManager;
-	//	SensorManager = NULL;
-	//}
 
 	long numt = Team::numTeams;
 	for (long i = 0; i < numt; i++)
@@ -3298,7 +3270,6 @@ void Mission::destroy (bool initLogistics)
 		}
 	}
 	
-//	userInput->mouseOff();
 
 	active = FALSE;
 	scenarioResult = mis_PLAYING;		//We've completed the mission.  Set it back to playing!
@@ -3324,13 +3295,8 @@ void Mission::destroy (bool initLogistics)
 	}
 
 	//Heading back to logistics now.  Change screen back to 800x600
-//	if (renderer == 3)
-//		gos_SetScreenMode(800,600,16,0,0,0,true,false,0,false,0,renderer);
-//	else
-//		gos_SetScreenMode(800,600,16,0,0,0,0,false,0,false,0,renderer);
 
 	//Start finding the Leaks
-	//systemHeap->dumpRecordLog();
 }
 
 //----------------------------------------------------------------------------------

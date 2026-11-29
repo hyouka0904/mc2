@@ -236,9 +236,6 @@ bool GoalManager::fillRegion (long row, long col, long region) {
 
 #if 1
 
-//	long overlay = GameMap->getOverlay(row, col);
-//	if ((overlay == OVERLAY_WATER_BRIDGE_EW) || (overlay == OVERLAY_WATER_BRIDGE_NS))
-//		return(false);
 		
 	if (GameMap->getWall(row, col) || GameMap->getGate(row, col))
 		return(false);
@@ -262,9 +259,6 @@ bool GoalManager::fillRegion (long row, long col, long region) {
 		if ((row < 0) || (row >= GameMap->height) || (col < 0) || (col >= GameMap->width))
 			filling = false;
 		
-//		long overlay = GameMap->getOverlay(row, col);
-//		if ((overlay == OVERLAY_WATER_BRIDGE_EW) || (overlay == OVERLAY_WATER_BRIDGE_NS))
-//			filling = false;
 		
 		if (GameMap->getWall(row, col) || GameMap->getGate(row, col))
 			filling = false;
@@ -383,7 +377,6 @@ void GoalManager::build (void) {
 		gate->getAppearance()->markMoveMap(false, NULL);
 	}
 */
-//	calcRegions();
 
 
 /*

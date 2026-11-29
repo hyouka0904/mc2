@@ -1121,7 +1121,6 @@ void Mech3DAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 			}
 			else
 			{
-				//PAUSE(("Warning: %s texture name not found",textureName));
 				sensorTriangleShape->SetTextureHandle(i,0xffffffff);
 			}
 		}
@@ -1159,7 +1158,6 @@ void Mech3DAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 				}
 				else
 				{
-					//PAUSE(("Warning: %s texture name not found",textureName));
 					sensorSquareShape->SetTextureHandle(i,0xffffffff);
 				}
 			}
@@ -1197,7 +1195,6 @@ void Mech3DAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 				}
 				else
 				{
-					//PAUSE(("Warning: %s texture name not found",textureName));
 					sensorSquareShape->SetTextureHandle(i,0xffffffff);
 				}
 			}
@@ -1778,7 +1775,6 @@ void Mech3DAppearance::resetPaintScheme (DWORD red, DWORD green, DWORD blue)
    	FullPathFileName textureName;
    	textureName.init(texturePath,txmName,"");
 
-	//DWORD paintInstance = (red << 16) + (green << 8) + (blue);
 	/* The texture manager asks for a unique 32bit identifier for every texture instance.
 	However, it requires 72 bits to fully describe a mech texture (the base color (stored in
 	the variable "red"), highlight color1 (blue), and highlight color2 (green), each of which
@@ -1838,7 +1834,6 @@ void Mech3DAppearance::resetPaintScheme (DWORD red, DWORD green, DWORD blue)
 	}
 	else
 	{
-		//PAUSE(("Warning: %s texture name not found",textureName));
 		mechShape->SetTextureHandle(0,0xffffffff);
 		if (leftArm)
 			leftArm->SetTextureHandle(0,0xffffffff);
@@ -2127,7 +2122,6 @@ bool Mech3DAppearance::recalcBounds (void)
 			if (reloadBounds)
 				mechType->reinit();
 
-			//mechType->boundsLowerRightY = (OBBRadius * eye->getTiltFactor() * 2.0f);
 			
 			//-------------------------------------------------------------------------
 			// do a rough check if on screen.  If no where near, do NOT do the below.
@@ -2304,7 +2298,6 @@ bool Mech3DAppearance::recalcBounds (void)
 							currentLOD = 0;
 
 							BYTE alphaValue = mechShape->GetAlphaValue();
-							//treeShape->ClearAnimation();
 							delete mechShape;
 							mechShape = NULL;
 
@@ -2959,7 +2952,6 @@ void Mech3DAppearance::setObjStatus (long oStatus)
 				}
 				else
 				{
-					//PAUSE(("Warning: %s texture name not found",textureName));
 					mechShape->SetTextureHandle(i,0xffffffff);
 				}
 			}
@@ -3021,7 +3013,6 @@ void Mech3DAppearance::updateGeometry (void)
 		drawFlash = false;
 	}
 
-	//if (visible)
 	{
 		//-------------------------------------------
 		// Does math necessary to draw mech.
@@ -4144,7 +4135,6 @@ long Mech3DAppearance::update (bool animate)
 
 	if (currentFrame < 0.0f)
 		currentFrame = 0.0f;
-//		STOP(("CurrentFrame of animation can never be less then zero.  Frame %f,  NumFrames %f, GestureId %d",currentFrame,mechType->getNumFrames(currentGestureId),currentGestureId));
 		
 	if ((currentFrame > 0.0f) && (currentFrame >= mechType->getNumFrames(currentGestureId)))
 		currentFrame = 0.0f;
@@ -4998,7 +4988,6 @@ void Mech3DAppearance::copyFrom (MechAppearanceData *data)
 	velocity = data->velocity;
 
 	//Let mech reset status when it reloads so that the destroyed shapes come up.
-//	status = data->status;
 
 	currentStateGoal = data->currentStateGoal;
 	currentGestureId = data->currentGestureId;

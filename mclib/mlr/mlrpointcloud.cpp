@@ -139,8 +139,6 @@ int
 
 			for(i=0;i<*usedNrOfVertices;i++)
 			{
-//				if(IsOn(i) == false)
-//				{
 //					continue;
 //				}
 
@@ -169,38 +167,24 @@ int
 
 	for(i=0;i<*usedNrOfVertices;i++,v4d++)
 	{
-//		if(IsOn(i) == false)
-//		{
 //			continue;
 //		}
 
-//		if( clippingFlags.IsFarClipped() && v4d->w < v4d->z)
-//		{
 //			continue;
 //		}
 
-//		if( clippingFlags.IsNearClipped() && v4d->z < 0.0f)
-//		{
 //			continue;
 //		}
 
-//		if( clippingFlags.IsRightClipped() && v4d->x < 0.0f)
-//		{
 //			continue;
 //		}
 
-//		if( clippingFlags.IsLeftClipped() && v4d->w < v4d->x)
-//		{
 //			continue;
 //		}
 
-//		if( clippingFlags.IsBottomClipped() && v4d->y < 0.0f)
-//		{
 //			continue;
 //		}
 
-//		if(clippingFlags.IsTopClipped() && v4d->w < v4d->y)
-//		{
 //			continue;
 //		}
 

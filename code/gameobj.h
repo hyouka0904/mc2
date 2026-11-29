@@ -982,7 +982,6 @@ class GameObject {
 		}
 
 		virtual void damageObject (float dmgAmount) {
-			//damage += dmgAmount;
 		}
 		
 		virtual void setExplDmg (float newDmg) {

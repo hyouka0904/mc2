@@ -485,7 +485,6 @@ MLR_I_PMesh*
 		lengths[i] = 4;
 	}
 
-//	ret->SetSubprimitiveLengths(lengths, 6);
 	ret->SetSubprimitiveLengths(lengths, 5);
 
 	ret->SetCoordData(coords, 8);
@@ -518,12 +517,7 @@ MLR_I_PMesh*
 	index[18] = 7;
 	index[19] = 6;
 
-//	index[20] = 5;
-//	index[21] = 6;
-//	index[22] = 7;
-//	index[23] = 4;
 
-//	ret->SetIndexData(index, 6*4);
 	ret->SetIndexData(index, 5*4);
 
 	ret->FindFacePlanes();

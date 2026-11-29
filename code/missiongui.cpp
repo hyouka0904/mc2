@@ -1107,7 +1107,6 @@ void MissionInterfaceManager::updateVTol()
 					if (!mechRecovered[vtolNum]) {
 						if (MPlayer) {
 							if (MPlayer->isServer()) {
-								//MPlayer->playerInfo[vtolNum].resourcePoints += 10000;
 								Stuff::Vector3D pos;
 								MPlayer->sendReinforcement(10000, 0, "noname", vtolNum, pos, 6);
 							}
@@ -1274,8 +1273,6 @@ void MissionInterfaceManager::updateOldStyle( bool shiftDn, bool altDn, bool ctr
    	{
 		drawWayPointPaths(); 	
 		//Can Never make a patrol path.  Causes movement wubbies!
-//		if ( makePatrolPath() )
-//			return;
    	}
 
 	int mState = userInput->getMouseCursor();
@@ -1469,8 +1466,6 @@ void MissionInterfaceManager::updateAOEStyle(bool shiftDn, bool altDn, bool ctrl
    	{
 		drawWayPointPaths(); 	
 		//Can Never make a patrol path.  Causes movement wubbies!
-//		if ( makePatrolPath() )
-//			return;
    	}
 
 	int mState = userInput->getMouseCursor();
@@ -2332,7 +2327,6 @@ int MissionInterfaceManager::bigAirStrike()
 	Stuff::Vector3D v = makeAirStrikeTarget( wPos );
 
 	IfaceCallStrike (ARTILLERY_LARGE,&v,NULL);
-//	if ( !isPaused() )
 		soundSystem->playSupportSample(SUPPORT_AIRSTRIKE);
 	return 1;
 }
@@ -2341,7 +2335,6 @@ int MissionInterfaceManager::smlAirStrike()
 	Stuff::Vector3D v = makeAirStrikeTarget( wPos );
 
 	IfaceCallStrike (ARTILLERY_SMALL,&v,NULL);
-//	if ( !isPaused() )
 		soundSystem->playSupportSample(SUPPORT_AIRSTRIKE);
 	return 1;
 }
@@ -2350,7 +2343,6 @@ int MissionInterfaceManager::snsAirStrike()
 	Stuff::Vector3D v = makeAirStrikeTarget( wPos );
 
 	IfaceCallStrike (ARTILLERY_SENSOR,&v,NULL);
-//	if ( !isPaused() )
 		soundSystem->playSupportSample(SUPPORT_PROBE);
 	return 1;
 }
@@ -2505,8 +2497,6 @@ int MissionInterfaceManager::handleOrders( TacticalOrder& order)
 			}
 			if (MPlayer && !MPlayer->isServer()) {
 				MPlayer->sendPlayerOrder(&order, false, 1, &pMover, 0, NULL, userInput->getKeyDown(WAYPOINT_KEY));
-				//pMover->getPilot()->setExecutingQueue(false);
-				//pMover->getPilot()->addQueuedTacOrder(order);					
 				}
 			else
 			{
@@ -3418,7 +3408,6 @@ bool MissionInterfaceManager::moveCameraAround( bool lineOfSight, bool passable,
 		if (mouseWheelDelta)
 		{
 			//Mouse wheel just picks zooms now.
-			//float actualZoom = zoomInc * abs(mouseWheelDelta) * 0.0001f * eye->getScaleFactor();
 			if (mouseWheelDelta > 0)
 			{
 				zoomChoiceOut();
@@ -3444,7 +3433,6 @@ bool MissionInterfaceManager::moveCameraAround( bool lineOfSight, bool passable,
 	if (mouseWheelDelta)
 	{
 		//Mouse wheel just picks zooms now.
-		//float actualZoom = zoomInc * abs(mouseWheelDelta) * 0.0001f * eye->getScaleFactor();
 		if (mouseWheelDelta > 0)
 		{
 			zoomChoiceOut();
@@ -3557,7 +3545,6 @@ void MissionInterfaceManager::doDrag(bool bGui)
 {
 	//---------------------------------------------------------------------------
 	// Check if we wanted to select all visible.  If so, do it!
-//	if ( ((GetAsyncKeyState( VK_LBUTTON ))) && !bGui && !cameraClicked )
 	if ( ((gos_GetKeyStatus( KEY_LMOUSE ) == KEY_PRESSED)) && !bGui && !cameraClicked
 		&& !dragStart.x)
 	{
@@ -3834,7 +3821,6 @@ long MissionInterfaceManager::makeTargetCursor( bool lineOfSight, long moverCoun
 				if ( target->isDisabled() )
 				{
 					currentCursor = mState_NORMAL;
-	//				target = NULL;
 				}
 			}
 			else
@@ -4157,7 +4143,6 @@ MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderI
 		char s[1024];
 		sprintf(s, "BringInReinforcement: null behicleFile (%ld)", vehicleID);
 		STOP((s));
-		//return(NULL);
 	}
 	strcpy( data.pilotFileName, vehicleFile );
 	strcpy( data.brainFileName, "pbrain" );
@@ -4218,9 +4203,6 @@ void MissionInterfaceManager::addVehicle( const Stuff::Vector3D& pos )
 	
 //	LogisticsPilot* pPilot = LogisticsData::instance->getFirstAvailablePilot();
 
-//	const char* pChar = pPilot->getFileName();
-//	if ( !pChar )
-//		return;
 
 	// Check if vehicleFile is NULL.  If it is, simply get it.
 	// Can happen if we get here BEFORE beginVtol?
@@ -5016,9 +4998,6 @@ int MissionInterfaceManager::globalMapLog () {
 	{
 		if ((lastTime + 0.5) < gos_GetElapsedTime()) 
 		{
-			//MPlayer->leaveSession();
-			//quitGame = true;
-			//GlobalMap::toggleLog();
 			lastTime = gos_GetElapsedTime();
 		}
 	}
@@ -5515,9 +5494,6 @@ void MissionInterfaceManager::doGuardTower()
 			
 	TacticalOrder tacOrder;
 	tacOrder.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_ATTACK_POINT);
-	//tacOrder.init(ORDER_ORIGIN_PLAYER,  target ? TACTICAL_ORDER_ATTACK_OBJECT : TACTICAL_ORDER_ATTACK_POINT);
-	//tacOrder.targetWID = target ? target->getWatchID() : 0;
-	//if ( !target )
 	tacOrder.attackParams.targetPoint = wPos;			
 	tacOrder.attackParams.type = bEnergyWeapons ? ATTACK_CONSERVING_AMMO : ATTACK_TO_DESTROY;
 	tacOrder.attackParams.method = ATTACKMETHOD_RANGED;
@@ -5666,7 +5642,6 @@ long MissionInterfaceManager::calcRotation()
 
 	long counter = 0;
 	long rotation = 0;
-	//while (slope > slopeTest[counter] && counter < 8)
     // sebi: ORIG BUG FIX: thanks AddressSanitizer
 	while (counter < 8 && slope > slopeTest[counter])
 		counter++;
@@ -5765,7 +5740,6 @@ void MissionInterfaceManager::Load (FitIniFilePtr file)
 		// Pretty much same code as beginVtol
 		vehicleFile = controlGui.getVehicleNameFromID(vehicleID[vtolNum]);
 
-//		if ( !vTol[vtolNum] )
 		{
 			if (vehicleID[vtolNum] != 147)		//NOT a recovery vehicle.  Standard VTOL
 			{
@@ -5874,7 +5848,6 @@ void MissionInterfaceManager::Load (FitIniFilePtr file)
 		float rotation = 0.f;  // this needs to be pointing 180 degrees from drop point
 
 		vTol[commanderID]->setObjectParameters( newPos, 0, false, Team::home->id, 0);
-		//eye->update();
 		vTol[commanderID]->update();
 		vTol[commanderID]->setInView( true );
 		vTol[commanderID]->setVisibility( 1, 1 );

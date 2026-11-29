@@ -58,7 +58,6 @@ void
 		else
 		{
 			STOP(("GOS doesnt suppert gos_DrawTriangles for gos_VERTEX_2UV yet."));
-//			gos_DrawTriangles( (GOSVertex2UV *)vertices, numVertices);
 		}
 	}
 	Stop_Timer(GOS_Draw_Time);
@@ -181,13 +180,11 @@ void
 	{
 		if(texture2==0)
 		{
-//			gos_DrawTriangles( (GOSVertex *)vertices, numVertices);
 			gos_DrawQuads( (GOSVertex *)vertices, numVertices);
 		}
 		else
 		{
 			STOP(("GOS doesnt suppert gos_DrawQuads for gos_VERTEX_2UV yet."));
-//			gos_DrawQuads( (GOSVertex2UV *)vertices, numVertices);
 		}
 
 	}

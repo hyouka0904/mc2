@@ -82,7 +82,6 @@ void LoadScreenWrapper::init( FitIniFile& file )
 {
 	enterScreen->init( file );
 
-//	changeRes();
 	bFirstTime = 0;
 }
 

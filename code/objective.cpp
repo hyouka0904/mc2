@@ -197,7 +197,6 @@ static long sReadIdFloat(FitIniFile* missionFile, const char *varName, float &va
 	float tmpFloat;
 	result = missionFile->readIdFloat((char *)varName, tmpFloat);
 	if (NO_ERR != result) {
-		//assert(false);
 	} else {
 		value = tmpFloat;
 	}
@@ -209,7 +208,6 @@ static long sReadIdBoolean(FitIniFile* missionFile, const char *varName, bool &v
 	bool tmpBool;
 	result = missionFile->readIdBoolean((char *)varName, tmpBool);
 	if (NO_ERR != result) {
-		//assert(false);
 	} else {
 		value = tmpBool;
 	}
@@ -221,7 +219,6 @@ static long sReadIdWholeNum(FitIniFile* missionFile, const char *varName, int &v
 	unsigned long tmpULong;
 	result = missionFile->readIdULong((char *)varName, tmpULong);
 	if (NO_ERR != result) {
-		//assert(false);
 	} else {
 		value = tmpULong;
 	}
@@ -233,7 +230,6 @@ static long sReadIdLongInt(FitIniFile* missionFile, const char *varName, int &va
 	long tmpLong;
 	result = missionFile->readIdLong((char *)varName, tmpLong);
 	if (NO_ERR != result) {
-		//assert(false);
 	} else {
 		value = tmpLong;
 	}
@@ -270,7 +266,6 @@ static long sReadIdString(FitIniFile* missionFile, const char *varName, ECharStr
 	char buffer[2001/*buffer size*/]; buffer[0] = '\0';
 	result = missionFile->readIdString((char *)varName, buffer, 2001/*buffer size*/ -1);
 	if ((NO_ERR != result) && (BUFFER_TOO_SMALL != result)) {
-		//assert(false);
 	} else {
 		ECStr = buffer;
 		/*readIdString can't read in "\r\n"*/
@@ -1127,7 +1122,6 @@ bool CBooleanFlagIsSet::Read( FitIniFile* missionFile )
 
 objective_status_type CBooleanFlagIsSet::Status() 
 {
-	//if (mission->missionObjectives.boolFlags.getElementValue(m_flagID) == m_value) {
 	if (Team::teams[Alignment()]->objectives.boolFlags.getElementValue(m_flagID) == m_value) {
 		return OS_SUCCESSFUL;
 	}
@@ -1297,7 +1291,6 @@ EString CSetBooleanFlag::InstanceDescription() {
 
 int CSetBooleanFlag::Execute()
 {
-	//mission->missionObjectives.boolFlags.setElementValue(m_flagID, m_value);
 	Team::teams[Alignment()]->objectives.boolFlags.setElementValue(m_flagID, m_value);
 	return true;
 }
@@ -1869,7 +1862,6 @@ bool CObjective::Read( FitIniFile* missionFile, int objectiveNum, int version, i
 
 objective_status_type CObjective::Status() {
 	if (!IsActive()) {
-		//assert(false);
 		return OS_UNDETERMINED;
 	}
 	if (m_resolved) {
@@ -1944,7 +1936,6 @@ objective_status_type CObjective::Status() {
 
 objective_status_type CObjective::Status(CObjectives &objectives) {
 	if (!IsActive()) {
-		//assert(false);
 		return OS_UNDETERMINED;
 	}
 
@@ -2175,7 +2166,6 @@ objective_status_type CObjectives::Status() {
 				if (Team::teams[Alignment()]->objectives.boolFlags.getElementValue((*it)->ResetStatusFlagID())) {
 					Team::teams[Alignment()]->objectives.boolFlags.setElementValue((*it)->ResetStatusFlagID(), false);
 					(*it)->Status(OS_UNDETERMINED);
-					//mission->missionInterface->showObjectives(true);
 				}
 			}
 			objective_status_type status;
@@ -2208,12 +2198,10 @@ objective_status_type CObjectives::Status() {
 					/* do not end the mission if a primary objective is still inactive */
 					retval = OS_UNDETERMINED;
 				}
-				//if (mission->missionObjectives.boolFlags.getElementValue((*it)->ActivateFlagID())) {
 				if (Team::teams[Alignment()]->objectives.boolFlags.getElementValue((*it)->ActivateFlagID())) {
 					(*it)->IsActive(true);
 					(*it)->ActivationTime(mission->actualTime);
 					mission->missionInterface->showObjectives(true);
-					//mission->missionInterface->controlGui.handleClick(OBJECTIVES_COMMAND);
 				}
 			}
 		}
@@ -2497,7 +2485,6 @@ bool CObjective::Save( FitIniFile* file, int objectiveNum )
 	file->writeIdLong( "BaseColor", m_modelBaseColor );
 	file->writeIdLong( "HighlightColor", m_modelHighlightColor );
 	file->writeIdLong( "HighlightColor2", m_modelHighlightColor2 );
-//	file->writeIdLong( "ModelID", m_modelID );
 	file->writeIdFloat( "ModelScale", m_modelScale );
 
 	/*state data*/

@@ -159,7 +159,6 @@ void MPHostGame::render(int xOffset, int yOffset )
 
 	if ((0 == xOffset) && (0 == yOffset) && enterAnim.isDone() && !exitAnim.isAnimating() )
 	{
-//		numPlayersDropList.render();
 
 		for ( int i = 0; i < staticCount; i++ )
 		{
@@ -189,8 +188,6 @@ int	MPHostGame::handleMessage( unsigned long message, unsigned long who)
 	if ( status == YES )
 	{
 		EString tmp;
-//		numPlayersDropList.EditBox().getEntry(tmp);
-//		long maxPlayers = atoi( tmp );
 		edits[0].getEntry(tmp);
 		MPlayer->setMode(MULTIPLAYER_MODE_PARAMETERS);
 		if ( !MPlayer->hostSession ((char*)(const char*)tmp, &prefs.playerName[0][0], 8) )

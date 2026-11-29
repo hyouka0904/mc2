@@ -135,7 +135,6 @@ namespace MidLevelRenderer {
 	};
 
 //	MLR_I_L_DeT_PMesh*
-//		CreateIndexedCube(Stuff::Scalar, Stuff::RGBAColor*, Stuff::Vector3D*, MLRState*);
 	MLRShape*
 		CreateIndexedIcosahedron_Color_Lit_DetTex(
 			IcoInfo&,

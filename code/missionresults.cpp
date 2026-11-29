@@ -185,7 +185,6 @@ void MissionResults::update()
 		}
 	}
 
-//	if (!soundSystem->isDigitalMusicPlaying())
 	{
 		//We're done with the win or lose tune.
 		// Start the mission results tune as a loop.

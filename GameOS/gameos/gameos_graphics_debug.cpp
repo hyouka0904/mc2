@@ -14,7 +14,6 @@ void gos_RenderUpdateDebugInput() {
 
     const DWORD key = gos_GetKey()>>8;
     const bool b_shift = gos_GetKeyStatus(KEY_LSHIFT) != KEY_FREE;
-    //const bool b_ctrl = gos_GetKeyStatus(KEY_LCONTROL) != KEY_FREE;
     const uint32_t delta = b_shift ? 10 : 1;
 
     switch(key) {

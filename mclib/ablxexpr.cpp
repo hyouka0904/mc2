@@ -177,7 +177,6 @@ TypePtr execVariable (SymTableNodePtr idPtr, UseType use) {
 	//-----------------------------------------------------
 	// Now, push the address of the variable's data area...
 	if (typePtr->form == FRM_ARRAY /*|| (typePtr->form == FRM_RECORD)*/) {
-		//pushInteger(typePtr->size);
 		pushAddress((Address)dataPtr->address);
 		}
 	else if (idPtr->defn.info.data.varType == VAR_TYPE_REGISTERED)
@@ -190,10 +189,8 @@ TypePtr execVariable (SymTableNodePtr idPtr, UseType use) {
 	// then modify the address to point to the proper element of the array (or record)...
 	getCodeToken();
 	while (codeToken == TKN_LBRACKET /*|| (codeTOken == TKN_PERIOD)*/) {
-		//if (codeToken == TKN_LBRACKET)
 			typePtr = execSubscripts(typePtr);
 		//else if (codeToken == TKN_PERIOD)
-		//	typePtr = execField(typePtr);
 	}
 
 	//------------------------------------------------------------

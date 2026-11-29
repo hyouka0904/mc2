@@ -1052,7 +1052,6 @@ void ControlGui::update( bool bPaused, bool bLOS )
 		
 		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
 		{
-		//	if ( !isSelectingebject() )
 			{
 				bMineLayer &= ( (pMover->isMineLayer()) ? 1 : 0 );
 				bSalvage &=  ( pMover->isRecover() ? 1 : 0 );
@@ -1443,7 +1442,6 @@ void ControlGui::setRange( int Range )
 		{
 			pMover->attackRange = Range;
 			// only want to apply to future order
-//			pMover->getPilot()->changeAttackRange( Range );
 		}
 	}
 }
@@ -2066,7 +2064,6 @@ void ControlGui::handleVehicleClick( int ID )
 			
 			break;
 		default:
-		//	gosASSERT( 0 );
 			break;
 	}
 }
@@ -2090,8 +2087,6 @@ void ControlGui::disableAllVehicleButtons()
 		getButton( i )->disable( 1 );
 	}
 
-//	addingArtillery = 0;
-//	addingVehicle = 0;
 
 }
 
@@ -2111,9 +2106,6 @@ const char* ControlGui::getVehicleName( long& ID)
 		}
 	}
 
-//	char s[1024];
-//	sprintf(s, "getvehiclename: ID = %d", ID);
-//	PAUSE((s));
 	return 0;
 }
 
@@ -2790,7 +2782,6 @@ void ControlGui::swapResolutions( int resolutionX, int resolutionY )
 
 	ControlButton::initButtons( buttonFile, buttonCount, buttons, buttonData, "Button" );
 
-	//getButton( REPAIR )->setColor( 0 );
 	getButton( SALVAGE )->setColor( 0 );
 	
 	 result = buttonFile.seekBlock( "VehicleButtons" );
@@ -2995,7 +2986,6 @@ int ControlGui::updateChat()
 		personalEdit.update();
 		if ( !personalEdit.hasFocus() )
 		{
-//			toggleChat(0);
 		}
 
 		return 1;
@@ -3130,11 +3120,6 @@ void ControlGui::renderChatText()
 		if ( lineCount > MAX_CHAT_COUNT )
 		{
 			// for now ignore
-		//	int numToMove = lineCount - MAX_CHAT_COUNT;
-		//	chatEdit.move( 0, -numToMove * (height + 1 ));
-		//	chatEdit.render();
-		//	chatEdit.move( 0, numToMove * (height+1 ));
-		//	curLine += MAX_CHAT_COUNT - numToMove;
 
 			lineCount -= chatInfos[i].messageLength;
 		}

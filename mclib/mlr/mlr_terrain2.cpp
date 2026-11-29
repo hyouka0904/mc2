@@ -310,7 +310,6 @@ void
 
 			Verify((1<<i)>(tileX/(1<<(maxAllDepth-i))));
 			Verify((1<<i)>(tileZ/(1<<(maxAllDepth-i))));
-//				SPEW(("micgaert", "%s", name));
 
 			texture = (*MLRTexturePool::Instance)(name, 0);
 			if (texture)

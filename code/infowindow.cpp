@@ -120,7 +120,6 @@ void InfoWindow::init( FitIniFile& file )
 
 	//sebi: ORIG BUG FIX what a reason to clear this and then iterate over it?
 	// obviously clear shoul dbe done after!
-	//memset( buttonData, 0, sizeof( buttonData ) );
 
 
 	for (int i = 0; i < 2; i++ )
@@ -382,8 +381,6 @@ void InfoWindow::render()
 		v[i].y = SCROLLMIN + scrollPos;
 		v[i].z = 0.f;
 		v[i].u = v[i].v = 0.f;
-//		v[i].u = ((float)SCROLLBUTTONU)/256.f + .1/256.f;
-//		v[i].v = ((float)SCROLLBUTTONV)/256.f + .1/256.f ;
 	}
 	if ( infoLength < scrollBarLength  || !pUnit )
 	{
@@ -415,8 +412,6 @@ void InfoWindow::render()
 		v[1].y = v[2].y = SCROLLBOTTOM;	
 		v[1].y = v[2].y = v[0].y + buttonHeight;
 
-	//	v[2].u = v[3].u = .1/256.f + (float)(SCROLLBUTTONU + ((float)SCROLLBUTTONWIDTH))/256.f;
-	//	v[1].v = v[2].v = .1/256.f + (float)(SCROLLBUTTONV + ((float)SCROLLBUTTONHEIGHT))/256.f;
 
 		gos_SetRenderState( gos_State_Texture, 0 );
 		gos_DrawQuads( v, 4 );
@@ -695,8 +690,6 @@ void InfoWindow::drawScrollingStuff()
 	
 
 	// removing headers for now
-//	long stringIDs[4] = { IDS_SHORT, IDS_MEDIUM, IDS_LONG, IDS_COMPONENT};
-//	long headerColors[4] = { 0xFFC8E100, 0xff0091FF, 0xFFFF0000, 0xffFF8A00 };
 	EString capHeader;
 
 
@@ -706,15 +699,9 @@ void InfoWindow::drawScrollingStuff()
 		if ( !bDraw[j] ) // make sure we have one
 			continue;
 
-//		char header[64];
 		if ( curY > NAMETOP )
 		{
-//			cLoadString( stringIDs[j], header, 63 );
-//			capHeader = header;
-			//capHeader.MakeUpper();
-//			componentFont.render( capHeader, COMPONENTLEFT, curY, SCROLLLEFT - COMPONENTLEFT, height, headerColors[j], 0, 0 );
 		}
-//		curY += height;
 		
 		for ( i = 0; i < curComponentCount; i++ )
 		{
@@ -772,11 +759,8 @@ void InfoWindow::drawScrollingStuff()
 	{
 		if ( curY > NAMETOP )
 		{
-//			cLoadString( stringIDs[j], header, 63 );
-//			componentFont.render( header, COMPONENTLEFT, curY, SCROLLLEFT - COMPONENTLEFT, height, headerColors[j], 0, 0 );
 		}
 
-//		curY += height;
 	}
 	
 	
@@ -788,8 +772,6 @@ void InfoWindow::drawScrollingStuff()
 		{
 			uint32_t color = 0xffc29b00;
 			//Neither the ecm, probe, sensors or JumpJets can ever REALLY be disabled. No matter what the setting is!!
-//			if (pUnit->inventory[count[curWeapon]].disabled) 
-//				color = 0xff7f7f7f;
 
 			char tmpName[256];
 			cLoadString( IDS_COMP_ABBR0 + pUnit->inventory[count[curWeapon]].masterID, tmpName, 255 );
@@ -936,7 +918,6 @@ void InfoWindow::drawDivider( float yVal )
 {
 	gos_VERTEX v[2];
 
-//	gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_AlphaInvAlpha );
 
 	gos_SetRenderState( gos_State_Specular,FALSE );
 

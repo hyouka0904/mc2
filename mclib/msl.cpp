@@ -420,8 +420,6 @@ long TG_TypeMultiShape::LoadTGMultiShapeFromASE (const char *fileName, bool forc
 		if (!fileExists(fileName, FILE_ON_DISK) && !fileExists(binaryFileName))		//Line 0
 		{
 	#ifdef _DEBUG
-	//		if (!silentMode)
-	//			PAUSE(("Unable to locate shape data for %s.  No ASE or TGL File",fileName));
 	#endif
 			makeBinary = true;
 		}
@@ -570,7 +568,6 @@ long TG_TypeMultiShape::LoadTGMultiShapeFromASE (const char *fileName, bool forc
 				char textId[256];
                 // sebi: looks like if there is only one texture then ASE_MATERIAL_BITMAP_ID has no index
 				// anyway original code is incorrect, because it passes i but has no format specifier for it
-				//sprintf(textId,"%s",ASE_MATERIAL_BITMAP_ID,i);
 				sprintf(textId, "%s", ASE_MATERIAL_BITMAP_ID);
 		
 				char *txmTemp = txmData;
@@ -1078,7 +1075,6 @@ Stuff::Vector3D TG_MultiShape::GetTransformedNodePosition (Stuff::Point3D *pos, 
 	
 	shapeOrigin.BuildRotation(*rot);
 	shapeOrigin.BuildTranslation(*pos);
-//	invShapeOrigin.Invert(shapeOrigin);
 	
 	Stuff::EulerAngles angles(*rot);
 
@@ -1115,7 +1111,6 @@ Stuff::Vector3D TG_MultiShape::GetTransformedNodePosition (Stuff::Point3D *pos, 
 	
 	shapeOrigin.BuildRotation(*rot);
 	shapeOrigin.BuildTranslation(*pos);
-//	invShapeOrigin.Invert(shapeOrigin);
 	
 	Stuff::EulerAngles angles(*rot);
 
@@ -1392,8 +1387,6 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                                         if (listOfShapes[i].parentNode == NULL)
                                         {
                                             TG_Shape::s_rootLightDir[iLight] = TG_Shape::s_lightDir[iLight];
-                                            //if (angles.yaw != 0.0f )
-                                            //	RotateLight(TG_Shape::s_rootLightDir[iLight],-angles.yaw);
                                         }
                                     }
                                 }
@@ -1429,8 +1422,6 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                                         shapePosition -= lightPos;
                                         shapePosition.y = 0.0f;
                                         TG_Shape::s_lightDir[iLight] = shapePosition;
-                                        //if (angles.yaw != 0.0f )
-                                        //	RotateLight(TG_Shape::s_lightDir[iLight],-angles.yaw);
                                     }
 
                                     if (listOfShapes[i].parentNode == NULL)
@@ -1475,8 +1466,6 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                                         shapePosition -= lightPos;
                                         shapePosition.y = 0.0f;
                                         TG_Shape::s_lightDir[iLight] = shapePosition;
-                                        //if (angles.yaw != 0.0f )
-                                        //	RotateLight(TG_Shape::s_lightDir[iLight],-angles.yaw);
 
                                         lightPos = TG_Shape::s_listOfLights[iLight]->spotDir;
                                         shapePosition = listOfShapes[i].shapeToWorld;
@@ -1484,8 +1473,6 @@ long TG_MultiShape::TransformMultiShape (Stuff::Point3D *pos, Stuff::UnitQuatern
                                         shapePosition -= lightPos;
                                         shapePosition.y = 0.0f;
                                         TG_Shape::s_spotDir[iLight] = shapePosition;
-                                        //if (angles.yaw != 0.0f )
-                                        //	RotateLight(TG_Shape::s_spotDir[iLight],-angles.yaw);
 
                                         if (listOfShapes[i].parentNode == NULL)
                                         {
@@ -1675,7 +1662,6 @@ TG_MultiShapePtr TG_MultiShape::Detach (const char *nodeName)
 		return NULL;
 
 		//OK to return no shape now.
-		//STOP(("Unable to detach %s from shape",nodeName));
 		
 	//Then, create a new TG_MultiShape and stuff it with the shapes found.
 	TG_MultiShapePtr resultShape = new TG_MultiShape;
@@ -2101,10 +2087,8 @@ long TG_AnimateShape::LoadTGMultiShapeAnimationFromASE (const char *fileName, TG
 		GetNumberData(frameId,numData);
 		lastFrame = atol(numData);
 	
-		//gosASSERT(firstFrame == 0);
 		gosASSERT(firstFrame <= lastFrame);
 	
-		//if (firstFrame == lastFrame)
 			//No Animation data at all. Possible?
 	
 		long numFrames = (lastFrame - firstFrame) + 1;

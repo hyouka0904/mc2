@@ -162,7 +162,6 @@ unsigned long aFont::height( const char* st, int areaWidth ) const
 				{
 					int last_word_offset = pLastWord - st - lineStart;
 					pLine[last_word_offset] = '\0';
-					//gos_TextStringLength( &curLineWidth, &height, pLastWord );
 					gos_TextStringLength( &curLineWidth, &height, "%s", pLine);
 					// No whole word before this one on the line (last_word_offset
 					// <= 0): the word alone is wider than the area. Going back to
@@ -179,11 +178,9 @@ unsigned long aFont::height( const char* st, int areaWidth ) const
 						}
 						/*There are times when you just can't guarantee that this won't occur,
 						so we have to just continue and deal with it.*/
-						//return height;
 
 						pLastWord = pTmp;
 					} else {
-						//SPEW(("DBG", "line: %s\n", pLine));
 					}
 					lineCount++;
 					pTmpLine = pLine;

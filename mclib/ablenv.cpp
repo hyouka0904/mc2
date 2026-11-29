@@ -281,7 +281,6 @@ void UserFile::write (const char* s) {
 	//if (strlen(s) > (MAX_USER_FILE_LINELEN - 1))
 	//	s[MAX_USER_FILE_LINELEN - 1] = '\0';
 
-	//sprintf(buffer, "%s\n", s);
 	S_snprintf(buffer, MAX_USER_FILE_LINELEN - 1, "%s\n", s);
 	
     //sebi 
@@ -840,7 +839,6 @@ long ABLModule::execute (ABLParamPtr paramList) {
 	// Return Address...
 	pushAddress(NULL);
 
-	//initDebugger();
 
 	//----------
 	// Run it...
@@ -903,7 +901,6 @@ long ABLModule::execute (ABLParamPtr paramList) {
 				else
 					return(0);
 				//SymTableNodePtr idPtr = getCodeSymTableNodePtr();
-				//execVariable(idPtr, USE_REFPARAM);
 			}
 			curParam++;
 		}
@@ -982,7 +979,6 @@ long ABLModule::execute (ABLParamPtr moduleParamList, SymTableNodePtr functionId
 	// Return Address...
 	pushAddress(NULL);
 
-	//initDebugger();
 
 	//----------
 	// Run it...

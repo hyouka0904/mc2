@@ -375,7 +375,6 @@ inline long getMovers (long partId, MoverPtr* list, bool existsOnly) {
 	long numObjects = 0;
 	if ((partId >= OBJ_ID_FIRST_COMMANDER) && (partId <= OBJ_ID_LAST_COMMANDER))
 		Fatal(3, " ABL.getMovers: bad id ");
-		//numObjects = Commander::commanders[partId - OBJ_ID_FIRST_COMMANDER]->getRoster((GameObjectPtr*)list);
 	else if ((partId >= OBJ_ID_FIRST_TEAM) && (partId <= OBJ_ID_LAST_TEAM)) {
 		TeamPtr team = Team::teams[partId - OBJ_ID_FIRST_TEAM];
 		if (team)
@@ -1465,10 +1464,7 @@ void execGetObjects (void) {
 			for (long i = 0; i < listSize; i++) {
 				TerrainObjectPtr terObj = ObjectManager->getTerrainObject(i);
 				if (terObj) {
-					//long row, col;
 					//((GameObjectPtr)terObj)->getCellPosition(row, col);
-					//long partID = MIN_TERRAIN_PART_ID + row * MAX_MAP_CELL_WIDTH + col;
-					//Assert(partID == terObj->getPartId(), partID, "ugh");
 					objList[numObjects++] = terObj->getPartId();
 				}
 			}
@@ -1480,11 +1476,7 @@ void execGetObjects (void) {
 			for (long i = 0; i < listSize; i++) {
 				BuildingPtr building = ObjectManager->getBuilding(i);
 				if (building) {
-					//long row, col;
 					//((GameObjectPtr)building)->getCellPosition(row, col);
-					//long calcPartID = MIN_TERRAIN_PART_ID + row * MAX_MAP_CELL_WIDTH + col;
-					//long partID = building->getPartId();
-					//Assert(partID == calcPartID, partID, "ugh");
 					objList[numObjects++] = building->getPartId();
 				}
 			}
@@ -1496,10 +1488,7 @@ void execGetObjects (void) {
 			for (long i = 0; i < listSize; i++) {
 				TurretPtr turret = ObjectManager->getTurret(i);
 				if (turret) {
-					//long row, col;
 					//((GameObjectPtr)turret)->getCellPosition(row, col);
-					//long partID = MIN_TERRAIN_PART_ID + row * MAX_MAP_CELL_WIDTH + col;
-					//Assert(partID == turret->getPartId(), partID, "ugh");
 					objList[numObjects++] = turret->getPartId();
 				}
 			}
@@ -1511,10 +1500,7 @@ void execGetObjects (void) {
 			for (long i = 0; i < listSize; i++) {
 				GatePtr gate = ObjectManager->getGate(i);
 				if (gate) {
-					//long row, col;
 					//((GameObjectPtr)gate)->getCellPosition(row, col);
-					//long partID = MIN_TERRAIN_PART_ID + row * MAX_MAP_CELL_WIDTH + col;
-					//Assert(partID == gate->getPartId(), partID, "ugh");
 					objList[numObjects++] = gate->getPartId();
 				}
 			}
@@ -1526,10 +1512,7 @@ void execGetObjects (void) {
 			for (long i = 0; i < listSize; i++) {
 				TerrainObjectPtr terObj = ObjectManager->getTerrainObject(i);
 				if (terObj) {
-					//long row, col;
 					//((GameObjectPtr)terObj)->getCellPosition(row, col);
-					//long partID = MIN_TERRAIN_PART_ID + row * MAX_MAP_CELL_WIDTH + col;
-					//Assert(partID == terObj->getPartId(), partID, "ugh");
 					objList[numObjects++] = terObj->getPartId();
 				}
 			}
@@ -1537,11 +1520,7 @@ void execGetObjects (void) {
 			for (int i = 0; i < listSize; i++) {
 				BuildingPtr building = ObjectManager->getBuilding(i);
 				if (building) {
-					//long row, col;
 					//((GameObjectPtr)building)->getCellPosition(row, col);
-					//long calcPartID = MIN_TERRAIN_PART_ID + row * MAX_MAP_CELL_WIDTH + col;
-					//long partID = building->getPartId();
-					//Assert(partID == calcPartID, partID, "ugh");
 					objList[numObjects++] = building->getPartId();
 				}
 			}
@@ -1549,10 +1528,7 @@ void execGetObjects (void) {
 			for (int i = 0; i < listSize; i++) {
 				TurretPtr turret = ObjectManager->getTurret(i);
 				if (turret) {
-					//long row, col;
 					//((GameObjectPtr)turret)->getCellPosition(row, col);
-					//long partID = MIN_TERRAIN_PART_ID + row * MAX_MAP_CELL_WIDTH + col;
-					//Assert(partID == turret->getPartId(), partID, "ugh");
 					objList[numObjects++] = turret->getPartId();
 				}
 			}
@@ -1560,10 +1536,7 @@ void execGetObjects (void) {
 			for (int i = 0; i < listSize; i++) {
 				GatePtr gate = ObjectManager->getGate(i);
 				if (gate) {
-					//long row, col;
 					//((GameObjectPtr)gate)->getCellPosition(row, col);
-					//long partID = MIN_TERRAIN_PART_ID + row * MAX_MAP_CELL_WIDTH + col;
-					//Assert(partID == gate->getPartId(), partID, "ugh");
 					objList[numObjects++] = gate->getPartId();
 				}
 			}
@@ -2319,13 +2292,10 @@ void execObjectStatusCount (void) {
 		// We have a group.  Act accordingly.
 		// No Group Check of actual status, return -1.
 		if ((objectId >= PlayerLance0) && (objectId < PlayerLance0 + MAX_MOVERGROUPS))
-			//Fatal(0, " ABL.objectStatusCount: bad id ");
 			Commander::commanders[0]->getGroup(objectId - PlayerLance0)->statusCount(tallyList);
 		else if ((objectId >= AlliedLance0) && (objectId < AlliedLance0 + MAX_MOVERGROUPS))
-			//Fatal(0, " ABL.objectStatusCount: bad id ");
 			Commander::commanders[2]->getGroup(objectId - AlliedLance0)->statusCount(tallyList);
 		else if ((objectId >= ClanStar0) && (objectId < ClanStar0 + MAX_MOVERGROUPS))
-			//Fatal(0, " ABL.objectStatusCount: bad id ");
 			Commander::commanders[1]->getGroup(objectId - ClanStar0)->statusCount(tallyList);
 		else if ((objectId >= OBJ_ID_FIRST_TEAM) && (objectId <= OBJ_ID_LAST_TEAM)) {
 			TeamPtr team = Team::teams[objectId - OBJ_ID_FIRST_TEAM];
@@ -3309,7 +3279,6 @@ void execGetObjectDamage (void) {
 	GameObjectPtr obj = getObject(objectNum);
 	if (obj && obj->isTerrainObject()) {
 		float dmgLevel = obj->getDamageLevel();
-		//Assert(dmgLevel > 0.0, (long)dmgLevel, " ABL.execHbGetObjDamage: ZERO damageLevel ");
 		float dmgResult = 100.0;
 		if (dmgLevel > 0.0)
 			dmgResult = floor((obj->getDamage() / dmgLevel) * 100.0);
@@ -3586,7 +3555,6 @@ void execSetSalvage (void) {
 	ABLi_popInteger();
 	//long component = 
 	ABLi_popInteger();
-	//long itemCount = ABLi_peekInteger();
 
 	ABLi_pokeInteger(0);
 #ifdef USE_SALVAGE
@@ -3631,7 +3599,6 @@ void execSetSalvageStatus (void){
 
 	//long objectId = 
 	ABLi_popInteger();
-	//bool on = ABLi_peekBoolean();
 
 	ABLi_pokeBoolean(false);
 #ifdef USE_SALVAGE
@@ -4179,7 +4146,6 @@ void execAddPrisoner (void) {
 
 	//long prisonId = 
 	ABLi_popInteger();
-	//long prisonerId = ABLi_peekInteger();
 
 	//GameObjectPtr prison = getObject(prisonId);
 	ABLi_pokeInteger(-1);
@@ -4311,7 +4277,6 @@ void execIsGateOpen (void) {
 	//
 	//-----------------------------------------------------
 
-	//long objectId = ABLi_peekInteger();
 
 	ABLi_pokeBoolean(false);
 #ifdef USE_GATES
@@ -6563,7 +6528,6 @@ long ablFileWriteStringCB (void* file, const char* buffer) {
 
 void ablDebuggerPrintCallback (const char* s) {
 
-	//ABLDebuggerOut->print(s);
 	char msg[1024];
 	sprintf(msg, "%s\n", s);
 	SPEW((0,msg));
@@ -6696,7 +6660,6 @@ void initABL (void) {
 	ABLi_addFunction("gettime", false, NULL, "r", execGetTime);
 	ABLi_addFunction("gettimeleft", false, NULL, "r", execGetTimeLeft);
 	ABLi_addFunction("selectobject", false, "i", "i", execSelectObject);
-	//ABLi_addFunction("selectunit", false, "i", "i", execSelectUnit);
 	ABLi_addFunction("selectwarrior", false, "i", "i", execSelectWarrior);
 	ABLi_addFunction("getwarriorstatus", false, "i", "i", execGetWarriorStatus);
 	ABLi_addFunction("getcontacts", false, "Iii", "i", execGetContacts);
@@ -6760,12 +6723,8 @@ void initABL (void) {
 	ABLi_addFunction("settimer", false, "i*", "i", execSetTimer);
 	ABLi_addFunction("checktimer", false, "i", "r", execCheckTimer);
 	ABLi_addFunction("endtimer", false, "i", NULL, execEndTimer);
-//	ABLi_addFunction("setobjectivetimer", false, "i*", "i", execSetObjectiveTimer);
-//	ABLi_addFunction("checkobjectivetimer", false, "i", "r", execCheckObjectiveTimer);
 	ABLi_addFunction("setobjectivestatus", false, "ii", "i", execSetObjectiveStatus);
 	ABLi_addFunction("checkobjectivestatus", false, "i", "i", execCheckObjectiveStatus);
-//	ABLi_addFunction("setobjectivetype", false, "ii", "i", execSetObjectiveType);
-//	ABLi_addFunction("checkobjectivetype", false, "i", "i", execCheckObjectiveType);
 	ABLi_addFunction("playdigitalmusic", false, "i", "i", execPlayDigitalMusic);
 	ABLi_addFunction("stopmusic", false, NULL, "i", execStopMusic);
 	ABLi_addFunction("playsoundeffect", false, "i", "i", execPlaySoundEffect);
@@ -6832,9 +6791,6 @@ void initABL (void) {
 	ABLi_addFunction("sendmessage", false, "ii", NULL, execSendMessage);
 	ABLi_addFunction("getmessage", false, "i", "i", execGetMessage);
 	ABLi_addFunction("gethometeam", false, NULL, "i", execGetHomeTeam);
-//	ABLi_addFunction("getstrikes", false, "ii", "i", execGetStrikes);
-//	ABLi_addFunction("setstrikes", false, "iii", NULL, execSetStrikes);
-//	ABLi_addFunction("addstrikes", false, "iii", NULL, execAddStrikes);
 	ABLi_addFunction("isserver", false, NULL, "b", execIsServer);
 	ABLi_addFunction("calcpartid", false, "iiii", "i", execCalcPartID);
 	ABLi_addFunction("setdebugstring", false, "iiC", NULL, execSetDebugString);
@@ -6941,10 +6897,6 @@ void initABL (void) {
 	ABLi_addFunction("setinvulnerable", false, "b", NULL, execSetInvulnerable);
 	ABLi_addFunction("freezegui", false, "b", NULL, execFreezeGUI);
 	
-	//static long Godzilla = 120;
-	//static long GodzillaList[5] = {10, 20, 30, 40, 50};
-	//ABLi_registerInteger("godzilla", &Godzilla);
-	//ABLi_registerInteger("godzillalist", &GodzillaList, 5);
 }
 
 //*****************************************************************************

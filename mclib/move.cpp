@@ -596,10 +596,6 @@ void MOVE_buildData (long height, long width, MissionMapCellInfo* mapData, long 
 
 	//-----------------------
 	// Just some debugging...
-	//for (r = 0; r < height; r++)
-	//	for (long c = 0; c < width; c++)
-	//		if (GameMap->getOffMap(r, c))
-	//			numOffMap++;
 
 	//-------------------------------------------------------------------------------------
 	// Since we use this bitfield during the globalmap build for something else, we can now
@@ -625,11 +621,6 @@ long MOVE_saveData (PacketFile* packetFile, long whichPacket) {
 
 	//-----------------------
 	// Just some debugging...
-	//long numOffMap = 0;
-	//for (long r = 0; r < GameMap->height; r++)
-	//	for (long c = 0; c < GameMap->width; c++)
-	//		if (GameMap->getOffMap(r, c))
-	//			numOffMap++;
 
 	long numMissionMapPackets = GameMap->write(packetFile, whichPacket);
 	long numGlobalMap0Packets = GlobalMoveMap[0]->write(packetFile, whichPacket + numMissionMapPackets);
@@ -663,19 +654,7 @@ long MOVE_readData (PacketFile* packetFile, long whichPacket) {
 
 	//-----------------------
 	// Just some debugging...
-	//long numOffMap[2] = {0,0};
-	//for (long r = 0; r < GameMap->height; r++)
-	//	for (long c = 0; c < GameMap->width; c++) {
-	//		if (GameMap->getOffMap(r, c))
-	//			numOffMap[0]++;
 	//		Stuff::Vector3D worldPos;
-	//		land->cellToWorld(r, c, worldPos);
-	//		bool set = (land->IsEditorSelectTerrainPosition(worldPos) && !land->IsGameSelectTerrainPosition(worldPos));
-	//		if (set)
-	//			numOffMap[1]++;
-	//		if (set && !GameMap->getOffMap(r, c))
-	//			set = false;
-	//	}
 	
 	if (!PathFindMap[SECTOR_PATHMAP])
 		Fatal(0, " MOVE_BuildData: Must call MOVE_Init()! ");
@@ -736,11 +715,6 @@ long MOVE_readData (PacketFile* packetFile, long whichPacket) {
 
 	//-----------------------
 	// Just some debugging...
-	//numOffMap[0] = 0;
-	//for (r = 0; r < GameMap->height; r++)
-	//	for (long c = 0; c < GameMap->width; c++)
-	//		if (GameMap->getOffMap(r, c))
-	//			numOffMap[0]++;
 
 	return(numMissionMapPackets + numGlobalMap0Packets + numGlobalMap1Packets + numGlobalMap2Packets + 2);
 }
@@ -853,16 +827,7 @@ long MissionMap::init (PacketFile* packetFile, long whichPacket) {
 
 	//-----------------------
 	// Just some debugging...
-	//long numOffMap = 0;
-	//for (long r = 0; r < height; r++)
-	//	for (long c = 0; c < width; c++) {
 	//		Stuff::Vector3D worldPos;
-	//		land->cellToWorld(r, c, worldPos);
-	//		bool set = (land->IsEditorSelectTerrainPosition(worldPos) && !land->IsGameSelectTerrainPosition(worldPos));
-	//		GameMap->setOffMap(r, c, set);
-	//		if (set)
-	//			numOffMap++;
-	//	}
 
 	for (long r = 0; r < height; r++)
 		for (long c = 0; c < width; c++) {
@@ -959,7 +924,6 @@ long MissionMap::init (long cellHeight, long cellWidth, long curPlanet, MissionM
 						setBuildLandBridge(row, col, true);
 						break;
 					//case SPECIAL_FOREST:
-					//	setBuildForest(row, col, true);
 					//	break;
 				}
 			}
@@ -1067,7 +1031,6 @@ void MissionMap::placeTerrainObject(long objectClass,
 
 long MissionMap::getOverlayWeight (long cellR, long cellC, long moverOverlayWeightClass, long moverRelation) {
 
-	//long overlay = getOverlay(cellR, cellC);
 /*
 	if (overlay) {
 		long* overlayWeightTable = &OverlayWeightTable[moverOverlayWeightClass * NUM_OVERLAY_TYPES * MAPCELL_DIM * MAPCELL_DIM];
@@ -1446,7 +1409,6 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 	// Set up the areas so they point to the correct door infos...
 	curDoorInfo = 0;
 	for (long curArea = 0; curArea < numAreas; curArea++) {
-		//areas[curArea].doors = &doorInfos[curDoorInfo];
 		areas_doors[curArea] = &doorInfos[curDoorInfo];
 		curDoorInfo += areas[curArea].numDoors;
 	}
@@ -1604,14 +1566,11 @@ long GlobalMap::write (PacketFilePtr packetFile, long whichPacket) {
 	for (int i = 0; i < numAreas; i++) {
 		//-------------------------
 		// clear it for the save...
-		//doorInfoSave[i] = areas[i].doors;
-		//areas[i].doors = NULL;
 		doorInfoSave[i] = areas_doors[i];
 		areas_doors[i] = NULL;
 
 		areas[i].ownerWID = 0;
 		areas[i].teamID = -1;
-		//areas[i].offMap = false;
 		areas[i].open = true;
 	}
 	result = packetFile->writePacket(whichPacket++, (unsigned char*)areas, sizeof(GlobalMapArea) * numAreas);
@@ -1642,7 +1601,6 @@ long GlobalMap::write (PacketFilePtr packetFile, long whichPacket) {
 	for (int i = 0; i < numAreas; i++)
 		if (areas[i].numDoors) {
 			long packetSize = sizeof(DoorInfo) * areas[i].numDoors;
-			//result = packetFile->writePacket(whichPacket++, (unsigned char*)areas[i].doors, packetSize);
 			result = packetFile->writePacket(whichPacket++, (unsigned char*)areas_doors[i], packetSize);
 			if (result <= 0)
 				Fatal(result, " GlobalMap.write: Unable to write doorInfos packet ");
@@ -1656,7 +1614,6 @@ long GlobalMap::write (PacketFilePtr packetFile, long whichPacket) {
 		// clear it for the save...
 		doorLinkSave[i][0] = doors_links[i][0];
 		doorLinkSave[i][1] = doors_links[i][1];
-		//doors[i].cost = 0;
 		doors_links[i][0] = NULL;
 		doors_links[i][1] = NULL;
 		doors[i].parent = 0;
@@ -1768,14 +1725,7 @@ void GlobalMap::calcSpecialAreas (MissionMapCellInfo* mapData) {
 						specialAreas[ID].numCells++;
 						break;
 					//case SPECIAL_FOREST:
-					//	if (!areaLogged[ID]) {
-					//		specialAreas[ID].type = SPECIAL_FOREST;
-					//		specialAreas[ID].numSubAreas = 0;
-					//		specialAreas[ID].numCells = 0;
-					//		areaLogged[ID] = true;
-					//	}
 					//	areaMap[r * width + c] = ID;
-					//	GameMap->setBuildForest(r, c, true);
 					//	break;
 				}
 			}
@@ -1784,8 +1734,6 @@ void GlobalMap::calcSpecialAreas (MissionMapCellInfo* mapData) {
 		numSpecialAreas = (biggestID + 1);
 	for (long i = 0; i < numSpecialAreas; i++) {
 		specialAreas[i].numSubAreas = 0;
-		//if (!areaLogged[i])
-		//	STOP(("GlobalMap.calcSpecialAreas: unlogged special area %d", i));
 	}
 }
 
@@ -1800,12 +1748,6 @@ long GlobalMap::setTempArea (long tileR, long tileC, long cost) {
 		long adjArea = calcArea(adjR, adjC);
 		if (adjArea > -1) {
 // SET TEMP DOORS HERE...
-//			areas[numAreas].doors[numStartDoors].r = tileR;
-//			areas[numAreas].doors[numStartDoors].c = tileC;
-//			areas[numAreas].doors[numStartDoors].length = 1;
-//			areas[numAreas].doors[numStartDoors].direction = dir;
-//			areas[numAreas].doors[numStartDoors].area = adjArea;
-//			numStartDoors++;
 		}
 	}
 	areas[numAreas].numDoors = numStartDoors;
@@ -1814,7 +1756,6 @@ long GlobalMap::setTempArea (long tileR, long tileC, long cost) {
 	// Now, setup the temp area...
 	areas[numAreas].sectorR = tileR / SECTOR_DIM;
 	areas[numAreas].sectorC = tileC / SECTOR_DIM;
-	//areas[numAreas].cost = 1;
 	return(numAreas);
 }
 
@@ -1868,7 +1809,6 @@ bool GlobalMap::fillArea (long row, long col, long area, bool offMap) {
 
 	if (!blank) {
 		if (!hover && GameMap->getDeepWater(row, col)) {
-			//GameMap->setPassable(row, col, false);
 			areaMap[row * width + col] = -2;
 			return(false);
 		}
@@ -2004,7 +1944,6 @@ void GlobalMap::calcCellsCovered (void) {
 
 void GlobalMap::calcSpecialTypes (void) {
 
-//systemHeap->walkHeap();
 	for (long i = 0; i < numSpecialAreas; i++) {
 		if (specialAreas[i].type == SPECIAL_WALL)
 			for (long j = 0; j < specialAreas[i].numSubAreas; j++)
@@ -2027,14 +1966,12 @@ void GlobalMap::calcSpecialTypes (void) {
 				if (area > -1)
 					areas[area].offMap = true;
 			}
-//systemHeap->walkHeap();
 }
 
 //------------------------------------------------------------------------------------------
 
 void GlobalMap::beginDoorProcessing (void) {
 
-//systemHeap->walkHeap();
 	doorBuildList = (GlobalMapDoorPtr)systemHeap->Malloc(sizeof(GlobalMapDoor) * MAX_GLOBALMAP_DOORS);
 	for (long i = 0; i < MAX_GLOBALMAP_DOORS; i++) {
 		doorBuildList[i].row = -1;
@@ -2106,7 +2043,6 @@ void GlobalMap::addDoor (long area1, long area2, long row, long col, long length
 
 void GlobalMap::endDoorProcessing (void) {
 
-//	systemHeap->walkHeap();
 	if (doorBuildList) {
 		//-----------------------------------------------------------------------
 		// First, save the door list. Note that we make 2 extra doors, to be used
@@ -2118,7 +2054,6 @@ void GlobalMap::endDoorProcessing (void) {
 		systemHeap->Free(doorBuildList);
 		doorBuildList = NULL;
 	}
-//	systemHeap->walkHeap();
 }
 
 //------------------------------------------------------------------------------------------
@@ -2328,8 +2263,6 @@ long GlobalMap::calcLinkCost (long startDoor, long thruArea, long goalDoor) {
 
 	Stuff::Vector3D goalWorldPos;
 	land->cellToWorld(goalRow, goalCol, goalWorldPos);
-	//goalWorldPos.x = (float)goalCol * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
-	//goalWorldPos.y = (Terrain::worldUnitsMapSide / 2) - ((float)goalCellR * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
 	//goalWorldPos.z = (float)0; // How do we get the elevation for this point? Do we care?
 
 	long cost = 9999;
@@ -2442,7 +2375,6 @@ void GlobalMap::changeAreaLinkCost (long area, long cost) {
 	long numDoors = thruArea->numDoors;
 	for (long i = 0; i < numDoors; i++) {
 		//GlobalMapDoorPtr curDoor = &doors[thruArea->doors[i].doorIndex];
-		//long doorSide = thruArea->doors[i].doorSide;
 		GlobalMapDoorPtr curDoor = &doors[thruDoorInfo[i].doorIndex];
 		DoorInfoLinksPtr& curDoor_links = doors_links[thruDoorInfo[i].doorIndex];
 		long doorSide = thruDoorInfo[i].doorSide;
@@ -2467,7 +2399,6 @@ void GlobalMap::calcDoorLinks (void) {
 
 			long area = thisDoor->area[s];
 			long areaNumDoors = areas[area].numDoors;
-			//if (areaNumDoors >= 0) {
 				thisDoor->numLinks[s] = areaNumDoors - 1;
 				//----------------------------------------------------------------
 				// Allocate enough links for all links to this door plus a scratch
@@ -2477,7 +2408,6 @@ void GlobalMap::calcDoorLinks (void) {
 				gosASSERT(thisDoor_links[s] != NULL);
 				long linkIndex = 0;
 				for (long areaDoor = 0; areaDoor < areaNumDoors; areaDoor++) {
-					//long doorIndex = areas[area].doors[areaDoor].doorIndex;
 					long doorIndex = areas_doors[area][areaDoor].doorIndex;
 					GlobalMapDoorPtr curDoor = &doors[doorIndex];
 					if (curDoor != thisDoor) {
@@ -2514,16 +2444,10 @@ void GlobalMap::calcDoorLinks (void) {
 	for (long i = 0; i < (numDoors + NUM_DOOR_OFFSETS); i++) {
 		long numLinks = doors[i].numLinks[0] + NUM_EXTRA_DOOR_LINKS;
 		gosASSERT(numLinks >= 2);
-		//result = packetFile->writePacket(whichPacket++, (unsigned char*)doors[i].links[0], sizeof(DoorLink) * numLinks);
-		//if (result <= 0)
-		//	Fatal(result, " GlobalMap.write: Unable to write doorLinks packet ");
 		numberL += numLinks;
 
 		numLinks = doors[i].numLinks[1] + NUM_EXTRA_DOOR_LINKS;
 		gosASSERT(numLinks >= 2);
-		//result = packetFile->writePacket(whichPacket++, (unsigned char*)doors[i].links[1], sizeof(DoorLink) * numLinks);
-		//if (result <= 0)
-		//	Fatal(result, " GlobalMap.write: Unable to write doorLinks packet ");
 		numberL += numLinks;
 	}
 	Assert(numberL == numDoorLinks, 0, " HUH ");
@@ -2672,8 +2596,6 @@ void GlobalMap::initPathCostTable (void) {
 	}
 
 	long oldNumAreas = numAreas;
-//	if (numAreas > 600)
-//		numAreas = 600;
 
 	pathCostTable = (unsigned char*)systemHeap->Malloc(numAreas * numAreas);
 	gosASSERT(pathCostTable != NULL);
@@ -2886,7 +2808,6 @@ Stuff::Vector3D GlobalMap::getDoorWorldPos (long area, long door, long* prevGoal
 long GlobalMap::build (MissionMapCellInfo* mapData) {
 
 	#ifdef _DEBUG
-	//systemHeap->walkHeap(false,false,"GlobalMap BAD HEAP1\n");
 	#endif
 
 	//--------------------------------
@@ -2931,11 +2852,8 @@ long GlobalMap::build (MissionMapCellInfo* mapData) {
 			calcSectorPaths(scenarioMap, r, c);
 */
 	#ifdef _DEBUG
-	//systemHeap->walkHeap(false,false,"GlobalMap BAD HEAP2\n");
 	#endif
 
-	//if (blank)
-	//	calcPathCostTable();
 
 	if (specialAreas) {
 		systemHeap->Free(specialAreas);
@@ -3027,10 +2945,6 @@ void GlobalMap::setStartDoor (long startArea) {
 				costSum += (curDoor->col - startCell[1]);
 		}
 
-		//startDoor->links[0][curLink].doorIndex = doorIndex;
-		//startDoor->links[0][curLink].doorSide = doorSide;
-		//startDoor->links[0][curLink].cost = costSum;
-		//startDoor->links[0][curLink].openCost = costSum;
         
 		startDoor_links[0][curLink].doorIndex = doorIndex;
 		startDoor_links[0][curLink].doorSide = doorSide;
@@ -3039,10 +2953,6 @@ void GlobalMap::setStartDoor (long startArea) {
 		
 		//----------------------------------------------------
 		// Make sure this area door points to the goal door...
-		//curDoor->links[doorSide][curDoor->numLinks[doorSide]].doorIndex = numDoors + DOOR_OFFSET_START;
-		//curDoor->links[doorSide][curDoor->numLinks[doorSide]].doorSide = 0;
-		//curDoor->links[doorSide][curDoor->numLinks[doorSide]].cost = costSum;
-		//curDoor->links[doorSide][curDoor->numLinks[doorSide]].openCost = costSum;
 
 		curDoor_links[doorSide][curDoor->numLinks[doorSide]].doorIndex = numDoors + DOOR_OFFSET_START;
 		curDoor_links[doorSide][curDoor->numLinks[doorSide]].doorSide = 0;
@@ -3083,7 +2993,6 @@ void GlobalMap::setAreaTeamID (long area, char teamID) {
 	for (long d = 0; d < curArea->numDoors; d++) {
 		doors[curArea_doors[d].doorIndex].teamID = teamID;
 	}
-	//opens = true;
 }
 
 //---------------------------------------------------------------------------
@@ -3269,7 +3178,6 @@ long GlobalMap::calcPath (long startArea,
 						  long goalCol) {
 
 	#ifdef _DEBUG
-	//systemHeap->walkHeap(false,false,"GlobalMap:calc BAD HEAP1\n");
 	#endif
 
 	if ((startArea == -1) || (goalArea == -1))
@@ -3569,7 +3477,6 @@ long GlobalMap::calcPath (long startArea,
 		}
 
 		#ifdef _DEBUG
-		//systemHeap->walkHeap(false,false,"GlobalMap:calc BAD HEAP2\n");
 		#endif
 
 #ifdef USE_PATH_COST_TABLE
@@ -3736,7 +3643,6 @@ void GlobalMap::print (char* fileName) {
 void GlobalMap::destroy (void) {
 
 	#ifdef _DEBUG
-//	systemHeap->walkHeap(false,false,"GlobalMap BAD HEAP1\n");
 	#endif
 
 	if (areaMap) {
@@ -4093,7 +3999,6 @@ inline long MoveMap::markGoals (Stuff::Vector3D finalGoal) {
 		bool nextToGoal = false;
 		if (doorSide == 0) {
 			if (finalGoalR == (cellR + 1))
-//				if (!doorCellBlocked(cellR, cellC))
 					if ((finalGoalC >= cellC) && (finalGoalC < (cellC + doorLength))) {
 						//-----------------------------------------------------
 						// Our global goal is on the other side of this door...
@@ -4104,7 +4009,6 @@ inline long MoveMap::markGoals (Stuff::Vector3D finalGoal) {
 			}
 		else {
 			if (finalGoalR == (cellR - 1))
-//				if (!doorCellBlocked(cellR, cellC)
 					if ((finalGoalC >= cellC) && (finalGoalC < (cellC + doorLength))) {
 						//-----------------------------------------------------
 						// Our global goal is on the other side of this door...
@@ -4182,8 +4086,6 @@ inline long MoveMap::markGoals (Stuff::Vector3D finalGoal) {
 		}
 	}
 	
-//	if (numGoalCells == 0)
-//		OutputDebugString("No Goal Cells");
 	return(numGoalCells);
 }
 
@@ -4318,7 +4220,6 @@ long MoveMap::setUp (long mapULr,
 
 				//-----------------------
 				// Tile (terrain) type...
-				//long tileType = curTile.getTileType();
 				if (offMapCell && !travelOffMap)
 					cost = COST_BLOCKED;
 				else if (groundMover) {
@@ -4494,7 +4395,6 @@ long MoveMap::setUp (long level,
 				minCol = 0;
 				maxRow = SECTOR_DIM - 1;
 				maxCol = SECTOR_DIM - 1;
-				//STOP(("MoveMap.setup: same sectors not allowed"));
 			}
 		}
 	}
@@ -4738,7 +4638,6 @@ inline void MoveMap::propogateCost (long mapCellIndex, long cost, long g) {
 					if (!adj1Open && !adj2Open)
 						continue;
 					
-					//if (!adjacentCellOpen(mapCellIndex, StepAdjDir[dir]) && !adjacentCellOpen(mapCellIndex, StepAdjDir[dir + 1]))
 					//	continue;
 				}
 
@@ -4982,7 +4881,6 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 				if (!adj1Open && !adj2Open)
 					continue;
 
-				//if (!adjacentCellOpen(bestPQNode.id, StepAdjDir[dir]) && !adjacentCellOpen(bestPQNode.id, StepAdjDir[dir + 1]))
 				//	continue;
 			}
 
@@ -5117,8 +5015,6 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 		while ((curRow != startR) || (curCol != startC)) {
 			numCells += 1;
 			int cellOffsetIndex = (map[mapRowStartTable[curRow] + curCol].parent << 1);
-			//if ((cellOffsetIndex < 0) || (cellOffsetIndex > 14))
-			//	OutputDebugString("PathFinder: whoops\n");
 			curRow += cellShift[cellOffsetIndex++];
 			curCol += cellShift[cellOffsetIndex];
 		}
@@ -5254,7 +5150,6 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 				int cellOffsetIndex = map[mapRowStartTable[curRow] + curCol].parent << 1;
 				curRow += cellShift[cellOffsetIndex++];
 				curCol += cellShift[cellOffsetIndex];
-				//calcAdjNode(curRow, curCol, map[curRow * maxCellWidth + curCol].parent);
 			}
 
 			if (thruAreas[1] != -1)
@@ -5455,7 +5350,6 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 			//------------------------------------------------------------
 			// First, make sure this is a legit direction to go. We do NOT
 			// want to clip corners, so we'll check that here...
-			//bool isDiagonalWalk = IsDiagonalStep[dir];
 			bool isDiagonalWalk = (dir&1) && (dir<8); 
             if (isDiagonalWalk) {
                 if (!adjacentCellOpenJUMP(bestRow, bestCol, StepAdjDir[dir]) && !adjacentCellOpenJUMP(bestRow, bestCol, StepAdjDir[dir + 1])) {
@@ -5472,7 +5366,6 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 			//--------------------------------
 			// If it's on the map, check it...
 			if (succRow > 0 && succRow < height_loc && succCol > 0 && succCol < width_loc) {
-			//if (inMapBounds(succRow, succCol, height, width)) {
 
 				MoveMapNodePtr succMapNode = &map[succRow * max_width_loc + succCol];
                 int cost = succMapNode->cost;
@@ -5596,8 +5489,6 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 		while ((curRow != startR) || (curCol != startC)) {
 			numCells += 1;
 			int cellOffsetIndex = map[curRow * maxWidth + curCol].parent * 2;
-			//if ((cellOffsetIndex < 0) || (cellOffsetIndex > 14))
-			//	OutputDebugString("PathFinder: whoops\n");
 			curRow += cellShift[cellOffsetIndex++];
 			curCol += cellShift[cellOffsetIndex];
 		}
@@ -5730,7 +5621,6 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 				int cellOffsetIndex = map[curRow * maxWidth + curCol].parent << 1;
 				curRow += cellShift[cellOffsetIndex++];
 				curCol += cellShift[cellOffsetIndex];
-				//calcAdjNode(curRow, curCol, map[curRow * maxCellWidth + curCol].parent);
 			}
 			
 			#ifdef BLOCKED_PATH_TEST
@@ -5921,7 +5811,6 @@ long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, l
 			long succCol = bestCol + cellShift[cellOffsetIndex++];
 			//--------------------------------
 			// If it's on the map, check it...
-			//if (inMapBounds(succRow, succCol, height, width)) {
 			if (succRow > 0 && succRow < height && succCol > 0 && succCol < width) {
 
 				MoveMapNodePtr succMapNode = &map[succRow * maxWidth + succCol];
@@ -6045,8 +5934,6 @@ long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, l
 		while ((curRow != startR) || (curCol != startC)) {
 			numCells += 1;
 			long cellOffsetIndex = map[curRow * maxWidth + curCol].parent * 2;
-			//if ((cellOffsetIndex < 0) || (cellOffsetIndex > 14))
-			//	OutputDebugString("PathFinder: whoops\n");
 			curRow += cellShift[cellOffsetIndex++];
 			curCol += cellShift[cellOffsetIndex];
 		}
@@ -6173,7 +6060,6 @@ long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, l
 				long cellOffsetIndex = map[curRow * maxWidth + curCol].parent << 1;
 				curRow += cellShift[cellOffsetIndex++];
 				curCol += cellShift[cellOffsetIndex];
-				//calcAdjNode(curRow, curCol, map[curRow * maxCellWidth + curCol].parent);
 			}
 			
 			#ifdef BLOCKED_PATH_TEST

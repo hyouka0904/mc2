@@ -75,7 +75,6 @@ aEdit::aEdit(  )
 	bIMEInitialized = false;
 	bWierdChars = true;
 
-	//MarkForBackSurfaceUpdate();
 }
 
 aEdit& aEdit::operator =( const aEdit& src )

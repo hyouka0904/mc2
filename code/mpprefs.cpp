@@ -167,7 +167,6 @@ int MPPrefs::init( FitIniFile& file )
 		if ( i == 2 )
 		{
 			insigniaBmp.init( &tmpFile, "Static0" );
-			//insigniaBmp.move( comboBox[i].globalX(), comboBox[i].globalY() );
 			comboBox[i].addChild( &insigniaBmp );
 		}
 
@@ -422,13 +421,10 @@ void MPPrefs::setColor( unsigned long color )
 		}
 	}
 					
-	//GD:MPlayer->setPlayerBaseColor( MPlayer->commanderID, getColorIndex( color ) );
 	MC2Player* player = MPlayer->getPlayerInfo( MPlayer->commanderID );
 	player->baseColor[BASECOLOR_PREFERENCE] = getColorIndex(color);
 	MPlayer->sendPlayerUpdate( 0, 6, -1 );
 
-	//GD:camera.setMech( "Bushwacker", color, MPlayer->colors[player->stripeColor], MPlayer->colors[player->stripeColor] );
-	//GD:camera.zoomIn( 1.5 );
 
 }
 
@@ -659,7 +655,6 @@ void MPPrefs::saveSettings()
 		}
 	}
 
-//	if ( MPlayer->isHost() )
 	{
 		prefs.baseColor =  MPlayer->colors[pInfo->baseColor[BASECOLOR_PREFERENCE]];
 		prefs.highlightColor = MPlayer->colors[pInfo->stripeColor];

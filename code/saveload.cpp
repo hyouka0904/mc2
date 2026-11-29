@@ -447,8 +447,6 @@ void Mission::save (const char *saveFileName)
 	//---------------------------
 
 	//Terrain - NOT needed, the terrain does not change.
-//	land->save( &saveFile, currentPacket, true );
-//	currentPacket++;
 	//---------------------------
 
 	//Move Data - Needed, changes ALOT
@@ -1099,7 +1097,6 @@ void Mission::load (const char *loadFileName)
 	missionBrain->init(missionScriptHandle);
 
 	missionBrain->setName("Mission");
-	//MissionBrain->setStep(TRUE);
 
 	missionBrainParams = new ABLParam;
 	gosASSERT(missionBrainParams != NULL);

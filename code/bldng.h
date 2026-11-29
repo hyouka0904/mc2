@@ -345,7 +345,6 @@ class Building : public TerrainObject
 //			if ((bldgType->getObjTypeNum() == GENERIC_HQ_BUILDING_OBJNUM) ||
 //				(bldgType->getObjTypeNum() == GENERIC_DESTRUCTIBLE_RESOURCE_BUILDING_OBJNUM) ||
 //				(bldgType->getObjTypeNum() == GENERIC_INDESTRUCTIBLE_RESOURCE_BUILDING_OBJNUM))
-//				return(true);
 
 			if (((bldgType->perimeterAlarmRange > 0.0f) &&
 				(bldgType->perimeterAlarmTimer > 0.0f)) ||

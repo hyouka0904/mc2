@@ -704,8 +704,6 @@ long BattleMechType::init (FilePtr objFile, unsigned long fileSize)
 
 	//----------------------------------------------------
 	// No splash damage until designers say they need it.		
-	//explRad = 0.0;
-	//explDmg = 0.0;
 
 	//------------------------------------------------------------------
 	// Now, read in the max internal structure for each body location...
@@ -776,7 +774,6 @@ bool BattleMechType::handleCollision (GameObjectPtr collidee, GameObjectPtr coll
 
 				//------------------------------------
 				// Adjust my velocity and direction...
-				//collidee->setVelocity(collider->getVelocity());
 				/*
 				frame_of_ref workFrame = collidee->getFrame();
 				float turnAround = 90.0;
@@ -969,7 +966,6 @@ bool BattleMechType::handleCollision (GameObjectPtr collidee, GameObjectPtr coll
 
 				//------------------------------------
 				// Adjust my velocity and direction...
-				//collidee->setVelocity(collider->getVelocity());
 				float turnAround = 0.0;
 				float tonnageClass = collidee->getTonnage();
 				if (tonnageClass < tonnageCollisionThreshold)
@@ -1080,7 +1076,6 @@ GameObjectPtr BattleMechType::createInstance (void) {
 		return(NULL);
 
 	newMech->init(true, this);
-	//newMech->setIdNumber(NextIdNumber++);
 
 	return newMech;
 }
@@ -1137,7 +1132,6 @@ void BattleMech::handleStaticCollision (void) {
 
 void BattleMech::init (bool create) {
 
-	//Mover::init(create);
 	objectClass = BATTLEMECH;
 	overlayWeightClass = OVERLAY_WEIGHT_MECH;
 	cBills = 0;
@@ -1212,7 +1206,6 @@ void BattleMech::init (bool create) {
 	captureable = false;
 	notMineYet = true;
 	descID = -1;
-//	variant = 0;
 
 	exploding = false;
 	blipFrame = 0;
@@ -2683,7 +2676,6 @@ void BattleMech::resetComponents (long totalComponents, long *componentList)
 	// local variable needs to be set for class
     //sebi: no really...
 	// should set it to zero ?
-	//numJumpJets = numJumpJets;
 }
 
 long BattleMech::init (FitIniFile* mechFile) {
@@ -2735,22 +2727,13 @@ long BattleMech::init (FitIniFile* mechFile) {
 
 	longName[0] = '\0';
 
-//	result = mechFile->readIdLong("NameIndex", nameIndex);
-//	if (result != NO_ERR)
-//		return result;
 
-//	result = mechFile->readIdLong("NameVariant", variant);
-//	if (result != NO_ERR)
-//		return result;
 
 	result = mechFile->readIdInt("Pilot",pilotNum);
 	if (result != NO_ERR)
 		pilotNum = -1;
 		
 	char cStatus = 0;
-	//result = mechFile->readIdChar("Status", cStatus);
-	//if (result != NO_ERR)
-	//	return(result);
 
 	status = cStatus;
 
@@ -2989,7 +2972,6 @@ long BattleMech::init (FitIniFile* mechFile) {
 				numJumpJets = 5;
 				break;
 			case COMPONENT_FORM_HEATSINK:
-				//maxHeatSinks++;
 				break;
 		}
 		curItem++;
@@ -3418,8 +3400,6 @@ void BattleMech::pilotingCheck (unsigned long situation, float modifier) {
 
 	//--------------------
 	// Mech's situation...
-//	if (situation & PILOTCHECK_SITUATION_JUMPING)
-//		pilotRoll += 20.0;
 	if (situation & PILOTCHECK_SITUATION_COLLISION)
 		pilotRoll += 20.0;
 
@@ -3453,7 +3433,6 @@ void BattleMech::pilotingCheck (unsigned long situation, float modifier) {
 	
 	//----------------
 	// Terrain type...
-	//long terrainType = GameMap->getTileType(tilePosition[0], tilePosition[1]);
 
 	//-----------------
 	// So, did we pass?
@@ -3735,7 +3714,6 @@ bool BattleMech::updateJump (void) {
 		}
 		else 
 		{
-			//appearance->setJumpParameters(jumpGoal);
 			appearance->setGestureGoal(6);
 			control.settings.mech.throttle = 100;
 			return(true);
@@ -3789,7 +3767,6 @@ bool BattleMech::updateJump (void) {
 		playedJumpSFX = false;
 		lastJumpTime = scenarioTime;
 		MovePathPtr path = pilot->getMovePath();
-		//path->numSteps = path->numStepsWhenNotPaused;
 		pilot->resumePath();
 		path->curStep++;
 
@@ -4233,7 +4210,6 @@ bool BattleMech::updateMovePath (float& newRotate, char& newThrottleSetting, lon
 						return(false);
 					}
 				}
-				//MaxVelocityMag = distanceFromWayPt * worldUnitsPerMeter;
 
 				if (!goalReached) 
 				{
@@ -4457,7 +4433,6 @@ void BattleMech::setNextMovePath (char& newThrottleSetting, long& newGestureStat
 	//----------------------------------------
 	// If this is only an intermediate path,
 	// let's check where we need to go next...
-	//pilot->clearMovePath(ORDER_CURRENT);
 
 	Stuff::Vector3D nextWayPoint;
 	bool haveWayPoint = pilot->getNextWayPoint(nextWayPoint, true);
@@ -4472,8 +4447,6 @@ void BattleMech::setNextMovePath (char& newThrottleSetting, long& newGestureStat
 		// objects that we don't necessarily have tracked? We will
 		// for now...
 		//GameObjectPtr moveGoalObject = NULL;
-		//long goalType = pilot->getMoveGoal(ORDER_CURRENT, NULL, &moveGoalObject);
-		//pilot->setMoveGoal(ORDER_CURRENT, MOVEGOAL_NONE, NULL);
 		pilot->clearMoveOrders();
 		newGestureStateGoal = MECH_STATE_STANDING;
 	}
@@ -4498,16 +4471,10 @@ void BattleMech::updateTorso (float newRotatePerSec)
 		torsoRelFacing = torsoRotation;
 	rotateValues[3] = torsoRelFacing;
 
-	//if (torsoRelFacing < -180.0)
-	//	torsoRelFacing += 360.0;
 	//else if (torsoRelFacing > 180)
-	//	torsoRelFacing -= 360.0;
 	rotateValues[4] = torsoRelFacing;
 
-	//if (torsoRelFacing < -180.0)
-	//	Assert(0, 0, "oops");
 	//else if (torsoRelFacing > 180)
-	//	Assert(0, 0, "oops");
 
 	float fireArc = getFireArc();
 	if ((torsoRelFacing < -fireArc) || (torsoRelFacing > fireArc)) 
@@ -4555,7 +4522,6 @@ void BattleMech::setControlSettings (float& newRotate, char& newThrottleSetting,
 	if (inJump && !appearance->isInJump()) {
 		inJump = false;
 		//MovePathPtr path = pilot->getMovePath();
-		//path->numSteps = path->numStepsWhenNotPaused;
 		pilot->resumePath();
 	}
 
@@ -4588,7 +4554,6 @@ void BattleMech::setControlSettings (float& newRotate, char& newThrottleSetting,
 	if (newGestureStateGoal != -1) 
 	{
 		control.settings.mech.gestureGoal = newGestureStateGoal;
-		//appearance->setGestureGoal(newGestureStateGoal);
 		switch (newGestureStateGoal) {
 			case 6:
 				control.settings.mech.throttle = 100.0f;
@@ -4832,7 +4797,6 @@ bool BattleMech::netUpdateMovePath (float& newRotate, char& newThrottleSetting, 
 						return(false);
 					}
 				}
-				//MaxVelocityMag = distanceFromWayPt * worldUnitsPerMeter;
 
 				if (!goalReached) {
 					//---------------------------------------------
@@ -4973,7 +4937,6 @@ bool BattleMech::netUpdateMovePath (float& newRotate, char& newThrottleSetting, 
 								//------------------------------------
 								// Try to attain current goal speed...
 								newThrottleSetting = pilot->calcMoveSpeedThrottle(getBodyState(), control.settings.mech.throttle);
-								//newThrottleSetting = data->throttleSetting + 10;
 							}
 
 							}
@@ -5182,7 +5145,6 @@ void BattleMech::netUpdateMovement (void) {
 
 	setControlSettings(newRotate, newThrottleSetting, newGestureStateGoal, minThrottle, maxThrottle,newRotate);
 		
-	//updateTorso(newRotate);
 	updateMoveStateGoal();
 
 	NewRotation = newRotate;
@@ -5271,7 +5233,6 @@ bool BattleMech::crashAvoidanceSystem (void) {
 	if (pilot->getMoveWaitForPointTime() > 999990.0)
 		return(false);
 
-	//float velMag = getSpeed(); //((MechActor*)appearance)->getVelocityMagnitude();
 	Stuff::Vector3D velocity = getVelocity();
 	velocity.z = 0.0;
 
@@ -5298,7 +5259,6 @@ bool BattleMech::crashAvoidanceSystem (void) {
 		clippingCorner = (firstCornerClipped && secondCornerClipped);
 	}
 
-	//bool stepOnMover = getPathLocked(tileR, tileC, cellR, cellC, crashAvoidSelf);
 	bool nearingMover = getPathRangeLock(crashAvoidPath, &reachedEnd);
 	bool pathBlocked = getPathRangeBlocked(crashAvoidPath, &blockReachedEnd);
 	bool pathLocked = /*stepOnMover ||*/ nearingMover;
@@ -5333,10 +5293,7 @@ bool BattleMech::crashAvoidanceSystem (void) {
 					pilot->clearMovePath(ORDER_CURRENT, i);
 				pilot->setMoveGlobalPath(ORDER_CURRENT, NULL, 0);
 				*/
-				//pilot->clearMoveOrders(ORDER_CURRENT);
 				pilot->rethinkPath(0);
-				//pilot->pausePath();
-				//pilot->setMoveYieldTime(scenarioTime + crashYieldTime);
 				control.brake();
 				}
 			else {
@@ -5752,7 +5709,6 @@ long BattleMech::update (void)
 		QueryPerformanceCounter(startCk);
 		#endif
 
-		//updateDynamics();
 
 		bool emergencyStop = false;
 		if (!isDisabled()) {
@@ -5812,7 +5768,6 @@ long BattleMech::update (void)
 			velMag *= 0.01f * control.settings.mech.throttle;
 			
 			float velFactor = 1.0;
-			//if (moveLevel == 0) {
 				float velAngle = land->getTerrainAngle(position);
 				velAngle *= DEGREES_TO_RADS;
 				velFactor = cos(velAngle);
@@ -5882,7 +5837,6 @@ long BattleMech::update (void)
 			(zPos < MapData::waterDepth))
 			position.z = MapData::waterDepth;
 
-		//float inverseAngle = 180.0;
 
 		#ifdef MC_PROFILE
 		QueryPerformanceCounter(endCk);
@@ -6441,14 +6395,10 @@ float BattleMech::relFacingTo (Stuff::Vector3D goal, long bodyLocation) {
 		default:
 			//--------------------------------------------------------------------
 			// Facing for a mech is ALWAYS based on Torso Rotation by default!!!
-			//relFacing += torsoRotation;
 			break;
 	}
 	
-	//if (relFacing < -180.0)
-	//	relFacing += 360.0;
 	//else if (relFacing > 180)
-	//	relFacing -= 360.0;
 	return(relFacing);
 
 }
@@ -6467,12 +6417,7 @@ long BattleMech::getBodyState (void) {
 
 bool BattleMech::isWeaponReady (long weaponIndex) {
 
-//	long bodyLocation = inventory[weaponIndex].bodyLocation;
-//	if ((bodyLocation == MECH_BODY_LOCATION_LARM) && inventory[actuator[ACTUATOR_LSHOULDER]].disabled)
-//		return(false);
 //	else if ((bodyLocation == MECH_BODY_LOCATION_RARM) && inventory[actuator[ACTUATOR_RSHOULDER]].disabled)
-//		return(false);
-//	else
 	if (inventory[weaponIndex].disabled || !(inventory[weaponIndex].health))
 		return(false);
 	else if (inventory[weaponIndex].readyTime > scenarioTime)
@@ -6487,8 +6432,6 @@ float BattleMech::calcAttackChance (GameObjectPtr target, long aimLocation, floa
 	if ((weaponIndex < numOther) || (weaponIndex >= numOther + numWeapons))
 		return(-1000.0);
 
-//	if (pilot)
-//		modifiers += RankVersusChassisCombatModifier[pilot->getRank()][chassisClass];
 
 	float attackChance = Mover::calcAttackChance(target, aimLocation, targetTime, weaponIndex, modifiers, range, targetPoint);
 
@@ -6574,7 +6517,6 @@ bool BattleMech::isJumping (Stuff::Vector3D* goal) {
 
 float BattleMech::getJumpRange (long* numOffsets, long* jumpCost) {
 
-	//static long jetsToOffsets[7] = {8, 16, 40, 56, 72, 88, 104};
 	static long jetsToOffsets[6] = {8, 32, 56, 80, 104, 128};
 	long numJets = numJumpJets;
 	if (getPilot()->isLongJump())
@@ -6731,8 +6673,6 @@ bool BattleMech::hitInventoryItem (long itemIndex, bool setupOnly) {
 			case COMPONENT_FORM_SENSOR:
 			//Sensors CANNOT be destroyed anymore.  Non-Sensor mechs lose all line of sight then.
 			// If you want to destroy the sensor mech, blow it up!
-//				if (sensorSystem)
-//					sensorSystem->broken = true;
 				break;
 			case COMPONENT_FORM_ECM:
 				break;
@@ -6767,7 +6707,6 @@ bool BattleMech::hitInventoryItem (long itemIndex, bool setupOnly) {
 			case COMPONENT_FORM_AMMO:
 				break;
 			case COMPONENT_FORM_JUMPJET:
-				//numJumpJets--;
 				break;
 			case COMPONENT_FORM_CASE:
 				body[inventory[itemIndex].bodyLocation].CASE = false;
@@ -6815,7 +6754,6 @@ bool BattleMech::hitInventoryItem (long itemIndex, bool setupOnly) {
 			case COMPONENT_FORM_LIFESUPPORT:
 				break;
 			case COMPONENT_FORM_GYROSCOPE:
-				//shutDown();
 				break;
 			case COMPONENT_FORM_POWER_AMPLIFIER:
 			case COMPONENT_FORM_BULK:
@@ -6844,9 +6782,6 @@ void BattleMech::destroyBodyLocation (long bodyLocation) {
 	if (body[bodyLocation].damageState == IS_DAMAGE_DESTROYED)
 		return;
 
-//	char report[50];
-//	sprintf(report, "body location %d destroyed.", bodyLocation);
-//	pilot->postReport(REPORTCODE_DEBUGGING, report);
 
 	//----------------------------------------------------------------------
 	// Effectively wipe out all critical spaces in the destroyed location...
@@ -6865,8 +6800,6 @@ void BattleMech::destroyBodyLocation (long bodyLocation) {
 	for (long curSpace = 0; curSpace < NumLocationCriticalSpaces[bodyLocation]; curSpace++) {
 		if (!body[bodyLocation].criticalSpaces[curSpace].hit)
 			if (body[bodyLocation].criticalSpaces[curSpace].inventoryID != 255) {
-				//long form = MasterComponent::masterList[inventory[body[bodyLocation].criticalSpaces[curSpace].inventoryID].masterID].getForm();
-				//if ((form != COMPONENT_FORM_BULK) && (form != COMPONENT_FORM_CASE)) {
 					body[bodyLocation].criticalSpaces[curSpace].hit = true;
 					hitInventoryItem(body[bodyLocation].criticalSpaces[curSpace].inventoryID);
 				//}
@@ -6957,11 +6890,9 @@ void BattleMech::calcCriticalHit (long hitLocation) {
 			//If we are out of range, no critical hit!
 			if (bodyLocation < 0 || bodyLocation > 7)
 				return;
-//				STOP(("Bad bodyLocation in CriticalHit %d",bodyLocation));
 
 			if (hitSpace < 0 || hitSpace >= NumLocationCriticalSpaces[bodyLocation])
 				return;
-//				STOP(("Bad Critical Hit Space %d",hitSpace));
 
 			body[bodyLocation].criticalSpaces[hitSpace].hit = 1;
 			hitInventoryItem(body[bodyLocation].criticalSpaces[hitSpace].inventoryID);
@@ -7017,8 +6948,6 @@ long BattleMech::buildStatusChunk (void) {
 
 	//--------
 	// hack...
-//	if (appearance->getCurrentGestureId() == 1)
-//		bodyState = MECH_STATE_PARKED;
 	if (isDestroyed())
 		statusChunk.bodyState = MECH_STATUSCHUNK_BODYSTATE_DESTROYED;
 	else
@@ -7340,7 +7269,6 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 	if (shotInfo->masterId > 0)
 		isAmmoExplosion = (MasterComponent::masterList[shotInfo->masterId].getForm() == COMPONENT_FORM_AMMO);
 
-	//pilotCheckModifier += (shotInfo->damage * PilotingCheckFactor);
 
 	//---------------------------------------------------
 	// Tally the damage for rate check and pilot check...
@@ -7667,7 +7595,6 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 					if (MPlayer->missionSettings.resourceForMechs)
 						if (attacker->getCommanderId() != getCommanderId())
 							MPlayer->sendReinforcement(getResourcePointValue(), 0, "noname", attacker->getCommanderId(), attacker->getPosition(), 6);
-							//MPlayer->playerInfo[attacker->getCommanderId()].resourcePoints += getResourcePointValue();
 					if (MPlayer->missionSettings.missionType == MISSION_TYPE_ELIMINATION) 
 					{
 						if (attacker->getCommanderId() != getCommanderId())
@@ -7692,7 +7619,6 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 					if (MPlayer->missionSettings.resourceForMechs)
 						if (attacker->getCommanderId() != getCommanderId())
 							MPlayer->sendReinforcement(getResourcePointValue(), 0, "noname", attacker->getCommanderId(), attacker->getPosition(), 6);
-							//MPlayer->playerInfo[attacker->getCommanderId()].resourcePoints += getResourcePointValue();
 					if (MPlayer->missionSettings.missionType == MISSION_TYPE_ELIMINATION) 
 					{
 						if (attacker->getCommanderId() != getCommanderId())
@@ -7721,8 +7647,6 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 
 long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weaponIndex, long attackType, long aimLocation, Stuff::Vector3D* targetPoint, float &dmgDone) {
 
-//	if (getTeam() != Team::home)
-//		return(1);
 
 	if ((status == OBJECT_STATUS_SHUTDOWN) ||
 		(status == OBJECT_STATUS_SHUTTING_DOWN) ||
@@ -7805,8 +7729,6 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 	//------------------------------------------
 	// As of 4/9/97, missiles cannot be aimed...
 	// As of 4/30/98, they can be again... -fs
-	//if ((aimLocation != -1) && (MasterComponent::masterList[inventory[weaponIndex].masterID].getForm() == COMPONENT_FORM_WEAPON_MISSILE))
-	//	return(4);
 
 	//-------------------------------------------
 	// Ripple Fire
@@ -7844,7 +7766,6 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 	if (target)
 		entryAngle = target->relFacingTo(position);
 
-	//long weaponType = MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponType();
 	bool isStreakMissile = MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponStreak(); 
 
 	long range;
@@ -7863,8 +7784,6 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 	//---------------------------------------------------------------
 	// HACK: If aiming a shot and moving, make chance to hit equal to
 	// zero, yet still take shot (denny request: 4/22/98)
-	//if ((aimLocation != -1) && (getSpeed() > 0.0))
-	//	attackChance = 0;
 
 	long hitLocation = -2;
 	if (target && (hitRoll < attackChance)) {
@@ -8008,7 +7927,6 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 					weaponFX->connect(this, target, &curShotInfo, sourceHotSpot, targetHotSpot);
 				else {
 					weaponFX->connect(this, *targetPoint, &curShotInfo, sourceHotSpot);
-					//pilot->clearCurTacOrder();
 				}
 				printFireWeaponDebugInfo(target, targetPoint, attackChance, aimLocation, hitRoll, &curShotInfo);
 			}
@@ -8106,14 +8024,11 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 			if (!target) {
 				//-----------------------------
 				// Now, cancel the tac order...
-				//pilot->clearCurTacOrder();
 			}
 		}
 	}
 	else
 	{
-		//if ((aimLocation != -1) && (RandomNumber(100) < AimedFireAbort))
-		//	return(NO_ERR);
 		if (!isStreakMissile) { 
 
 			if (numShots != UNLIMITED_SHOTS) {
@@ -8479,7 +8394,6 @@ long BattleMech::handleWeaponFire (long weaponIndex,
 
 						//-----------------------------
 						// Now, cancel the tac order...
-						//pilot->clearCurTacOrder();
 					}
 
 				}
@@ -8523,7 +8437,6 @@ long BattleMech::handleWeaponFire (long weaponIndex,
 
 					//-----------------------------
 					// Now, cancel the tac order...
-					//pilot->clearCurTacOrder();
 				}
 			}
 		}
@@ -8771,13 +8684,8 @@ float			damage = 0;
 
 bool BattleMech::isWeaponWorking (long weaponIndex)
 {
-//long bodyLocation = inventory[weaponIndex].bodyLocation;
 
-//	if ((bodyLocation == MECH_BODY_LOCATION_LARM) && inventory[actuator[ACTUATOR_LSHOULDER]].disabled)
-//		return(false);
 //	else if ((bodyLocation == MECH_BODY_LOCATION_RARM) && inventory[actuator[ACTUATOR_RSHOULDER]].disabled)
-//		return(false);
-//	else
 	if (inventory[weaponIndex].disabled)
 		return(false);
 	else if (getWeaponShots(weaponIndex) == 0)

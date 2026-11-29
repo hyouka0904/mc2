@@ -313,7 +313,6 @@ void GenericAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 			}
 			else
 			{
-				//PAUSE(("Warning: %s texture name not found",textureName));
 				genShape->SetTextureHandle(i,0xffffffff);
 			}
 		}
@@ -411,7 +410,6 @@ void GenericAppearance::setObjStatus (long oStatus)
 					}
 					else
 					{
-						//PAUSE(("Warning: %s texture name not found",textureName));
 						genShape->SetTextureHandle(i,0xffffffff);
 					}
 				}
@@ -544,7 +542,6 @@ void GenericAppearance::setSkyNumber (long skyNum)
 		}
 		else
 		{
-			//PAUSE(("Warning: %s texture name not found",textureName));
 			genShape->SetTextureHandle(i,0xffffffff);
 		}
 	}
@@ -838,7 +835,6 @@ long GenericAppearance::render (long depthFixup)
 	
 		}
 		
-//		selected = FALSE;
 //#define DRAW_BOX
 #ifdef DRAW_BOX
 		//---------------------------------------------------------

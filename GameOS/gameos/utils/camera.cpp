@@ -74,9 +74,6 @@ void camera::update(float dt)
 	view_.setRow(1, vec4(matrot.getUpVec(), dot(-p, matrot.getUpVec() )));
 	view_.setRow(2, vec4(matrot.getForwardVec(), dot(-p,matrot.getForwardVec() )));
 
-	//view_.setRow(0, vec4(matrot.getRightVec(), -p.x));
-	//view_.setRow(1, vec4(matrot.getUpVec(), -p.y));
-	//view_.setRow(2, vec4(matrot.getForwardVec(), -p.z));
 
 	// build inverted view matrix
 	float inv[16];
@@ -121,7 +118,6 @@ void camera::set_view(const mat4& view_mat)
 		inv[8], inv[9], inv[10], inv[11],	
 		inv[12], inv[13], inv[14], inv[15]
 	);
-	//inv_view_ = invView;
 	inv_view_ = view_;
 	inv_view_.setElem(3,0,0);
 	inv_view_.setElem(3,1,0);

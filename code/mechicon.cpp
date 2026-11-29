@@ -122,7 +122,6 @@ ForceGroupIcon::ForceGroupIcon(  )
 		s_textureMemory->pixel_depth = 32;
 		//sebi: no palette support
 		s_textureMemory->image_type = UNC_TRUE;
-		//s_textureMemory->image_type = UNC_PAL;
 
 		if ( s_textureHandle[0] == -1 )
 			s_textureHandle[0] = gos_NewTextureFromMemory( gos_Texture_Alpha, ".tga", (unsigned char*)s_textureMemory, size, 0 );

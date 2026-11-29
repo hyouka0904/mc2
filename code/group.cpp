@@ -507,7 +507,6 @@ long MoverGroup::calcMoveGoals (Stuff::Vector3D goal, long numMovers, Stuff::Vec
 						//-------------------------------------------------
 						// This node is neither OPEN nor CLOSED, so toss it
 						// into the OPEN list...
-						//succMapNode->parent = dirToParent;
 						succMapNode->g = succNodeG;
 						PQNode succPQNode;
 						succPQNode.key = succMapNode->g;
@@ -558,7 +557,6 @@ long MoverGroup::calcJumpGoals (Stuff::Vector3D goal, long numMovers, Stuff::Vec
 
 				//-----------------------
 				// Tile (terrain) type...
-				//long tileType = curTile.getTileType();
 				if (!mapCell->getPassable())
 					jumpMap[r][c] = -2;
 				else
@@ -632,8 +630,6 @@ long MoverGroup::calcJumpGoals (Stuff::Vector3D goal, long numMovers, Stuff::Vec
 	// Now, for each jumper, select a closest cell to the goal, mark it
 	// as theirs and close it...
 	for (int i = 0; i < numMovers; i++) {
-		//int startCellRow = 0;
-		//int startCellCol = 0;
 
 		int curCellRow = goalCell[0] - mapCellUL[0];
 		int curCellCol = goalCell[1] - mapCellUL[1];
@@ -694,7 +690,6 @@ long MoverGroup::handleTacticalOrder (TacticalOrder tacOrder, long priority, Stu
 	if (queueGroupOrder)
 		tacOrder.pack(NULL, NULL);
 
-	//bool processOrder = true;
 	bool isJump = false;
 	bool isMove = false;
 	Stuff::Vector3D goalList[MAX_MOVERGROUP_COUNT];
@@ -724,7 +719,6 @@ long MoverGroup::handleTacticalOrder (TacticalOrder tacOrder, long priority, Stu
 	}
 
 	//vector_3d offsetTable[MAX_GROUPMOVE_OFFSETS];
-	//long numOffsets = 0;
 
 	switch (tacOrder.code) {
 		case TACTICAL_ORDER_WAIT:
@@ -1048,7 +1042,6 @@ long MoverGroup::handleMateCrippled (unsigned long mateWID) {
 
 long MoverGroup::handleMateDisabled (unsigned long mateWID) {
 
-	//triggerAlarm(PILOT_ALARM_DEATH_OF_MATE, mateId);
 	return(NO_ERR);
 }
 
@@ -1064,7 +1057,6 @@ long MoverGroup::handleMateDestroyed (unsigned long mateWID) {
 
 long MoverGroup::handleMateEjected (unsigned long mateWID) {
 
-	//triggerAlarm(PILOT_ALARM_DEATH_OF_MATE, mateId);
 	return(NO_ERR);
 }
 

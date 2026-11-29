@@ -1167,12 +1167,10 @@ UnitQuaternion &UnitQuaternion::Lerp(const UnitQuaternion& p, const UnitQuaterni
 			omega = Arccos(cosom);
 			sinom = Sin(omega);
 			
-			//SPEW(("jerryeds","omega:%f sinom:%f", omega, sinom));
 
 			sclp = Sin((1.0f - t)*omega) / sinom;
 			sclq = Sin(t*omega) / sinom;
 		
-			//SPEW(("jerryeds", "* %f %f", sclp, sclq));
 		}
 		else 
 		{ 
@@ -1180,7 +1178,6 @@ UnitQuaternion &UnitQuaternion::Lerp(const UnitQuaternion& p, const UnitQuaterni
 			sclp = 1.0f - t;
 			sclq = t;
 
-			//SPEW(("jerryeds", "# %f %f", sclp, sclq));
 		}
 
 
@@ -1189,11 +1186,9 @@ UnitQuaternion &UnitQuaternion::Lerp(const UnitQuaternion& p, const UnitQuaterni
 		z = sclp*p.z + sclq*q.z;
 		w = sclp*p.w + sclq*q.w;
 
-		//SPEW(("jerryeds", "r:<%f,%f,%f,%f>",x,y,z,w));
 	}
 	else 
 	{
-		//SPEW(("jerryeds","SPECIAL CASE"));
 		/* p and q nearly opposite on sphere-- this is a 360 degree
 		   rotation, but the axis of rotation is undefined, so
 		   slerp really is undefined too.  So this apparently picks 
@@ -1262,7 +1257,6 @@ UnitQuaternion&
 			
 			
 
-			//table_entry = (int)Scaled_Float_To_Bits(cosom, MinCosom, MaxCosom, 10);
 
 
 			float tabled_float =  cosom - MinCosom;
@@ -1329,7 +1323,6 @@ UnitQuaternion&
 
 
 
-		//SPEW(("jerryeds","SPECIAL CASE"));
 		/* p and q nearly opposite on sphere-- this is a 360 degree
 		   rotation, but the axis of rotation is undefined, so
 		   slerp really is undefined too.  So this apparently picks 

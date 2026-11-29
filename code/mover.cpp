@@ -403,7 +403,6 @@ long AimedFireAbort;
 long AimedFireHitTable[3];
 float FireArc[3];
 
-//bool LongRangeMovementEnabled[MAX_TEAMS];
 
 extern const char ProfessionalismOffsetTable[NUM_OFFSET_RANGES][2];
 extern const char DecorumOffsetTable[NUM_OFFSET_RANGES][2];
@@ -664,8 +663,6 @@ void MoveChunk::build (MoverPtr mover, MovePathPtr path1, MovePathPtr path2) {
 											path1->stepList[curPath1Step].cell[0],
 											path1->stepList[curPath1Step].cell[1]);
 				startWithCurStep = (relDir == -2);
-	//			if (relDir == -2)
-	//				OutputDebugString("***jumped cell***\n");
 			}
 			if (startWithCurStep) {	
 				//---------------------
@@ -742,7 +739,6 @@ void MoveChunk::build (MoverPtr mover, MovePathPtr path1, MovePathPtr path2) {
 			// Splice second (queued) path into the chunk.
 			// One assumption: if the first path is empty, it is assumed the
 			// second path is irrelevant...
-//			Assert(curStep > 1, curStep, " MoveChunk.build: path2 and curStep == 1 ");
 			if (numSteps < (MOVECHUNK_NUM_STEPS + 1)) {
 				//-----------------------------------------------------
 				// Let's fill up the remaining steps in this chunk with
@@ -1300,14 +1296,9 @@ void StatusChunk::pack (MoverPtr mover) {
 			(void)((GameObjectPtr)MPlayer->moverRoster[targetId]);
 			//----------------------------------------------------------------------------
 			// Mover targets could be NULL now, since we free them when they're destroyed.
-			//if (!target) {
 			//	#ifdef ASSERT_STATUSCHUNK
 			//		DebugStatusChunk(mover, this, NULL);
-			//		char errMsg[1024];
-			//		sprintf(errMsg, " StatusChunk.pack: NULL Mover Target (save stchunk.dbg file) ");
-			//		Assert(false, targetId, errMsg);
 			//	#else
-			//		StatusChunkUnpackErr = 2;
 			//	#endif
 			//}
 			}
@@ -1370,8 +1361,6 @@ void StatusChunk::unpack (MoverPtr mover) {
 	jumpOrder = ((tempData & STATUSCHUNK_JUMPORDER_MASK) != 0);
 	tempData >>= STATUSCHUNK_JUMPORDER_BITS;
 
-//	if (jumpOrder)
-//		OutputDebugString("JUMP ORDER\n");
 
 	ejectOrderGiven = ((tempData & STATUSCHUNK_EJECTORDER_MASK) != 0);
 	tempData >>= STATUSCHUNK_EJECTORDER_BITS;
@@ -1446,14 +1435,9 @@ void StatusChunk::unpack (MoverPtr mover) {
 			(void)((GameObjectPtr)MPlayer->moverRoster[targetId]);
 			//----------------------------------------------------------------------------
 			// Mover targets could be NULL now, since we free them when they're destroyed.
-			//if (!target) {
 			//	#ifdef ASSERT_STATUSCHUNK
 			//		DebugStatusChunk(mover, this, NULL);
-			//		char errMsg[1024];
-			//		sprintf(errMsg, " StatusChunk.unpack: NULL Mover Target (save stchunk.dbg file) ");
-			//		Assert(false, targetId, errMsg);
 			//	#else
-			//		StatusChunkUnpackErr = 2;
 			//	#endif
 			//}
 			}
@@ -1565,11 +1549,9 @@ void MoverDynamics::init (DynamicsType newType) {
 			break;
 		case DYNAMICS_GROUNDVEHICLE:
 			max.groundVehicle.yawRate = 0;
-			//cur.groundVehicle.yaw = 0.0;
 			break;
 		case DYNAMICS_ELEMENTAL:
 			max.elemental.yawRate = 0;
-			//cur.elemental.yaw = 0.0;
 			break;
 		default:
 			Fatal(newType, " ugh ");
@@ -1687,7 +1669,6 @@ void MoverControl::reset (void) {
 		case CONTROL_DATA_MECH:
             // sebi: thi s icommented, but causes valgrind complain because it is not initialized...
             // for now just initialize it in init() but need to check why it is commented and do something about it
-			//settings.mech.throttle = 100;
 			settings.mech.rotate = 0.0;
 			settings.mech.facingRotate = 0.0f;
 			settings.mech.rotateTorso = 0;
@@ -1769,12 +1750,6 @@ long Mover::loadGameSystem (FitIniFilePtr mechFile, float visualRange) {
 	if (result != NO_ERR)
 		return(result);
 
-//	long longRangeMoveEnabled[MAX_TEAMS];
-//	result = mechFile->readIdLongArray("LongRangeMovementEnabled", longRangeMoveEnabled, NUM_TEAMS);
-//	if (result != NO_ERR)
-//		return(result);
-//	for (long i = 0; i < NUM_TEAMS; i++)
-//		LongRangeMovementEnabled[i] = (longRangeMoveEnabled[i] == 1);
 
 	result = mechFile->readIdLong("SimplePathTileRange", SimpleMovePathRange);
 	if (result != NO_ERR)
@@ -1812,11 +1787,6 @@ long Mover::loadGameSystem (FitIniFilePtr mechFile, float visualRange) {
 	if (result != NO_ERR)
 		return(result);
 
-//	for (long i = 0; i < NUM_OVERLAY_TYPES; i++)
-//		OverlayWeightIndex[i] = i * MAPCELL_DIM * MAPCELL_DIM;
-//	result = mechFile->readIdLongArray("OverlayCellCosts", OverlayWeightTable, NUM_OVERLAY_WEIGHT_CLASSES * NUM_OVERLAY_TYPES * MAPCELL_DIM * MAPCELL_DIM);
-//	if (result != NO_ERR)
-//		return(result);
 
 	result = mechFile->seekBlock("Mover:General");
 	Assert(result == NO_ERR, 0, "Couldn't find Mover:General block in gamesys.fit");
@@ -1877,10 +1847,6 @@ long Mover::loadGameSystem (FitIniFilePtr mechFile, float visualRange) {
 	if (result != NO_ERR)
 		return(result);
 
-//	result = mechFile->readIdFloatArray("WeaponFireModifiers", WeaponFireModifiers, NUM_WEAPONFIRE_MODIFIERS);
-//	if (result == NO_ERR) {
-//		for (long i = 0; i < NUM_WARRIOR_RANKS; i++)
-//			for (long j = 0; j < (NUM_MECH_CLASSES - 1); j++)
 //				RankVersusChassisCombatModifier[i][j + 1] = WeaponFireModifiers[7 + i * NUM_WARRIOR_RANKS + j];
 //	}
 
@@ -2043,9 +2009,6 @@ long Mover::loadGameSystem (FitIniFilePtr mechFile, float visualRange) {
 	if (result != NO_ERR)
 		return(result);
 
-//	result = mechFile->readIdFloatArray("FireOddsTable", FireOddsTable, NUM_FIREODDS);
-//	if (result != NO_ERR)
-//		return(result);
 
 	result = mechFile->readIdInt("SkillIncreaseCap", MechWarrior::increaseCap);
 	Assert(result == NO_ERR, result, " Couldn't find SkillCap variable in Warrior block of gamesys.fit ");
@@ -2056,16 +2019,11 @@ long Mover::loadGameSystem (FitIniFilePtr mechFile, float visualRange) {
 	result = mechFile->readIdFloat("SkillMin", MechWarrior::minSkill);
 	Assert(result == NO_ERR, result, " Couldn't find SkillMin variable in Warrior block of gamesys.fit ");
 
-//	result = mechFile->readIdLong("JumpSkillMod", PilotJumpMod);
-//	Assert(result == NO_ERR, result, " Couldn't find JumpSkillMod variable in Warrior block of gamesys.fit ");
 		
 	result = mechFile->seekBlock("Sensors");
 	if (result != NO_ERR)
 		return(result);
 
-//	result = mechFile->readIdFloatArray("SensorModifiers", SensorModifier, 8);
-//	if (result != NO_ERR)
-//		return(result);
 
 	result = mechFile->readIdFloat("BaseSensorRollTarget", SensorBaseChance);
 	if (result != NO_ERR)
@@ -2167,7 +2125,6 @@ void Mover::set (Mover copy) {
 
 	GameObject::set(copy);
 
-	//ID = copy.ID;
 	positionNormal = copy.positionNormal;
 	velocity = copy.velocity;
 	rotation = copy.rotation;
@@ -2288,7 +2245,6 @@ void Mover::init (bool create) {
 	control.init();
 	dynamics.init();
 
-	//netPlayerId = 0;
 	if (MPlayer) {
 #ifdef USE_STRING_RESOURCES
 		cLoadString(thisInstance,IDS_LOSTPLAYER+languageOffset,netPlayerName,254);
@@ -2664,7 +2620,6 @@ long Mover::setTeamId (long _teamId, bool setup) {
 		TeamPtr team = Team::teams[teamId];
 		if (sensorSystem)
 			SensorManager->removeTeamSensor(teamId, sensorSystem);
-		//if (ecm != 255)
 		//	SensorManager->removeEcm(this,);
 		if (pilot)
 			pilot->setTeam(NULL);
@@ -2834,7 +2789,6 @@ void Mover::setPosition (Stuff::Vector3D& newPosition) {
 		GameMap->setMover(cellPositionRow, cellPositionCol, true);
 	}
 
-	//if (objPosition)
 	//	GameObjectMap->updateObject(this);
 }
 
@@ -2926,8 +2880,6 @@ float Mover::relFacingTo (Stuff::Vector3D goal, long bodyLocation) {
 	//-------------------------
 	// Create vector for facing
 	frame_of_ref workFrame = frame;
-	//float angle45 = 45.0;
-	//workFrame.rotate_about_k(angle45);
 
  	Stuff::Vector3D velVect = -(workFrame.j);
 
@@ -3159,7 +3111,6 @@ extern bool InitWayPath;
 
 long Mover::handleTacticalOrder (TacticalOrder tacOrder, long priority, bool queuePlayerOrder) {
 
-//queuePlayerOrder = true;
 if (queuePlayerOrder)
 	tacOrder.pack(NULL, NULL);
 
@@ -3217,8 +3168,6 @@ if (queuePlayerOrder)
 				message = RADIO_ILLEGAL_ORDER;
 				processOrder = false;
 			}
-			//else
-			//	message = RADIO_JUMPTO;
 
 			}
 			//-----------------------------------------
@@ -3233,14 +3182,10 @@ if (queuePlayerOrder)
 			}
 			break;
 		case TACTICAL_ORDER_ATTACK_OBJECT:
-			//tacOrder.code = TACTICAL_ORDER_ATTACK_POINT;
-			//tacOrder.attackParams.targetPoint = (GameObjectPtr(BaseObjectPtr(tacOrder.target)))->getPosition();
-			//tacOrder.target = NULL;
 			if (tacOrder.attackParams.method == ATTACKMETHOD_DFA) {
 				//-------------------------------------------------
 				// Let's just make it a move/jump order, for now...
 				tacOrder.code = TACTICAL_ORDER_JUMPTO_OBJECT;
-				//tacOrder.target = mouseObject;
 				tacOrder.moveParams.wait = false;
 				tacOrder.moveParams.wayPath.mode[0] = TRAVEL_MODE_SLOW;
 				GameObjectPtr target = tacOrder.getTarget();
@@ -3254,7 +3199,6 @@ if (queuePlayerOrder)
 			break;
 		case TACTICAL_ORDER_POWERUP:
 		case TACTICAL_ORDER_POWERDOWN:
-			//tacOrder.delayedTime = scenarioTime + 5.0;
 			//break;
 		case TACTICAL_ORDER_ESCORT:
 		case TACTICAL_ORDER_FOLLOW:
@@ -3292,12 +3236,9 @@ if (queuePlayerOrder)
 				if (queuePlayerOrder)
 					pilot->addQueuedTacOrder(tacOrder);
 				else {
-//					if (pilot->getNumTacOrdersQueued())
 						//This is a hack to simply trigger the execution of
 						//the queued orders. The current order is ignored (and
 						//is simply used for this trigger)...
-//						pilot->executeTacOrderQueue();
-//					else
 						pilot->setPlayerTacOrder(tacOrder);
 				}
 				break;
@@ -3724,7 +3665,6 @@ long Mover::grabWeaponFireChunks (long which, unsigned long* packedChunkBuffer, 
 	if (numChunks > 0) {
 		for (long i = 0; i < numChunks; i++)
 			packedChunkBuffer[i] = weaponFireChunks[which][i];
-		//memcpy(packedChunkBuffer, weaponFireChunks[which], 4 * numWeaponFireChunks[which]);
 	}
 	numWeaponFireChunks[which] -= numChunks;
 	return(numChunks);
@@ -3876,7 +3816,6 @@ long Mover::addRadioChunk (long which, unsigned char msg) {
 
 	if (numRadioChunks[which] == MAX_RADIO_CHUNKS)
 		return(numRadioChunks[which]);
-		//Fatal(0, " Mover::addRadioChunk--Too many radio chunks ");
 
 	//-----------------------------------------------------------
 	// Since the "chunk" is so simple, we'll just make it here...
@@ -3888,12 +3827,8 @@ long Mover::addRadioChunk (long which, unsigned char msg) {
 
 long Mover::addRadioChunks (long which, unsigned char* packedChunkBuffer, long numChunks) {
 
-//	if ((numRadioChunks[which] + numChunks) >= MAX_RADIO_CHUNKS)
-//		Fatal(0, " Mover::addRadioChunks--Too many radio chunks ");
 	for (long i = 0; i < numChunks; i++)
 		addRadioChunk(which, packedChunkBuffer[i]);
-	//memcpy(&radioChunks[which][numRadioChunks[which]], packedChunkBuffer, numChunks);
-	//numRadioChunks[which] += numChunks;
 	return(numRadioChunks[which]);
 }
 
@@ -4032,10 +3967,6 @@ Stuff::Vector3D Mover::calcOffsetMoveGoal (Stuff::Vector3D target) {
 	float cellLength = (Terrain::worldUnitsPerCell);
 	cellLength *= 0.5;
 	deltaVector *= cellLength;
-	//if (deltaVector.GetLength() == 0.0) {
-	//	newGoal = start;
-	//	return(NO_ERR);
-	//}
 	//------------------------------------------
 	// Determine how far the ray must be cast...
 	float distanceToTarget = distance_from(start, target) /* * metersPerWorldUnit*/;
@@ -4414,7 +4345,6 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 	
 	//----------------------------
 	// The Goal Map is in CELLS...
-	//memset(goalMap, 0, sizeof(long) * GOALMAP_CELL_DIM * GOALMAP_CELL_DIM);
     MemSet(goalMap, 0);
 
 	int centerCell[2];
@@ -4654,7 +4584,6 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 
 				//-----------------------
 				// Tile (terrain) type...
-				//long tileType = curTile.getTileType();
 				long goalMapIndex = goalMapRowStart[r] + c; 
 				if (!mapCell->getPassable())
 					goalMap[goalMapIndex] -= 10000;
@@ -4674,7 +4603,6 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 				long area = GlobalMoveMap[moveLevel]->calcArea(curCellRow, curCellCol);
 				if ((area != curArea) && (area != -1) && (curArea != -1)) {
 					if (moveLevel < 2) {
-					//if (GlobalMoveMap[moveLevel]->areas[area].type == AREA_TYPE_NORMAL) {
 						if (GlobalMoveMap[moveLevel]->getPathExists(curArea, area) == GLOBALPATH_EXISTS_UNKNOWN) {
 							if (CalcValidAreaTable) {
 								GlobalPathStep globalPath[128];
@@ -4802,12 +4730,9 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 			i++;
             // sebi: ORIG BUG FIX because we increased i here, we will get weight from one iteration after we took index, and to make situation worse
             // we'll also read from behind goalList array at last iteration (when i == MaxMoveGoalChecks)
-			//if (goalList[i][1] > -900000) {
 			if (weight > -900000) {
 				Stuff::Vector3D start;
 				land->cellToWorld(curGoalCell[0], curGoalCell[1], start);
-				//start.x = (float)(mapCellUL[1] + curGoalCell[1]) * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
-				//start.y = (Terrain::worldUnitsMapSide / 2) - ((float)(mapCellUL[0] + curGoalCell[0]) * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
 				start.z = land->getTerrainElevation(start)/* + 25.0f*/;		//For that matter, so do we!
 				position = start;
 				cellPositionRow = curGoalCell[0];
@@ -4933,7 +4858,6 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 	// Let's calc the woorld coord of this cell...
 	land->cellToWorld(curGoalCell[0], curGoalCell[1], newGoal);
 	newGoal = calcOffsetMoveGoal(newGoal);
-	//float distToGoal = distance_from(newGoal, goal) * metersPerWorldUnit;
 	return(NO_ERR);
 }
 
@@ -5435,8 +5359,6 @@ int Mover::calcMovePath (MovePathPtr path,
 			result = PathFindMap[SECTOR_PATHMAP]->calcPathJUMP(path, goal, goalCell);
 		else
 			result = PathFindMap[SECTOR_PATHMAP]->calcPath(path, goal, goalCell);
-		//if ((goalCell[0] == -1) || (goalCell[1] == -1))
-		//	STOP(("Mover.calcMovePath: bad goal cell--get GLENN!"));
 		PathFindMap[SECTOR_PATHMAP]->setMover(0);
 		JumpOnBlocked = false;
 	}
@@ -6528,8 +6450,6 @@ void Mover::tradeRefresh (void) {
 	withdrawing = false;
 	engineBlowTime = -1.0;
 	ejectOrderGiven = false;
-//	if (statusChunk.ejectOrderGiven)
-//		PAUSE(("whoops"));
 	statusChunk.ejectOrderGiven = false;
 }
 
@@ -7072,7 +6992,6 @@ bool Mover::isCloseToFirstTacOrder( Stuff::Vector3D& pos )
 void Mover::removeFromUnitGroup( int id )
 {
 	unitGroup = -1;
-	//unitGroup &= (~(1<<id));
 }
 void Mover::addToUnitGroup( int id )
 {
@@ -7096,7 +7015,6 @@ bool Mover::handleEjection()
 	
 		//------------------
 		// The head blows...
-//		destroyBodyLocation(MECH_BODY_LOCATION_HEAD);
 
 		//---------------------
 		// Create the Eject FX

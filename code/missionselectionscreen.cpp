@@ -178,8 +178,6 @@ void MissionSelectionScreen::update()
 	{
 		operationScreen.textObjects[0].setText( LogisticsData::instance->getMissionFriendlyName(
 			missionNames[pressedButton] ) );
-//		if ( highlightColor )
-//			operationScreen.textObjects[0].setColor( highlightColor );
 	}
 	else
 	{

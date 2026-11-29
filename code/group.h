@@ -52,7 +52,6 @@ typedef struct _GoalMapNode {
 	unsigned char		flags;								// CLOSED, OPEN, STEP flags
 	long				g;									// known cost from START to this node
 	//long				hPrime;								// estimated cost from this node to GOAL
-	//long				fPrime;								// = g + hPrime
 
 	void setFlag (unsigned char flag) {
 		flags |= flag;

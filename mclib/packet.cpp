@@ -58,8 +58,6 @@ void PacketFile::atClose (void)
 	{
 		unsigned int endPtr = (unsigned int)getLength();
 		
-		//seek(sizeof(long));								//Move Past Version Marker
-		//writeLong(endPtr);								//Write File length
 	
 		unsigned int tableEntry;
 		currentPacket = numPackets;
@@ -617,7 +615,6 @@ int PacketFile::writePacket (int packet, MemoryPtr buffer, unsigned int nbytes, 
 			STOP(("Unable to write packet %d to file %s.  Error %d",packet,fileName,compressedResult));
 		//sebi:	
 		compressedResult = uncompress(buffer,&oldBufferSize,workBuffer,workBufferSize);
-		//compressedResult = uncompress(buffer,&oldBufferSize,workBuffer,nbytes);
 		if (oldBufferSize != nbytes)
 			STOP(("Packet size changed after compression.  Was %d is now %d",nbytes,oldBufferSize));
 

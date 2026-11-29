@@ -49,7 +49,6 @@ public:
 	bool useUnlimitedAmmo;
 
 	long renderer;
-	//long resolution;
     int resolutionX;
     int resolutionY;
 

@@ -29,8 +29,6 @@
 ////////////////////////////////////////////////////////////////////////////////
 void __stdcall gos_GetMouseInfo( float* pXPosition, float* pYPosition, int* pXDelta, int* pYDelta, int* pWheelDelta, DWORD* pButtonsPressed )
 {
-    //const float w = (float)Environment.screenWidth;
-    //const float h = (float)Environment.screenHeight;
 
     const float w = (float)Environment.drawableWidth;
     const float h = (float)Environment.drawableHeight;
@@ -56,7 +54,6 @@ void __stdcall gos_GetMouseInfo( float* pXPosition, float* pYPosition, int* pXDe
     if(pYDelta)
         *pYDelta = (int)(clamp(mi->rel_y_, -h, h));
 
-    //if(pWheelDelta)
     //  *pWheelDelta = (int)(100.0f * (mi->wheel_vert_ / h));
     if(pWheelDelta)
         *pWheelDelta = (int)(mi->wheel_vert_);

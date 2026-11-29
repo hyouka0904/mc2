@@ -100,7 +100,6 @@ void Clouds::update (void)
 	// Otherwise, do not do anything!
 	if (eye->active && eye->usePerspective && (eye->getProjectionAngle() < MAX_CLOUDS_ANGLE))
 	{
-		//renderClouds = true;
 		
 		//-------------------------------------------------------
 		// Create the cloud grid based on camera CENTER position.
@@ -157,7 +156,6 @@ void Clouds::update (void)
 			if (eyeDistance > Camera::MaxClipDistance)
 			{
 				hazeFactor = 1.0f;
-				//onScreen = false;
 			}
 			else if (eyeDistance > Camera::MinHazeDistance)
 			{

@@ -232,7 +232,6 @@ void GameObjectManager::init (void) {
 	numPowerGenerators = 0;
 	numSpecialBuildings = 0;
 
-	//carnageCount = 0;
 	Terrain::numObjBlocks = 0;
 
 	mechs = NULL;
@@ -752,7 +751,6 @@ LightPtr GameObjectManager::getLight (void) {
 	if (currentLightIndex >= numLights)
 		currentLightIndex = 0;
 
-//	lights[currentLightIndex]->finishNow();
 	lights[currentLightIndex]->init(false);
 	lights[currentLightIndex]->setExists(true);
 	return(lights[currentLightIndex++]);
@@ -763,7 +761,6 @@ LightPtr GameObjectManager::getLight (void) {
 void GameObjectManager::releaseLight (LightPtr obj) {
 
 	obj->setExists(false);
-//	obj->setOwner(NULL);
 }
 
 //---------------------------------------------------------------------------
@@ -877,7 +874,6 @@ void GameObjectManager::countObject( ObjDataLoader *data)
 	
 	if (!objType)
 		return;
-			//Fatal(objDataBlock[i].objTypeNum, " GameObjectManager.countTerrainObjects: bad objType ");
 		switch (objType->getObjectClass()) 
 		{
 			case TERRAINOBJECT:
@@ -1110,7 +1106,6 @@ void GameObjectManager::addObject (ObjDataLoader *objData, long& curTerrainObjec
 		GameObjectPtr obj = NULL;
 		if (!objType)
 			return;
-			//Fatal();
 		
 		Stuff::Vector2DOf<long> numbers;
 		numbers.x = objData->vertexNumber;
@@ -2410,7 +2405,6 @@ bool GameObjectManager::moverInRect(long index, Stuff::Vector3D &dStart, Stuff::
 		AppearancePtr objAppearance = checkMover->getAppearance();
 		if (objAppearance /*&& objAppearance->canBeSeen() */) 
 		{
-//			if (checkMover->getWindowsVisible() > (turn - VISIBLE_THRESHOLD)) 
 			{
 				//-----------------------------------------------------
 				// Note that this effectively tests inTransport, since
@@ -2734,8 +2728,6 @@ LightPtr GameObjectManager::createLight (ObjectTypeNumber lightObjTypeHandle) {
 	if (light) {
 		ObjectTypePtr objectType = getObjectType(lightObjTypeHandle);
 		light->init(false, objectType);
-//		light->setOwner(owner);
-//		light->setTonnage(tonnage);
 		Stuff::Vector3D startPosition;
 		startPosition.Zero();
 		light->setPosition(startPosition);

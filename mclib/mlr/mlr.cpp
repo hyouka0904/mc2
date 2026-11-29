@@ -149,7 +149,6 @@ void
 	MLRInfiniteLightWithFalloff::InitializeClass();
 	MLRPointLight::InitializeClass();
 	MLRSpotLight::InitializeClass();
-//	MLRLightMap::InitializeClass();
 
 	MLRPrimitiveBase::InitializeClass();
 	MLRIndexedPrimitiveBase::InitializeClass();
@@ -171,8 +170,6 @@ void
 	MLR_I_C_TMesh::InitializeClass();
 	MLR_I_L_TMesh::InitializeClass();
 
-//	MLR_Terrain::InitializeClass();
-//	MLR_Terrain2::InitializeClass();
 
 	MLRLineCloud::InitializeClass();
 	MLRIndexedTriangleCloud::InitializeClass();
@@ -187,10 +184,6 @@ void
 	MLRLookUpLight::InitializeClass();
 
 #if FOG_HACK
-//	for(int i=0;i<Limits::Max_Number_Of_FogStates;i++)
-//	{
-//		GOSVertex::SetFogTableEntry(i+1, 700.0f, 1000.0f, 0.0f);
-//	}
 #endif
 
 	gos_PopCurrentHeap();
@@ -276,8 +269,6 @@ void
 	MLRIndexedTriangleCloud::TerminateClass();
 	MLRLineCloud::TerminateClass();
 
-//	MLR_Terrain2::TerminateClass();
-//	MLR_Terrain::TerminateClass();
 
 	MLR_I_L_TMesh::TerminateClass();
 	MLR_I_C_TMesh::TerminateClass();
@@ -299,7 +290,6 @@ void
 	MLRIndexedPrimitiveBase::TerminateClass();
 	MLRPrimitiveBase::TerminateClass();
 
-//	MLRLightMap::TerminateClass();
 	MLRSpotLight::TerminateClass();
 	MLRPointLight::TerminateClass();
 	MLRInfiniteLightWithFalloff::TerminateClass();

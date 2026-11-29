@@ -223,8 +223,3 @@ int file_stream::close()
 }
 
 //int file_stream::get_fstat(struct _stat* pstat)
-//{
-//    if(_file && pstat)
-//        return fstat(_file, pstat);
-//    return -1;
-//}

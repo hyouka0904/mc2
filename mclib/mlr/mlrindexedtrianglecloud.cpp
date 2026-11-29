@@ -325,7 +325,6 @@ int
 					{
 						if(theTest.IsClipped(mask))
 						{
-//							GetDoubleBC(l, bc0, bc1, transformedCoords[k0], transformedCoords[k1]);
 
 							//
 							//-------------------------------------------

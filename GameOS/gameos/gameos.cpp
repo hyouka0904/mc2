@@ -393,7 +393,6 @@ float __stdcall gosJoystick_GetAxis( DWORD index, GOSJoystickAxis axis )
 DWORD __stdcall gosJoystick_CountJoysticks( bool ReDetect )
 {
     (void)ReDetect;
-    //gosASSERT(0 && "Not implemented");
     return 0;
 }
 

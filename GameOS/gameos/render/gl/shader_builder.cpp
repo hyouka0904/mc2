@@ -355,7 +355,6 @@ glsl_shader* glsl_shader::makeShader(Shader_t stype, const char* fname, const ch
         return nullptr;
 
 		//glsl_shader* pshader = s_shaders[stype][fname];
-		//s_shaders[stype].erase(fname);
         //delete pshader;
 	}
     s_shaders[stype].insert( std::make_pair(uid, pshader) );
@@ -772,8 +771,6 @@ bool glsl_program::reload()
 {
     is_valid_ = false;
 
-	//glDetachShader(shp_, vsh_->shader_);
-	//glDetachShader(shp_, fsh_->shader_);
 
 	bool rv = true;
 

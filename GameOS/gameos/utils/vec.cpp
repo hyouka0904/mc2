@@ -8,7 +8,6 @@ half::half(const float x){
 	};
 	floatI = x;
 
-//	unsigned int i = *((unsigned int *) &x);
 	int e = ((i >> 23) & 0xFF) - 112;
 	int m =  i & 0x007FFFFF;
 

@@ -131,7 +131,6 @@ namespace MidLevelRenderer {
 	};
 
 //	MLR_I_L_TMesh*
-//		CreateIndexedTriCube_NoColor_NoLit(Stuff::Scalar, MLRState*);
 	MLRShape*
 		CreateIndexedTriIcosahedron_Color_Lit(
 			IcoInfo&,

@@ -338,7 +338,6 @@ void
 		return;
 	}
 	Check_Object(this);
-	//SPEW(("jerryeds", "WRITE : %x", workingBitBuffer));
 	WriteBytes(&workingBitBuffer, 1);
 	workingBitBuffer = 0x00;
 	currentBit = 0;
@@ -357,7 +356,6 @@ MemoryStream&
 	if (currentBit == Empty_Bit_Buffer)
 	{
 		ReadBytes(&workingBitBuffer, 1);
-		//SPEW(("jerryeds", "READ : %x", workingBitBuffer));
 		currentBit = 0;
 	}	
 
@@ -373,7 +371,6 @@ MemoryStream&
 	{
 
 		ReadBytes(&workingBitBuffer, 1);
-		//SPEW(("jerryeds", "READ : %x", workingBitBuffer));
 		currentBit = 0;
 	}
 
@@ -406,7 +403,6 @@ MemoryStream&
 	if (currentBit > 7)
 	{
 		WriteBytes(&workingBitBuffer, 1);
-		//SPEW(("jerryeds", "WRITE : %x", workingBitBuffer));
 		workingBitBuffer = 0x00;
 		currentBit = 0;
 	}
@@ -431,7 +427,6 @@ MemoryStream&
 	if (currentBit == Empty_Bit_Buffer)
 	{
 		ReadBytes(&workingBitBuffer, 1);
-		//SPEW(("jerryeds", "READ : %x", workingBitBuffer));
 		currentBit = 0;
 	}
 
@@ -484,7 +479,6 @@ MemoryStream&
 			if (GetBytesRemaining())
 			{
 				ReadBytes(&workingBitBuffer, 1);
-				//SPEW(("jerryeds", "READ : %x", workingBitBuffer));
 			}
 
 			++dest_byte_counter;
@@ -586,7 +580,6 @@ MemoryStream&
 		{
 			int bits_in_second_destination_byte = total_bits_to_be_written - bits_in_first_destination_byte;
 
-			//SPEW(("jerryeds", "WRITE : %x", workingBitBuffer));
 			WriteBytes(&workingBitBuffer, 1);
 			++source_byte_counter;
 			workingBitBuffer = 0x00;

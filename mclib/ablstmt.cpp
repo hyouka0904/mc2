@@ -339,7 +339,6 @@ TypePtr caseLabel (CaseItemPtr& caseItemHead, CaseItemPtr& caseItemTail, long& c
 
 void caseBranch (CaseItemPtr& caseItemHead, CaseItemPtr& caseItemTail, long& caseLabelCount, TypePtr expressionType) {
 
-	//static CaseItemPtr oldCaseItemTail = NULL;
 	CaseItemPtr oldCaseItemTail = caseItemTail;
 
 	bool anotherLabel;
@@ -370,7 +369,6 @@ void caseBranch (CaseItemPtr& caseItemHead, CaseItemPtr& caseItemTail, long& cas
 	//-----------------------------------------------------------------
 	// Fill in the branch location for each CaseItem for this branch...
 	CaseItemPtr caseItem = (!oldCaseItemTail ? caseItemHead : oldCaseItemTail->next);
-	//oldCaseItemTail = CaseItemTail;
 	while (caseItem) {
 		caseItem->branchLocation = codeBufferPtr;
 		caseItem = caseItem->next;
@@ -402,8 +400,6 @@ CaseItemPtr	caseItemHead = NULL;
 CaseItemPtr	caseItemTail = NULL;
 long caseLabelCount = 0;
 	
-//CaseItemHead = CaseItemTail = NULL;
-//CaseLabelCount = 0;
 
 	TypePtr expressionType = expression();
 
@@ -432,8 +428,6 @@ long caseLabelCount = 0;
 		moreBranches = (curToken == TKN_CASE);
 	}
 
-	//if (curToken == TKN_DEFAULT) {
-	//}
 
 	//-------------------------
 	// Emit the branch table...
@@ -472,7 +466,6 @@ void transStatement (void) {
 	if (!IdPtr || (IdPtr->defn.key != DFN_FUNCTION) || ((IdPtr->defn.info.routine.flags & ROUTINE_FLAG_STATE) == 0))
 		syntaxError(ABL_ERR_MISSING_STATE_IDENTIFIER);
 	crunchSymTableNodePtr(IdPtr);
-//	getToken();
 }
 
 //***************************************************************************

@@ -490,7 +490,6 @@ void allocLocal (TypePtr typePtr) {
 // NOTE: We currently are not supporting sub ranges, until
 // we really want 'em...
 //			case FRM_SUBRANGE:
-//				allocLocal(typePtr->info.subrange.rangeTypePtr);
 //				break;
 			case FRM_ARRAY:
 				char* ptr = (char*)ABLStackMallocCallback(typePtr->size);
@@ -518,10 +517,8 @@ void freeLocal (SymTableNodePtr idPtr) {
 				itemPtr = stackFrameBasePtr + idPtr->defn.info.data.offset;
 				break;
 //			case VAR_TYPE_ETERNAL:
-//				itemPtr = stack + idPtr->defn.info.data.offset;
 //				break;
 //			case VAR_TYPE_STATIC:
-//				itemPtr = StaticDataPtr + idPtr->defn.info.data.offset;
 //				break;
 		}
 		if (!itemPtr)
@@ -624,9 +621,6 @@ void execute (SymTableNodePtr routineIdPtr) {
 				if (userFile) {
 					long err = userFile->open("endless.log");
 					if (!err) {
-						//char s[1024];
-						//sprintf(s, "Current Date: %s\n", GetTime());
-						//userFile->write(s);
 						userFile->write(ModuleRegistry[CurModule->getHandle()].fileName);
 						for (long i = 1; i < 51; i++)
 							userFile->write(stateList[i]);

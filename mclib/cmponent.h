@@ -461,8 +461,6 @@ class MasterComponent {
 		}
 
 //		long getWeaponType (void) {
-//			return(stats.weapon.type);
-//		}
 
 		long getWeaponSpecialEffect (void) {
 			return(stats.weapon.specialEffect);

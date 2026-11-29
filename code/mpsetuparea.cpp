@@ -239,7 +239,6 @@ void MPSetupXScreen::begin()
 
 	mechCamera.setMech("hunchback");
 	bPaintSchemeInitialized = false;
-	//mechCamera.getObjectAppearance()->resetPaintScheme(baseColor, stripeColor, 0xfff0f0f0);
 }
 
 
@@ -685,7 +684,6 @@ int aColorPicker::handleMessage( unsigned long message, const void* who )
 					if (B < 0.0f) { B = 0.0f; }
 					int newColor = 0xff000000 | (((int)(R * 255.0)) << 16) | (((int)(G * 255.0)) << 8)
 						| (((int)(B * 255.0)) << 0);
-					//if (tab0Button.isPressed()) {
 					if (0 == activeTab) {
 						setColor0(newColor);
 					} else {

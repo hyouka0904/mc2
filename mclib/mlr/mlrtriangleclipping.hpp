@@ -22,7 +22,6 @@ void
 
 	Start_Timer(Transform_Time);
 
-//	unsigned short stride;
 	int stride;
 
 	bool textureAnimation = false;
@@ -637,8 +636,6 @@ int
 
 	for(i=0,j=0;i<numOfTriangles;j+=3,++i)
 	{
-//		if(testList[i] == 0)
-//		{
 //			continue;
 //		}
 
@@ -827,7 +824,6 @@ int
 					{
 						if(theTest.IsClipped(mask))
 						{
-//							GetDoubleBC(l, bc0, bc1, transformedCoords[k0], transformedCoords[k1]);
 
 							//
 							//-------------------------------------------
@@ -1589,7 +1585,6 @@ int
 	#endif	//	FOG_HACK
 
 				);
-//				CheckVertices1( gos_vertices2uv+numGOSVertices, 1 );
 			}
 			else
 			{
@@ -1758,7 +1753,6 @@ int
 						, state.GetFogMode()
 	#endif	//	FOG_HACK
 					);
-//					CheckVertices1( gos_vertices2uv+numGOSVertices, 3 );
 				}
 				else
 				{

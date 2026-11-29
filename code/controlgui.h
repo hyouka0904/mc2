@@ -309,7 +309,6 @@ class ControlGui
 		RectInfo*		rectInfos;
 		long			rectCount;
 		
-		//static	ButtonFile		vehicleFileData[LAST_VEHICLE];
 		static unsigned long RUN;
 		static unsigned long WALK;
 		static unsigned long GUARD;

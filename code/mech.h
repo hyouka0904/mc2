@@ -220,7 +220,6 @@ class BattleMechType : public ObjectType {
 		char*				anim;
 		unsigned char		moveAnimSpeed[3];
 
-		//unsigned long		controlType;								// Who controls us, Player, AI or NET?
 		//unsigned long		controlDataType;							// which data set do we use.
 		MoverDynamics		dynamics;									// what dynamics do we use.
 

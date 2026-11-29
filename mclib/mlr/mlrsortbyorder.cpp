@@ -517,9 +517,7 @@ void
 					}
 					SortData::DrawFunc drawFunc = sd->Draw[sd->type];
 
-	//				_clear87();
 					(sd->*drawFunc)();
-	//				_clear87();
 				}
 			}
 			else

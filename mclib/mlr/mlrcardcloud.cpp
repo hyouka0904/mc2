@@ -262,8 +262,6 @@ int
 	//
 	for(i=0,j=0;i<len;i++,j+=4)
 	{
-//		if(IsOn(i) == false)
-//		{
 //			continue;
 //		}
 
@@ -534,7 +532,6 @@ int
 				srcPolygon.flags = 0;
 
 
-//				srcPolygon.colors = const_cast<RGBAColor*>(&colors[j]);
 
 				srcPolygon.flags |= 2;
 
@@ -548,7 +545,6 @@ int
 				//--------------------------------
 				//
 				dstPolygon.coords = clipBuffer[dstBuffer].coords.GetData();
-//				dstPolygon.colors = clipBuffer[dstBuffer].colors.GetData();
 				dstPolygon.texCoords = clipBuffer[dstBuffer].texCoords.GetData();
 				dstPolygon.clipPerVertex = clipBuffer[dstBuffer].clipPerVertex.GetData();
 				dstPolygon.flags = srcPolygon.flags;
@@ -691,7 +687,6 @@ int
 							//-----------------------------------------------
 							//
 							srcPolygon.coords = clipBuffer[dstBuffer].coords.GetData();
-	//						srcPolygon.colors = clipBuffer[dstBuffer].colors.GetData();
 							srcPolygon.texCoords = clipBuffer[dstBuffer].texCoords.GetData();
 							srcPolygon.clipPerVertex = clipBuffer[dstBuffer].clipPerVertex.GetData();	
 							srcPolygon.length = dstPolygon.length;
@@ -699,7 +694,6 @@ int
 							dstBuffer = !dstBuffer;
 
 							dstPolygon.coords = clipBuffer[dstBuffer].coords.GetData();
-	//						dstPolygon.colors = clipBuffer[dstBuffer].colors.GetData();
 							dstPolygon.texCoords = clipBuffer[dstBuffer].texCoords.GetData();
 							dstPolygon.clipPerVertex = clipBuffer[dstBuffer].clipPerVertex.GetData();
 							dstPolygon.length = 0;

@@ -110,7 +110,6 @@ void
 				continue;
 			}
 
-//			Verify(state.GetAlphaMode() == MLRState::OneZeroMode);
 
 			int mask = state_mask & light->GetLightMask();
 

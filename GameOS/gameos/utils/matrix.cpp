@@ -133,6 +133,4 @@ void glu_LookAt2(float eyex, float eyey, float eyez, float centerx,
     glu_InvertMatrixf(&m[0][0], minv);
     
 
-    //glMultMatrixf(&m[0][0]);
-    //glTranslated(-eyex, -eyey, -eyez);
 }

@@ -27,7 +27,6 @@ public:
 	// static data that must be initialized before this class
 	// can be used
 	static CHUNKSIZE;
-	//static char HomeDirectory[512];
 
 	typedef enum 
 	{

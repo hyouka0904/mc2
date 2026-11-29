@@ -625,7 +625,6 @@ void Debugger::sprintStatement (char* dest) {
 				//--------------------------
 				// Do NOT want break here...
 			default:
-				//done = false;
 				switch (token) {
 					case TKN_ADDRESS_MARKER:
 						cp += sizeof(Address);
@@ -889,11 +888,6 @@ long Debugger::traceStatementExecution (void) {
 		}
 	}
 
-//	if (trace) {
-//		message[0] = NULL;
-//		sprintLineNumber(message);
-//		print(message);
-//	}
 
 	//------------------------------------------------------------------
 	// If we've hit a breakpoint or are currently halted due to
@@ -933,14 +927,6 @@ long Debugger::traceRoutineExit (SymTableNodePtr idPtr) {
 long Debugger::traceDataStore (SymTableNodePtr id, TypePtr idType, StackItemPtr target, TypePtr targetType) {
 
 	//SymTableNodePtr idPtr = debugModule->findSymbol(strParam1);
-	//if (!idPtr) {
-	//			print("Unknown identifier in current scope.\n");
-	//			return;
-	//		}
-	//		char message[255];
-	//		sprintSymbolValue(message, idPtr);
-	//		print(message);
-	//		}
 
 	if (id->info && ((WatchPtr)id->info)->store) {
 		char valString[255];
@@ -948,7 +934,6 @@ long Debugger::traceDataStore (SymTableNodePtr id, TypePtr idType, StackItemPtr 
 		if (idType->form == FRM_ARRAY)
 			sprintf(message, "STORE: (%d) %s [%d] -> %s[#] = %s\n", module->getId(), module->getName(), execLineNumber, id->name, valString);
 		//else if (idType->form == FRM_RECORD)
-		//	sprintf(message, "STORE AT LINE %d - %s.# = %s\n", execLineNumber, id->name, valString);
 		else
 			sprintf(message, "STORE: (%d) %s [%d] -> %s = %s\n", module->getId(), module->getName(), execLineNumber, id->name, valString);
 		print(message);
@@ -970,7 +955,6 @@ long Debugger::traceDataFetch (SymTableNodePtr id, TypePtr idType, StackItemPtr 
 		if (idTypePtr->form == FRM_ARRAY)
 			sprintf(message, "FETCH: (%d) %s [%d] - %s[#] = %s\n", module->getId(), module->getName(), execLineNumber, id->name, valString);
 		//else if (idTypePtr->form == FRM_RECORD)
-		//	sprintf(message, "STORE AT LINE %d - %s.# = %s\n", id->name, valString);
 		else
 			sprintf(message, "FETCH: (%d) %s [%d] - %s = %s\n", module->getId(), module->getName(), execLineNumber, id->name, valString);
 		print(message);
@@ -1254,11 +1238,7 @@ void Debugger::debugMode (void) {
 			QueryPerformanceCounter((LARGE_INTEGER*)&stopTime);	
 
 			if (MPlayer) {
-				//WaitForSingleObject(ReceiveMutex, INFINITE);
-				//WaitForSingleObject(FreeListMutex, INFINITE);
 				MPlayer->processReceiveList();
-				//ReleaseMutex(FreeListMutex);
-				//ReleaseMutex(ReceiveMutex);
 			}
 
 			// Insert our message loop here....

@@ -642,7 +642,6 @@ void aAnimButton::update()
 					state = HIGHLIGHT;
 			}
 
-	//		sndSystem->playDigitalSample( clickSFX );
 		}
 		else if ( state != PRESSED )
 		{

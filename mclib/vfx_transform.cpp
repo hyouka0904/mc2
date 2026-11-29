@@ -39,7 +39,6 @@ typedef struct
 // Bit 0 = 1	String packet [7654321] bytes
 //
 
-//static _int64 xmask=-1;
 static unsigned int maxY,maxX;
 static signed int X,Y,X1;
 

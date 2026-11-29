@@ -154,7 +154,6 @@ void
 
 	Verify(coords.GetLength() == 0 || dataSize == coords.GetLength());
 	Verify(colors.GetLength() == 0 || dataSize == colors.GetLength());
-	//Verify(texCoords.GetLength() == 0 || dataSize == texCoords.GetLength());
 
 	normals.AssignData(data, dataSize);
 }

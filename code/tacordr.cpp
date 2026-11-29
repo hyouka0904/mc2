@@ -357,8 +357,6 @@ long TacticalOrder::getParamData (float* timeOfOrder, int* paramList) {
 	paramList[3] = target ? target->getPartId() : 0;
 	paramList[4] = targetObjectClass;
 //	UnitPtr targetUnit = NULL;
-//	if (obj && obj->isMover())
-//		targetUnit = ((MoverPtr)obj)->getUnit();
 	paramList[5] = subOrder ? 1 : 0;
 	paramList[6] = selectionIndex;
 
@@ -572,10 +570,6 @@ long TacticalOrder::unpack (void) {
 
 	init(origin, code, unitOrder);
 
-	//time = scenarioTime;
-	//delayedTime = -1.0;
-	//lastTime = -1.0;
-	//selectionIndex = -1;
 
 	groupFlags = (tempData & TACORDERCHUNK_GROUP_MASK);
 	tempData >>= TACORDERCHUNK_GROUP_BITS;
@@ -973,7 +967,6 @@ long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 				//-------------------------------------------------------------------
 				// If we want to refuse the order if the range is beyond our personal
 				// attack range, uncomment the following if/then...
-				//if (warrior->getVehicle()->getFireRange(attackParams.range) <= warrior->getVehicle()->getFireRange(FIRERANGE_LONGEST)) {
 					unsigned long params = TACORDER_PARAM_NONE;
 					if (attackParams.obliterate)
 						params |= TACORDER_PARAM_OBLITERATE;
@@ -1005,7 +998,6 @@ long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 			//-------------------------------------------------------------------
 			// If we want to refuse the order if the range is beyond our personal
 			// attack range, uncomment the following if/then...
-			//if (warrior->getVehicle()->getFireRange(attackParams.range) <= warrior->getVehicle()->getFireRange(FIRERANGE_LONGEST)) {
 				unsigned long params = TACORDER_PARAM_NONE;
 				if (attackParams.obliterate)
 					params |= TACORDER_PARAM_OBLITERATE;
@@ -1044,7 +1036,6 @@ long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 			location.x = moveParams.wayPath.points[0];
 			location.y = moveParams.wayPath.points[1];
 			location.z = moveParams.wayPath.points[2];
-			//warrior->orderScramble(ORDER_CURRENT, unitOrder, origin, location, moveParams.radius);
 			}
 			break;
 		case TACTICAL_ORDER_REFIT:
@@ -1059,13 +1050,10 @@ long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 					if (moveParams.wayPath.mode[0] == TRAVEL_MODE_FAST)
 						params |= TACORDER_PARAM_RUN;
 
-//					result = warrior->orderMoveToObject(unitOrder, false, origin, target, moveParams.fromArea, selectionIndex, params);
 
 					int cellRow, cellCol;
 					Stuff::Vector3D		destination;
 					land->worldToCell(target->getPosition(), cellRow, cellCol);
-//					cellRow++;
-//					cellCol++;
 					land->cellToWorld(cellRow, cellCol, destination);
 
 					warrior->orderMoveToPoint(unitOrder, false, origin, destination, selectionIndex, params);
@@ -1286,7 +1274,6 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 				location.x = moveParams.wayPath.points[0];
 				location.y = moveParams.wayPath.points[1];
 				location.z = moveParams.wayPath.points[2];
-				//float distanceToGoal = warrior->getVehicle()->distanceFrom(location);
 				long cellDistanceToGoal = warrior->getVehicle()->cellDistanceFrom(location);
 				if (cellDistanceToGoal < 1 /*< Mover::marginOfError[1]*/) {
 					if (moveParams.wait) {
@@ -1305,16 +1292,10 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 				location.x = moveParams.wayPath.points[0];
 				location.y = moveParams.wayPath.points[1];
 				location.z = moveParams.wayPath.points[2];
-				//float distanceToGoal = warrior->getVehicle()->distanceFrom(location);
 				long cellDistanceToGoal = warrior->getVehicle()->cellDistanceFrom(location);
 				if (cellDistanceToGoal > 0/*Mover::marginOfError[1]*/)
 					result = TACORDER_FAILURE;
 			//	else if (moveParams.faceObject) {
-			//		float relFacing = warrior->getVehicle()->relViewFacingTo(target->getPosition());
-			//		float fireArc = warrior->getVehicle()->getFireArc();
-			//		if ((relFacing < -fireArc) || (relFacing > fireArc))
-			//			result = TACORDER_FAILURE;
-			//	}
 			}
 			break;
 		case TACTICAL_ORDER_JUMPTO_POINT:
@@ -1735,7 +1716,6 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 				}
 				else if (numBlockers > 0) {
 					// is someone blocking the capture now?
-					//if (warrior->getTeam() == Team::home) {
 						statusCode = 1;
 						result = TACORDER_SUCCESS;
 						warrior->radioMessage(RADIO_CANNOT_CAPTURE, true);

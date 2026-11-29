@@ -161,7 +161,6 @@ TGATexturePtr VFXAppearanceType::getTexture (ActorState shapeId, long rot, long 
 	frameRate = actorStateData[shapeId].frameRate;
 	//---------------------------------------------------------------------------------------
 	// Remember: sprites use 0 degrees as facing camera, and degrees rotate counter-clockwise
-//	long rotation = (long)(rot / (360.0 / (actorStateData[shapeId].numRotations)));
 	long rotation = float2short( (1.0/360.0) * (rot * (actorStateData[shapeId].numRotations) ));
 
 	//-------------------------------------------------------------------

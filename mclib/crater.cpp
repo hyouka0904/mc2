@@ -487,7 +487,6 @@ void CraterManager::render (void)
 					if (useFog)
 					{
 						DWORD fogColor = eye->fogColor;
-						//gos_SetRenderState( gos_State_Fog, (int)&fogColor);
 						gos_SetRenderState( gos_State_Fog, fogColor);
 					}
 					else

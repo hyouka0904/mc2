@@ -110,12 +110,6 @@ void Team::init (void) {
 	objectives.Clear();
 	numPrimaryObjectives = 0;
 
-	//numMechs = 0;
-	//numVehicles = 0;
-	//numElementals = 0;
-	//mechHandle = -1;
-	//vehicleHandle = -1;
-	//elementalHandle = -1;
 
 /*	nextContactId = 1;
 	numContactUpdatesPerPass = NUM_CONTACT_UPDATES_PER_PASS;
@@ -192,9 +186,6 @@ void Team::buildRoster (void) {
 			roster[rosterSize++] = mover->getWatchID();
 	}
 	
-//	numMechs = objClassTally[0];
-//	numVehicles = objClassTally[1];
-//	numElementals = objClassTally[2];
 }
 
 //---------------------------------------------------------------------------
@@ -766,7 +757,6 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, long tCe
 				}
 				else
 				{
-//					startCellRow = (endCellRow - lastRow);
 					rowDone = true;
 				}
 					
@@ -776,7 +766,6 @@ bool Team::lineOfSight (float startLocal, long mCellRow, long mCellCol, long tCe
 				}
 				else
 				{
-//					startCellCol = (endCellCol - lastCol);
 					colDone = true;
 				}
 

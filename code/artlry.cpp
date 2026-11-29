@@ -70,7 +70,6 @@
 
 //extern ObjectMapPtr GameObjectMap;
 
-//long NumCameraDrones = 0;
 
 #define	ARTILLERYCHUNK_COMMANDERID_BITS			3
 #define	ARTILLERYCHUNK_STRIKETYPE_BITS			3
@@ -810,8 +809,6 @@ void Artillery::setJustCreated (void)
 			
 			if (gosEffectSpec)
 			{
-				//leftContrail = gosFX::EffectLibrary::Instance->MakeEffect(gosEffectSpec->m_effectID, flags);
-				//gosASSERT(leftContrail != NULL);
 			
 				rightContrail = gosFX::EffectLibrary::Instance->MakeEffect(gosEffectSpec->m_effectID, flags);
 				gosASSERT(rightContrail != NULL);
@@ -1331,14 +1328,11 @@ void Artillery::render (void)
 			drawInfo.m_clipper = theClipper;
 			
 			MidLevelRenderer::MLRState mlrState;
-			//mlrState.SetBackFaceOn();
 			mlrState.SetDitherOn();
 			mlrState.SetTextureCorrectionOn();
 			mlrState.SetZBufferCompareOn();
 			mlrState.SetZBufferWriteOn();
 	
-			//mlrState.SetFilterMode(MidLevelRenderer::MLRState::BiLinearFilterMode);
-			//mlrState.SetAlphaMode(MidLevelRenderer::MLRState::AlphaInvAlphaMode);
 	
 			drawInfo.m_state = mlrState;
 			drawInfo.m_clippingFlags = 0x0;
@@ -1414,14 +1408,11 @@ void Artillery::render (void)
 		drawInfo.m_clipper = theClipper;
 		
 		MidLevelRenderer::MLRState mlrState;
-		//mlrState.SetBackFaceOn();
 		mlrState.SetDitherOn();
 		mlrState.SetTextureCorrectionOn();
 		mlrState.SetZBufferCompareOn();
 		mlrState.SetZBufferWriteOn();
 
-		//mlrState.SetFilterMode(MidLevelRenderer::MLRState::BiLinearFilterMode);
-		//mlrState.SetAlphaMode(MidLevelRenderer::MLRState::AlphaInvAlphaMode);
 
 		drawInfo.m_state = mlrState;
 		drawInfo.m_clippingFlags = 0x0;

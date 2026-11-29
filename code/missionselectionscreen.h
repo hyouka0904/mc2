@@ -47,7 +47,6 @@ private:
 	bool				playedLogisticsTune;
 
 	//HGOSVIDEO			video;
-	//unsigned long		videoTexture;
 
 	const char*			missionNames[MAX_MISSIONS_IN_GROUP];
 	long				missionCount;

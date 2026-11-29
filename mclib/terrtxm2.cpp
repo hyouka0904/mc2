@@ -212,7 +212,6 @@ void rescaleMap (float *dst, float *src, long dstSize, long srcSize)
 	dest.xSize = dest.ySize = dstSize;
 	dest.data = dst;
 	
-//	zoom(&dest, &source, mitchellFilter, MitchellSupport);
 	zoom(&dest, &source, triangleFilter, triangleSupport);
 }
 
@@ -344,7 +343,6 @@ void TerrainColorMap::refractalizeBaseMesh (const char *fileName, long Threshold
 	tgaOutput.x_origin = 0;
 	tgaOutput.y_origin = 0;
 
-	//flipTopToBottom(outputData,8,edgeSize,edgeSize);
 	
 	File tgaFile;
 	result = tgaFile.create(heightName);
@@ -544,7 +542,6 @@ void TerrainColorMap::burnInShadows (bool doBumpPass, const char *fileName)
 				
 				//------------------------------------------------------------------------
 				// Must check image_descriptor to see if we need to un upside down image.
-				//bool left = (colorMapInfo.iimage_descriptor & 16) != 0;
 				bool top = (heightMapInfo.image_descriptor & 32) != 0;
 		
 				if (!top)
@@ -1174,7 +1171,6 @@ void TerrainColorMap::recalcLight(const char *fileName)
 			
 		//------------------------------------------------------------------------
 		// Must check image_descriptor to see if we need to un upside down image.
-		//bool left = (colorMapInfo.iimage_descriptor & 16) != 0;
 		bool top = (colorMapInfo.image_descriptor & 32) != 0;
 	
 		if (!top)
@@ -1327,7 +1323,6 @@ void TerrainColorMap::resetBaseTexture (const char *fileName)
 		
 		//------------------------------------------------------------------------
 		// Must check image_descriptor to see if we need to un upside down image.
-		//bool left = (colorMapInfo.iimage_descriptor & 16) != 0;
 		bool top = (colorMapInfo.image_descriptor & 32) != 0;
 
 		if (!top)
@@ -1473,7 +1468,6 @@ void TerrainColorMap::getScaledColorMap (MemoryPtr bfr, long dWidth)
 			
 			//------------------------------------------------------------------------
 			// Must check image_descriptor to see if we need to un upside down image.
-			//bool left = (colorMapInfo.iimage_descriptor & 16) != 0;
 			bool top = (colorMapInfo.image_descriptor & 32) != 0;
 	
 			if (!top)
@@ -1520,7 +1514,6 @@ static long sReadIdFloat(FitIniFile* missionFile, const char *varName, float &va
 	float tmpFloat;
 	result = missionFile->readIdFloat((char *)varName, tmpFloat);
 	if (NO_ERR != result) {
-		//assert(false);
 	} else {
 		value = tmpFloat;
 	}
@@ -1770,7 +1763,6 @@ long TerrainColorMap::init (char *fileName)
 
 				//------------------------------------------------------------------------
 				// Must check image_descriptor to see if we need to un upside down image.
-				//bool left = (colorMapInfo.iimage_descriptor & 16) != 0;
 				bool top = (colorMapInfo.image_descriptor & 32) != 0;
 
 				if (!top)
@@ -1870,8 +1862,6 @@ DWORD TerrainColorMap::getTextureHandle (VertexPtr vMin, VertexPtr vMax, Terrain
 
         long txmNumX = (posX + EDGE_ADJUST_FACTOR) * numTexturesAcross;
 		long txmNumY = (posY + EDGE_ADJUST_FACTOR) * numTexturesAcross;
-        //long txmNumX = (posX) * numTexturesAcross;
-		//long txmNumY = (posY) * numTexturesAcross;
 
 		long resultTexture = txmNumX + (txmNumY * numTexturesAcross);
 		
@@ -1896,23 +1886,15 @@ DWORD TerrainColorMap::getTextureHandle (VertexPtr vMin, VertexPtr vMax, Terrain
 		float textureAdjustFactor = (textureOffset / COLOR_MAP_RES);
 		if (uvData->minU <= textureAdjustFactor)
 			uvData->minU = textureAdjustFactor;
-		//else
-			//uvData->minU += xAdjust;
 			
 		if (uvData->minV <= textureAdjustFactor)
 			uvData->minV = textureAdjustFactor;
-		//else
-			//uvData->minV += yAdjust;
 			
 		if (uvData->maxU >= 1.0f)
 			uvData->maxU = 1.0f - textureAdjustFactor;
-		//else
-			//uvData->maxU += xAdjust;
 		
 		if (uvData->maxV >= 1.0f)
 			uvData->maxV = 1.0f - textureAdjustFactor;
-		//else
-			//uvData->maxV += yAdjust;
 		
 
 	

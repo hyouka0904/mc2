@@ -59,7 +59,6 @@ long TriggerAreaManager::add (long ULrow, long ULcol, long LRrow, long LRcol, lo
 		tileDims[3] = LRcol / 3 + 1;
 		for (long r = tileDims[0]; r < tileDims[2]; r++)
 			for (long c = tileDims[1]; c < tileDims[3]; c++) {
-				//assert((map[r][c] == 0) || (map[r][c] == i), i," Duplicate Trigger ");
 				map[r][c] = i;
 			}
 		return(i);
@@ -128,8 +127,6 @@ void TriggerAreaManager::setHit (MoverPtr mover) {
 							case TRIGGER_AREA_TEAM:
 								if (mover->getTeamId() == triggerAreas[i].param) {
 									triggerAreas[i].hit = true;
-								//sprintf(s, "AREA HIT: %d", i);
-								//DEBUGWINS_print(s, 0);
 								}
 								break;
 							case TRIGGER_AREA_GROUP:

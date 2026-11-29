@@ -282,13 +282,6 @@ void LogisticsScreen::update()
 
 			EString helpText;
 			char tmp[1024];
-		//	if ( helpTextHeaderID )
-		//	{
-		//		cLoadString( helpTextHeaderID, tmp, 255 );
-		//		helpText = tmp;
-		//		helpText.MakeUpper();
-		//		helpText += '\n';
-		//	}
 
 			cLoadString( helpTextID, tmp, 1024 );
 			helpText = tmp;
@@ -306,21 +299,6 @@ void LogisticsScreen::update()
 	for (int i = 0; i < animObjectsCount; i++ )
 		animObjects[i].update();
 
-//	if ( gos_GetKeyStatus( KEY_RETURN ) == KEY_RELEASED )
-//	{
-//		if ( getButton( 50 /*MB_MSG_NEXT*/ ) )
-//		{
-//			if ( getButton(50 )->isEnabled() )
-//				handleMessage( aMSG_LEFTMOUSEDOWN, 50 );
-//		}
-//	}
-//	if ( gos_GetKeyStatus( KEY_ESCAPE ) == KEY_RELEASED )
-//	{
-//		if ( getButton( 57 /*MB_MSG_MAINMENU*/ ) )
-//		{
-//			if ( getButton(57 )->isEnabled() )
-//				handleMessage( aMSG_LEFTMOUSEDOWN, 57 );
-//		}
 
 //	}
 

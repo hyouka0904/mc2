@@ -327,11 +327,9 @@ void ByteFlag::initTGA (char *tgaFileName)
 			else if (!top && left)
 			{
 				flipTopToBottom(ourRAM,header->pixel_depth,width,height);
-				//flipRightToLeft(ourRAM,header->pixel_depth,width,height);
 			}
 			else if (top && left)
 			{
-				//flipRightToLeft(ourRAM,header->pixel_depth,width,height);
 			}
 		}
 		break;

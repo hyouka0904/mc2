@@ -197,7 +197,6 @@ void UserInput::update (void)
 		
 		leftMouseDrag = false;
 		mouseLeftUpTime += frameLength;
-//		if ( !bWasDouble )
 			leftMouseJustUp = 1;
 
 		mouseLeftHeldTime = 0.f;

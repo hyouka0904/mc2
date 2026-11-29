@@ -661,7 +661,6 @@ void OptionsGraphics::update()
 
 	}
 
-//	if ( cardList.ListBox().GetItemCount() > 1 )
 		cardList.update();
 
 	if ( !mission || !strlen( mission->getMissionFileName() ) )
@@ -1186,7 +1185,6 @@ void OptionsGamePlay::end()
 	prefs.useLeftRightMouseProfile = getButton( MSG_LEFT_CLICK )->isPressed();
 	// Kept in update.ini with the rest of the update settings
 	gos_update::setTestChannel( testVersions.isPressed() );
-	//prefs.tutorials = getButton( MSG_TUTORIALS )->isPressed();
 
 	//Do NOT setup a camera in mission.
 	// A.  We don't need it cause the option is greyed out.
@@ -1229,7 +1227,6 @@ void OptionsGamePlay::reset(const CPrefs& newPrefs)
 	getButton( MSG_LEFT_CLICK )->press( newPrefs.useLeftRightMouseProfile );
 	appliedTestChannel = gos_update::testChannel();
 	testVersions.press( appliedTestChannel );
-//	getButton( MSG_TUTORIALS )->press( newPrefs.tutorials );
 }
 
 bool OptionsGamePlay::updateButtonVisible()

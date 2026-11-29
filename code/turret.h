@@ -42,7 +42,6 @@ class TurretType : public ObjectType {
 	protected:
 
 		float			damageLevel;
-		//unsigned long	dmgLevelClosed;
 
 	public:
 		

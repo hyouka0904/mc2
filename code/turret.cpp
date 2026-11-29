@@ -1159,7 +1159,6 @@ long Turret::grabWeaponFireChunks (long which, unsigned long* packedChunkBuffer)
 	if (numWeaponFireChunks[which] > 0)
 		for (long i = 0; i < numWeaponFireChunks[which]; i++)
 			packedChunkBuffer[i] = weaponFireChunks[which][i];
-		//memcpy(packedChunkBuffer, weaponFireChunks[which], 4 * numWeaponFireChunks[which]);
 	return(numWeaponFireChunks[which]);
 }
 
@@ -1348,7 +1347,6 @@ void Turret::printHandleWeaponHitDebugInfo (WeaponShotInfo* shotInfo) {
 	if (isDestroyed())
 		sprintf(statusStr, " DESTROYED:");
 	//else if (Team::noPain[getTeamId()])
-	//	sprintf(statusStr, " NO PAIN:");
 	else
 		sprintf(statusStr, ":");
 	sprintf(s, "[%.2f] turret.handleWeaponHit%s (%05ld)%s ", scenarioTime, statusStr, getPartId(), getName());
@@ -1472,7 +1470,6 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 			//-----------------------------------------------
 			// a MissileGen Object is ALL of the clusters.
 			// Don't make a thousand of them or the game implodes!
-			//numClusters = 1;
 			unsigned char effectType = MasterComponent::masterList[weaponMasterId].getWeaponSpecialEffect();
 
 			//----------------------------------------------------
@@ -1647,7 +1644,6 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 					//-----------------------------------------------
 					// a MissileGen Object is ALL of the clusters.
 					// Don't make a thousand of them or the game implodes!
-					//numClusters = 1;
 					unsigned char effectType = MasterComponent::masterList[weaponMasterId].getWeaponSpecialEffect();
 	
 					//-------------------------------------------------------------------
@@ -1874,7 +1870,6 @@ long Turret::handleWeaponFire (long weaponIndex,
 			//-----------------------------------------------
 			// a MissileGen Object is ALL of the clusters.
 			// Don't make a thousand of them or the game implodes!
-			//numClusters = 1;
 			unsigned char effectType = MasterComponent::masterList[weaponMasterId].getWeaponSpecialEffect();
 
 			if (numMissiles > 0) {
@@ -1950,7 +1945,6 @@ long Turret::handleWeaponFire (long weaponIndex,
 					//-----------------------------------------------
 					// a MissileGen Object is ALL of the clusters.
 					// Don't make a thousand of them or the game implodes!
-					//numClusters = 1;
 					unsigned char effectType = MasterComponent::masterList[weaponMasterId].getWeaponSpecialEffect();
 	
 					//-------------------------------------------------------------------

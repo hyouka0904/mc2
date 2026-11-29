@@ -67,7 +67,6 @@ GOSImage::~GOSImage()
 
 	if((flags & Locked) != 0)
 	{
-//		gos_UnLockTexture(imageHandle);
 	}
 
 	if((flags & Loaded) != 0)

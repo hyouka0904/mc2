@@ -104,7 +104,6 @@ GameObjectPtr ObjectType::createInstance (void) {
 
 	GameObjectPtr result = new GameObject;
 	result->init(true, this);
-	//result->setIdNumber(NextIdNumber++);
 	
 	return(result);
 }
@@ -466,7 +465,6 @@ ObjectTypePtr ObjectTypeManager::load (ObjectTypeNumber objTypeNum, bool noCache
 
 		default:
 			return(NULL);
-			//Fatal(OBJECT_TYPE_NUMBER_UNDEFINED, " ObjectTypeManager.load: undefined objType ");
 	}
 
 	if (noCacheOut)	{
@@ -517,7 +515,6 @@ ObjectTypePtr ObjectTypeManager::get (ObjectTypeNumber objTypeNum, bool loadIt) 
 	// If not, cache it in now...
 	if (!table[objTypeNum] && loadIt) {
 		if (!load(objTypeNum, true, true)) {
-//			Fatal(objTypeNum, " ObjectTypeManager.get: unable to load object type "); 
 		}
 	}
 
