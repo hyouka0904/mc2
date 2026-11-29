@@ -1045,7 +1045,7 @@ void		LogisticsMissionInfo::setMultiplayer()
 
 	currentStage = 0;
 
-	MissionInfo* pInfo = new MissionInfo;
+	MissionInfo* pInfo = new MissionInfo();	// value-initialized: no stale flags
 	groups[0].infos.Append( pInfo );
 
 	currentMission = 0;
@@ -1129,7 +1129,7 @@ bool	LogisticsMissionInfo::skipSalvageScreen()
 }
 bool	LogisticsMissionInfo::skipPurchasing()
 {
-	if ( MPlayer )
+	if ( MPlayer || bMultiplayer )	// also the title menu's 'Mech Designs (no MPlayer)
 		return 0;
 
 	MissionGroup* pGroup = &groups[currentStage]; 
