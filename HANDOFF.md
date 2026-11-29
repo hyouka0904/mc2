@@ -11,7 +11,7 @@
   - U1–U3、測試版頻道、遊戲內下載安裝、區塊更新。
   - 繁中補丁：2,108 條譯文、遊戲內語言切換。
   - 大廳修正：整備流程、聊天、System 選單、準備與暫離。
-- 最新測試版：[v0.1.1-test.46](https://github.com/hyouka0904/mc2/releases/tag/v0.1.1-test.46)（dev `23264f9`）。
+- 最新測試版：[v0.1.1-test.48](https://github.com/hyouka0904/mc2/releases/tag/v0.1.1-test.48)（dev `304f075`）。
 - 停在停止點 1＋U-a：等使用者實機回報。**收到回報前不開始 M2。**
 
 ## 待使用者實機確認
