@@ -17,6 +17,7 @@ set(SOURCES ${SOURCES}
     utils/camera.cpp
     utils/Image.cpp
     utils/logging.cpp
+    utils/log_file.cpp
     utils/matrix.cpp
     utils/vec.cpp
     utils/timing.cpp

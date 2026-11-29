@@ -33,6 +33,9 @@ Linux     ~/.local/share/MechCommander2/
 
 Uninstalling the game does not delete them.
 
+The logs folder there keeps a log of the last 5 runs; attach the newest
+one when you report a problem.
+
 Command line
 ------------
 mc2 -version            print the version
@@ -86,6 +89,8 @@ macOS     ~/Library/Application Support/MechCommander2/
 Linux     ~/.local/share/MechCommander2/
 
 解除安裝不會刪除存檔。
+
+其中的 logs 資料夾保留最近 5 次執行的紀錄，回報問題時請附上最新的一份。
 
 命令列參數
 ----------

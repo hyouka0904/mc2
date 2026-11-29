@@ -22,6 +22,7 @@
 | 資源點 HUD 與多人同步 | `code/logisticsdata.cpp` 的 `LogisticsData::addResourcePoints`、`decrementResourcePoints`、`syncResourcePoints` | `code/controlgui.cpp` 顯示、預扣及退回點數，`code/multplyr_sync.cpp` 交換變動並套用主機快照，`code/saveload.cpp` 處理存讀檔。 | 用主客端各自確認支援指令預扣與取消，並檢查低解析度 HUD |
 | 維修命令與脫困 | `code/warrior.cpp` 的 `MechWarrior::orderRefit`；`code/missiongui.cpp` | UI 下令後由單位執行維修，檢查脫困移動與替換命令時的維修預約和目標狀態。維修命令的續行判定在 `code/tacordr.cpp`，可搜尋 `TACTICAL_ORDER_REFIT`。 | 令維修車在卡住並脫困後繼續維修，再下替換命令確認取消 |
 | 繁中預覽 | `localization/zh-TW/strings.txt`、`scripts/build_zh_tw_patch.py`、`scripts/check_translations.py`；`res/libmain.cpp` | `code/optionsarea.cpp` 提供語言選項，立即重啟使用 `GameOS/gameos/update/gos_update_install.cpp` 的關閉後重啟流程。`code/prefs.cpp` 在使用者目錄保存選擇，`code/mechcmd2.cpp` 啟動時將語言交給 `GameOS/gameos/gameos_res.cpp`。字串用原版資源 ID 覆寫。 `GameOS/gameos/gos_font.cpp` 讀取擴充字形，`gameos_graphics.cpp` 解碼、斷行與繪製，`gui/afont.cpp` 測量簡報清單的行高。 `code/missionbriefingscreen.cpp` 與 `code/mechlopedia.cpp` 保留文字縮排及捲軸空間，`code/mploadmap.cpp` 處理原版直接儲存的「2of3」顯示名稱。 | 按[繁中補丁文件](localization.zh-TW.md)產生補丁，核對設定、戰役、戰鬥與多人房間，並比較預設英文截圖 |
+| 執行紀錄檔與閃退位置 | `GameOS/gameos/utils/log_file.cpp`（`main` 開頭呼叫 `log_file::start`） | stdout、stderr 各換成一條 pipe，執行緒轉給原本的輸出並寫進使用者資料夾 `logs/`，每行加啟動後秒數；啟動時刪掉舊檔，只留最新 5 個。閃退時寫訊號／例外和呼叫堆疊。重新啟動遊戲前（`launchPendingRestart`）先 `stop()`，新行程不能繼承 pipe。ASan 版不裝閃退處理。`MC2_NO_LOG_FILE=1` 關閉。 | `unit_log_file` |
 
 測試入口（從 repo 根目錄執行，`build` 與 `game` 需先依開發說明準備）：
 

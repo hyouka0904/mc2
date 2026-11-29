@@ -19,6 +19,7 @@
 //
 // Saves and settings live in the user directory and are never touched.
 #include "gos_update.h"
+#include "utils/log_file.h"
 
 #include <cctype>
 #include <cerrno>
@@ -2077,6 +2078,8 @@ void launchPendingRestart()
         return;
     in.restart = false;
     fprintf(stderr, "restart: starting %s\n", in.relaunch.c_str());
+    // The new game must not inherit the log file's pipes
+    log_file::stop();
     if (!startProcess(in.relaunch, in.args))
         fprintf(stderr, "restart: cannot start %s\n", in.relaunch.c_str());
 }

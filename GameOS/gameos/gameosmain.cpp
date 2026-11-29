@@ -13,6 +13,7 @@
 #include "utils/run_options.h"
 #include "utils/png_writer.h"
 #include "utils/input_script.h"
+#include "utils/log_file.h"
 #include "platform_clock.h"
 
 #include <vector>
@@ -287,7 +288,16 @@ int main(int argc, char** argv)
         printf("MechCommander 2 %s\n", MC2_VERSION);
         return 0;
     }
+    // Copy everything printed into <user dir>/logs (players send it with bug
+    // reports); MC2_NO_LOG_FILE=1 turns it off
+    if (!SDL_getenv("MC2_NO_LOG_FILE")) {
+        char log_dir[1024];
+        if (gos_GetUserDataDirectory(log_dir, sizeof(log_dir)))
+            log_file::start(std::string(log_dir) + "/logs");
+    }
     fprintf(stderr, "MechCommander 2 %s\n", MC2_VERSION);
+    if (!log_file::path().empty())
+        fprintf(stderr, "Log file: %s\n", log_file::path().c_str());
     find_game_directory(run_opts.data_path);
     // Before the game initialises: it seeds and reads the clock during startup
     platform_clock::set_fixed_step(run_opts.fixed_step_us);

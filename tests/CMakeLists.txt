@@ -2,6 +2,7 @@
 #
 #  unit_platform      string helpers and Win32 shims (GameOS/src)
 #  unit_user_dir      user data directory and migration from ~/.mechcommander2
+#  unit_log_file      per-run log file: copy of stdout/stderr, pruning
 #  unit_kv_registry   registry emulation (GameOS/gameos/utils/kv_registry)
 #  unit_image_tga     TGA texture decoding (GameOS/gameos/utils/Image)
 #  unit_sound         GameOS sound API on SDL3_mixer (no audio device needed)
@@ -47,6 +48,12 @@ mc2_add_unit_test(unit_platform
 mc2_add_unit_test(unit_user_dir
     SOURCES unit/test_user_dir.cpp ${MC2_GAMEOS_DIR}/utils/user_dir.cpp
     INCLUDES ${MC2_GAMEOS_DIR})
+
+find_package(Threads REQUIRED)
+mc2_add_unit_test(unit_log_file
+    SOURCES unit/test_log_file.cpp ${MC2_GAMEOS_DIR}/utils/log_file.cpp
+    INCLUDES ${MC2_GAMEOS_DIR}
+    LIBS Threads::Threads)
 
 mc2_add_unit_test(unit_kv_registry
     SOURCES unit/test_kv_registry.cpp ${MC2_GAMEOS_DIR}/utils/kv_registry.cpp
@@ -116,7 +123,7 @@ mc2_add_unit_test(unit_net
 
 find_package(Threads REQUIRED)
 mc2_add_unit_test(unit_update
-    SOURCES unit/test_update.cpp ${MC2_GAMEOS_DIR}/update/gos_update.cpp ${MC2_GAMEOS_DIR}/update/gos_update_install.cpp ${MC2_GAMEOS_DIR}/update/gos_update_delta.cpp
+    SOURCES unit/test_update.cpp ${MC2_GAMEOS_DIR}/update/gos_update.cpp ${MC2_GAMEOS_DIR}/update/gos_update_install.cpp ${MC2_GAMEOS_DIR}/update/gos_update_delta.cpp ${MC2_GAMEOS_DIR}/utils/log_file.cpp
     INCLUDES ${MC2_GAMEOS_DIR}
     LIBS Threads::Threads ZLIB::ZLIB ${CMAKE_DL_LIBS})
 if(WIN32)

@@ -43,6 +43,7 @@ capture every 100 frames (capture_NNNNNN.png) and game.log are kept in
 """
 
 import argparse
+import glob
 import os
 import shutil
 import subprocess
@@ -341,6 +342,12 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout):
             where = os.path.dirname(os.path.join(user_dir, f))
             found = sorted(os.listdir(where)) if os.path.isdir(where) else "no folder"
             problems.append("no %s (found: %s)" % (f, found))
+    # Every run keeps a copy of its output in <user dir>/logs
+    logs = glob.glob(os.path.join(user_dir, "logs", "mc2-*.log"))
+    if len(logs) != 1:
+        problems.append("expected one log in logs/, found %d" % len(logs))
+    elif "MechCommander 2" not in open(logs[0], errors="replace").read():
+        problems.append("%s lacks the start line" % logs[0])
     if problems and os.path.exists(log_path):
         with open(log_path, errors="replace") as fh:
             problems += [l.strip() for l in fh if l.startswith(("[designs]", "[input]", "Display "))]

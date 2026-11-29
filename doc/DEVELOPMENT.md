@@ -200,6 +200,7 @@ cd game && ./mc2
 - The game must run in the game directory (the one containing `data/`). When started from a file manager (Finder, Explorer),
   it looks for `data/` next to the executable, in `../share/mechcommander2/` relative to it (Linux packages), in a macOS `.app`'s `Contents/Resources/`, or next to the `.app`, and switches there.
   `-datapath <dir>` names the game directory directly. Relative paths in other options (e.g. `-mods`) are then relative to that directory.
+- **Log file**: every run writes `logs/mc2-<date>-<time>-<pid>.log` in the user folder: a copy of everything printed to stdout and stderr, each line with the seconds since start, and on a crash the signal or exception with a stack trace (module + offset; `addr2line -e mc2 <offset>` with the same build). At start the oldest logs are deleted so only the newest 5 remain. `MC2_NO_LOG_FILE=1` turns it off. Code: `GameOS/gameos/utils/log_file.cpp`.
 - Errors show in a dialog and wait for an answer; with `-fixedstep`, an input script, or `MC2_NO_DIALOGS=1`
   they only go to stderr and are answered automatically (all test scripts set this).
 - With `MC2_NO_MOVIES=1` every cutscene ends immediately. The screenshot tests and benchmarks set it so results do not depend on the movie files (the real LFS videos or test patterns of a different length).

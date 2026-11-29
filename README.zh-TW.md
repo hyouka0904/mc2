@@ -21,7 +21,7 @@
 每個安裝包都附完整的遊戲資料（約 600 MB），下載後就能玩。安裝步驟、存檔位置和常用參數見安裝包裡的 `README.txt`。內建更新功能的版本會在遊戲啟動時檢查有沒有新版本（一天最多一次），有的話在主選單提示，點一下就能下載並安裝（遊戲會重新啟動，存檔保留）。Windows 版和 Linux 壓縮檔只下載有變動的部分，通常只有幾 MB。選項 > Gameplay 勾選「Receive test versions」，也會收到尚未正式發佈的測試版。加上 `-noupdatecheck` 就不檢查。
 
 > **本專案是 [alariq/mc2](https://github.com/alariq/mc2) 的獨立 fork，與原作者 alariq 無關，也未經其認可；與微軟無關。**
-> 問題請回報到本 repository，不要回報給原專案。
+> 問題請回報到本 repository，不要回報給原專案。回報時請附上存檔資料夾 `logs/` 裡最新的檔案（Windows：`%APPDATA%\MechCommander2\logs`；Linux：`~/.local/share/MechCommander2/logs`；macOS：`~/Library/Application Support/MechCommander2/logs`），裡面保留最近 5 次啟動的紀錄。
 
 ---
 
