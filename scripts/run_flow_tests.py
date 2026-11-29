@@ -125,6 +125,18 @@ FLOWS["mech_designs"] = {
     "expect_files": ["designs/test.var"],
 }
 
+# Mech lab: select the Atlas's ER laser and drag it onto the LRM rack below;
+# components of the same shape trade places
+FLOWS["mech_swap"] = {
+    "args": [],
+    "script": click(600, 402, 433) + click(1300, 605, 500) + click(1610, 85, 270) +
+              click(1700, 205, 230) +
+              ["1750 down left", "1754 move 190 240", "1758 move 170 255", "1762 move 157 262",
+               "1770 up left"],
+    "frames": 1900,
+    "expect": ["mech lab: swapped"],
+}
+
 FLOWS["campaign"] = {
     "args": [],
     "script": menu(600, "campaign") + click(710, 550, 436) + combo(1300, "W") +

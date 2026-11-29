@@ -53,6 +53,7 @@ class MechLabScreen: public LogisticsScreen
 
 		void	setComponent( LogisticsComponent* pComponent, bool bMessageFromLB = 0 );
 		int		addComponent( LogisticsComponent* pComponent, long& x, long& y );
+		bool	swapWithDropTarget();
 		void	beginDrag( LogisticsComponent* pComponent );
 		void	endDrag( );
 

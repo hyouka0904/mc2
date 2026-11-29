@@ -1500,6 +1500,11 @@ void MechLabScreen::endDrag( )
 			y = -2;
 			addComponent( pDragComponent, x, y );				
 		}
+		else if ( bDragLeft && swapWithDropTarget() )
+		{
+			componentListBox.SelectItem( -1 );
+			pSelectedComponent = pDragComponent;
+		}
 		else
 		{
 			if ( NO_ERR == addComponent( pDragComponent, x, y) )
@@ -1535,6 +1540,44 @@ void MechLabScreen::endDrag( )
 	bDragLeft = 0;
 
 	
+}
+
+// A component dragged out of the diagram and dropped on another one of the
+// same shape trades places with it (selI, selJ: where the dragged one was).
+bool MechLabScreen::swapWithDropTarget()
+{
+	long mx, my;
+	getMouseDiagramCoords( mx, my );
+	if ( mx < 0 || my < 0 || selI < 0 || selJ < 0 )
+		return false;
+	long tx, ty;
+	LogisticsComponent* pTarget = pVariant->getCompAtLocation( mx, my, tx, ty );
+	if ( !pTarget || tx < 0 || ty < 0
+		|| pTarget->getComponentWidth() != pDragComponent->getComponentWidth()
+		|| pTarget->getComponentHeight() != pDragComponent->getComponentHeight()
+		|| !canRemoveComponent( pTarget ) )
+		return false;
+
+	pVariant->removeComponent( tx, ty );
+	long x = tx, y = ty, oldX = selI, oldY = selJ;
+	if ( NO_ERR == pVariant->addComponent( pDragComponent, x, y ) )
+	{
+		if ( NO_ERR == pVariant->addComponent( pTarget, oldX, oldY ) )
+		{
+			selI = tx;
+			selJ = ty;
+			fprintf( stderr, "mech lab: swapped %s and %s\n", pDragComponent->getName(), pTarget->getName() );
+			soundSystem->playDigitalSample( LOG_SELECT );
+			updateDiagram();
+			return true;
+		}
+		pVariant->removeComponent( tx, ty );
+	}
+	// put the target back; the caller returns the dragged one
+	x = tx;
+	y = ty;
+	pVariant->addComponent( pTarget, x, y );
+	return false;
 }
 
 void MechLabScreen::getMouseDiagramCoords( long& x, long& y )

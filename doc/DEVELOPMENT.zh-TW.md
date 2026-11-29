@@ -425,6 +425,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `solo_mission` | Solo Mission 要列出已完成的任務，選取後進入簡報、機甲庫、駕駛員畫面 |
 | `quick_save` | 用快捷鍵：沒有存檔時先 Quick Load（滑鼠不能被鎖住），再 Quick Save、Quick Load；記錄檔要有 `Saved game` / `Loaded game` |
 | `mech_designs` | 主選單 → 機甲設計：改裝 Atlas、存成「test」、返回；使用者資料夾裡要有 `designs/test.var` |
+| `mech_swap` | 主選單 → 機甲設計 → Atlas：把 ER 雷射拖到 LRM 上，兩者要互換位置（log 有 `mech lab: swapped`） |
 | `pause_menu` | 先框選單位，再用暫停選單 Quick Save、Quick Load、Options → Accept、Exit → Yes |
 | `old_campaign_save` | 用 `tests/saves` 裡每個版本的戰役存檔「讀取遊戲」；log 必須顯示格式、3 台機甲、80000 C-Bills，且沒有任何東西被略過 |
 | `old_quick_save` | Quick Load 0.1.0 的快速存檔；必須印出 `Loaded game` |
