@@ -41,5 +41,24 @@ echo "$out" | grep -q "2. addon" || fail "dependent must load second: $out"
 "$tool" which "$repo/examples/mods" data/art/mcl_mm_1.tga --pack "$repo/examples/modpacks/red_menu_pack/modpack.ini" \
     | grep -q ": red_main_menu" || fail "examples: modpack should make red win"
 
+# conversion commands (F2-F4) on files made from the example mods
+tga=$(ls "$repo"/examples/mods/blue_main_menu/content/data/art/*.tga | head -1)
+"$tool" texture export "$tga" "$work/menu.png" >/dev/null || fail "texture export"
+"$tool" texture import "$work/menu.png" "$work/menu.tga" --like "$tga" >/dev/null || fail "texture import"
+cmp -s "$tga" "$work/menu.tga" || fail "unchanged texture must convert back to the same file"
+"$tool" texture import "$work/menu.png" "$work/tile.txm" >/dev/null || fail "texture import to .txm"
+"$tool" texture export "$work/tile.txm" "$work/tile.png" >/dev/null || fail "texture export from .txm"
+"$tool" texture import "$work/tile.png" "$work/tile2.tga" --like "$tga" >/dev/null || fail "texture import (txm pixels)"
+cmp -s "$tga" "$work/tile2.tga" || fail "pixels must survive the .txm round trip"
+mkdir -p "$work/game/data/art"
+cp "$tga" "$work/game/data/art/menu.tga"
+"$tool" fst list "$work/game" | grep -q "texture .*data/art/menu.tga" || fail "fst list"
+"$tool" add "$work/game" "$work/mods/my_mod" data/art/menu.tga >/dev/null || fail "add"
+[ -f "$work/mods/my_mod/content/data/art/menu.tga" ] || fail "add did not copy"
+"$tool" check "$work/mods/my_mod" | grep -q "^ok:" || fail "check"
+echo "terms" > "$work/game/EULA.txt"
+"$tool" package "$work/mods/my_mod" "$work/my_mod.zip" --game "$work/game" | grep -q "EULA" || fail "package"
+[ -s "$work/my_mod.zip" ] || fail "package wrote nothing"
+
 "$tool" bogus >/dev/null 2>&1; [ $? -eq 2 ] || fail "unknown command must exit 2"
 echo "PASS: mc2mod"

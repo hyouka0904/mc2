@@ -12,8 +12,13 @@
 //   mc2mod which <mods_dir> <game_path> [--pack <modpack.ini>]
 //                                               which mod provides a file
 //
+// and the conversion commands of convert.cpp (textures, models, fonts,
+// sounds, packet files, shaders, archives, packages): mc2mod without
+// arguments lists them.
+//
 // Exit status: 0 ok, 1 problems found, 2 usage error.
 
+#include "convert.h"
 #include "mod_system.h"
 
 #include <cstdio>
@@ -33,7 +38,9 @@ static int usage()
             "  mc2mod validate <mod_dir>...\n"
             "  mc2mod list <mods_dir>\n"
             "  mc2mod resolve <mods_dir> [--pack <modpack.ini>]\n"
-            "  mc2mod which <mods_dir> <game_path> [--pack <modpack.ini>]\n");
+            "  mc2mod which <mods_dir> <game_path> [--pack <modpack.ini>]\n"
+            "%s",
+            convertUsage());
     return 2;
 }
 
@@ -79,6 +86,11 @@ int main(int argc, char** argv)
     if (argc < 2)
         return usage();
     const std::string cmd = argv[1];
+    const int converted = runConvertCommand(cmd, argc, argv);
+    if (converted == 2)
+        return usage();
+    if (converted >= 0)
+        return converted;
 
     if (cmd == "new" && argc >= 4) {
         std::string name;
