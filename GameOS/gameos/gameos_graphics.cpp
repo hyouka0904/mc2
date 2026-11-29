@@ -25,6 +25,7 @@
 #include "utils/string_utils.h"
 #include "utils/timing.h"
 #include "gos_render.h"
+#include "gos_mods.h"
 
 class gosRenderer;
 class gosFont;
@@ -881,7 +882,7 @@ bool gosTexture::createHardwareTexture() {
         gosASSERT(filename_);
 
         Image img;
-        if(!img.loadFromFile(filename_)) {
+        if(!img.loadFromFile(gos_ModPathOr(filename_))) {
             SPEW(("DBG", "failed to load texture from file: %s\n", filename_));
             return false;
         }
@@ -2510,9 +2511,9 @@ gosFont* gosFont::load(const char* fontFile) {
 
     if (gos_TraditionalChineseActive()) {
         const std::string localizedBase = std::string("localization/zh-TW/fonts/") + fname;
-        if (FILE* texture = fopen((localizedBase + ".bmp").c_str(), "rb")) {
+        if (FILE* texture = fopen(gos_ModPathOr((localizedBase + ".bmp").c_str()), "rb")) {
             fclose(texture);
-            if (FILE* metrics = fopen((localizedBase + ".glyph").c_str(), "rb")) {
+            if (FILE* metrics = fopen(gos_ModPathOr((localizedBase + ".glyph").c_str()), "rb")) {
                 fclose(metrics);
                 fontBase = localizedBase;
             }

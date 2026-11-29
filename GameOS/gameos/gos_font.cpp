@@ -7,10 +7,11 @@
 
 #include "gameos.hpp"
 #include "gos_font.h"
+#include "gos_mods.h"
 
 bool gos_load_glyphs(const char* glyphFile, gosGlyphInfo& gi)
 {
-    FILE* glyph_info = fopen(glyphFile, "rb");
+    FILE* glyph_info = fopen(gos_ModPathOr(glyphFile), "rb");
     if(!glyph_info) {
         int last_err = errno; (void)last_err; // used only by debug / LAB_ONLY code
         SPEW(("fopen: %s\n", strerror(last_err)));

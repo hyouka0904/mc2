@@ -22,6 +22,7 @@
 // the end of the frame and drawn from there afterwards.
 
 #include "render/render_device.h"
+#include "gos_mods.h"
 #include "render/shader_params.h"
 
 #include <SDL3/SDL.h>
@@ -312,7 +313,8 @@ std::vector<uint8_t> readFile(const std::string& path)
 {
     std::vector<uint8_t> out;
     size_t size = 0;
-    void* data = SDL_LoadFile(path.c_str(), &size);
+    // Mods may replace compiled shaders and the manifest
+    void* data = SDL_LoadFile(gos_ModPathOr(path.c_str()), &size);
     if (data) {
         out.assign((uint8_t*)data, (uint8_t*)data + size);
         SDL_free(data);
@@ -607,7 +609,8 @@ void GpuDevice::shutdown()
 
 bool GpuDevice::shaderFileExists(const std::string& dir, SDL_GPUShaderFormat format) const
 {
-    return SDL_GetPathInfo(shaderPath(dir, kProbeShader, true, format).c_str(), nullptr);
+    const std::string path = shaderPath(dir, kProbeShader, true, format);
+    return SDL_GetPathInfo(gos_ModPathOr(path.c_str()), nullptr);
 }
 
 std::string GpuDevice::shaderPath(const std::string& dir, const std::string& base, bool vertex,

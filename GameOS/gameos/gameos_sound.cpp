@@ -12,6 +12,7 @@
 
 #include "gameos.hpp"
 #include "gameos_sound.h"
+#include "gos_mods.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3_mixer/SDL_mixer.h>
@@ -180,7 +181,8 @@ void SoundEngine::destroy()
 
 gosAudio* SoundEngine::createFromFile(const char* path)
 {
-    MIX_Audio* audio = MIX_LoadAudio(mixer_, path, true /* decode now */);
+    // Streamed music and voice files: a mod may replace them
+    MIX_Audio* audio = MIX_LoadAudio(mixer_, gos_ModPathOr(path), true /* decode now */);
     if (!audio) {
         SPEW(("AUDIO", "gosAudio_CreateResource: failed to load %s: %s\n", path, SDL_GetError()));
         return nullptr;

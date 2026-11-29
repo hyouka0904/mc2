@@ -420,6 +420,10 @@ TEST(game_hook_resolves_paths_while_active)
     REQUIRE(p != nullptr);
     CHECK(readAll(p) == "m:data/art/mcl_mm_1.tga");
     CHECK(gos_ModResolvePath("data/art/other.tga") == nullptr);
+    // Loaders outside the file layer (fonts, shaders) use gos_ModPathOr
+    CHECK(std::string(gos_ModPathOr("data/art/mcl_mm_1.tga")) == p);
+    const char* other = "data/art/other.tga";
+    CHECK(gos_ModPathOr(other) == other);
     CHECK(report.find("1. m 1.0.0") != std::string::npos);
     gos_ModsShutdown();
     CHECK(!gos_ModsActive());

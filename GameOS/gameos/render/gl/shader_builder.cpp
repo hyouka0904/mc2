@@ -11,6 +11,7 @@
 #include "utils/logging.h"
 #include "render/gl/gl_utils.h"
 #include "render/gl/shader_builder.h"
+#include "gos_mods.h"
 #include "render/shader_params.h"
 #include "utils/timing.h"
 #include "utils/file_utils.h"
@@ -140,7 +141,8 @@ const char* glsl_load(const char* fname, size_t* out_size = nullptr)
 {
     assert(fname);
     stream* pstream = stream::makeFileStream();
-    if(0 != pstream->open(fname,"rb"))
+    // Mods may replace shader sources and includes (looked up by game path)
+    if(0 != pstream->open(gos_ModPathOr(fname),"rb"))
     {
         log_error("Can't open %s \n", fname);
         delete pstream;

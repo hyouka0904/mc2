@@ -8,7 +8,8 @@
 // line options -mods <dir> and -modpack <modpack.ini>; without options a
 // ./mods directory next to the game is used when it exists (all enabled
 // mods). The file layer (mclib/file.cpp) then asks gos_ModResolvePath() for
-// every file it opens.
+// every file it opens; fonts, shaders, gos textures and streamed audio use
+// gos_ModPathOr().
 
 #include <string>
 
@@ -22,5 +23,13 @@ bool gos_ModsActive();
 // Path of the mod file that replaces / adds `game_path`, or NULL when no
 // active mod provides it. The pointer stays valid until gos_ModsShutdown().
 const char* gos_ModResolvePath(const char* game_path);
+
+// The mod file for `game_path` if a mod provides one, else `game_path`.
+// For loaders outside the file layer (fonts, shaders, gos textures).
+inline const char* gos_ModPathOr(const char* game_path)
+{
+    const char* mod_path = gos_ModResolvePath(game_path);
+    return mod_path ? mod_path : game_path;
+}
 
 #endif

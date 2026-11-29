@@ -18,7 +18,10 @@
 | 任務與地圖（新增任務後可用 `-mission <名稱>` 直接啟動） | `data/missions/`、`data/terrain/` |
 | 遊戲邏輯與 AI（ABL 腳本） | `data/missions/*.abl`、`data/missions/warriors/` 等 |
 | 介面版面與圖片 | `data/art/*.fit`、`*.tga` |
-| 音效、字型、著色器 | `data/sound/`、`assets/graphics/`、`shaders/` |
+| 音效、串流音樂與語音 | `data/sound/` |
+| 字型（`.glyph` 字距表＋`.bmp` 字圖，兩個一起換） | `assets/graphics/`；繁中字型在 `localization/zh-TW/fonts/` |
+| 著色器（預設 GPU 繪圖） | `shaders/compiled/`：改 `shaders/` 的 GLSL 原始碼後，用 `scripts/build_shaders.py <原始碼資料夾> <輸出資料夾>` 編譯，把輸出的 `shaders.txt`、`spirv/`（Windows、Linux）和 `msl/`（macOS）放進來；不要放 `dxil/`（發行版不用 D3D12） |
+| 著色器（`-renderer gl`） | `shaders/*.vert`、`*.frag`、`shaders/include/`（執行時編譯，直接放原始碼） |
 
 檔名不分大小寫（遊戲開檔前一律轉小寫），`\` 與 `/` 視為相同。
 

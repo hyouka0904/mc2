@@ -18,7 +18,10 @@ Almost all of MechCommander 2's content is data files, so mods can change or add
 | Missions and maps (a new mission can be started with `-mission <name>`) | `data/missions/`, `data/terrain/` |
 | Game logic and AI (ABL scripts) | `data/missions/*.abl`, `data/missions/warriors/` and others |
 | UI layouts and images | `data/art/*.fit`, `*.tga` |
-| Sounds, fonts, shaders | `data/sound/`, `assets/graphics/`, `shaders/` |
+| Sounds, streamed music and voice | `data/sound/` |
+| Fonts (`.glyph` metrics + `.bmp` glyph image, replace both) | `assets/graphics/`; Traditional Chinese fonts in `localization/zh-TW/fonts/` |
+| Shaders (default GPU renderer) | `shaders/compiled/`: edit the GLSL in `shaders/`, compile with `scripts/build_shaders.py <source dir> <out dir>` and put its `shaders.txt`, `spirv/` (Windows, Linux) and `msl/` (macOS) here; leave out `dxil/` (releases do not use D3D12) |
+| Shaders (`-renderer gl`) | `shaders/*.vert`, `*.frag`, `shaders/include/` (compiled at run time, ship the source) |
 
 File names are case-insensitive (the game lower-cases names before opening), and `\` and `/` are treated the same.
 
