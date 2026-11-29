@@ -16,6 +16,12 @@ mkdir -p "$work/game/data/art" "$work/user"
 cp "$tga" "$work/game/data/art/menu.tga"
 "$tool" new "$work/mods" smoke "Smoke test" >/dev/null || fail "mc2mod new"
 
+# SDL's offscreen video driver needs EGL, which macOS does not have
+if [ "$(uname -s)" = "Darwin" ]; then
+    "$studio" --version | grep -q "mod studio" || fail "--version"
+    echo "PASS: mc2modstudio (--version only: no offscreen video driver on macOS)"
+    exit 0
+fi
 export SDL_VIDEO_DRIVER=offscreen SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy MC2_USER_DIR="$work/user"
 for lang in en zh; do
     out=$("$studio" --game "$work/game" --mods "$work/mods" --open smoke --select data/art/menu.tga \
