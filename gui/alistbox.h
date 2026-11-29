@@ -57,7 +57,7 @@ public:
 
 protected:
 	
-	State		state;
+	State		state = ENABLED;
 };
 
 class aTextListItem  : public aListItem

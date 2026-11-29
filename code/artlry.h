@@ -207,9 +207,9 @@ class Artillery : public GameObject
 		gosFX::Effect		*leftContrail;
 				
 		Appearance			*bomber;
-		bool				bombRunStarted;
+		bool				bombRunStarted = false;
 		
-		bool				inView;
+		bool				inView = false;
 
 		Stuff::Vector3D		iFacePosition;
 		

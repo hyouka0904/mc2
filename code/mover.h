@@ -428,8 +428,8 @@ typedef struct _CriticalSpace* CriticalSpacePtr;
 
 typedef struct _CriticalSpace {
 
-	unsigned char		inventoryID;	// indexes into mech's inventory
-	bool				hit;			// TRUE, if this space has been hit
+	unsigned char		inventoryID = 0;	// indexes into mech's inventory
+	bool				hit = false;			// TRUE, if this space has been hit
 
 	void operator = (struct _CriticalSpace copy) {
 		inventoryID = copy.inventoryID;
@@ -446,7 +446,7 @@ class BodyLocation {
 
 	public:
 
-		bool				CASE;
+		bool				CASE = false;
 		int32_t				totalSpaces;
 		CriticalSpace		criticalSpaces[MAX_CRITSPACES_PER_BODYLOCATION];
 		float				curInternalStructure;

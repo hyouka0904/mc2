@@ -384,7 +384,7 @@ class BattleMech : public Mover {
 
 		float				pivotTurnRate;
 		
-		bool				playedJumpSFX;					//Have I played the Jump SOund EFfect for this jump?
+		bool				playedJumpSFX = false;					//Have I played the Jump SOund EFfect for this jump?
 		bool				playedCriticalHit;				//Have I played a critical hit explosion this frame?
 		
 		float				maxWeaponDamage;				// max total damage possible

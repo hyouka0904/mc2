@@ -254,7 +254,7 @@ class GroundVehicle : public Mover {
 		int32_t             cellColToMine;
 		int32_t             cellRowToMine;
 		
-		bool				notMineYet;
+		bool				notMineYet = false;
 		
 		int32_t             battleRating;					// Override of BattleRating
 

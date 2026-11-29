@@ -119,7 +119,7 @@ public:
 private:
 	aDropList		resolutionList;
 	aDropList		cardList;
-	bool			bExpanded;
+	bool			bExpanded = false;
 
     int             findResolution( int xRes, int yRes ) const;
     ResModes        *resolutionModes;

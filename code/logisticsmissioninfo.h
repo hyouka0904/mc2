@@ -154,15 +154,15 @@ class LogisticsMissionInfo
 		class MissionGroup
 		{
 		public:
-			long numberToBeCompleted;
+			long numberToBeCompleted = -1;
 			EString videoFileName;
 			EString operationFileName;
 			EString bigVideoName;
 			EString ablBrainName;
-			long logisticsTuneId;
+			long logisticsTuneId = 0;
 			MISSION_LIST infos;
-			bool	bigVideoShown;
-			bool	videoShown;
+			bool	bigVideoShown = true;	// stays true when the group has no PreVideo
+			bool	videoShown = false;
 		};
 
 
