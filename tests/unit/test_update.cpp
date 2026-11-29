@@ -814,8 +814,10 @@ TEST(update_download_resumes)
     CHECK(sha256File("unit_update_resume.bin", &hex));
     CHECK_EQ(hex, sha256Hex(payload.data(), payload.size()));
     CHECK_EQ(server.rangeLog.size(), (size_t)2);
-    CHECK_EQ(server.rangeLog[0], std::string());
-    CHECK_EQ(server.rangeLog[1], std::string("300000-"));
+    if (server.rangeLog.size() == 2) {
+        CHECK_EQ(server.rangeLog[0], std::string());
+        CHECK_EQ(server.rangeLog[1], std::string("300000-"));
+    }
 
     // A server without ranges sends everything again: the file starts over
     server.rangeLog.clear();
@@ -839,7 +841,8 @@ TEST(update_download_resumes)
     CHECK(sha256File("unit_update_resume.bin", &hex));
     CHECK_EQ(hex, sha256Hex(payload.data(), payload.size()));
     CHECK_EQ(server.rangeLog.size(), (size_t)2);
-    CHECK_EQ(server.rangeLog[1], std::string("100000-"));
+    if (server.rangeLog.size() == 2)
+        CHECK_EQ(server.rangeLog[1], std::string("100000-"));
 
     // Out of retries: the bytes stay, and the next download of the same URL
     // (after a restart of the game) asks only for the rest
@@ -855,7 +858,8 @@ TEST(update_download_resumes)
     CHECK(sha256File("unit_update_resume.bin", &hex));
     CHECK_EQ(hex, sha256Hex(payload.data(), payload.size()));
     CHECK_EQ(server.rangeLog.size(), (size_t)2);
-    CHECK_EQ(server.rangeLog[1], std::string("400000-"));
+    if (server.rangeLog.size() == 2)
+        CHECK_EQ(server.rangeLog[1], std::string("400000-"));
     CHECK(!exists("unit_update_resume.bin.url"));
     // Bytes left by another URL (an older release) are not reused
     {
@@ -871,7 +875,8 @@ TEST(update_download_resumes)
     CHECK(sha256File("unit_update_resume.bin", &hex));
     CHECK_EQ(hex, sha256Hex(payload.data(), payload.size()));
     CHECK_EQ(server.rangeLog.size(), (size_t)1);
-    CHECK_EQ(server.rangeLog[0], std::string());
+    if (!server.rangeLog.empty())
+        CHECK_EQ(server.rangeLog[0], std::string());
     setDownloadRetry(5, 50, 100, 2);
 
     // A missing file is not tried again

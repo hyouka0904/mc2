@@ -759,6 +759,14 @@ static bool httpFetch(const std::string& url, const char* accept, int timeoutSec
             if (code != 200 && !(code == 206 && ranged)) {
                 if (error) *error = "HTTP " + std::to_string(code);
             } else {
+                // WinHTTP ends a body cut short by a closed connection like a
+                // complete one: compare with Content-Length (curl does that)
+                int64_t expected = -1, received = 0;
+                wchar_t lenText[32] = {0};
+                DWORD lenSize = sizeof(lenText);
+                if (WinHttpQueryHeaders(request, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_HEADER_NAME_BY_INDEX,
+                                        lenText, &lenSize, WINHTTP_NO_HEADER_INDEX))
+                    expected = _wcstoi64(lenText, nullptr, 10);
                 std::vector<char> buf(64 * 1024);
                 bool readOk = true;
                 for (;;) {
@@ -770,11 +778,17 @@ static bool httpFetch(const std::string& url, const char* accept, int timeoutSec
                     }
                     if (got == 0)
                         break;
+                    received += got;
                     if (!onData(buf.data(), got)) {
                         readOk = false;
                         if (error && error->empty()) *error = "stopped";
                         break;
                     }
+                }
+                if (readOk && expected >= 0 && received < expected) {
+                    readOk = false;
+                    if (error) *error = "connection closed after " + std::to_string((long long)received) + " of " +
+                                        std::to_string((long long)expected) + " bytes";
                 }
                 ok = readOk;
             }
