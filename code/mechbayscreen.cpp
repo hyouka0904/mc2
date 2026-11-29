@@ -214,6 +214,9 @@ void MechBayScreen::begin()
 				setMech( NULL );
 		}
 	}
+	if ( designMode )
+		fprintf( stderr, "[designs] bay: %d mechs, selected %s, skip purchasing %d\n", (int)mechListBox.GetItemCount(),
+			pCurMech ? (const char*)pCurMech->getName() : "none", (int)LogisticsData::instance->skipPurchasing() );
 	else
 	{
 		LogisticsMech* pMech = pCurMech;
@@ -668,6 +671,8 @@ int	MechBayScreen::handleMessage( unsigned long message, unsigned long who )
 		break;
 
 	case MB_MSG_CHANGE_LOADOUT:
+		if ( designMode )
+			fprintf( stderr, "[designs] change loadout: %s\n", pCurMech ? (const char*)pCurMech->getName() : "none" );
 		status = DOWN;
 		if ( pCurMech )
 		{

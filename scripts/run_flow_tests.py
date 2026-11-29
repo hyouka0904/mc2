@@ -215,6 +215,22 @@ FLOWS["pause_menu"] = {
 FORBIDDEN = ["STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation"]
 
 
+def print_thumbnails(work):
+    """Small JPEGs of some captures as base64 lines, for CI runs whose
+    artifacts cannot be downloaded (decode: base64 -d > x.jpg)."""
+    try:
+        import base64, io
+        from PIL import Image
+    except ImportError:
+        return
+    caps = sorted(f for f in os.listdir(work) if f.startswith("capture_"))
+    for name in caps[::4] + caps[-1:]:
+        img = Image.open(os.path.join(work, name)).convert("RGB").resize((240, 180))
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=60)
+        print("THUMB %s %s" % (name, base64.b64encode(buf.getvalue()).decode()), flush=True)
+
+
 def check_cfg(path, expected):
     values = {}
     if os.path.exists(path):
@@ -295,6 +311,8 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout):
     if problems and os.path.exists(log_path):
         with open(log_path, errors="replace") as fh:
             problems += [l.strip() for l in fh if l.startswith(("[designs]", "[input]", "Display "))]
+    if problems and os.environ.get("GITHUB_ACTIONS"):
+        print_thumbnails(work)
     if "expect_cfg" in flow:
         problems += check_cfg(os.path.join(user_dir, "options.cfg"), flow["expect_cfg"])
     return problems
