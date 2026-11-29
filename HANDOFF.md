@@ -56,6 +56,7 @@
 
 - 工作分支 `claude/admiring-maxwell-3xhqba`。推 `dev` 要先問（使用者說「要」才合併並發測試版）。不碰 master 和 tag，不開 PR。
 - 原版行為優先；確認是 bug 才改。
+- 使用者回報的新功能先寫成任務放進 `doc/BACKLOG_ZH.md`，使用者指定後才做；修 bug、改既有功能照常處理。
 - 沒有內容變動時，不做只改 HANDOFF 的 commit。
 
 ## 重要決策
