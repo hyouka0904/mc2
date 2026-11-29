@@ -2,7 +2,7 @@
 // LAN games only start between builds with the same MC2_NET_PROTOCOL_STAMP
 // (code/multplyr_wire.h). This test fails when a structure that travels over
 // the network changed size, so the stamp is bumped on purpose:
-//   1. bump MC2_NET_PROTOCOL_STAMP (MC2NET-4 -> MC2NET-5),
+//   1. bump MC2_NET_PROTOCOL_STAMP (MC2NET-5 -> MC2NET-6),
 //   2. set kStamp below to the same text,
 //   3. set kCurrent to the hash this test prints.
 // The hash is the same on every platform (Linux, Windows, macOS): builds for
@@ -15,7 +15,7 @@
 #include <cstdio>
 #include <cstring>
 
-static const char* const kStamp = "MC2NET-4";
+static const char* const kStamp = "MC2NET-5";
 static const uint32_t kCurrent = 0x8cb28b61u;
 
 TEST(net_layout_matches_the_protocol_stamp)

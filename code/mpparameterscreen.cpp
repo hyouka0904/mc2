@@ -645,8 +645,9 @@ int	MPParameterScreen::handleMessage( unsigned long message, unsigned long who)
                     break;
                 MPlayer->setInProgress(true);
                 delayTime = frameLength;
-				char text[256];
-				cLoadString( IDS_MPLAYER_GAME_ABOUT_TO_START, text, 255 );
+				// each player reads it in their own language (see addLocalChat)
+				char text[32];
+				snprintf( text, sizeof(text), "\x01%d\x01", (int)IDS_MPLAYER_GAME_ABOUT_TO_START );
 				MPlayer->sendChat( 0, -1, text );
 			}
 			break;

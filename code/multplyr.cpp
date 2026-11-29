@@ -1450,6 +1450,18 @@ void MultiPlayer::addLocalChat (long commanderID, const char* text, bool hideNam
 		}
 		chatCount = MAX_STORED_CHATS - 1;
 	}
+	// "\x01<string id>\x01<argument>": a game message that each player reads
+	// in their own language (the sender's text may use glyphs we lack)
+	char localized[MAX_CHAT_LENGTH];
+	if (text[0] == '\x01') {
+		char* end = nullptr;
+		const unsigned long resID = strtoul(text + 1, &end, 10);
+		const char* arg = (end && *end == '\x01') ? end + 1 : "";
+		char format[256];
+		cLoadString(resID, format, sizeof(format) - 1);
+		snprintf(localized, sizeof(localized), format, arg);
+		text = localized;
+	}
 	CopyString(currentChatMessages[chatCount], text, MAX_CHAT_LENGTH);
 	long id = (commanderID < 0 ? 0 : commanderID) & 0x00ffffff;
 	if (hideName)
@@ -1537,10 +1549,9 @@ bool MultiPlayer::sendWhisper(long recipient, const char* text)
 
 void MultiPlayer::sendPlayerActionChat(NETPLAYER receiver, const char* playerName, unsigned long resID )
 {
-	char format[256];
-	char text[512];
-	cLoadString(resID, format, 255);
-	snprintf(text, sizeof(text), format, playerName ? playerName : "");
+	// Every player turns the string id into text in their own language.
+	char text[MAX_CHAT_LENGTH];
+	snprintf(text, sizeof(text), "\x01%lu\x01%s", resID, playerName ? playerName : "");
 	SendChatMessage(this, -1, text, true);
 }
 
