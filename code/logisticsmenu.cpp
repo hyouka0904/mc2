@@ -207,6 +207,7 @@ int LogisticsMenu::handleMessage( unsigned long, unsigned long who )
 		else
 		{
 			state = LEAVE;	// nothing to save or leave
+			fprintf( stderr, "menu: back to the main menu (nothing to leave)\n" );
 			break;
 		}
 		bAsking = true;

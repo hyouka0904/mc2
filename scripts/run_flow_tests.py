@@ -26,6 +26,8 @@ STOP, assertion or crash in the log:
   quick_save     quick load before any save, quick save, quick load (keys)
   mech_designs   'Mech Designs: modify a 'mech, save the design, back to the menu
   mech_swap      'Mech lab: drag a weapon onto one of the same shape to swap
+  mp_connection_back  Multiplayer connection type: Back, and System -> Back to
+                 main menu without the leave-room question
   pause_menu     after a box selection: pause menu Quick Save, Quick Load,
                  Options -> Accept, Exit -> Yes
 
@@ -180,6 +182,16 @@ FLOWS["solo_mission"] = {
     "script": menu(600, "solo") + click(710, 720, 560) + click(1010, *NEXT) +
               click(1210, *NEXT) + click(1410, *NEXT),
     "frames": 1900,
+}
+# Multiplayer connection type: Back returns to the main menu; System > Back
+# to main menu goes straight there (no room to leave yet)
+FLOWS["mp_connection_back"] = {
+    "args": [],
+    "script": click(600, 402, 264) + click(900, 69, 565) + click(1300, 402, 264) +
+              click(1600, *SYSTEM_BUTTON) + click(1800, *SYSTEM_MENU["main"]),
+    "frames": 2200,
+    "expect": ["mp: connection type: back to the main menu",
+               "menu: back to the main menu (nothing to leave)"],
 }
 # Saves written by released versions (tests/saves/<version>/) must keep
 # loading. The quick save is a Linux x86_64 one: its layout is per platform.

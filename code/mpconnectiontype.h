@@ -140,6 +140,10 @@ private:
 	MPHostGame	hostDlg;
 
 	bool		bHosting;
+
+	// Back to the main menu (the original screen had no way back but the
+	// System menu); the art and position are the LAN browser's Back button
+	aAnimButton	backButton;
 };
 
 class MPPlaceHolderScreen : public LogisticsScreen

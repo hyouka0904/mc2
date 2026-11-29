@@ -2174,3 +2174,4 @@ IDS_MECH_DESIGNS_HINT	選擇一台機甲，按「改裝機甲」編輯它的配�
 IDS_MP_HOST_CONNECTION_LOST	與房主（%s）的連線已中斷。
 IDS_UPDATE_RECONNECTING	重新連線中 %s\n%s（%d%%）
 IDS_UPDATE_BUTTON_RECONNECTING	正在重新連線 %s：%s（%d%%）
+IDS_MP_CON_BACK_HELP	返回主選單。

@@ -789,6 +789,14 @@ const char* MissionBegin::update()
 			return NULL;
 		}
 
+		// Connection type: Back goes to the main menu (no room to leave yet)
+		if ( pCurScreen == multiplayerScreens[0][1] && pCurScreen->getStatus() == LogisticsScreen::UP )
+		{
+			fprintf( stderr, "mp: connection type: back to the main menu\n" );
+			leaveToTitle();
+			return NULL;
+		}
+
 		if ( pCurScreen->getStatus() == LogisticsScreen::READYTOLOAD && 
 			(curScreenX == 4 ||( MPlayer && curScreenX == 3 )) )
 			bReadyToLoad = true;
@@ -870,7 +878,9 @@ const char* MissionBegin::update()
 			}
 			else if ( pCurScreen->getStatus() == LogisticsScreen::MAINMENU )
 			{
-				logisticsMenu->open( !MPlayer && !LogisticsData::instance->isSingleMission(), MPlayer != NULL );
+				// multiplayer: ask about leaving only when in a room
+				logisticsMenu->open( !MPlayer && !LogisticsData::instance->isSingleMission(),
+									 MPlayer != NULL && MPlayer->inSession );
 				return NULL;
 			}
 			else if ( pCurScreen->getStatus() == LogisticsScreen::SKIPONENEXT )

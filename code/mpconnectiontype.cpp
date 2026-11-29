@@ -179,6 +179,21 @@ void MPConnectionType::init(FitIniFile* file)
 	
 	hostDlg.init();
 
+	{
+		FullPathFileName path;
+		path.init( artPath, "mcl_mp_lanbrowser", ".fit" );
+		FitIniFile backFile;
+		if ( NO_ERR == backFile.open( path ) )
+		{
+			backButton.init( backFile, "Button3" );
+			backButton.setMessageOnRelease();
+			backButton.setPressFX( LOG_VIDEOBUTTONS );
+			backButton.setHighlightFX( LOG_DIGITALHIGHLIGHT );
+			backButton.setDisabledFX( LOG_WRONGBUTTON );
+			backButton.setHelpID( IDS_MP_CON_BACK_HELP );
+			addChild( &backButton );
+		}
+	}
 }
 
 
@@ -216,6 +231,9 @@ void MPConnectionType::end()
 void MPConnectionType::render(int xOffset, int yOffset )
 {
 	LogisticsScreen::render(xOffset, yOffset);
+	backButton.move( xOffset, yOffset );
+	backButton.render();
+	backButton.move( -xOffset, -yOffset );
 
 	if ((0 == xOffset) && (0 == yOffset))
 	{
@@ -252,7 +270,8 @@ int	MPConnectionType::handleMessage( unsigned long message, unsigned long who)
 			break;
 		case 51/*MB_MSG_PREV*/:
 			{
-				getButton( 51/*MB_MSG_PREV*/ )->press( 0 );
+				// the Back button: MissionBegin goes to the main menu
+				backButton.press( 0 );
 				status = UP;
 			}
 			break;
@@ -385,6 +404,7 @@ void MPConnectionType::update()
 
 		return;
 	}
+	backButton.update();	// before the screen shows the help text
 	LogisticsScreen::update();
 	if (pPanel)
 	{
