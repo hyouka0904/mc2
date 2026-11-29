@@ -202,6 +202,10 @@ void MechBayScreen::begin()
 	
 	
 	// reset the old mech to NULL to make sure everything gets set
+	// The mech shown last time is gone when another game was loaded since
+	// (its LogisticsData was deleted): forget it instead of drawing it
+	if ( !bCurMechIsValid )
+		pCurMech = NULL;
 	
 	mechListBox.drawCBills( 0 );
 	mechListBox.setOrange( true );

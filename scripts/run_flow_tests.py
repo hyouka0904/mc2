@@ -19,10 +19,13 @@ STOP, assertion or crash in the log:
   main_menu      System -> Back to main menu -> Save in the 'mech bay saves
                  the campaign (Autosave) and goes to the title menu
   load_game      Load Game lists the campaign save and loads it
+  load_after_leaving  main_menu, then Load Game, briefing, 'mech bay, pilots
+                 (the bay kept the mech of the game it had left)
   solo_mission   Solo Mission lists the completed mission; briefing, 'mech bay
                  and pilot screens of that mission
   quick_save     quick load before any save, quick save, quick load (keys)
   mech_designs   'Mech Designs: modify a 'mech, save the design, back to the menu
+  mech_swap      'Mech lab: drag a weapon onto one of the same shape to swap
   pause_menu     after a box selection: pause menu Quick Save, Quick Load,
                  Options -> Accept, Exit -> Yes
 
@@ -163,6 +166,12 @@ FLOWS["load_game"] = {
     "script": menu(600, "load") + click(710, 550, 436) + click(910, *NEXT),
     "frames": 1200,
 }
+# Back to the main menu from the 'mech bay, then Load Game and on to the 'mech
+# bay again: it used to draw the mech of the game it had left (freed memory)
+FLOWS["load_after_leaving"] = dict(FLOWS["main_menu"], frames=4100,
+    script=FLOWS["main_menu"]["script"] + menu(2800, "load") + click(3000, 550, 436) +
+           click(3200, *NEXT) + click(3400, *NEXT) + click(3600, *NEXT) + click(3800, *NEXT),
+    expect_files=[])
 # Solo mission lists the completed campaign mission; Accept opens its
 # briefing, then the 'mech bay and pilot screens
 FLOWS["solo_mission"] = {
