@@ -1295,6 +1295,7 @@ void runCheckBody(const Config& cfg)
     State state;
     loadState(cfg.statePath, &state);
     if (!state.checkEnabled) {
+        fprintf(stderr, "update check: turned off in the options\n");
         setResult(Status::Disabled);
         return;
     }
@@ -1343,6 +1344,8 @@ void runCheckBody(const Config& cfg)
                 r.version.c_str(), cfg.currentVersion.c_str());
         setResult(Status::Available, r);
     } else {
+        fprintf(stderr, "update check: up to date (%s channel, latest %s, running %s%s)\n", channel,
+                state.latestVersion.c_str(), cfg.currentVersion.c_str(), fresh ? ", checked earlier" : "");
         setResult(Status::UpToDate);
     }
 }
@@ -1374,6 +1377,8 @@ void startCheck(const Config& config)
     c.config = cfg;
     c.testServer = !cfg.url.empty();
     if (disabledByEnvironment() || (!testing && isDevelopmentBuild(cfg.currentVersion))) {
+        fprintf(stderr, "update check: skipped (%s)\n",
+                disabledByEnvironment() ? "turned off by the environment" : "development build");
         c.status = Status::Disabled;
         return;
     }
@@ -1452,6 +1457,7 @@ void setTestChannel(bool on)
         return;
     state.testChannel = on;
     saveState(c.statePath, state);
+    fprintf(stderr, "update: test versions %s\n", on ? "on" : "off");
     // Check again with the new channel (unless the check is off for good)
     recheckLocked(c);
 }

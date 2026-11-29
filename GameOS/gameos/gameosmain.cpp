@@ -432,6 +432,8 @@ int main(int argc, char** argv)
             cfg.currentVersion = MC2_VERSION;
             cfg.statePath = std::string(user_dir) + "/update.ini";
             gos_update::startCheck(cfg);
+        } else {
+            fprintf(stderr, "update check: skipped (%s)\n", run_opts.no_update_check ? "turned off on the command line" : "test run");
         }
         // Files the previous update moved aside, old packages
         gos_update::setLaunchCommand(argc, argv);
