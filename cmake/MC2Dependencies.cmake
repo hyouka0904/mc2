@@ -46,10 +46,15 @@ else()
     set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
     set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
 
-    # The game only plays WAVE files: no codec libraries needed.
-    foreach(opt VENDORED TESTS EXAMPLES INSTALL FLAC GME MOD MP3 MIDI OPUS
-                VORBIS_STB VORBIS_VORBISFILE WAVPACK)
+    # No external codec libraries. The built-in single-file decoders for
+    # Ogg Vorbis (stb_vorbis), MP3 (dr_mp3) and FLAC (dr_flac) stay on: the
+    # mod studio converts those formats to the WAVE files the game plays.
+    foreach(opt VENDORED TESTS EXAMPLES INSTALL GME MOD MIDI OPUS
+                VORBIS_VORBISFILE VORBIS_TREMOR WAVPACK MP3_MPG123 FLAC_LIBFLAC)
         set(SDLMIXER_${opt} OFF CACHE BOOL "" FORCE)
+    endforeach()
+    foreach(opt FLAC FLAC_DRFLAC MP3 MP3_DRMP3 VORBIS_STB)
+        set(SDLMIXER_${opt} ON CACHE BOOL "" FORCE)
     endforeach()
 
     # Fonts are baked with the system FreeType; no shaping or SVG glyphs.

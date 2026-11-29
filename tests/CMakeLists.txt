@@ -14,6 +14,8 @@
 #  unit_netlayout     LAN wire structures match the protocol stamp
 #  zh_tw_translations zh-TW strings.txt names, placeholders, duplicates
 #  unit_mods          mod system: versions, manifests, modpacks, load order, overlay
+#  unit_modkit        mod studio formats: tga/txm/png, fst, pak, tgl<->glTF, fonts,
+#                     sound, shader compiler, mod projects and zip packages
 #  tool_mc2mod        modding workflow through the mc2mod command line tool
 #  shader_validation  every shader variant compiles and links (glslangValidator)
 #  shader_spirv       every variant compiles to valid SPIR-V and converts to
@@ -122,6 +124,14 @@ mc2_add_unit_test(unit_net
     LIBS MC2::ENet)
 
 find_package(Threads REQUIRED)
+if(TARGET mc2modkit)
+    mc2_add_unit_test(unit_modkit
+        SOURCES unit/test_modkit.cpp
+        LIBS mc2modkit)
+    set_target_properties(unit_modkit PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+    target_compile_definitions(unit_modkit PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+endif()
+
 mc2_add_unit_test(unit_update
     SOURCES unit/test_update.cpp ${MC2_GAMEOS_DIR}/update/gos_update.cpp ${MC2_GAMEOS_DIR}/update/gos_update_install.cpp ${MC2_GAMEOS_DIR}/update/gos_update_delta.cpp ${MC2_GAMEOS_DIR}/utils/log_file.cpp
     INCLUDES ${MC2_GAMEOS_DIR}
