@@ -300,6 +300,16 @@ DWORD __stdcall gos_GetKey()
     if(ki->first_pressed_!=-1) {
         SDL_Scancode sc = (SDL_Scancode)ki->first_pressed_;
         SDL_Keycode kc = SDL_GetKeyFromScancode(sc, SDL_KMOD_NONE, false);
+        // No keyboard map (a bare X server): letters and digits as on a US
+        // keyboard, so typed names still work
+        if(kc == SDLK_UNKNOWN) {
+            if(sc >= SDL_SCANCODE_A && sc <= SDL_SCANCODE_Z)
+                kc = SDLK_A + (sc - SDL_SCANCODE_A);
+            else if(sc >= SDL_SCANCODE_1 && sc <= SDL_SCANCODE_9)
+                kc = SDLK_1 + (sc - SDL_SCANCODE_1);
+            else if(sc == SDL_SCANCODE_0)
+                kc = SDLK_0;
+        }
         unsigned char c = 0;
         // check if it represents a character:
         if(!(kc & SDLK_SCANCODE_MASK) && kc < 0x80) {
