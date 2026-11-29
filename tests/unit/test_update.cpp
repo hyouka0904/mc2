@@ -145,7 +145,7 @@ struct TinyServer {
                     const size_t from = (size_t)strtoull(range.c_str(), &dash, 10);
                     size_t to = b.size() - 1;
                     if (dash && *dash == '-' && dash[1])
-                        to = std::min(to, (size_t)strtoull(dash + 1, nullptr, 10));
+                        to = (std::min)(to, (size_t)strtoull(dash + 1, nullptr, 10));
                     if (from >= b.size() || to < from) {
                         st = "416 Range Not Satisfiable";
                         b.clear();
@@ -907,7 +907,7 @@ std::string makeBlockMap(const std::string& file, uint32_t bs)
     put32(bs);
     put32(count);
     for (uint32_t i = 0; i < count; ++i) {
-        const size_t n = std::min<size_t>(bs, file.size() - (size_t)i * bs);
+        const size_t n = (std::min<size_t>)(bs, file.size() - (size_t)i * bs);
         put32(blockWeak(file.data() + (size_t)i * bs, n));
         const std::string h = sha256Hex(file.data() + (size_t)i * bs, n);
         for (int k = 0; k < 16; ++k)
