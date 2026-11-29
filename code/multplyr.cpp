@@ -16,6 +16,7 @@
 
 #ifndef MULTPLYR_H
 #include"multplyr.h"
+#include"mpspawn.h"
 #include"multplyr_wire.h"
 #endif
 
@@ -2072,16 +2073,24 @@ void MultiPlayer::redistributeRP( )
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::calcDropZones (char dropZonesCID[MAX_MC_PLAYERS], char hqs[MAX_TEAMS]) {
+void MultiPlayer::calcDropZones (char dropZonesCID[MAX_MC_PLAYERS], char hqs[MAX_TEAMS], const char* missionName) {
 
-	// Drop zone i goes to the i-th player, teammates next to each other.
+	// Players by team; each gets a random zone of the map, away from neutral
+	// turrets (mpspawn.cpp). If the map cannot be read: zone i goes to the
+	// i-th player, teammates next to each other.
 	long n = 0;
+	char players[MAX_MC_PLAYERS];
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
 		dropZonesCID[i] = -1;
 	for (long team = 0; team < MAX_TEAMS; team++)
 		for (long i = 0; i < MAX_MC_PLAYERS; i++)
 			if ((playerInfo[i].commanderID > -1) && playerInfo[i].player && (playerInfo[i].team == team))
-				dropZonesCID[n++] = (char)i;
+				players[n++] = (char)i;
+	// The battle net test (MC2_NET_TEST_CHARGE) needs the first zones, which
+	// lie close together, to see a fight within its time
+	if (!missionName || getenv("MC2_NET_TEST_CHARGE") || !PickSpawnZones(missionName, players, (int)n, dropZonesCID))
+		for (long i = 0; i < n; i++)
+			dropZonesCID[i] = players[i];
 	for (long i = 0; i < MAX_TEAMS; i++)
 		hqs[i] = (char)i;
 }

@@ -1,7 +1,7 @@
 # 交接資訊（HANDOFF）
 
 > 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/code-map.md)，計畫看 [ROADMAP](doc/ROADMAP_MULTIPLAYER_ZH.md)。
-> 最後更新：2026-11-28
+> 最後更新：2026-11-29
 
 ## 目前狀態
 
@@ -39,6 +39,13 @@
 7. 戰役 System → 回到主選單 → 儲存，`Autosave.fit` 能否讀回。
 8. 機甲顏色預覽（選項畫面和戰場）、繁中語言切換、小字清晰度。
 9. 擱置：選項畫面預覽機甲「穿模」，使用者說先不處理。
+10. 這一輪（未發測試版）：
+    - 機甲實驗室：把武器拖到同形狀的武器上會互換位置。
+    - 房主中斷：客端（房間或對戰中）回主選單並跳「與房主的連線已中斷」。
+    - 開始提示、加入／離開訊息：每個人用自己的語言顯示（協定 `MC2NET-5`）。
+    - 出生點：隨機分配，先避開中立砲塔射程；中立砲塔在被佔領前攻擊所有玩家。
+    - 更新：關掉遊戲後再下載會接著下載；斷線重試時顯示「重新連線中」。
+    - 暫離時按開始的錯誤音效重播兩次：測試重現不了（只播一次），只修了一般按鈕按下＋放開各響一次的問題，要再確認。
 
 ## 未完成事項
 
@@ -79,11 +86,10 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan：`-DCMAKE_BUILD_TYPE=Debug -DMC2_ENABLE_ASAN=ON`。`unit_stuff` 的洩漏報告來自原版記憶體池，可以忽略。
 
-## 最近一次結果（2026-11-28）
+## 最近一次結果（2026-11-29）
 
-- 本機 ctest 25/25、截圖 gl 18/18、流程 gl 13/13（新增 `mech_designs`）；聯機 battle（含「雙方都看得到敵機」檢查）、logistics、away、rejoin、abort（新情境）通過。
-- 手動驗證：1024×768 視窗逐頁截圖 21 頁（戰役、任務、暫停、選項、百科、System 選單、機甲設計），全部填滿、位置正確。
-- 注意：Linux 遊戲載入的是 `libmc2res.so`；之前本機測試一直用舊字串庫，已改正說明。
+- 本機 ctest 25/25；流程新增 `mech_swap`；聯機 battle、logistics、away、hostlost（新情境）通過。
+- 注意：Linux 遊戲載入的是 `libmc2res.so`。
 
 ## 下一步
 

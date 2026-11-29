@@ -1940,7 +1940,7 @@ class MultiPlayer {
 
 		void switchServers (void);
 
-		void calcDropZones (char dropZonesCID[8], char hqs[MAX_TEAMS]);
+		void calcDropZones (char dropZonesCID[8], char hqs[MAX_TEAMS], const char* missionName = NULL);
 
 		long saveTranscript (const char* fileName, bool debugging = false);
 

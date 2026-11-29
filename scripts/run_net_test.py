@@ -182,6 +182,10 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
             problems.append("client log lacks %r" % expect)
     if "joined as commander 1" not in host_log:
         problems.append("host log lacks the join")
+    # Random spawn zones away from neutral turrets (the battle keeps the first
+    # zones so that the two sides meet in time)
+    if (logistics or away or rejoin or abort) and "[mp] spawn zones" not in host_log:
+        problems.append("host log lacks the spawn zone choice")
 
     h_units, h_kills, h_seen = load_state(os.path.join(host_dir, "state.txt"))
     c_units, c_kills, c_seen = load_state(os.path.join(client_dir, "state.txt"))

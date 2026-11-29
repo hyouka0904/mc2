@@ -505,7 +505,7 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 					hqs[i] = i;
 				}
 			else
-				MPlayer->calcDropZones(dropZoneList, hqs);
+				MPlayer->calcDropZones(dropZoneList, hqs, (const char*)LogisticsData::instance->getCurrentMission());
 			for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 				MPlayer->commandersToLoad[i][0] = dropZoneList[i];
 				MPlayer->commandersToLoad[i][1] = (dropZoneList[i] > -1) ? MPlayer->playerInfo[dropZoneList[i]].team : 0;
