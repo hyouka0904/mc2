@@ -619,7 +619,7 @@ Roguelike 兩種模式共用，也能拿來加速 M3 的地圖製作。這是整
 | A7 | 測試與文件 | S | 全部 |
 
 - **A0 模擬與畫面幀率脫鉤**（M8 的前提，必須先解決）
-  - 現況：每幀用實際幀率算出全域 `frameLength = 1 / frameRate`（`code/mechcmd2.cpp`、`code/logmain.cpp`，上限 0.25 秒），所有移動、冷卻、熱量、AI 計時都乘這個值；另外有約 130 處直接讀系統時間（`gos_GetElapsedTime`、`gos_GetHiResTime` 等，集中在 `mission.cpp`、`missiongui.cpp`、`ablmc2.cpp`、`saveload.cpp`）。幀率一變，模擬結果就跟著變。
+  - 現況：每幀用實際幀率算出全域 `frameLength = 1 / frameRate`（`code/mechcmd2.cpp`，上限 0.25 秒），所有移動、冷卻、熱量、AI 計時都乘這個值；另外有約 130 處直接讀系統時間（`gos_GetElapsedTime`、`gos_GetHiResTime` 等，集中在 `mission.cpp`、`missiongui.cpp`、`ablmc2.cpp`、`saveload.cpp`）。幀率一變，模擬結果就跟著變。
   - 做法：
     1. **固定步長迴圈**：模擬固定以 1/30 秒（暫定）為一步推進，`frameLength` 永遠等於這個常數；畫面照實際幀率畫，用累積器決定這一幀要跑幾步模擬（0 到上限幾步），單位位置在兩步之間內插，畫面仍然流暢。
     2. **模擬時鐘**：新增 `simTime`／`simTick`，只隨模擬步數前進。模擬相關的程式（任務計時、ABL 腳本的時間函式、AI、武器冷卻、存檔裡的時間）全部改讀模擬時鐘；只有 UI 動畫、網路逾時、FPS 顯示繼續讀系統時間。逐一盤點那約 130 處，分成「模擬」「介面」兩類。
