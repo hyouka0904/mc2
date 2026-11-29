@@ -7,6 +7,7 @@
 
 #include "update/gos_update.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
@@ -140,14 +141,18 @@ struct TinyServer {
                 rangeLog.push_back(range);
                 std::string extra;
                 if (!range.empty() && ranges && st == "200 OK") {
-                    const size_t from = (size_t)strtoull(range.c_str(), nullptr, 10);
-                    if (from >= b.size()) {
+                    char* dash = nullptr;
+                    const size_t from = (size_t)strtoull(range.c_str(), &dash, 10);
+                    size_t to = b.size() - 1;
+                    if (dash && *dash == '-' && dash[1])
+                        to = std::min(to, (size_t)strtoull(dash + 1, nullptr, 10));
+                    if (from >= b.size() || to < from) {
                         st = "416 Range Not Satisfiable";
                         b.clear();
                     } else {
-                        extra = "Content-Range: bytes " + std::to_string(from) + "-" +
-                                std::to_string(b.size() - 1) + "/" + std::to_string(b.size()) + "\r\n";
-                        b = b.substr(from);
+                        extra = "Content-Range: bytes " + std::to_string(from) + "-" + std::to_string(to) + "/" +
+                                std::to_string(b.size()) + "\r\n";
+                        b = b.substr(from, to - from + 1);
                         st = "206 Partial Content";
                     }
                 }
@@ -836,6 +841,110 @@ TEST(update_download_resumes)
     CHECK_EQ(server.rangeLog.size(), (size_t)1);
     CHECK(!exists("unit_update_resume2.bin"));
     remove("unit_update_resume.bin");
+    setDownloadRetry(40, 2000, 30000, 20);
+}
+
+// The block map's checksum is the one scripts/blockmap.py writes.
+TEST(update_block_weak_matches_script)
+{
+    std::string d(65536, '\0');
+    for (size_t i = 0; i < d.size(); ++i)
+        d[i] = (char)((i * 37 + (i >> 7)) & 255);
+    CHECK_EQ(blockWeak(d.data(), d.size()), 0xc0008000u);
+    CHECK_EQ(blockWeak("MechCommander", 13), 0x22570513u);
+}
+
+namespace {
+// What scripts/blockmap.py writes, for the tests.
+std::string makeBlockMap(const std::string& file, uint32_t bs)
+{
+    std::string m = "MC2BLOCKMAP1\n";
+    auto put32 = [&](uint32_t v) { for (int i = 0; i < 4; ++i) m += (char)(v >> (8 * i)); };
+    const uint64_t size = file.size();
+    const uint32_t count = (uint32_t)((size + bs - 1) / bs);
+    put32((uint32_t)size);
+    put32((uint32_t)(size >> 32));
+    put32(bs);
+    put32(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        const size_t n = std::min<size_t>(bs, file.size() - (size_t)i * bs);
+        put32(blockWeak(file.data() + (size_t)i * bs, n));
+        const std::string h = sha256Hex(file.data() + (size_t)i * bs, n);
+        for (int k = 0; k < 16; ++k)
+            m += (char)std::stoi(h.substr(k * 2, 2), nullptr, 16);
+    }
+    return m;
+}
+} // namespace
+
+// An AppImage update downloads only the blocks it does not have: content
+// that moved, changed or is new comes over the network, the rest from the
+// old file.
+TEST(update_block_update)
+{
+    setDownloadRetry(3, 50, 100, 5);
+    const uint32_t bs = 4096;
+    std::string oldFile(300 * 1024 + 123, '\0');
+    unsigned x = 12345;
+    for (char& c : oldFile) {
+        x = x * 1103515245u + 12345u;
+        c = (char)(x >> 16);
+    }
+    // new = old with 1000 bytes inserted near the start (everything after
+    // moves), 5000 bytes changed in the middle, 7000 new bytes at the end
+    std::string newFile = oldFile.substr(0, 10000) + std::string(1000, 'A') + oldFile.substr(10000);
+    for (size_t i = 150000; i < 155000; ++i)
+        newFile[i] = (char)(newFile[i] ^ 0x5a);
+    newFile += std::string(7000, 'Z');
+    std::ofstream("unit_update_old.AppImage", std::ios::binary).write(oldFile.data(), (std::streamsize)oldFile.size());
+
+    BlockMap map;
+    CHECK(!parseBlockMap("garbage", &map));
+    std::string mapData = makeBlockMap(newFile, bs);
+    CHECK(parseBlockMap(mapData, &map));
+    CHECK_EQ(map.size, (int64_t)newFile.size());
+    CHECK(!parseBlockMap(mapData.substr(0, mapData.size() - 1), &map));
+    CHECK(parseBlockMap(mapData, &map));
+
+    std::vector<int64_t> where;
+    CHECK(findBlocks("unit_update_old.AppImage", map, &where, nullptr));
+    const int64_t fetch = blockBytesToFetch(map, where);
+    // the changed areas: ~2 blocks at the insertion, ~3 in the middle, ~2 at the end
+    CHECK(fetch > 0);
+    CHECK(fetch <= 10 * (int64_t)bs);
+
+    TinyServer server;
+    CHECK(server.start());
+    server.routes["/new.AppImage"] = newFile;
+    std::atomic<int64_t> got{0};
+    std::string err;
+    CHECK(buildFromBlocks("unit_update_old.AppImage", map, where, server.url("/new.AppImage"), "unit_update_new.AppImage",
+                          &got, nullptr, &err));
+    std::string hex;
+    CHECK(sha256File("unit_update_new.AppImage", &hex));
+    CHECK_EQ(hex, sha256Hex(newFile.data(), newFile.size()));
+    CHECK(got.load() >= fetch);
+    CHECK(got.load() <= fetch + 8 * (int64_t)bs); // small gaps are fetched with their neighbours
+
+    // A server that ignores ranges: fails and leaves nothing behind
+    server.ranges = false;
+    CHECK(!buildFromBlocks("unit_update_old.AppImage", map, where, server.url("/new.AppImage"),
+                           "unit_update_new2.AppImage", &got, nullptr, &err));
+    CHECK(!exists("unit_update_new2.AppImage"));
+    // A server with other content: the blocks do not match the map
+    server.ranges = true;
+    server.routes["/new.AppImage"] = std::string(newFile.size(), 'Q');
+    CHECK(!buildFromBlocks("unit_update_old.AppImage", map, where, server.url("/new.AppImage"),
+                           "unit_update_new2.AppImage", &got, nullptr, &err));
+    CHECK(err.find("does not match") != std::string::npos);
+    CHECK(!exists("unit_update_new2.AppImage"));
+
+    // Same file: nothing to fetch
+    CHECK(parseBlockMap(makeBlockMap(oldFile, bs), &map));
+    CHECK(findBlocks("unit_update_old.AppImage", map, &where, nullptr));
+    CHECK_EQ(blockBytesToFetch(map, where), (int64_t)0);
+    remove("unit_update_old.AppImage");
+    remove("unit_update_new.AppImage");
     setDownloadRetry(40, 2000, 30000, 20);
 }
 

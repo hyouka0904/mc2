@@ -35,6 +35,7 @@ set(SOURCES ${SOURCES}
     net/gos_net.cpp
     update/gos_update.cpp
     update/gos_update_install.cpp
+    update/gos_update_delta.cpp
     )
 
 set(MAIN_SRC gameosmain.cpp)

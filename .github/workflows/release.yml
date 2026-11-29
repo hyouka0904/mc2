@@ -180,6 +180,14 @@ jobs:
             cp "$shots/capture_000300.png" shot_$renderer.png
           done
 
+      # The AppImage's block map: games installed as an AppImage download
+      # only the 64 KiB blocks they do not have (gos_update_delta.cpp)
+      - name: AppImage block map
+        run: |
+          app=$(ls dist/*.AppImage)
+          python3 scripts/blockmap.py "$app"
+          test -s "$app.blockmap"
+
       # One artifact per file, not zipped (upload-artifact v7, archive: false):
       # the run page downloads the installer itself. Large uploads sometimes
       # time out while finalizing; each upload is retried once.

@@ -103,6 +103,10 @@ bool httpGet(const std::string& url, std::string* body, std::string* error, int 
 // and resumes where it stopped (HTTP range). Removes the file on failure.
 bool httpDownload(const std::string& url, const std::string& path, std::atomic<int64_t>* received,
                   const std::atomic<bool>* cancel, std::string* error);
+// Bytes from..to (inclusive) of a file, retried like httpDownload. Fails
+// when the server does not answer with exactly that range (HTTP 206).
+bool httpGetRange(const std::string& url, int64_t from, int64_t to, std::string* body,
+                  const std::atomic<bool>* cancel, std::string* error);
 // Retry policy of httpDownload (tests use short delays).
 void setDownloadRetry(int attempts, int firstDelayMs, int maxDelayMs, int stallSec);
 
@@ -194,6 +198,27 @@ struct Manifest {
     std::string version;
     std::vector<Part> parts;
 };
+// Block updates of the AppImage: <AppImage>.blockmap (scripts/blockmap.py)
+// lists the new file's 64 KiB blocks (rolling checksum, SHA-256 prefix).
+struct BlockMap {
+    int64_t size = 0;
+    uint32_t blockSize = 0;
+    std::vector<uint32_t> weak;
+    std::vector<std::string> strong; // first 16 bytes of the SHA-256, hex
+};
+bool parseBlockMap(const std::string& data, BlockMap* out);
+// The rolling checksum of one block (rsync's a + b sums, 16 bits each).
+uint32_t blockWeak(const void* data, size_t n);
+// For each block of the map: the offset of the same bytes in oldPath, or -1.
+bool findBlocks(const std::string& oldPath, const BlockMap& map, std::vector<int64_t>* where,
+                const std::atomic<bool>* cancel);
+int64_t blockBytesToFetch(const BlockMap& map, const std::vector<int64_t>& where);
+// Writes the new file: present blocks from oldPath, the others downloaded
+// from url with range requests (each checked against the map).
+bool buildFromBlocks(const std::string& oldPath, const BlockMap& map, const std::vector<int64_t>& where,
+                     const std::string& url, const std::string& outPath, std::atomic<int64_t>* received,
+                     const std::atomic<bool>* cancel, std::string* error);
+
 // The manifest asset name for a package name ("" when kind has none).
 std::string manifestSuffix(InstallKind kind);
 bool parseManifest(const std::string& json, Manifest* out);

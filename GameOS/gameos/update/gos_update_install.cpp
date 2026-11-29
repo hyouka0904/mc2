@@ -1254,6 +1254,71 @@ void fail(const std::string& why)
     in.error = why;
 }
 
+// The release's block map of the AppImage, checked against SHA256SUMS.txt.
+bool fetchBlockMap(const Release& rel, const Asset& pkg, const std::string& sumsText, BlockMap* map,
+                   std::string* error)
+{
+    const std::string name = pkg.name + ".blockmap";
+    const Asset* a = nullptr;
+    for (const Asset& x : rel.assets)
+        if (x.name == name)
+            a = &x;
+    std::string expected, body, err;
+    if (!a || !trustedUrl(a->url)) {
+        *error = "no block map";
+        return false;
+    }
+    if (!findChecksum(sumsText, name, &expected)) {
+        *error = name + " is not in SHA256SUMS.txt";
+        return false;
+    }
+    if (!httpGet(a->url, &body, &err, 60)) {
+        *error = name + ": " + err;
+        return false;
+    }
+    if (sha256Hex(body.data(), body.size()) != expected || !parseBlockMap(body, map)) {
+        *error = name + ": checksum does not match";
+        return false;
+    }
+    return true;
+}
+
+// AppImage: puts the new AppImage together from the running one and the
+// blocks that changed. False (and nothing written) when that is not possible.
+bool blockDownload(const Release& rel, const Asset& asset, const std::string& sumsText, const std::string& oldFile,
+                   const std::string& part)
+{
+    Installer& in = installer();
+    BlockMap map;
+    std::string err;
+    std::vector<int64_t> where;
+    if (!fetchBlockMap(rel, asset, sumsText, &map, &err)) {
+        fprintf(stderr, "update: whole AppImage (%s)\n", err.c_str());
+        return false;
+    }
+    if (!findBlocks(oldFile, map, &where, &in.cancel)) {
+        fprintf(stderr, "update: whole AppImage (cannot read %s)\n", oldFile.c_str());
+        return false;
+    }
+    const int64_t bytes = blockBytesToFetch(map, where);
+    fprintf(stderr, "update: block update, %s of %s to download\n", formatSize(bytes).c_str(),
+            formatSize(map.size).c_str());
+    {
+        std::lock_guard<std::mutex> lock(in.m);
+        in.total = bytes;
+        in.totalKnown = true;
+    }
+    if (!buildFromBlocks(oldFile, map, where, asset.url, part, &in.received, &in.cancel, &err)) {
+        fprintf(stderr, "update: block update failed (%s), downloading the whole AppImage\n", err.c_str());
+        std::lock_guard<std::mutex> lock(in.m);
+        in.total = asset.size;
+        in.totalKnown = asset.size > 0;
+        in.received = 0;
+        return false;
+    }
+    return true;
+}
+
 void downloadThread(Release rel, Asset asset, Asset sums, std::string dir)
 {
     Installer& in = installer();
@@ -1279,10 +1344,26 @@ void downloadThread(Release rel, Asset asset, Asset sums, std::string dir)
         in.version = rel.version;
         return;
     }
-    fprintf(stderr, "update: downloading %s\n", asset.url.c_str());
-    if (!httpDownload(asset.url, part, &in.received, &in.cancel, &err)) {
-        fail("download: " + err);
+    InstallKind kind;
+    std::string oldFile;
+    {
+        std::lock_guard<std::mutex> lock(in.m);
+        kind = in.kind;
+        oldFile = in.root;
+    }
+    bool built = false;
+    if (kind == InstallKind::LinuxAppImage)
+        built = blockDownload(rel, asset, sumsText, oldFile, part);
+    if (!built && in.cancel) {
+        fail("download: cancelled");
         return;
+    }
+    if (!built) {
+        fprintf(stderr, "update: downloading %s\n", asset.url.c_str());
+        if (!httpDownload(asset.url, part, &in.received, &in.cancel, &err)) {
+            fail("download: " + err);
+            return;
+        }
     }
     if (!sha256File(part, &actual) || actual != expected) {
         remove(part.c_str());
@@ -1365,6 +1446,25 @@ void estimateThread(std::string version, Asset manifestAsset, Asset sums, std::s
     Installer& in = installer();
     std::lock_guard<std::mutex> lock(in.m);
     if (in.estimateVersion == version)
+        in.estimate = bytes;
+}
+
+// AppImage: how much a block update would download.
+void blockEstimateThread(Release rel, Asset asset, Asset sums, std::string oldFile)
+{
+    std::string sumsText, err;
+    BlockMap map;
+    std::vector<int64_t> where;
+    std::atomic<bool> never{false};
+    if (!httpGet(sums.url, &sumsText, &err, 30) || !fetchBlockMap(rel, asset, sumsText, &map, &err) ||
+        !findBlocks(oldFile, map, &where, &never))
+        return;
+    const int64_t bytes = blockBytesToFetch(map, where);
+    fprintf(stderr, "update: about %s to download for %s (block update)\n", formatSize(bytes).c_str(),
+            rel.version.c_str());
+    Installer& in = installer();
+    std::lock_guard<std::mutex> lock(in.m);
+    if (in.estimateVersion == rel.version)
         in.estimate = bytes;
 }
 
@@ -1689,8 +1789,12 @@ void startEstimate()
         if (!dir.empty())
             std::thread(estimateThread, rel.version, asset, sums, root, dir).detach();
     } else if (pickAsset(rel, kind, &asset) && asset.size > 0) {
-        std::lock_guard<std::mutex> lock(in.m);
-        in.estimate = asset.size;
+        {
+            std::lock_guard<std::mutex> lock(in.m);
+            in.estimate = asset.size;
+        }
+        if (kind == InstallKind::LinuxAppImage)
+            std::thread(blockEstimateThread, rel, asset, sums, root).detach();
     }
 }
 

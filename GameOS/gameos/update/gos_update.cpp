@@ -709,8 +709,9 @@ static std::wstring widen(const std::string& s)
 // rangeFrom > 0 asks for the rest of the file from that byte; *status gets
 // the HTTP status (200, or 206 for a partial answer) before the first data.
 static bool httpFetch(const std::string& url, const char* accept, int timeoutSec, const DataFn& onData,
-                      std::string* error, int64_t rangeFrom = 0, long* status = nullptr)
+                      std::string* error, int64_t rangeFrom = 0, long* status = nullptr, int64_t rangeTo = -1)
 {
+    const bool ranged = rangeFrom > 0 || rangeTo >= 0;
     std::wstring wurl = widen(url);
     URL_COMPONENTS uc;
     memset(&uc, 0, sizeof(uc));
@@ -744,8 +745,9 @@ static bool httpFetch(const std::string& url, const char* accept, int timeoutSec
                                      WINHTTP_DEFAULT_ACCEPT_TYPES, secure ? WINHTTP_FLAG_SECURE : 0);
     if (request) {
         std::string h = std::string("Accept: ") + accept + "\r\n";
-        if (rangeFrom > 0)
-            h += "Range: bytes=" + std::to_string((long long)rangeFrom) + "-\r\n";
+        if (ranged)
+            h += "Range: bytes=" + std::to_string((long long)rangeFrom) + "-" +
+                 (rangeTo >= 0 ? std::to_string((long long)rangeTo) : std::string()) + "\r\n";
         const std::wstring headers = widen(h);
         if (WinHttpSendRequest(request, headers.c_str(), (DWORD)-1L, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) &&
             WinHttpReceiveResponse(request, nullptr)) {
@@ -754,7 +756,7 @@ static bool httpFetch(const std::string& url, const char* accept, int timeoutSec
                                 WINHTTP_HEADER_NAME_BY_INDEX, &code, &size, WINHTTP_NO_HEADER_INDEX);
             if (status)
                 *status = (long)code;
-            if (code != 200 && !(code == 206 && rangeFrom > 0)) {
+            if (code != 200 && !(code == 206 && ranged)) {
                 if (error) *error = "HTTP " + std::to_string(code);
             } else {
                 std::vector<char> buf(64 * 1024);
@@ -893,8 +895,9 @@ size_t writeBody(char* ptr, size_t size, size_t n, void* user)
 // the HTTP status (200, or 206 for a partial answer) before the first data.
 static bool httpFetchCurl(const std::string& url, const char* accept, int timeoutSec, bool totalTimeout,
                           const DataFn& onData, std::string* error, int64_t rangeFrom = 0,
-                          long* status = nullptr)
+                          long* status = nullptr, int64_t rangeTo = -1)
 {
+    const bool ranged = rangeFrom > 0 || rangeTo >= 0;
     CurlApi* api = curlApi();
     if (!api->loaded) {
         if (error) *error = "libcurl not found";
@@ -907,11 +910,12 @@ static bool httpFetchCurl(const std::string& url, const char* accept, int timeou
     }
     long code = 0;
     Sink sink{&onData, status ? status : &code, c, api};
-    sink.partialOk = rangeFrom > 0;
+    sink.partialOk = ranged;
     const std::string acceptHeader = std::string("Accept: ") + accept;
     curl_slist* headers = api->slist_append(nullptr, acceptHeader.c_str());
-    const std::string rangeHeader = "Range: bytes=" + std::to_string((long long)rangeFrom) + "-";
-    if (rangeFrom > 0)
+    const std::string rangeHeader = "Range: bytes=" + std::to_string((long long)rangeFrom) + "-" +
+                                    (rangeTo >= 0 ? std::to_string((long long)rangeTo) : std::string());
+    if (ranged)
         headers = api->slist_append(headers, rangeHeader.c_str());
     api->easy_setopt(c, kCurlOptUrl, url.c_str());
     api->easy_setopt(c, kCurlOptUserAgent, kUserAgent);
@@ -934,7 +938,7 @@ static bool httpFetchCurl(const std::string& url, const char* accept, int timeou
     api->slist_free_all(headers);
     if (status)
         *status = code;
-    if (code == 206 && rangeFrom > 0)
+    if (code == 206 && ranged)
         code = 200;
     if (code != 200 && code != 0) {
         if (error) *error = "HTTP " + std::to_string(code);
@@ -1095,6 +1099,55 @@ bool httpDownload(const std::string& url, const std::string& path, std::atomic<i
         if (error) *error = err;
     }
     return ok;
+}
+
+bool httpGetRange(const std::string& url, int64_t from, int64_t to, std::string* body,
+                  const std::atomic<bool>* cancel, std::string* error)
+{
+    const int64_t want = to - from + 1;
+    std::string err;
+    int delay = g_retryFirstDelayMs;
+    for (int attempt = 0; ; ++attempt) {
+        std::string data;
+        long status = 0;
+        err.clear();
+        const DataFn onData = [&](const char* p, size_t n) {
+            if (cancel && *cancel) {
+                err = "cancelled";
+                return false;
+            }
+            if ((int64_t)(data.size() + n) > want) {
+                err = "server sent more than asked for";
+                return false;
+            }
+            data.append(p, n);
+            return true;
+        };
+#ifdef _WIN32
+        bool ok = httpFetch(url, "application/octet-stream", g_stallSec, onData, &err, from, &status, to);
+#else
+        bool ok = httpFetchCurl(url, "application/octet-stream", g_stallSec, false, onData, &err, from, &status, to);
+#endif
+        if (ok && status == 206 && (int64_t)data.size() == want) {
+            if (body)
+                *body = std::move(data);
+            return true;
+        }
+        if (ok) {
+            // A whole file instead of the piece: ranges do not work there
+            if (error) *error = status == 206 ? "short answer" : "the server ignores ranges";
+            return false;
+        }
+        if ((cancel && *cancel) || (status >= 400 && status < 500 && status != 408 && status != 429) ||
+            attempt + 1 >= g_retryAttempts) {
+            if (error) *error = err.empty() ? "HTTP " + std::to_string(status) : err;
+            return false;
+        }
+        fprintf(stderr, "update: range request interrupted (%s), trying again in %d s\n", err.c_str(), delay / 1000);
+        for (int waited = 0; waited < delay && !(cancel && *cancel); waited += 100)
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        delay = delay * 2 > g_retryMaxDelayMs ? g_retryMaxDelayMs : delay * 2;
+    }
 }
 
 //==============================================================================

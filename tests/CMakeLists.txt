@@ -116,7 +116,7 @@ mc2_add_unit_test(unit_net
 
 find_package(Threads REQUIRED)
 mc2_add_unit_test(unit_update
-    SOURCES unit/test_update.cpp ${MC2_GAMEOS_DIR}/update/gos_update.cpp ${MC2_GAMEOS_DIR}/update/gos_update_install.cpp
+    SOURCES unit/test_update.cpp ${MC2_GAMEOS_DIR}/update/gos_update.cpp ${MC2_GAMEOS_DIR}/update/gos_update_install.cpp ${MC2_GAMEOS_DIR}/update/gos_update_delta.cpp
     INCLUDES ${MC2_GAMEOS_DIR}
     LIBS Threads::Threads ZLIB::ZLIB ${CMAKE_DL_LIBS})
 if(WIN32)

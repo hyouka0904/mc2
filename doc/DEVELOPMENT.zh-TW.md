@@ -265,7 +265,10 @@ cd game && ./mc2
   - 只改程式時只下載程式區塊：Linux 約 5 MB（打包時拿掉執行檔的除錯資訊，保留函式名稱），Windows 是 `mc2.exe` 加上 DLL 的大小。資料沒改時，每個 Release 的資料區塊都相同：遊戲資料的建置現在每次逐位元組相同（以前 `aseconv` 會寫出未初始化的位元組，讓 `tgl.fst` 每次建置都不一樣；`mclib/tgl.*`、`msl.cpp` 現在會先清零）。
   - 遊戲資料夾不能寫入時（Windows 裝在 Program Files 給所有使用者）：遊戲用系統管理員權限啟動 `mc2.exe -apply-update <計畫檔>`（跳一次 UAC），等它完成再重新啟動。這個輔助程式負責寫入檔案、把舊檔排定在 Windows 下次重新開機時刪除，並更新「已安裝的應用程式」顯示的版本。
   - 區塊更新新增的檔案不在安裝程式的解除安裝清單裡，解除安裝後會留在遊戲資料夾。
-  - AppImage 和 macOS 仍然下載整包；沒有清單的 Release 也一樣。
+  - macOS 仍然下載整包；沒有清單的 Release 也一樣。
+- **區塊更新**（Linux AppImage）：Release 流程用 `scripts/blockmap.py` 產生 `<AppImage>.blockmap`（檔案大小，以及每個 64 KiB 區塊的 rsync 式滾動校驗值和 SHA-256 前 16 位元組；列在 `SHA256SUMS.txt`）。遊戲（`gos_update_delta.cpp`）在正在執行的 AppImage 裡逐位元組比對，找出新檔每個區塊在舊檔的任何位置（先滾動校驗值，再 SHA-256），其餘用 HTTP Range 下載，相近的區段合併成一次請求，每段都對照清單檢查。新檔寫在舊檔旁邊，像整包下載一樣驗證；任何失敗都改下載整包。AppImage 裡 squashfs 的資料區塊在不同版本間逐位元組相同，test.46 到 test.48 只需 621 MB 中的 3.3 MB（掃描約 4 秒、3 次請求）。預計下載量也用同樣的掃描。`blockmap.py --plan <舊檔> <清單>` 可預覽要下載多少。
+
+  連線中斷或卡住（20 秒沒有資料，例如換了網路）的下載會自動重試約 15 分鐘（間隔 2 秒、4 秒……最多 30 秒），從已下載的位置用 HTTP `Range` 接著下載（伺服器回整個檔案時從頭開始）。檔案不存在（HTTP 4xx）不重試。
 
   所有新檔案都先寫成 `*.mc2new`，全部寫完才開始改名，所以下載壞掉時什麼都不會改。只接受 `https://github.com/hyouka0904/mc2/releases/download/` 的下載（或 `MC2_UPDATE_URL` 的測試伺服器）。其他情況（不認得的安裝方式、資料夾唯讀、沒有對應安裝包、失敗）都退回打開 Release 頁面。下載好但還沒安裝的安裝包，下次啟動會直接使用；比較舊的會刪掉。
 - 檢查碼只能防下載損壞，防不了 GitHub 帳號被盜；簽章（minisign，工作清單的 U4）還沒做。
