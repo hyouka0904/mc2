@@ -2094,16 +2094,6 @@ int
 	}
 
 
-#if	0	//def	I_SAY_YES_TO_DUAL_TEXTURES
-	if(MLRState::GetMultitextureLightMap() == true && state.GetMultiTextureMode()!=MLRState::MultiTextureOffMode)
-	{
-		CheckVertices1( gos_vertices2uv, numGOSVertices );
-	}
-	else
-	{
-		CheckVertices( gos_vertices, numGOSVertices, false );
-	}
-#endif	//		//	I_SAY_YES_TO_DUAL_TEXTURES
 
 
 	Stop_Timer(Clipping_Time);

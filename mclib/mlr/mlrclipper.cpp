@@ -34,10 +34,6 @@ DrawEffectInformation::DrawEffectInformation()
 	//state = NULL;
 	effectToWorld = NULL;
 
-#if 0	
-	activeLights = NULL;
-	nrOfActiveLights = 0;
-#endif
 
 	clippingFlags.SetClippingState(0);
 };

@@ -819,16 +819,6 @@ int Logistics::DoBeginMission()
 #ifndef TEST_SHELL
 //---------------------------
 // Networking startup code...
-#if 0
-	/*MPlayer->launchedFromLobby =*/ gos_NetCheckLobby();
-	Environment.NetworkGame = TRUE;
-	if (!MPlayer->launchedFromLobby) {
-		if (!gos_NetStartGame(0)) {
-			//gos_TerminateApplication();
-			return;
-		}
-	}
-#endif				
 
 if (!MPlayer) {
 	logistics->setLogisticsState(log_DONE);

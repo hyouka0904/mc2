@@ -3140,14 +3140,6 @@ long BattleMech::init (FitIniFile* mechFile) {
 				//--------------------------------------------------------
 				// The following line assumes the "new" crit hit system...
 				body[curLocation].totalSpaces += MasterComponent::masterList[inventory[spaceData[0]].masterID].getSize();
-#if 0
-				if (body[curLocation].totalSpaces > NumLocationCriticalSpaces[curLocation])
-				{
-					char fatalMsg[250];
-					sprintf(fatalMsg,"Too Many Critical Spaces in %s",mechFile->getFilename());
-					Fatal(curLocation,fatalMsg);
-				}
-#endif
 				//--------------------------------------------------------
 				// Preserve critical component indices for quick access...
 				switch (MasterComponent::masterList[inventory[spaceData[0]].masterID].getForm())
@@ -3320,84 +3312,6 @@ long BattleMech::init (FilePtr mechFile) {
 
 long BattleMech::write (FilePtr mechFile) {
 
-#if 0
-	GameObject::write(mechFile);
-
-	mechFile->writeString(moverName);
-	mechFile->writeString(icon);
-	mechFile->writeByte(chassis);
-	mechFile->writeLong((long)isEndoSteel);
-	mechFile->writeFloat(maxTonnage);
-	mechFile->writeFloat(tonsInternalStructure);
-	//mechFile->writeByte(NUM_MECH_BODY_LOCATIONS); //obviously we know this...
-	for (long i = 0; i < NUM_MECH_BODY_LOCATIONS; i++) {
-		mechFile->writeLong((long)body[i].CASE);
-		mechFile->write((MemoryPtr)body[i].criticalSpaces, sizeof(CriticalSpace) * NumLocationCriticalSpaces[i]);
-		mechFile->writeFloat(body[i].curInternalStructure);
-		mechFile->writeByte((byte)body[i].maxInternalStructure);
-		mechFile->writeByte((byte)body[i].hotSpotNumber);
-		//mechFile->writeByte((byte)damageState); //calc this upon load
-	}
-	//mechFile->writeLong(maxCV); //calc upon load
-	//mechFile->writeLong(curCV); //calc upon load
-	//mechFile->writeLong(fieldedCV); // only used in combat
-	
-	mechFile->writeByte((byte)armorType);
-	mechFile->writeFloat(armorTonnage);
-	//mechFile->writeByte(NUM_MECH_ARMOR_LOCATIONS); //again, we know this for mechs...
-	mechFile->write((MemoryPtr)armor, sizeof(ArmorLocation) * NUM_MECH_ARMOR_LOCATIONS);
-
-	//--------------------------------------------------------------------------
-	// NOTE: The following line will be needed once we have the Team Data Files.
-	//mechFile->writeByte(pilotIndex); //points to pilot on PlayerTeam, or -1 if none
-
-	mechFile->writeLong(numOther);
-	mechFile->writeLong(numWeapons);
-	mechFile->writeLong(numAmmos);
-
-	for (i = 0; i < numOther; i++) {
-		mechFile->writeByte((byte)inventory[i].masterID);
-		mechFile->writeByte((byte)inventory[i].health);
-		mechFile->writeByte((byte)(inventory[i].disabled == true));
-		mechFile->writeByte((byte)inventory[i].facing);
-		mechFile->writeShort(inventory[i].amount);
-		mechFile->writeByte((byte)inventory[i].bodyLocation);
-	}
-
-	for (i = 0; i < numWeapons; i++) {
-		mechFile->writeByte((byte)inventory[i].masterID);
-		mechFile->writeByte((byte)inventory[i].health);
-		mechFile->writeByte((byte)(inventory[i].disabled == true));
-		mechFile->writeByte((byte)inventory[i].facing);
-		mechFile->writeShort(inventory[i].amount);
-		mechFile->writeByte((byte)inventory[i].bodyLocation);
-	}
-
-	for (i = 0; i < numAmmos; i++) {
-		mechFile->writeByte((byte)inventory[i].masterID);
-		mechFile->writeByte((byte)inventory[i].health);
-		mechFile->writeByte((byte)(inventory[i].disabled == true));
-		mechFile->writeByte((byte)inventory[i].facing);
-		mechFile->writeShort(inventory[i].amount);
-		mechFile->writeByte((byte)inventory[i].bodyLocation);
-	}
-
-	mechFile->writeByte((byte)cockpit);
-	mechFile->writeByte((byte)engine);
-	mechFile->writeByte((byte)lifeSupport);
-	mechFile->writeByte((byte)sensor);
-	mechFile->writeByte((byte)ecm);
-	mechFile->writeByte((byte)probe);
-	mechFile->writeByte((byte)jammer);
-	mechFile->writeByte((byte)numAntiMissileSystems);
-	mechFile->write((MemoryPtr)antiMissileSystem, MAX_ANTI_MISSILE_SYSTEMS);
-
-	mechFile->writeFloat(maxMoveSpeed);
-
-	//---------------------------------------------------------------------------------
-	// Do we need to preserve the object type data? Yes, at least the type id so we can
-	// recreate the pointer to it upon load...
-#endif
 
 	return(NO_ERR);
 }
@@ -3543,16 +3457,6 @@ void BattleMech::pilotingCheck (unsigned long situation, float modifier) {
 
 	//-----------------
 	// So, did we pass?
-#if 0
-	if (situation & PILOTCHECK_SITUATION_JUMPING)
-	{
-		failedPilotingCheck = (pilotRoll >= pilot->getSkill(MWS_JUMPING) + PilotJumpMod);
-		pilot->skillPoints[MWS_JUMPING] += SkillTry[MWS_JUMPING];
-		if (!failedPilotingCheck)
-			pilot->skillPoints[MWS_JUMPING] += SkillSuccess[MWS_JUMPING];
-	}
-	else
-#endif
 	{
 		failedPilotingCheck = (pilotRoll >= pilot->getSkill(MWS_PILOTING));
 		pilot->skillPoints[MWS_PILOTING] += SkillTry[MWS_PILOTING];
@@ -4112,32 +4016,6 @@ void BattleMech::updateMoveStateGoal (void) {
 	// right step in the path...
 	MovePathPtr path = pilot->getMovePath();
 
-#if 0
-	if (path->numSteps > 0) {
-		Stuff::Vector3D wayPt = path->stepList[path->curStep].destination;
-		float distanceFromWayPt = distanceFrom(wayPt);
-
-		float cushion = Mover::marginOfError[0];
-		if (path->curStep == (path->numSteps - 1))
-			cushion = Mover::marginOfError[1];
-		if (distanceFromWayPt < cushion) {
-			//-------------------------------------------
-			// Reached it, so go to the next waypoint...
-			//pilot->setMoveTimeOfLastStep(scenarioTime);
-			if ((path->curStep + 1) < path->numSteps) {
-				long curDir = path->stepList[path->curStep + 1].direction;
-				if (curDir > 7) {
-					//--------------------------
-					// Jump to next path step...
-					//newGestureStateGoal = 6;
-					//return(false);
-					}
-				else
-					wayPt = path->stepList[path->curStep + 1].destination;
-			}
-		}
-	}
-#endif
 
 	Stuff::Vector3D targetPosition;
 	targetPosition.Zero();
@@ -6200,19 +6078,6 @@ long BattleMech::update (void)
 	}
 
 // TEMP BLOCK OUT FOR MC2 port...
-#if 0
-	//-------------------------------------------------------------------------------
-	// Let the ObjectManager know which block the Mech is in for Collision Purposes
-	float xCoord = position.x - Terrain::mapTopLeft3d100.x;
-	float yCoord = Terrain::mapTopLeft3d100.y + position.y ;
-
-	float divisor = (Terrain::verticesBlockSide * Terrain::metersPerVertex);
-	xCoord /= divisor;
-	yCoord /= divisor;
-
-	long blockNumber = agfloor(xCoord) + (agfloor(yCoord) * Terrain::blocksMapSide);
-	addMoverToList(blockNumber);
-#endif
 
 	//---------------------------------------------------------------------------------
 	// Setup the Render stuff here.  Must do in Update to avoid texture lock in render!
@@ -6870,16 +6735,8 @@ bool BattleMech::hitInventoryItem (long itemIndex, bool setupOnly) {
 //					sensorSystem->broken = true;
 				break;
 			case COMPONENT_FORM_ECM:
-#if 0
-				Team::teams[teamId]->removeECM(teamEcmTracker);
-				teamEcmTracker = NULL;
-#endif
 				break;
 			case COMPONENT_FORM_JAMMER:
-#if 0
-				Team::teams[teamId]->removeJammer(teamJammerTracker);
-				teamJammerTracker = NULL;
-#endif
 				break;
 			case COMPONENT_FORM_ACTUATOR:
 				damageHotSpot = 0;
@@ -7376,33 +7233,6 @@ float BattleMech::weaponLocked (long weaponIndex, Stuff::Vector3D targetPosition
 
 //---------------------------------------------------------------------------
 
-#if 0
-// UNDER CONSTRUCTION :)
-bool weaponsLockedWithApproach (vector_3d goalPos, vector_3d targetPos, bool forwardApproached) {
-
-	GameObjectPtr target = pilot->getCurrentTarget();
-	if (!target)
-		return(-2);
-
-	vector_3d targetPosition = target->getPosition();
-
-	long numLocked = 0;
-	float fireArc = getFireArc();
-	if (listSize == -1)
-		for (long item = numOther; item < (numOther + numWeapons); item++) {
-			float relAngle = weaponLocked(item, targetPosition);
-			if ((relAngle >= -fireArc) && (relAngle <= fireArc))
-				list[numLocked++] = item;
-		}
-	else
-		for (long item = 0; item < listSize; item++) {
-			float relAngle = weaponLocked(list[item], targetPosition);
-			if ((relAngle >= -fireArc) && (relAngle <= fireArc))
-				list[numLocked++] = list[item];
-		}
-	return(numLocked);
-}
-#endif
 
 //---------------------------------------------------------------------------
 

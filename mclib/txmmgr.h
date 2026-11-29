@@ -787,27 +787,6 @@ class MC_TextureManager
 	
 					if (vertices < (masterTextureNodes[nodeId].vertexData->vertices + masterTextureNodes[nodeId].vertexData->numVertices))
 					{
-						#if 0
-						if ((data[0].u > 64.0f) ||
-							(data[0].u < -64.0f) || 
-							(data[1].u > 64.0f) ||  
-							(data[1].u < -64.0f) ||  
-							(data[2].u > 64.0f) ||  
-							(data[2].u < -64.0f))
-						{
-							PAUSE(("Vertex U Out of range"));
-						}
-
-						if ((data[0].v > 64.0f) ||
-							(data[0].v < -64.0f) || 
-							(data[1].v > 64.0f) ||  
-							(data[1].v < -64.0f) ||  
-							(data[2].v > 64.0f) ||  
-							(data[2].v < -64.0f))
-						{
-							PAUSE(("Vertex V Out of range"));
-						}
-						#endif
 
 						memcpy(vertices,data,sizeof(gos_VERTEX) * 3);
 						vertices += 3;
@@ -838,27 +817,6 @@ class MC_TextureManager
 	
 					if (vertices < (masterTextureNodes[nodeId].vertexData2->vertices + masterTextureNodes[nodeId].vertexData2->numVertices))
 					{
-						#if 0
-						if ((data[0].u > 64.0f) ||
-							(data[0].u < -64.0f) || 
-							(data[1].u > 64.0f) ||  
-							(data[1].u < -64.0f) ||  
-							(data[2].u > 64.0f) ||  
-							(data[2].u < -64.0f))
-						{
-							PAUSE(("Vertex U Out of range"));
-						}
-
-						if ((data[0].v > 64.0f) ||
-							(data[0].v < -64.0f) || 
-							(data[1].v > 64.0f) ||  
-							(data[1].v < -64.0f) ||  
-							(data[2].v > 64.0f) ||  
-							(data[2].v < -64.0f))
-						{
-							PAUSE(("Vertex V Out of range"));
-						}
-						#endif
 						
 						memcpy(vertices,data,sizeof(gos_VERTEX) * 3);
 						vertices += 3;
@@ -887,27 +845,6 @@ class MC_TextureManager
 	
 					if (vertices < (masterTextureNodes[nodeId].vertexData3->vertices + masterTextureNodes[nodeId].vertexData3->numVertices))
 					{
-						#if 0
-						if ((data[0].u > 64.0f) ||
-							(data[0].u < -64.0f) || 
-							(data[1].u > 64.0f) ||  
-							(data[1].u < -64.0f) ||  
-							(data[2].u > 64.0f) ||  
-							(data[2].u < -64.0f))
-						{
-							PAUSE(("Vertex U Out of range"));
-						}
-
-						if ((data[0].v > 64.0f) ||
-							(data[0].v < -64.0f) || 
-							(data[1].v > 64.0f) ||  
-							(data[1].v < -64.0f) ||  
-							(data[2].v > 64.0f) ||  
-							(data[2].v < -64.0f))
-						{
-							PAUSE(("Vertex V Out of range"));
-						}
-						#endif
 						
 						memcpy(vertices,data,sizeof(gos_VERTEX) * 3);
 						vertices += 3;

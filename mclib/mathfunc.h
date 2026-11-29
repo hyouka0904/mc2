@@ -122,37 +122,6 @@ inline long float2long (float val)
 	long result = long(val);
 	return result;
 	
-#if 0
-	float point5 = 0.49f;
-	if (val < 0.0f)
-	{
-		__asm
-		{
-			fld		val
-			fadd	point5
-			fistp	result
-		}
-	}
-	else
-	{
-		__asm
-		{
-			fld		val
-			fsub	point5
-			fistp	result
-		}
-	}
-
-	return result;
-
-	if (val > 0.0f)
-		val -= 0.49999999f;
-	else
-		val += 0.49999999f;
-
-	val += 3 << 22;
-	return ((*(long*)&val)&0x007fffff) - 0x00400000;
-#endif
 }
 
 //---------------------------------------------------------------------------
@@ -181,34 +150,7 @@ inline float mc2_atan2 (float f1, float f2)
 }
 
 // sebi: implemented in math.h
-#if 0
-//---------------------------------------------------------------------------
-inline float fmax (float f1, float f2)
-{
-	if (f1 > f2)
-		return f1;
-	else
-		return f2;
-}
 
-//---------------------------------------------------------------------------
-inline float fmin (float f1, float f2)
-{
-	if (f1 < f2)
-		return f1;
-	else
-		return f2;
-}
-#endif
-
-#if 0 // defined in vec.h
-#ifndef max
-template<typename T> T max(const T& a, const T& b) { return a > b ? a : b; }
-#endif
-#ifndef min
-template<typename T> T min(const T& a, const T& b) { return a < b ? a : b; }
-#endif
-#endif
 
 //---------------------------------------------------------------------------
 inline float sign2 (float f1)

@@ -1140,10 +1140,6 @@ long Turret::addWeaponFireChunks (long which, unsigned long* packedChunkBuffer, 
 	if ((numWeaponFireChunks[which] + numChunks) >= MAX_WEAPONFIRE_CHUNKS)
 		Fatal(0, " Turret::addWeaponFireChunks--Too many weaponfire chunks ");
 
-#if 0
-	memcpy(&weaponFireChunks[which][numWeaponFireChunks[which]], packedChunkBuffer, 4 * numChunks);
-	numWeaponFireChunks[which] += numChunks;
-#else
 	for (long i = 0; i < numChunks; i++) {
 		weaponFireChunks[which][numWeaponFireChunks[which]++] = packedChunkBuffer[i];
 		//---------------
@@ -1153,7 +1149,6 @@ long Turret::addWeaponFireChunks (long which, unsigned long* packedChunkBuffer, 
 		chunk.data = packedChunkBuffer[i];
 		chunk.unpack(this);
 	}
-#endif
 	return(numWeaponFireChunks[which]);
 }
 

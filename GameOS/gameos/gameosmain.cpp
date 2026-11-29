@@ -45,9 +45,6 @@ extern void gos_SetGPUShapes(bool enable);
 #include "update/gos_update.h"
 
 static bool g_exit = false;
-#if 0
-static camera g_camera;
-#endif
 
 static void handle_key_down( const SDL_KeyboardEvent& key ) {
     switch( key.key ) {
@@ -440,12 +437,6 @@ int main(int argc, char** argv)
         gos_update::cleanupAfterUpdate(MC2_VERSION);
     }
 
-#if 0
-	float aspect = (float)w/(float)h;
-	mat4 proj_mat = frustumProjMatrix(-aspect*0.5f, aspect*0.5f, -.5f, .5f, 1.0f, 100.0f);
-	g_camera.set_projection(proj_mat);
-	g_camera.set_view(mat4::translation(vec3(0, 0, -16)));
-#endif
 
 	timing::init();
 

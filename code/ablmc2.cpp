@@ -2500,12 +2500,6 @@ void execEndTimer (void) {
 
 // NOT REALLY NECESSARY ANYMORE--since the timers have no callback, they just
 // keep counting down... no harm...
-#if 0
-	if ((timerId < SCENARIOTIMER1) || (timerId > SCENARIOTIMER8))
-		timerId = 0;
-	else
-		application->RemoveTimer(application,timerId);
-#endif
 }
 	
 //*****************************************************************************
@@ -4819,11 +4813,6 @@ void execSetDebugString (void) {
 		if (pilot)
 			pilot->setDebugString(stringNum, debugString);
 	}
-#if 0
-	ABLi_popInteger();
-	ABLi_popInteger();
-	ABLi_popCharPtr();
-#endif
 }
 
 //*****************************************************************************

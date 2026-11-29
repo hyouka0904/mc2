@@ -136,12 +136,6 @@ void updateMouseState() {
             mi->button_state_[idx] = 
                 (prev_ks==KS_HELD||prev_ks==KS_PRESSED) ? KS_RELEASED : KS_FREE;
         }
-#if 0
-        if(mi->button_state_[idx] == KS_PRESSED)
-            printf("%d pressed\n", idx);
-        if(mi->button_state_[idx] == KS_RELEASED)
-            printf("%d released\n", idx);
-#endif
     }
 }
 
@@ -182,11 +176,6 @@ void updateKeyboardState() {
         }
         ki->last_state_[i] = ls;
 
-#if 0
-        if(ls == KS_PRESSED || ls==KS_RELEASED) {
-            printf("key: %d %s\n", i, ls==KS_PRESSED ? "PRESSED" : "RELEASED");
-        }
-#endif
 
         if(ki->first_pressed_==-1 && ls==KS_PRESSED) {
             ki->first_pressed_ = i;

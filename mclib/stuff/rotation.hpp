@@ -472,14 +472,6 @@ namespace Stuff {
 		// Template support
 		//
 
-#if 0
-		UnitQuaternion&
-			Lerp(
-				const UnitQuaternion& v1,
-				const UnitQuaternion& v2,
-				Scalar t
-			);
-#endif
 
 		UnitQuaternion&
 			Lerp(
@@ -527,15 +519,6 @@ namespace Stuff {
 				const Vector3D &end,
 				const Vector3D &start
 			);
-#if 0
-		UnitQuaternion&
-			Combine(
-				const EulerAngles& v1,
-				Scalar t1,
-				const EulerAngles& v2,
-				Scalar t2
-			);
-#endif
 
 
 

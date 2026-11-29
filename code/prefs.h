@@ -74,15 +74,6 @@ public:
 	bool	saveTranscripts;
 	bool	tutorials;
 
-#if 0
-	long FilterState;
-	long TERRAIN_TXM_SIZE;
-	long ObjectTextureSize;
-	bool	useRealLOS;
-	float doubleClickThreshold;
-	long dragThreshold;
-	DWORD BaseVertexColor;		//This color is applied to all vertices in game as Brightness correction.
-#endif
 };
 
 extern CPrefs prefs;

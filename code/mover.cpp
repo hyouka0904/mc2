@@ -2442,24 +2442,12 @@ void Mover::updateDebugWindow (GameDebugWindow* debugWindow) {
 		else
 			sprintf(s, "pos: [%d, %d](%ld) snsr: %ld[%s]", cellPositionRow, cellPositionCol, distToObj1, sensorRange, contactStr[contStat]);
 		debugWindow->print(s);
-	#if 0
-		if (getObjectClass() == BATTLEMECH) {
-			sprintf(s, "JMP: (%.f) cgid=%d, Su=%d, in=%d, Ar=%d",
-				getJumpRange(),
-				((Mech3DAppearance*)appearance)->getCurrentGestureId(),
-				((Mech3DAppearance*)appearance)->isJumpSetup() ? 1 : 0,
-				((Mech3DAppearance*)appearance)->isInJump() ? 1 : 0,
-				((Mech3DAppearance*)appearance)->isJumpAirborne() ? 1 : 0);
-			debugWindow->print(s);
-		}
-	#else
 		sprintf(s, "range: [%.f/%.f/%.f] %.f",
 			getMinFireRange(),
 			getOptimalFireRange(),
 			getMaxFireRange(),
 			getPilot()->getCurrentTarget() ? distanceFrom(getPilot()->getCurrentTarget()->getPosition()) : 0.0);
 		debugWindow->print(s);
-	#endif
 		strcpy(s, "order: ");
 		if (getPilot()->getNumTacOrdersQueued()) {
 			if (getPilot()->getExecutingTacOrderQueue()) {
@@ -3714,10 +3702,6 @@ long Mover::addWeaponFireChunks (long which, unsigned long* packedChunkBuffer, l
 	if ((numWeaponFireChunks[which] + numChunks) >= MAX_WEAPONFIRE_CHUNKS)
 		Fatal(0, " Mover::addWeaponFireChunks--Too many weaponfire chunks ");
 
-#if 0
-	memcpy(&weaponFireChunks[which][numWeaponFireChunks[which]], packedChunkBuffer, 4 * numChunks);
-	numWeaponFireChunks[which] += numChunks;
-#else
 	for (long i = 0; i < numChunks; i++) {
 		weaponFireChunks[which][numWeaponFireChunks[which]++] = packedChunkBuffer[i];
 		//---------------
@@ -3727,7 +3711,6 @@ long Mover::addWeaponFireChunks (long which, unsigned long* packedChunkBuffer, l
 		chunk.data = packedChunkBuffer[i];
 		chunk.unpack(this);
 	}
-#endif
 	return(numWeaponFireChunks[which]);
 }
 
@@ -3979,30 +3962,6 @@ bool Mover::enemyRevealed (void)
 
 //---------------------------------------------------------------------------
 
-#if 0
-
-void Mover::getDamageClass (long& damageClass, bool& shutDown) {
-
-	//--------------------------------------------
-	// DamageClass is based upon the current CV...
-	float CV = (float)curCV / (float)maxCV;
-	if (CV > 0.90)
-		damageClass = DAMAGE_CLASS_NONE;
-	else if (CV > 0.75)
-		damageClass = DAMAGE_CLASS_LIGHT;
-	else if (CV > 0.50)
-		damageClass = DAMAGE_CLASS_MODERATE;
-	else if (CV > 0.10)
-		damageClass = DAMAGE_CLASS_SEVERE;
-	else
-		damageClass = DAMAGE_CLASS_WRECKAGE;
-
-	//--------------------------------------------
-	// Is the mech currently shutdown due to heat?
-	shutDown = (status == OBJECT_STATUS_SHUTDOWN);
-}
-
-#endif
 
 //------------------------------------------------------------------------------------------
 
@@ -5146,14 +5105,6 @@ int Mover::calcMovePath (MovePathPtr path,
 		}
 	}
 
-	#if 0
-	File* pathDebugFile = new File;
-	pathDebugFile->create("movemap1.dbg");
-	PathFindMap->writeDebug(pathDebugFile);
-	pathDebugFile->close();
-	delete pathDebugFile;
-	pathDebugFile = NULL;
-	#endif
 
 	return(result);
 }
@@ -5245,14 +5196,6 @@ int Mover::calcEscapePath (MovePathPtr path,
 		FindingEscapePath = false;
 	}
 
-#if 0
-		File* pathDebugFile = new File;
-		pathDebugFile->create("movemap1.dbg");
-		PathFindMap->writeDebug(pathDebugFile);
-		pathDebugFile->close();
-		delete pathDebugFile;
-		pathDebugFile = NULL;
-#endif
 	return(result);
 }
 
@@ -5369,28 +5312,6 @@ bool Mover::getPathRangeBlocked (long range, bool* reachedEnd) {
 
 void Mover::updateHustleTime (void) {
 
-#if 0		//Redo when bridges come into play.
-	long overlay = GameMap->getOverlay(cellPositionRow, cellPositionCol);
-
-	//---------------------------------------------------------------------------------
-	// To avoid blocking movement on bridges, we'll keep track of a "hustle" time
-	// for each mover. This will keep us from blocking bridges (and, in the future,
-	// any other weird little predicaments) for our buddies. If we're on a bridge (or
-	// we're recently on a bridge), our hustle flag will get set so we move it (even if
-	// we're in a group move) and don't clog up the tight path...
-	switch (overlay) {
-		case OVERLAY_WATER_BRIDGE_NS:
-		case OVERLAY_WATER_BRIDGE_NS_DESTROYED:
-		case OVERLAY_WATER_BRIDGE_EW:
-		case OVERLAY_WATER_BRIDGE_EW_DESTROYED:
-		case OVERLAY_RAILROAD_WATER_BRIDGE_NS:
-		case OVERLAY_RAILROAD_WATER_BRIDGE_NS_DESTROYED:
-		case OVERLAY_RAILROAD_WATER_BRIDGE_EW:
-		case OVERLAY_RAILROAD_WATER_BRIDGE_EW_DESTROYED:
-			lastHustleTime = scenarioTime;
-			break;
-	}
-#endif
 }
 
 //---------------------------------------------------------------------------
@@ -5520,14 +5441,6 @@ int Mover::calcMovePath (MovePathPtr path,
 		JumpOnBlocked = false;
 	}
 
-	#if 0
-	File* pathDebugFile = new File;
-	pathDebugFile->create("movemap1.dbg");
-	PathFindMap->writeDebug(pathDebugFile);
-	pathDebugFile->close();
-	delete pathDebugFile;
-	pathDebugFile = NULL;
-	#endif
 
 	return(result);
 }

@@ -1376,13 +1376,6 @@ void Building::createBuildingMarines (void) {
 
 					//----------------------------------------------------------------
 					// Multiplayer stuff for vehicle Pilot.  What should I do Glenn?
-				#if 0
-					if (MPlayer) {
-						MPlayer->addToMoverRoster((MoverPtr)parts[i].object);
-						if (parts[i].commanderID == MPlayer->commanderID)
-							MPlayer->addToLocalMovers((MoverPtr)parts[i].object);
-					}
-				#endif
 
 					//--------------------------------------------------------------------
 					// Add the object to the object list, if it exists
@@ -1487,10 +1480,6 @@ long Building::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChu
 				else	//Play the sound effect and do splash damage but don't draw any effect.  We are playing a magical GosFX one!!
 					ObjectManager->createExplosion(EMPTY_EXPLOSION_ID,NULL,hitNodePos,explDamage,explRadius);
 
-#if 0
-				if (type->marksImpassableWhenDestroyed) 
-					appearance->markMoveMap(true,NULL);
-#endif
 
 				appearance->markLOS(true);
 
@@ -1509,13 +1498,6 @@ long Building::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChu
 					GlobalMoveMap[0]->clearPathExistsTable();
 					GlobalMoveMap[1]->clearPathExistsTable();
 				}
-#if 0
-				else	//We want the buildings remaining shape to correctly calc LOS and Impassability
-				{
-					appearance->markLOS();
-					appearance->markMoveMap(false,NULL);	//Then, use the destroyed shape to mark impassable
-				}
-#endif							
 				if (CombatLog) {
 					char s[1024];
 					sprintf(s, "[%.2f] building.destroyed: [%05ld]%s", scenarioTime, this->getPartId(), this->getName());

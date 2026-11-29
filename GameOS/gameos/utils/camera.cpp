@@ -92,20 +92,6 @@ void camera::update(float dt)
 	view_proj_inv_ = inv_view_*inv_proj_;
 
 	// test sample point: should be the same as in kernel
-#if 0
-	vec4 corner_pr(-1.f, -1.f, -1.0f, 1.0);
-	vec4 corner_view = inv_proj_*corner_pr;
-	vec4 corner_world = inv_view_*corner_view;
-	corner_world.w = 0.0f;
-
-	vec4 corner_world2 = inv_proj_view*corner_pr;
-	corner_world2.w = 0.0f;
-
-	assert( fabs(corner_world.getX()-corner_world2.getX()) < 0.00001f);
-	assert( fabs(corner_world.getY()-corner_world2.getY()) < 0.00001f);
-	assert( fabs(corner_world.getZ()-corner_world2.getZ()) < 0.00001f);
-	assert( fabs(corner_world.getW()-corner_world2.getW()) < 0.00001f);
-#endif
 	
 	vec3 v = invView.getForwardVec();
 	lookat[0] = v.x; lookat[1] = v.y; lookat[2] = v.z; lookat[3] = 0.0f;

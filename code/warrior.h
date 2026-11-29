@@ -615,12 +615,6 @@ typedef struct _SituationOrders {
 
 } SituationOrders;
 
-#if 0
-typedef struct _RoleOrders {
-	float						time;
-	MechWarriorRole				role;
-} RoleOrders;
-#endif
 
 //------------------------------------------------------------------------------------------
 
@@ -1851,18 +1845,6 @@ class MechWarrior {
 			return isPlayingMsg;
 		}
 
-#if 0
-		//-------------
-		// Role Orders
-
-		long getRole (void) {
-			return(roleOrders.role);
-		}
-
-		void setRole (long role) {
-			roleOrders.role = (MechWarriorRole)role;
-		}
-#endif
 
 		//--------------------
 		// Command/Observation

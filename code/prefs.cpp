@@ -83,15 +83,6 @@ CPrefs::CPrefs() {
 	for (int i = 0; i < 10; i++ )
 		unitName[i][0] = 0;
 
-#if 0
-	FilterState = gos_FilterNone;
-	TERRAIN_TXM_SIZE = 64;
-	ObjectTextureSize = 128;
-	useRealLOS = true;
-	doubleClickThreshold = 0.2f;
-	dragThreshold = 10;
-	BaseVertexColor = 0x00000000;		//This color is applied to all vertices in game as Brightness correction.
-#endif
 }
 
 char gOptionsCfgPath[1024] = "options.cfg";

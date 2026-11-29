@@ -3722,78 +3722,6 @@ long MechWarrior::combatDecisionTree (void) {
 // MOVEMENT DECISION TREE
 //---------------------------------------------------------------------------
 
-#if 0
-
-Stuff::Vector3D vectorOffset (Stuff::Vector3D start, Stuff::Vector3D goal, long how) {
-
-	Stuff::Vector2DOf<float> start2d(start.x, start.y);
-	Stuff::Vector2DOf<float> goal2d(goal.x, goal.y);
-	Stuff::Vector2DOf<float> deltaVector;
-
-	//start2d.init(start.x, start.y);
-	//goal2d.init(goal.x, goal.y);
-	if (how == 0) {
-		// check from start to goal
-		deltaVector.x = goal2d.x - start2d.x;
-		deltaVector.y = goal2d.y - start2d.y;
-		}
-	else {
-		// check from goal to start
-		deltaVector.x = start2d.x - goal2d.x;
-		deltaVector.y = start2d.y - goal2d.y;
-	}
-
-	//-------------------------------------------------------------
-	// First, we need to calc the delta vector--how much we extend
-	// the ray everytime we check the map cell for clear placement.
-	deltaVector.Normalize(deltaVector);
-	float cellLength = Terrain::MetersPerCell;
-	cellLength *= 0.5;
-	deltaVector *= cellLength;
-	if (deltaVector.GetLength() == 0.0)
-		return(start);
-
-	//-------------------------------------------------
-	// Determine the max length the ray must be cast...
-	float maxLength = distance_from(start, goal);
-
-	//------------------------------------------------------------
-	// We'll start at the target, and if it's blocked, we'll move
-	// toward our start location, looking for the first valid/open
-	// cell...
-	vector_2d curPoint;
-	vector_2d startPoint;
-	if (how == 0)
-		curPoint.init(start2d.x, start2d.y);
-	else
-		curPoint.init(goal2d.x, goal2d.y);
-	startPoint = curPoint;
-	vector_2d curRay;
-	curRay.zero();
-	float rayLength = 0.0;
-
-	long tileR, tileC, cellR, cellC;
-	Stuff::Vector3D curPoint3d;
-	curPoint3d.init(curPoint.x, curPoint.y, 0.0);
-	GameMap->worldToMapPos(curPoint3d, tileR, tileC, cellR, cellC);
-	bool cellClear = GameMap->cellPassable(tileR, tileC, cellR, cellC);
-
-	while (!cellClear && (rayLength < maxLength)) {
-		curPoint3d.init(curPoint.x, curPoint.y, 0.0);
-		GameMap->worldToMapPos(curPoint3d, tileR, tileC, cellR, cellC);
-		cellClear = GameMap->cellPassable(tileR, tileC, cellR, cellC);
-
-		curPoint += deltaVector;
-		curRay = curPoint - startPoint;
-		rayLength = curRay.magnitude();
-	}
-
-	curPoint3d.init(curPoint.x, curPoint.y, 0.0);
-	curPoint3d.z = GameMap->getTerrainElevation(curPoint3d);
-	return(curPoint3d);
-}
-
-#endif
 
 //---------------------------------------------------------------------------
 
@@ -5290,10 +5218,6 @@ long MechWarrior::getBrainState (void) {
 
 //---------------------------------------------------------------------------
 
-#if 0
-GameObjectPtr MechWarrior::selectTarget (bool moversOnly, long criteria) {
-}
-#endif
 
 //---------------------------------------------------------------------------
 // CORE COMMANDS (MC2 BEHAVIORS)
@@ -5448,56 +5372,6 @@ long MechWarrior::coreMoveToObject (GameObjectPtr object, unsigned long params) 
 
 //---------------------------------------------------------------------------
 
-#if 0
-
-long MechWarrior::coreJumpTo (Stuff::Vector3D location, unsigned long params) {
-
-	bool setOrder = ((params & TACORDER_PARAM_DONT_SET_ORDER) == 0);
-
-	MoverPtr myVehicle = getVehicle();
-	if (myVehicle->getJumpRange() < myVehicle->distanceFrom(location))
-		return(1);
-
-	if (myVehicle->getObjectClass() == BATTLEMECH) {
-		long cellR, cellC;
-		land->worldToCell(location, cellR, cellC);
-		if (!GameMap->getPassable(cellR, cellC))
-			return(1);
-	}
-
-	TacticalOrder tacOrder;
-	tacOrder.init(ORDER_ORIGIN_COMMANDER, TACTICAL_ORDER_JUMPTO_POINT, false);
-	tacOrder.selectionIndex = -1;
-	tacOrder.moveParams.fromArea = -1;
-	tacOrder.moveParams.wayPath.points[0] = location.x;
-	tacOrder.moveParams.wayPath.points[1] = location.y;
-	tacOrder.moveParams.wayPath.points[2] = location.z;
-
-	long result = tacOrder.status(this);
-	if (result == TACORDER_SUCCESS)
-		return(1);
-
-	if (curTacOrder.equals(&tacOrder))
-		return(0);
-
-	if (setOrder) {
-		clearMoveOrders();
-		clearAttackOrders();
-		clearCurTacOrder();
-	}
-
-	if (setOrder) {
-		setGeneralTacOrder(tacOrder);
-		if (useGoalPlan)
-			setMainGoal(GOAL_ACTION_MOVE, object, NULL, -1.0);
-		else
-			setMainGoal(GOAL_ACTION_NONE, NULL, NULL, -1.0);
-	}
-
-	return(TACORDER_SUCCESS);
-}
-
-#endif
 
 //---------------------------------------------------------------------------
 
@@ -5853,46 +5727,6 @@ long MechWarrior::coreControl (GameObjectPtr object, unsigned long params) {
 
 //---------------------------------------------------------------------------
 
-#if 0
-
-long MechWarrior::coreWithdraw (Stuff::Vector3D location, unsigned long params) {
-
-	bool run = ((params & TACORDER_PARAM_RUN) != 0);
-
-	TacticalOrder tacOrder;
-	tacOrder.init(ORDER_ORIGIN_COMMANDER, TACTICAL_ORDER_WITHDRAW, false);
-	tacOrder.moveParams.wayPath.points[0] = location.x;
-	tacOrder.moveParams.wayPath.points[1] = location.y;
-	tacOrder.moveParams.wayPath.points[2] = location.z;
-
-	long result = tacOrder.status(this);
-	if (result == TACORDER_SUCCESS)
-		return(1);
-
-	if (curTacOrder.equals(&tacOrder))
-		return(0);
-
-	clearCurTacOrder();
-
-	//location = calcWithdrawGoal();
-	//result = orderMoveToPoint(false, false/*true*/, ORDER_ORIGIN_COMMANDER, location, -1, run ? TACORDER_PARAM_RUN : TACORDER_PARAM_NONE);
-	MoverPtr myVehicle = getVehicle();
-	Assert(myVehicle != NULL, 0, " orderWithdraw:Warrior has no Vehicle ");
-
-	myVehicle->withdrawing = true;
-
-	setGeneralTacOrder(tacOrder);
-	if (useGoalPlan)
-		setMainGoal(GOAL_ACTION_MOVE, NULL, &location, -1.0);
-	else
-		setMainGoal(GOAL_ACTION_NONE, NULL, NULL, -1.0);
-
-	curTacOrder.code = TACTICAL_ORDER_WITHDRAW;
-
-	return(0);
-}
-
-#endif
 
 //---------------------------------------------------------------------------
 
@@ -6613,16 +6447,6 @@ long MechWarrior::orderEject (bool unitOrder, bool setTacOrder, long origin) {
 
 //---------------------------------------------------------------------------
 
-#if 0
-
-long MechWarrior::orderUseFireOdds (long odds) {
-
-	setSituationFireOdds(FireOddsTable[odds]);
-
-	return(TACORDER_SUCCESS);
-}
-
-#endif
 
 //---------------------------------------------------------------------------
 
@@ -6831,29 +6655,6 @@ long MechWarrior::handleCollision (void) {
 	//long colliderHandle = alarm[PILOT_ALARM_COLLISION].trigger[0];
 	//GameObjectPtr collider = ObjectManager->get(colliderHandle);
 
-#if 0
-	//----------------------------------------------------------
-	// If we're Clan, we'll fire back. IS ignore this for now...
-	if (alignment == INNER_SPHERE)
-		return(NO_ERR);
-
-	//---------------------------------------------------------
-	// Fire back on the attacker ONLY if I'm Clan and currently
-	// have no target...
-	if (colliderObjectClass != BUILDING) {
-		if (getAttackTargetId(ORDER_CURRENT))
-			return(NO_ERR);
-		if (colliderId != getAttackTargetId(ORDER_CURRENT)) {
-			TacticalOrder tacOrder;
-			tacOrder.init(ORDER_ORIGIN_SELF, TACTICAL_ORDER_ATTACK_OBJECT);
-			tacOrder.params.attack.targetId = colliderId;
-			tacOrder.params.attack.range = FIRERANGE_SHORT;
-			tacOrder.params.attack.pursue = true;
-			tacOrder.params.attack.type = ATTACK_TO_DESTROY;
-			setAlarmTacOrder(tacOrder, 10);
-		}
-	}
-#endif
 
 	return(NO_ERR);
 }
@@ -6865,16 +6666,6 @@ long MechWarrior::handleDamageTakenRate (void) {
 
 	//long damageRate = alarm[PILOT_ALARM_DAMAGE_TAKEN_RATE].trigger[0];
 
-#if 0
-	TacticalOrder tacOrder;
-	tacOrder.init(ORDER_ORIGIN_SELF, TACTICAL_ORDER_WITHDRAW);
-	Stuff::Vector3D withdrawLocation = ((LancePtr)unit)->getWithdrawThresholdGate();
-	tacOrder.params.move.location[0] = withdrawLocation.x;
-	tacOrder.params.move.location[1] = withdrawLocation.y;
-	tacOrder.params.move.location[2] = withdrawLocation.z;
-	tacOrder.params.move.selectionIndex = -1;
-	setAlarmTacOrder(tacOrder, 15);
-#endif
 
 	return(NO_ERR);
 }
@@ -6894,28 +6685,6 @@ long MechWarrior::handleUnitMateDeath (void) {
 	if (!mateVehicle)
 		return(-1);
 
-#if 0
-	float rangeToMate = myVehicle->distanceFrom((GameObjectPtr(BaseObjectPtr(mateVehicle)))->getPosition());
-	float factor = 1.5;
-	if (/*(rangeToMate <= scenario->maxVisualRange) &&*/ myVehicle->lineOfSight((GameObjectPtr(BaseObjectPtr(mateVehicle)))))
-		factor = 1.0;
-
-	//--------------------------------
-	// Check whether we snap or not...
-	changeMorale(-5);
-	if (checkMorale() < 0) {
-#if 0
-		long checkDelta = checkRelationship(matePilot->getID());
-		if (checkDelta >= 0) {
-			//----------------------------------------------------
-			// Since this is an interrupt, we don't care about the
-			// updateTime...
-			float time = 0.0;
-			commandDecisionTree(1, time, checkDelta);
-		}
-#endif
-	}
-#endif
 
 	return(NO_ERR);
 }
@@ -7203,26 +6972,6 @@ long MechWarrior::handleGateClosing (void) {
 
 long MechWarrior::missionLog (FilePtr file, long unitLevel) 
 {
-#if 0
-	for (long i = 0; i < (unitLevel * 2); i++)
-		file->writeString(" ");
-
-	char s[80];
-	sprintf(s, "MechWarrior: %s\n", name);
-	file->writeString(s);
-	for (long skill = 0; skill < NUM_SKILLS; skill) 
-	{
-		for (i = 0; i < ((unitLevel + 1) * 2); i++)
-		{
-			file->writeString(" ");
-		}
-
-		sprintf(s, "%s: %04d/04%d\n",
-			SkillsTable[skill],
-			numSkillSuccesses[skill][COMBAT_STAT_MISSION],
-			numSkillUses[skill][COMBAT_STAT_MISSION]);
-	}
-#endif
 	return(0);
 }
 

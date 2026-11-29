@@ -531,20 +531,6 @@ void
 					lightMap->SetPolygonMarker(0);
 					lightMap->AddUShort(3);
 
-#if 0
-					Vector3D vec(coords[index[j]]);
-					SPEW(("micgaert", "\nvertex1 = %f,%f,%f", vec.x, vec.y, vec.z));
-					vec = coords[index[j+1]];
-					SPEW(("micgaert", "vertex2 = %f,%f,%f", vec.x, vec.y, vec.z));
-					vec = coords[index[j+2]];
-					SPEW(("micgaert", "vertex3 = %f,%f,%f", vec.x, vec.y, vec.z));
-					vec = facePlanes[i].normal;
-					SPEW(("micgaert", "normal = %f,%f,%f", vec.x, vec.y, vec.z));
-					SPEW(("micgaert", "forward = %f,%f,%f", forward.x, forward.y, forward.z));
-					SPEW(("micgaert", "distance = %f", f));
-					SPEW(("micgaert", "light = %f,%f,%f", lightPosInShape.x, lightPosInShape.y, lightPosInShape.z));
-					SPEW(("micgaert", "projection = %f,%f,%f", hitPoint.x, hitPoint.y, hitPoint.z));
-#endif
 
 					Scalar sq_falloff
 						= falloff*falloff*light->GetIntensity();
@@ -686,11 +672,7 @@ void
 						(*lightMapSqFalloffs)[k] = falloff*falloff*light->GetIntensity();
 
 						oneOver
-#if 0
-							= 1.0f/(2.0f*distance*tanSpeadAngle);
-#else
 							= OneOverApproximate(2.0f*distance*tanSpeadAngle);
-#endif
 					}
 					else
 					{

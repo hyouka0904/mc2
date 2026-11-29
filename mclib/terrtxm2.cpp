@@ -1009,21 +1009,7 @@ void TerrainColorMap::resetDetailTexture (const char *fileName)
 	mcTextureManager->removeTextureNode (detailTextureNodeIndex);
 	detailTextureNodeIndex = 0xffffffff;
 
-#if 0
-	//Load up the detail texture.
-	// Detail texture is named same as colormap with .detail in name.
-	// if no file exists, no texture drawn.
-	char dName[1024];
-	sprintf(dName,"%s.detail",fileName);
-		
-	FullPathFileName detailFile;
-	detailFile.init(texturePath,dName,".tga");
-
-	if (fileExists(detailFile))		//Otherwise, its already 0xffffffff!!
-		detailTextureNodeIndex = mcTextureManager->loadTexture(detailFile,gos_Texture_Alpha,gosHint_DontShrink);
-#else
 	detailTextureNodeIndex = mcTextureManager->loadTexture(fileName,gos_Texture_Alpha,gosHint_DontShrink);
-#endif
 }
 
 //---------------------------------------------------------------------------
@@ -1040,21 +1026,7 @@ void TerrainColorMap::resetWaterTexture (const char *fileName)
 	mcTextureManager->removeTextureNode (waterTextureNodeIndex);
 	waterTextureNodeIndex = 0xffffffff;
 	
-#if 0
-	//load up the water texture.
-	// Water texture is named the same as the colormap with .water in name.
-	// If no file exists, no texture drawn!!
-	char dName[1024];
-	sprintf(dName,"%s.water",fileName);
-	
-	FullPathFileName waterFile;
-	waterFile.init(texturePath,dName,".tga");
-	
-	if (fileExists(waterFile))    //Otherwise, its already 0xffffffff!! 
-		waterTextureNodeIndex = mcTextureManager->loadTexture(waterFile,gos_Texture_Solid,0);
-#else
 	waterTextureNodeIndex = mcTextureManager->loadTexture(fileName,gos_Texture_Solid,0);
-#endif
 }
 
 //---------------------------------------------------------------------------
@@ -1943,19 +1915,6 @@ DWORD TerrainColorMap::getTextureHandle (VertexPtr vMin, VertexPtr vMax, Terrain
 			//uvData->maxV += yAdjust;
 		
 
-#if 0
-		if ((uvData->minU < 0.0f) || (uvData->minU >= 1.0f))
-			STOP(("UvData our of range in minU %f",uvData->minU));
-			
-		if ((uvData->minV < 0.0f) || (uvData->minV >= 1.0f))
-			STOP(("UvData our of range in minV %f",uvData->minV));
-	 
-		if ((uvData->maxU < 0.0f) || (uvData->maxU >= 1.0f))
-			STOP(("UvData our of range in maxU %f",uvData->maxU));
-	 
-		if ((uvData->maxV < 0.0f) || (uvData->maxV >= 1.0f))
-			STOP(("UvData our of range in maxV %f",uvData->maxV));
-#endif
 	
 		mcTextureManager->get_gosTextureHandle(textures[resultTexture].mcTextureNodeIndex);		
 		return textures[resultTexture].mcTextureNodeIndex;
