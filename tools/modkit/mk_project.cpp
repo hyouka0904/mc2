@@ -363,7 +363,9 @@ bool packageZip(const std::string& mod_dir, const std::string& zip_path, const s
 std::string findGameExecutable(const std::string& game_dir)
 {
     std::error_code ec;
-    for (const char* name : {"mc2.exe", "mc2", "../MacOS/mc2"}) {
+    // next to the data (Windows, development), the .app bundle, the Linux
+    // package (usr/share/mechcommander2 -> usr/bin)
+    for (const char* name : {"mc2.exe", "mc2", "../MacOS/mc2", "../../bin/mc2"}) {
         const std::string p = joinPath(game_dir, name);
         if (fs::is_regular_file(p, ec))
             return fs::weakly_canonical(p, ec).string();
@@ -432,6 +434,29 @@ bool runProcess(const std::vector<std::string>& argv, std::string* output, int t
     }
     SDL_DestroyProcess(proc);
     return data && code == 0;
+}
+
+std::string findGameDataDir(const std::string& start)
+{
+    std::error_code ec;
+    for (const char* sub : {"", "../share/mechcommander2", "../Resources", ".."}) {
+        const std::string d = joinPath(start, sub);
+        if (!fs::is_directory(d, ec))
+            continue;
+        for (const auto& de : fs::directory_iterator(d, ec))
+            if (endsWith(de.path().string(), ".fst"))
+                return fs::weakly_canonical(d, ec).string();
+    }
+    return std::string();
+}
+
+std::string findEula(const std::string& game_dir)
+{
+    std::error_code ec;
+    for (const char* name : {"licenses/EULA.txt", "EULA.txt"})
+        if (fs::is_regular_file(joinPath(game_dir, name), ec))
+            return joinPath(game_dir, name);
+    return std::string();
 }
 
 std::string gameVersion(const std::string& game_dir)

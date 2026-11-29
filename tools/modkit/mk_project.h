@@ -55,6 +55,11 @@ std::vector<std::string> launchCommand(const std::string& game_dir, const std::s
 bool startProcess(const std::vector<std::string>& argv, const std::string& work_dir, std::string* error);
 // Runs a program and returns its standard output (the game's -version).
 bool runProcess(const std::vector<std::string>& argv, std::string* output, int timeout_ms = 15000);
+// The game data folder (with the .fst archives) for a folder that holds the
+// game or the studio: itself, ../share/mechcommander2 or ../Resources.
+std::string findGameDataDir(const std::string& start);
+// The game's EULA.txt (licenses/ in packages); "" when missing.
+std::string findEula(const std::string& game_dir);
 // The version a game executable reports ("" when it cannot be run).
 std::string gameVersion(const std::string& game_dir);
 

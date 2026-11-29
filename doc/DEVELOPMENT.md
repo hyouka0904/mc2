@@ -134,6 +134,8 @@ Other options:
 | `-DMC2_BUILD_TESTS=OFF` | Do not build the tests |
 | `-DMC2_ENABLE_ASAN=ON` | Build with AddressSanitizer |
 | `-DMC2_SDL3_SOURCE=AUTO\|SYSTEM\|FETCH` | Where SDL3 comes from: `AUTO` (default: installed if present, otherwise downloaded), `SYSTEM` (installed only), `FETCH` (always downloaded) |
+| `-DMC2_BUILD_MODSTUDIO=OFF` | Do not build the mod studio (skips downloading Dear ImGui, glslang and SPIRV-Cross; `cmake/MC2ModStudioDeps.cmake` pins their versions) |
+| `-DMC2_MODSTUDIO_SHADERS=OFF` | Build the studio without its shader compiler (no glslang / SPIRV-Cross) |
 
 ### 3. Outputs
 
@@ -143,6 +145,8 @@ Other options:
 | `build/out/res/libmc2res_64.so` | String resources (rename to `libmc2res.so` in the game directory) |
 | `build/out/data_tools/{aseconv,makefst,makersp,pak}` | Data build tools |
 | `build/out/text_tool/text_tool` | Font baking tool |
+| `build/out/tools/mc2mod/mc2mod` | Mod command line tool: manifests, checks, format conversion, packaging |
+| `build/out/tools/mc2modstudio/mc2modstudio` | Mod Studio, the visual mod tool (`doc/modding.md`) |
 
 ---
 
@@ -516,6 +520,8 @@ started from Finder, the game looks for `data/` next to the `.app`.
 | | `MechCommander2-<version>-linux-x86_64.tar.gz` | The same contents; extract and run `./mc2` |
 
 Every package includes the complete game data (about 480 MB), so no data build is needed after downloading, plus the licenses (`licenses/`) and a player `README.txt` (English and Chinese: how to start, where saves are, common options).
+
+The mod studio (`mc2modstudio`, `mc2mod`, about 8 MB) is in every package, next to the game so it always has the game's version: an optional component of the Windows installer (off by default), always in the zip and the tarball (`./mc2modstudio`), started with `--modstudio` from the AppImage, and on macOS inside the game's bundle with a small "MechCommander 2 Mod Studio.app" launcher in the dmg. In the part updates it is its own optional part (`<platform>-modstudio.zip`, `"optional": true` in the manifest): the updater refreshes it only where its files exist, so installs without the studio do not get it.
 
 **Not code-signed**: Windows SmartScreen warns about an "unknown publisher", and macOS refuses the first start until you click "Open Anyway" in System Settings > Privacy & Security. Avoiding these warnings needs a code-signing certificate on Windows and an Apple developer account (USD 99 per year) plus notarization on macOS; the macOS signing in `scripts/package.py` is currently ad-hoc (the minimum Apple Silicon requires to run a program).
 

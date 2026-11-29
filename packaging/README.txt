@@ -18,6 +18,17 @@ Linux     AppImage: chmod +x MechCommander2-*.AppImage and run it
           (needs FUSE 2: package libfuse2 / libfuse2t64).
           Tarball: run ./mc2 in the extracted folder.
 
+Mod Studio
+----------
+Tools to make mods (textures, models, fonts, sounds, shaders, data files)
+without the command line:
+Windows   Start menu > MechCommander 2 Mod Studio (choose "Mod Studio" in the
+          installer), or mc2modstudio.exe in the game folder.
+macOS     "MechCommander 2 Mod Studio" from the dmg, next to the game.
+Linux     Tarball: ./mc2modstudio. AppImage: run it with --modstudio.
+Mods you share that contain the original art may only be distributed
+non-commercially (licenses/EULA.txt; the studio adds it to mod packages).
+
 Traditional Chinese preview
 ---------------------------
 Open Options > Gameplay, check Traditional Chinese, click Accept and restart

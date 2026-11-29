@@ -57,7 +57,7 @@ Single player plays as in the original game; press **F1** in a mission for the f
 
 ## Other
 
-- [Mods / modding / modpacks](doc/modding.md): change game data with mods; the `mc2mod` tool.
+- [Mods / modding / modpacks](doc/modding.md): change game data with mods; the visual Mod Studio (texture, model, font, sound and shader conversion) and the `mc2mod` command line tool.
 - [Multiplayer and Chinese translation roadmap](doc/ROADMAP_MULTIPLAYER_ZH.md) (Chinese only).
 - [Upstream author's website](https://alariq.github.io/mc2-website/).
 

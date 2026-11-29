@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#ifndef MC2_STUDIO_H
+#define MC2_STUDIO_H
+
+// MechCommander 2 mod studio (F1): create and edit mods without the command
+// line. The format work is done by tools/modkit; this is the interface.
+
+#include <SDL3/SDL.h>
+
+#include <string>
+
+namespace studio {
+
+struct Options {
+    std::string game_dir;        // --game
+    std::string mods_dir;        // --mods
+    std::string open_mod;        // --open <mod id>
+    std::string select;          // --select <game path> (screenshots)
+    std::string screenshot;      // --screenshot <png>: render, save, quit
+    std::string lang;            // --lang zh|en
+    bool update_check = true;    // --no-update-check
+};
+
+class App;
+
+App* createApp(SDL_Window* window, SDL_Renderer* renderer, const Options& opts);
+void destroyApp(App* app);
+// One frame of interface (between ImGui::NewFrame and ImGui::Render).
+void drawApp(App* app);
+bool wantsQuit(App* app);
+// Called for SDL_EVENT_DROP_FILE.
+void dropFile(App* app, const char* path);
+
+} // namespace studio
+
+#endif

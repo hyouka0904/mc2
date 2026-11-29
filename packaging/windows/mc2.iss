@@ -40,15 +40,29 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "zh_tw"; MessagesFile: "compiler:Languages\ChineseTraditional.isl"
 #endif
 
+[Types]
+Name: "game"; Description: "MechCommander 2"
+Name: "full"; Description: "MechCommander 2 + Mod Studio"
+Name: "custom"; Description: "Custom"; Flags: iscustom
+
+[Components]
+Name: "game"; Description: "MechCommander 2"; Types: game full custom; Flags: fixed
+; The mod studio (mc2modstudio.exe) and mc2mod.exe. Updates from the game
+; refresh them only when they are installed (optional update part).
+Name: "modstudio"; Description: "Mod Studio: tools to make mods (textures, models, fonts, sounds, shaders)"; Types: full
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 Name: "firewall"; Description: "Allow LAN multiplayer through Windows Firewall (mc2.exe, UDP; asks for administrator rights once)"; GroupDescription: "Network:"
 
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "mc2modstudio.exe,mc2mod.exe"; Flags: recursesubdirs createallsubdirs ignoreversion; Components: game
+Source: "{#SourceDir}\mc2modstudio.exe"; DestDir: "{app}"; Flags: ignoreversion; Components: modstudio
+Source: "{#SourceDir}\mc2mod.exe"; DestDir: "{app}"; Flags: ignoreversion; Components: modstudio
 
 [Icons]
 Name: "{group}\MechCommander 2"; Filename: "{app}\mc2.exe"; WorkingDir: "{app}"
+Name: "{group}\MechCommander 2 Mod Studio"; Filename: "{app}\mc2modstudio.exe"; WorkingDir: "{app}"; Components: modstudio
 Name: "{group}\{cm:UninstallProgram,MechCommander 2}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\MechCommander 2"; Filename: "{app}\mc2.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 

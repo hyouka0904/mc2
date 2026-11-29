@@ -57,7 +57,7 @@
 
 ## 其他
 
-- [Mod / Modding / Modpack](doc/modding.zh-TW.md)：用 Mod 修改遊戲資料、製作工具 `mc2mod`。
+- [Mod / Modding / Modpack](doc/modding.zh-TW.md)：用 Mod 修改遊戲資料，視覺化製作工具 Mod Studio（貼圖、模型、字型、音效、著色器轉換）和命令列工具 `mc2mod`。
 - [聯機模式與中文補丁的工作清單](doc/ROADMAP_MULTIPLAYER_ZH.md)（只有中文）。
 - [原作者網站](https://alariq.github.io/mc2-website/)。
 

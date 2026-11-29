@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Smoke test of the mod studio without a display: opens a tiny game folder
+# and a mod, selects a texture and saves a screenshot of the interface.
+#   test_modstudio.sh <mc2modstudio> <mc2mod> <repo dir>
+set -u
+studio=${1:?usage: test_modstudio.sh <mc2modstudio> <mc2mod> <repo_dir>}
+tool=${2:?}
+repo=${3:?}
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+fail() { echo "FAIL: $*"; exit 1; }
+
+tga=$(ls "$repo"/examples/mods/blue_main_menu/content/data/art/*.tga | head -1)
+mkdir -p "$work/game/data/art" "$work/user"
+cp "$tga" "$work/game/data/art/menu.tga"
+"$tool" new "$work/mods" smoke "Smoke test" >/dev/null || fail "mc2mod new"
+
+export SDL_VIDEO_DRIVER=offscreen SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy MC2_USER_DIR="$work/user"
+for lang in en zh; do
+    out=$("$studio" --game "$work/game" --mods "$work/mods" --open smoke --select data/art/menu.tga \
+          --lang $lang --screenshot "$work/shot_$lang.png" 2>&1) || fail "studio ($lang) exited with an error: $out"
+    [ -s "$work/shot_$lang.png" ] || fail "no screenshot ($lang): $out"
+done
+"$studio" --version | grep -q "mod studio" || fail "--version"
+echo "PASS: mc2modstudio"

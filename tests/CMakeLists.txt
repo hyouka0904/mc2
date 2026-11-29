@@ -17,6 +17,7 @@
 #  unit_modkit        mod studio formats: tga/txm/png, fst, pak, tgl<->glTF, fonts,
 #                     sound, shader compiler, mod projects and zip packages
 #  tool_mc2mod        modding workflow through the mc2mod command line tool
+#  tool_modstudio     the mod studio starts without a display and draws its interface
 #  shader_validation  every shader variant compiles and links (glslangValidator)
 #  shader_spirv       every variant compiles to valid SPIR-V and converts to
 #                     MSL / HLSL (MC2_SHADER_REQUIRE lists required outputs)
@@ -157,6 +158,11 @@ set_target_properties(unit_mods PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED
 if(NOT WIN32)
     add_test(NAME tool_mc2mod
         COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_mc2mod.sh $<TARGET_FILE:mc2mod> ${CMAKE_SOURCE_DIR})
+    if(TARGET mc2modstudio)
+        add_test(NAME tool_modstudio
+            COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_modstudio.sh $<TARGET_FILE:mc2modstudio>
+                    $<TARGET_FILE:mc2mod> ${CMAKE_SOURCE_DIR})
+    endif()
 endif()
 
 find_package(Python3 COMPONENTS Interpreter QUIET)

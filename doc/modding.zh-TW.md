@@ -130,6 +130,85 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 | `which` | 查詢某個遊戲檔案最終由哪個 Mod 提供、覆蓋了誰 |
 | `new-pack` | 產生 Modpack manifest |
 
+## 視覺化製作工具 mc2modstudio
+
+`mc2modstudio`（Mod Studio）和遊戲一起安裝：Windows 安裝程式勾選「Mod Studio」，zip、Linux 壓縮檔和 macOS 都直接附上。不用命令列就能建立、修改和打包 Mod。
+
+| 平台 | 怎麼開 |
+|---|---|
+| Windows | 開始選單「MechCommander 2 Mod Studio」，或遊戲資料夾的 `mc2modstudio.exe` |
+| Linux 壓縮檔 | 解壓後的 `./mc2modstudio` |
+| Linux AppImage | `MechCommander2-…AppImage --modstudio` |
+| macOS | dmg 裡的「MechCommander 2 Mod Studio」，放在 `MechCommander 2.app` 旁邊或「應用程式」 |
+| 自己建置 | `build/out/tools/mc2modstudio/mc2modstudio --game <遊戲資料夾>` |
+
+畫面分成四塊：
+
+- **左邊：Mod**。建立或選擇 Mod，用表單編輯 `mod.ini`（名稱、版本、需要的 Mod、衝突）。存檔前會檢查代號、版本格式，以及需要的 Mod 是否已安裝、版本是否符合。下方列出 Mod 裡的檔案，按「用這個 Mod 啟動遊戲」會只開這個 Mod（和它需要的 Mod）啟動遊戲。
+- **中間：遊戲檔案**。列出遊戲資料夾和 `.fst` 封存檔裡的所有檔案，可以搜尋、依類型篩選。綠色的是 Mod 已經取代或新增的檔案。
+- **右邊：選取的檔案**。按「加入 Mod」複製到 `content/` 的正確位置，再依類型修改：
+
+| 類型 | 能做的事 |
+|---|---|
+| 貼圖、介面圖片（`.tga`、地形 `.txm`、`.bmp`） | 原版和 Mod 版並排預覽、縮放；匯出 PNG，用 GIMP、Photoshop、Krita 修改後匯入（也可以拖進視窗）。會檢查尺寸（原圖是 2 的次方就必須是 2 的次方）、透明度，並沿用原檔的 TGA 格式 |
+| 模型（`.tgl`） | 3D 預覽（拖曳旋轉、滾輪縮放、貼圖、線框、節點），列出部位；匯出 glTF 給 Blender，改完匯入。匯入時檢查部位名稱、三角形數量和貼圖，並把修改過的貼圖一起轉回 TGA |
+| 文字資料（`.fit`、`.csv`、`.abl`、`strings`） | 直接編輯，存入 Mod。FIT 會指出不像「型別 名稱 = 值」的行；CSV 會比對每行欄數和原檔；ABL 會檢查區塊開頭和結尾數量 |
+| 字型（`.glyph`、`.bmp`） | 用遊戲的畫法預覽範例文字；用 TTF/OTF 產生新字型，或把額外的字（例如遊戲字串裡的所有中文）加進原字型 |
+| 音效（`.wav`） | 播放原版和 Mod 版；匯入 WAV、OGG、MP3、FLAC，自動轉成和原檔相同聲道、取樣率的 16 位元 WAV |
+| 著色器（`shaders/*.vert`、`*.frag`） | 編輯原始碼，按「儲存並編譯著色器」在工具內產生完整的 `shaders/compiled`（SPIR-V、Metal），錯誤顯示在下方。`-renderer gl` 直接用原始碼 |
+| 封包（`.pak`） | 拆開成檔案，替換後重包進 Mod |
+
+- **下方：訊息**。檢查結果、錯誤和警告。
+
+選單「Mod」有：檢查、編譯著色器、打包成 zip、開啟 Mod 資料夾、啟動遊戲。設定（遊戲資料夾、Mod 資料夾、語言）存在使用者資料夾的 `modstudio.json`；預設 Mod 資料夾是使用者資料夾的 `mods/`。介面有繁中和英文（「檢視」選單），中文需要系統有中文字型（Windows 的微軟正黑體、macOS 的蘋方、Linux 的 Noto Sans CJK）。
+
+### 版本和更新
+
+工具和遊戲用同一份程式碼建置，版本號相同。工具開啟時：
+
+- 比對遊戲資料夾裡的遊戲版本，不同時在上方提醒（讀檔和檢查結果可能和遊戲實際行為不同）。
+- 用和遊戲相同的設定（包括「接收測試版」）檢查 GitHub 有沒有新版。有新版時顯示通知，按「開啟遊戲」在遊戲主選單更新，遊戲和工具會一起更新。
+- 分塊更新時，工具是一個「選用部分」：只有已經裝了工具的安裝才會更新它，沒裝的不會被加上。
+
+### 授權
+
+原版遊戲的資料使用 Microsoft 的共享原始碼授權（`EULA.txt`）：可以修改和散布衍生作品，但美術素材只能用於非商業用途，也不包含商標權。打包成 zip 時，工具會自動附上遊戲的 `EULA.txt`。分享含原版素材（或由原版素材修改而來）的 Mod 時，請保留這份授權，不要用於商業用途。
+
+## 格式轉換指令
+
+`mc2mod` 也提供和工具相同的轉換功能，適合批次處理或自動化：
+
+| 指令 | 說明 |
+|---|---|
+| `mc2mod check <mod> [mods]` | 檢查 manifest、檔案和需要的 Mod |
+| `mc2mod add <遊戲> <mod> <遊戲路徑>...` | 把遊戲檔案（包括封存檔裡的）複製進 Mod |
+| `mc2mod package <mod> <out.zip> --game <遊戲>` | 打包成 zip，附上 EULA |
+| `mc2mod fst list\|extract` | 列出或取出遊戲檔案 |
+| `mc2mod texture export\|import` | `.tga`、`.txm`、`.bmp` 和 PNG 互轉；`--like <原檔>` 沿用原檔格式並檢查尺寸 |
+| `mc2mod texture export-dir\|import-dir` | 整個資料夾一次轉換 |
+| `mc2mod model info\|export\|import` | `.tgl` 和 glTF / GLB 互轉；`--game <遊戲> --as data/tgl/<名稱>.tgl` 直接寫進 Mod |
+| `mc2mod font bake\|extend\|preview` | 用 TTF/OTF 產生字型、把字加進原字型、輸出預覽圖 |
+| `mc2mod sound convert\|info` | 轉成遊戲用的 WAV；`--like <原檔>` 沿用原檔的聲道和取樣率 |
+| `mc2mod pak unpack\|pack` | 拆開、重包 `.pak` |
+| `mc2mod shaders build <mod> --game <遊戲>` | 編譯 Mod 的 `shaders/compiled` |
+
+```bash
+mc2mod model export data/tgl/atlas.tgl out --game ~/MechCommander2
+```
+
+```bash
+mc2mod model import out/atlas.glb mods/my_atlas --game ~/MechCommander2 --as data/tgl/atlas.tgl
+```
+
+### 格式說明
+
+- **貼圖**：遊戲的 TGA 是未壓縮的 24 位元、32 位元或 8 位元灰階，左下或左上起點。轉換會保留原檔的這些設定和附加欄位，所以沒修改的圖轉回去會和原檔完全相同。`.txm` 是 zlib 壓縮的 64×64 BGRA 地形方塊，尺寸不能改。
+- **模型**：`.tgl` 是部位（節點）的清單：每個部位有中心點、上層部位、頂點、三角形和貼圖編號。轉成 glTF 時 Z 軸反向（Blender 裡面向 +Z），每個部位是一個 glTF 節點，名稱不變。glTF 存不下的資料（精確中心點、繪製旗標、面法線、頂點編號）放在 `extras` 和 `_MC2_VERTEX` 屬性，沒修改的模型轉回去和原檔完全相同（全部 2030 個遊戲模型都驗證過）。在 Blender 修改後，這些值會重新計算；匯出時建議勾選「Custom Properties」保留 extras。部位名稱要保留：武器（`weapon_*`）、特效（`smoke_*`、`jumpjet_*`、`dust_*`）、損毀點和動畫（`.agl`）都靠名稱找部位。動畫目前不轉換，維持原檔。
+- **`.ase` 檔**：遊戲在磁碟上有 `.ase` 時，每次啟動都會重新解析並試著把 `.tgl` 存進遊戲資料夾，所以 Mod 應該放轉換好的 `.tgl`，不要放 `.ase`（檢查會提醒）。
+- **字型**：`.glyph` 是字元尺寸表，`.bmp` 是字元圖，遊戲用紅色通道當遮罩。中文等額外的字放在 `MCU1` 表裡；「加進原字型」會保留原本的字母位置，跟繁中補丁的做法相同。
+- **音效**：遊戲播放 PCM 或 MS-ADPCM 的 WAV。轉換後是 16 位元 PCM，聲道和取樣率跟被取代的檔案相同。
+- **著色器**：Mod 的 `shaders/compiled` 必須完整（`shaders.txt` 列出所有程式），所以工具會用「Mod 的原始碼優先、其餘用遊戲的」編譯全部程式。不要附 `dxil/`。
+
 ## 程式介面
 
 - `GameOS/gameos/mods/mod_system.h`（命名空間 `mc2mod`）：`Version` / `VersionReq`、`ModManifest`、`ModpackManifest`、

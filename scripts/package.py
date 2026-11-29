@@ -34,9 +34,17 @@ that its data is the same.
 Layouts (the game finds its data next to the executable, in
 ../share/mechcommander2, or in the .app's Resources):
   linux    usr/bin/{mc2,libmc2res.so}, usr/lib/ (bundled libraries),
-           usr/share/mechcommander2/<data>; the tarball adds ./mc2
+           usr/share/mechcommander2/<data>; the tarball adds ./mc2 and
+           ./mc2modstudio, the AppImage runs the studio with --modstudio
   windows  mc2.exe, mc2res_64.dll, Visual C++ runtime DLLs, <data>
-  macos    MechCommander 2.app/Contents/Resources/<data>
+  macos    MechCommander 2.app/Contents/Resources/<data>; the dmg adds
+           "MechCommander 2 Mod Studio.app", which starts the studio inside
+           the game's bundle
+
+The mod studio (mc2modstudio, mc2mod) is in every package next to mc2. In
+the part updates it is an optional part (<platform>-modstudio.zip): it is
+only updated where it is installed (the Windows installer makes it an
+option).
 """
 
 import argparse
@@ -59,6 +67,8 @@ APP_NAME = "MechCommander 2"
 # What a game directory holds besides the executables and shaders
 DATA_DIRS = ["data", "assets"]
 DATA_GLOBS = ["*.fst", "*.cfg", "testtxm.tga"]
+# The mod studio's programs (an optional update part)
+STUDIO_PROGRAMS = ["mc2modstudio", "mc2mod"]
 # Written by older versions or the hardware check, never shipped
 NOT_DATA = {"options.cfg", "orgprefs.cfg", "options.cfg.old", "sniff.dat"}
 
@@ -112,9 +122,13 @@ def copy_payload(game_dir, shaders_out, dest):
 def copy_dep_licenses(build_dir, dest):
     """Licenses of the libraries the configure step downloaded (SDL3 etc.)."""
     lic = os.path.join(dest, "licenses")
-    for f in glob.glob(os.path.join(build_dir, "_deps", "*-src", "LICENSE.txt")):
-        name = os.path.basename(os.path.dirname(f))[:-len("-src")]
-        shutil.copy2(f, os.path.join(lic, name + ".txt"))
+    for src in sorted(glob.glob(os.path.join(build_dir, "_deps", "*-src"))):
+        for f in ("LICENSE.txt", "LICENSE", "LICENSE.md"):
+            path = os.path.join(src, f)
+            if os.path.isfile(path):
+                name = os.path.basename(src)[:-len("-src")]
+                shutil.copy2(path, os.path.join(lic, name + ".txt"))
+                break
 
 
 def make_tar(src_dir, out_path):
@@ -205,11 +219,14 @@ def write_parts(a, tree, data_rel, platform):
     prefix = data_rel + "/" if data_rel else ""
     data = {}     # part name -> [(rel in data folder, path)]
     program = []  # (rel in tree, path)
+    studio = []   # the mod studio: optional part
     for rel in tree_files(tree):
         path = os.path.join(tree, rel)
         part = data_part_of(rel[len(prefix):]) if rel.startswith(prefix) else None
         if part:
             data.setdefault(part, []).append((rel[len(prefix):], path))
+        elif is_studio_file(rel):
+            studio.append((rel, path))
         else:
             program.append((rel, path))
 
@@ -246,6 +263,14 @@ def write_parts(a, tree, data_rel, platform):
     manifest = {"format": 1, "version": a.version, "parts": [
         {"name": pname, "size": os.path.getsize(ppath), "sha256": sha256_file(ppath), "dest": "",
          "files": [file_entry(p, r, windows) for r, p in sorted(program)]}]}
+    if studio:
+        sname = "%s-%s-%s-modstudio.zip" % (NAME, a.version, platform)
+        spath = os.path.join(parts_dir, sname)
+        log("writing " + spath)
+        write_part_zip(spath, studio)
+        manifest["parts"].append({"name": sname, "size": os.path.getsize(spath), "sha256": sha256_file(spath),
+                                  "dest": "", "optional": True,
+                                  "files": [file_entry(p, r, windows) for r, p in sorted(studio)]})
     for m in meta:
         files = [f + [0] for f in m["files"]]
         manifest["parts"].append({"name": m["name"], "size": m["size"], "sha256": m["sha256"],
@@ -254,6 +279,28 @@ def write_parts(a, tree, data_rel, platform):
     with open(mpath, "w") as f:
         json.dump(manifest, f, separators=(",", ":"))
     log("wrote %s (%d parts)" % (mpath, len(manifest["parts"])))
+
+
+def is_studio_file(rel):
+    """The mod studio's programs (and the tarball's launcher for it)."""
+    base = os.path.basename(rel)
+    stem = base[:-4] if base.lower().endswith(".exe") else base
+    return stem in STUDIO_PROGRAMS and (rel.startswith("usr/bin/") or "/" not in rel)
+
+
+def studio_binaries(a, exe=""):
+    """Paths of the built studio programs (multi-config builds: <config>/)."""
+    out = []
+    for name in STUDIO_PROGRAMS:
+        sub = "mc2modstudio" if name == "mc2modstudio" else "mc2mod"
+        for cand in [os.path.join(a.build, "out", "tools", sub, a.config, name + exe),
+                     os.path.join(a.build, "out", "tools", sub, name + exe)]:
+            if os.path.isfile(cand):
+                out.append(cand)
+                break
+        else:
+            sys.exit("%s%s is missing: build with -DMC2_BUILD_MODSTUDIO=ON" % (name, exe))
+    return out
 
 
 def chmod_x(path):
@@ -271,8 +318,11 @@ def package_linux(a, work):
                  os.path.join(bindir, "libmc2res.so"))
     # Without the debug information (67 MB -> 9 MB; function names stay for
     # backtraces): smaller packages and program parts
+    for b in studio_binaries(a):
+        shutil.copy2(b, bindir)
     if shutil.which("strip"):
-        run(["strip", "--strip-debug", os.path.join(bindir, "mc2"), os.path.join(bindir, "libmc2res.so")])
+        run(["strip", "--strip-debug", os.path.join(bindir, "mc2"), os.path.join(bindir, "libmc2res.so")] +
+            [os.path.join(bindir, n) for n in STUDIO_PROGRAMS])
     copy_payload(a.game, a.shaders, os.path.join(share, "mechcommander2"))
     copy_dep_licenses(a.build, os.path.join(share, "mechcommander2"))
     os.makedirs(os.path.join(share, "applications"))
@@ -282,6 +332,14 @@ def package_linux(a, work):
     os.makedirs(icons)
     icon = os.path.join(icons, "mechcommander2.png")
     shutil.copy2(os.path.join(PKG, "icon.png"), icon)
+    # The AppImage starts the game; "--modstudio" as first argument starts
+    # the mod studio instead (linuxdeploy's own AppRun only knows one program).
+    apprun = os.path.join(work, "AppRun")
+    with open(apprun, "w") as f:
+        f.write('#!/bin/sh\nhere="$(dirname "$(readlink -f "$0")")"\n'
+                'if [ "$1" = "--modstudio" ]; then shift; exec "$here/usr/bin/mc2modstudio" "$@"; fi\n'
+                'exec "$here/usr/bin/mc2" "$@"\n')
+    chmod_x(apprun)
 
     if a.linuxdeploy:
         # Copies the libraries mc2 needs that are not on every system (GLEW,
@@ -291,7 +349,9 @@ def package_linux(a, work):
         env = dict(os.environ, APPIMAGE_EXTRACT_AND_RUN="1", ARCH="x86_64",
                    LDAI_OUTPUT=out, OUTPUT=out, VERSION=a.version)
         run([a.linuxdeploy, "--appdir", appdir, "--executable", os.path.join(bindir, "mc2"),
-             "--desktop-file", desktop, "--icon-file", icon, "--output", "appimage"],
+             "--executable", os.path.join(bindir, "mc2modstudio"),
+             "--desktop-file", desktop, "--icon-file", icon, "--custom-apprun", apprun,
+             "--output", "appimage"],
             env=env, cwd=work)
         if not os.path.isfile(out):
             sys.exit("linuxdeploy did not write " + out)
@@ -304,6 +364,10 @@ def package_linux(a, work):
     with open(launcher, "w") as f:
         f.write('#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/usr/bin/mc2" "$@"\n')
     chmod_x(launcher)
+    studio_launcher = os.path.join(appdir, "mc2modstudio")
+    with open(studio_launcher, "w") as f:
+        f.write('#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/usr/bin/mc2modstudio" "$@"\n')
+    chmod_x(studio_launcher)
     shutil.copy2(os.path.join(PKG, "README.txt"), appdir)
     make_tar(appdir, os.path.join(a.out, os.path.basename(appdir) + ".tar.gz"))
     if a.parts:
@@ -316,6 +380,8 @@ def package_windows(a, work):
     os.makedirs(stage)
     shutil.copy2(os.path.join(a.build, a.config, "mc2.exe"), stage)
     shutil.copy2(os.path.join(a.build, "out", "res", a.config, "mc2res_64.dll"), stage)
+    for b in studio_binaries(a, ".exe"):
+        shutil.copy2(b, stage)
     runtime = os.path.join(a.build, "runtime_libs.txt")
     if os.path.isfile(runtime):
         for line in open(runtime):
@@ -354,6 +420,8 @@ def package_macos(a, work):
     app = os.path.join(stage, APP_NAME + ".app")
     shutil.copytree(os.path.join(a.build, "mc2.app"), app, symlinks=True)
     res = os.path.join(app, "Contents", "Resources")
+    for b in studio_binaries(a):
+        shutil.copy2(b, os.path.join(app, "Contents", "MacOS"))
     copy_payload(a.game, a.shaders, res)
     copy_dep_licenses(a.build, res)
 
@@ -376,6 +444,39 @@ def package_macos(a, work):
     # Apple developer certificate, so Gatekeeper still asks once).
     run(["codesign", "--force", "--deep", "--sign", "-", app])
     run(["codesign", "--verify", "--deep", "--strict", app])
+
+    # A small app next to the game that starts the studio inside the game's
+    # bundle, so updating the game updates the studio too.
+    studio_app = os.path.join(stage, APP_NAME + " Mod Studio.app")
+    macos_dir = os.path.join(studio_app, "Contents", "MacOS")
+    os.makedirs(macos_dir)
+    os.makedirs(os.path.join(studio_app, "Contents", "Resources"))
+    shutil.copy2(os.path.join(res, "AppIcon.icns"), os.path.join(studio_app, "Contents", "Resources"))
+    launcher = os.path.join(macos_dir, "modstudio")
+    with open(launcher, "w") as f:
+        f.write('#!/bin/sh\n'
+                '# Starts the mod studio of the MechCommander 2 app next to this one,\n'
+                '# or of the one in /Applications.\n'
+                'here="$(cd "$(dirname "$0")/../../.." && pwd)"\n'
+                'for app in "$here/%s.app" "/Applications/%s.app" "$HOME/Applications/%s.app"; do\n'
+                '  if [ -x "$app/Contents/MacOS/mc2modstudio" ]; then exec "$app/Contents/MacOS/mc2modstudio" "$@"; fi\n'
+                'done\n'
+                'osascript -e \'display alert "MechCommander 2 was not found" message "Put this app next to MechCommander 2.app."\'\n'
+                % (APP_NAME, APP_NAME, APP_NAME))
+    chmod_x(launcher)
+    with open(os.path.join(studio_app, "Contents", "Info.plist"), "w") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
+                '<plist version="1.0"><dict>\n'
+                '<key>CFBundleExecutable</key><string>modstudio</string>\n'
+                '<key>CFBundleIdentifier</key><string>io.github.mc2.modstudio</string>\n'
+                '<key>CFBundleName</key><string>%s Mod Studio</string>\n'
+                '<key>CFBundleIconFile</key><string>AppIcon</string>\n'
+                '<key>CFBundlePackageType</key><string>APPL</string>\n'
+                '<key>CFBundleShortVersionString</key><string>%s</string>\n'
+                '<key>LSMinimumSystemVersion</key><string>11.0</string>\n'
+                '</dict></plist>\n' % (APP_NAME, a.version.split("-")[0]))
+    run(["codesign", "--force", "--deep", "--sign", "-", studio_app])
 
     shutil.copy2(os.path.join(PKG, "README.txt"), stage)
     os.symlink("/Applications", os.path.join(stage, "Applications"))

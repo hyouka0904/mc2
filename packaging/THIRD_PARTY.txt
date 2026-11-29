@@ -15,6 +15,11 @@ Noto Sans CJK TC glyphs                SIL Open Font License 1.1
 FreeType                               FreeType License (FTL)
 GLEW (Windows/Linux, OpenGL backend)   Modified BSD / MIT
 zlib                                   zlib license
+Mod studio (mc2modstudio):
+  Dear ImGui                           MIT (imgui.txt)
+  glslang                              BSD-3-Clause and others (glslang.txt)
+  SPIRV-Cross                          Apache License 2.0 (spirv_cross.txt)
+  stb_vorbis, dr_mp3, dr_flac          public domain / MIT-0 (inside SDL3_mixer)
 
 This is an unofficial, non-commercial port. It is not affiliated with or
 endorsed by Microsoft, nor by alariq, the author of the port this fork

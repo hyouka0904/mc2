@@ -441,11 +441,11 @@ int packageCmd(const Args& a)
     if (!r.errors.empty())
         return 1;
     std::string err;
-    const std::string eula = a.has("--game") ? joinPath(a.get("--game"), "EULA.txt") : std::string();
+    const std::string eula = a.has("--game") ? findEula(a.get("--game")) : std::string();
     if (!packageZip(a.pos[0], a.pos[1], eula, &err))
         return fail(err);
     printf("wrote %s%s\n", a.pos[1].c_str(),
-           !eula.empty() && fs::exists(eula) ? " (with EULA.txt: the original art may only be shared non-commercially)"
+           !eula.empty() ? " (with EULA.txt: the original art may only be shared non-commercially)"
                                              : "");
     return 0;
 }
