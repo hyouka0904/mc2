@@ -95,10 +95,20 @@ extern void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker
 
 bool Turret::turretsEnabled[MAX_TEAMS] = {true, true, true, true, true, true, true, true};
 
+// In a multiplayer game a turret nobody has captured yet (team -1) fires at
+// every player's units; once its control building is captured it joins
+// that team.
+static bool hostileNeutral(long teamId)
+{
+	return MPlayer && teamId == -1;
+}
+
 // Turrets without a team (id -1) used to read the byte before the array,
-// which was zero padding: they count as disabled.
+// which was zero padding: they count as disabled (single player).
 static bool teamTurretsEnabled(long teamId)
 {
+	if (hostileNeutral(teamId))
+		return true;
 	return teamId >= 0 && teamId < MAX_TEAMS && Turret::turretsEnabled[teamId];
 }
 
@@ -271,7 +281,8 @@ bool TurretType::handleCollision (GameObjectPtr collidee, GameObjectPtr collider
 
 	// Turrets can check for neutral.  Turrets must also check for allied team member in GAME
 	// THIS IS NOT DONE YET!
-	if ((turret->getFlag(OBJECT_FLAG_POP_NEUTRALS) && collidee->isNeutral(collider)) || collidee->isEnemy(collider))
+	if ((turret->getFlag(OBJECT_FLAG_POP_NEUTRALS) && collidee->isNeutral(collider)) || collidee->isEnemy(collider) ||
+		(hostileNeutral(turret->getTeamId()) && collider->getTeam()))
 	{
 		//----------------------------------------------
 		// Not on my side.  Shoot her!!!
@@ -291,8 +302,16 @@ bool TurretType::handleCollision (GameObjectPtr collidee, GameObjectPtr collider
 					Stuff::Vector3D colliderRangeV3;
 					colliderRangeV3.Subtract(turret->getPosition(), collider->getPosition());
 					float colliderRange = colliderRangeV3.x * colliderRangeV3.x + colliderRangeV3.y * colliderRangeV3.y;		//().magnitude();
-					if (colliderRange < targetRange)
+					if (colliderRange < targetRange) {
+						static int logged = 0;
+						if (hostileNeutral(turret->getTeamId()) && turret->targetWID != collider->getWatchID() &&
+							logged < 5) {
+							logged++;
+							fprintf(stderr, "[mp] neutral turret %ld targets team %ld\n",
+								(long)turret->getWatchID(), collider->getTeamId());
+						}
 						turret->targetWID = collider->getWatchID();
+					}
 				}
 			}
 			break;
@@ -422,7 +441,7 @@ bool Turret::isEnemy (TeamPtr team) {
 
 	if (teamId > -1)
 		return(Team::relations[teamId][team->getId()] == RELATION_ENEMY);
-	return(false);
+	return(hostileNeutral(teamId) && team);
 }
 
 //---------------------------------------------------------------------------
@@ -431,7 +450,7 @@ bool Turret::isNeutral (TeamPtr team) {
 
 	if (teamId > -1)
 		return(Team::relations[teamId][team->getId()] == RELATION_NEUTRAL);
-	return(true);
+	return(!hostileNeutral(teamId));
 }
 
 //---------------------------------------------------------------------------
@@ -1389,7 +1408,7 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 		
 		bool LOS = false;
 		LOS = lineOfSight(target,getAppearRadius());
-		if (!LOS && indirectFireWeapon)
+		if (!LOS && indirectFireWeapon && getTeam())
 			LOS = getTeam()->teamLineOfSight(target->getPosition(),target->getAppearRadius());
 		
 		canSeeTarget = LOS;
@@ -2061,7 +2080,9 @@ void Turret::render (void)
 				barStatus = 0.0;
 			
 			DWORD color = 0xff7f7f7f;
-			if ((teamId > -1) && (teamId < 8)) {
+			if (hostileNeutral(teamId))
+				color = SB_RED;
+			else if ((teamId > -1) && (teamId < 8)) {
 				if (getTeam()->isFriendly(Team::home))
 					color = SB_GREEN;
 				else if (getTeam()->isEnemy(Team::home))
