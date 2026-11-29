@@ -308,11 +308,11 @@ int FitIniFile::textToInt (const char *num)
 			
 			if (currentDigit >= 'A' && currentDigit <= 'F')
 			{
-				result += (currentDigit - 'A' + 10)<<(4*power);
+				result += (int)((unsigned)(currentDigit - 'A' + 10)<<((4*power)&31));
 			}
 			else if (currentDigit >= '0' && currentDigit <= '9')
 			{
-				result += (currentDigit - '0')<<(4*power);
+				result += (int)((unsigned)(currentDigit - '0')<<((4*power)&31));
 			}
 			else
 			{
@@ -359,11 +359,11 @@ long FitIniFile::textToLong (const char *num)
 			
 			if (currentDigit >= 'A' && currentDigit <= 'F')
 			{
-				result += (currentDigit - 'A' + 10)<<(4*power);
+				result += (int)((unsigned)(currentDigit - 'A' + 10)<<((4*power)&31));
 			}
 			else if (currentDigit >= '0' && currentDigit <= '9')
 			{
-				result += (currentDigit - '0')<<(4*power);
+				result += (int)((unsigned)(currentDigit - '0')<<((4*power)&31));
 			}
 			else
 			{
@@ -412,11 +412,11 @@ short FitIniFile::textToShort (const char *num)
 			
 			if (currentDigit >= 'A' && currentDigit <= 'F')
 			{
-				result += (currentDigit - 'A' + 10)<<(4*power);
+				result += (int)((unsigned)(currentDigit - 'A' + 10)<<((4*power)&31));
 			}
 			else if (currentDigit >= '0' && currentDigit <= '9')
 			{
-				result += (currentDigit - '0')<<(4*power);
+				result += (int)((unsigned)(currentDigit - '0')<<((4*power)&31));
 			}
 			else
 			{
@@ -464,11 +464,11 @@ char FitIniFile::textToChar (const char *num)
 			
 			if (currentDigit >= 'A' && currentDigit <= 'F')
 			{
-				result += (currentDigit - 'A' + 10)<<(4*power);
+				result += (int)((unsigned)(currentDigit - 'A' + 10)<<((4*power)&31));
 			}
 			else if (currentDigit >= '0' && currentDigit <= '9')
 			{
-				result += (currentDigit - '0')<<(4*power);
+				result += (int)((unsigned)(currentDigit - '0')<<((4*power)&31));
 			}
 			else
 			{
@@ -515,11 +515,11 @@ unsigned long FitIniFile::textToULong (const char *num)
 			
 			if (currentDigit >= 'A' && currentDigit <= 'F')
 			{
-				result += (currentDigit - 'A' + 10)<<(4*power);
+				result += (int)((unsigned)(currentDigit - 'A' + 10)<<((4*power)&31));
 			}
 			else if (currentDigit >= '0' && currentDigit <= '9')
 			{
-				result += (currentDigit - '0')<<(4*power);
+				result += (int)((unsigned)(currentDigit - '0')<<((4*power)&31));
 			}
 			else
 			{
@@ -567,11 +567,11 @@ unsigned short FitIniFile::textToUShort (const char *num)
 			
 			if (currentDigit >= 'A' && currentDigit <= 'F')
 			{
-				result += (currentDigit - 'A' + 10)<<(4*power);
+				result += (int)((unsigned)(currentDigit - 'A' + 10)<<((4*power)&31));
 			}
 			else if (currentDigit >= '0' && currentDigit <= '9')
 			{
-				result += (currentDigit - '0')<<(4*power);
+				result += (int)((unsigned)(currentDigit - '0')<<((4*power)&31));
 			}
 			else
 			{
@@ -619,11 +619,11 @@ unsigned char FitIniFile::textToUChar (const char *num)
 			
 			if (currentDigit >= 'A' && currentDigit <= 'F')
 			{
-				result += (currentDigit - 'A' + 10)<<(4*power);
+				result += (int)((unsigned)(currentDigit - 'A' + 10)<<((4*power)&31));
 			}
 			else if (currentDigit >= '0' && currentDigit <= '9')
 			{
-				result += (currentDigit - '0')<<(4*power);
+				result += (int)((unsigned)(currentDigit - '0')<<((4*power)&31));
 			}
 			else
 			{
