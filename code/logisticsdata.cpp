@@ -2814,6 +2814,7 @@ void LogisticsData::saveDesign( LogisticsVariant* pVar )
 	pVar->save( file, 0 );
 	file.close();
 	encryptFile( path.c_str(), path.c_str() );
+	fprintf( stderr, "[designs] saved %s\n", path.c_str() );
 }
 
 void LogisticsData::deleteDesign( const char* name )
@@ -2850,7 +2851,7 @@ void LogisticsData::enterDesigns()
 		if ( seen || shownCount == 512 )
 			continue;
 		shown[shownCount++] = pVar->getChassis();
-		instance->addMechToInventory( pVar, 0, NULL );
+		instance->addMechToInventory( pVar, 0, (LogisticsPilot*)NULL );
 	}
 }
 
