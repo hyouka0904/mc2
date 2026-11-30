@@ -9,7 +9,7 @@ MechCommander 2 source port: original game code on a reimplemented GameOS layer 
 - Reply to the user in Traditional Chinese.
 - Always run the game under `timeout` (it can hang; test scripts have their own timeouts).
 - Do not work on DXIL (D3D12 shaders) without the user's go-ahead.
-- Keep `HANDOFF.md` short and current: status, items awaiting real-machine tests, open items, decisions, latest test results. Change details belong in commits, design notes in `doc/code-map.md`. No HANDOFF-only commit when nothing changed.
+- `HANDOFF.md` is the running handoff: task goal, done, awaiting real-machine tests, open items, decisions, test commands and latest results, next step. Update it after each important stage, not only at the end, and always inside the commit of that stage's work: never a HANDOFF-only commit. Keep it short; change details belong in commits, design notes in `doc/code-map.md`.
 - Push only to the assigned `claude/...` branch. Merging into `dev` needs the user's OK each time; never push `master` or tags; no PR unless asked.
 - Prefer the original game's behaviour unless something is a confirmed bug.
 - When the user reports a **new feature** (not a bug and not a change to an existing feature), do not implement it in the same pass. Write it as a deliverable task in `doc/BACKLOG_ZH.md` (format there) and wait until the user picks it. Delete a task from the file once done; put its F number in the commit subject. Bugs and changes are fixed as usual; ask when unsure which it is.

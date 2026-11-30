@@ -1,7 +1,11 @@
 # 交接資訊（HANDOFF）
 
 > 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/code-map.md)，計畫看 [ROADMAP](doc/ROADMAP_MULTIPLAYER_ZH.md)。
-> 最後更新：2026-11-29
+> 最後更新：2026-11-30
+
+## 任務目標
+
+- MechCommander 2 原始碼移植：跨平台（Windows、Linux、macOS）、繁中、自動更新、Mod，接著照 ROADMAP 做新的區網聯機玩法（M2–M8）。
 
 ## 目前狀態
 
@@ -11,6 +15,7 @@
   - U1–U3、測試版頻道、遊戲內下載安裝、區塊更新。
   - 繁中補丁：2,108 條譯文、遊戲內語言切換。
   - 大廳修正：整備流程、聊天、System 選單、準備與暫離。
+  - Mod Studio（F1–F4）、機甲設計（多人購買自訂配置）。
 - 最新測試版：[v0.1.1-test.62](https://github.com/hyouka0904/mc2/releases/tag/v0.1.1-test.62)（dev `e558083`；macOS 這次沒建成：runner 15 分鐘沒排到被取消，只有 Windows／Linux）。
 - 停在停止點 1＋U-a：等使用者實機回報。**收到回報前不開始 M2。**
 
@@ -67,7 +72,7 @@
 - 工作分支 `claude/admiring-maxwell-3xhqba`。推 `dev` 要先問（使用者說「要」才合併並發測試版）。不碰 master 和 tag，不開 PR。
 - 原版行為優先；確認是 bug 才改。
 - 使用者回報的新功能先寫成任務放進 `doc/BACKLOG_ZH.md`，使用者指定後才做；修 bug、改既有功能照常處理。
-- 沒有內容變動時，不做只改 HANDOFF 的 commit。
+- HANDOFF 在每個重要階段完成後更新，跟該階段的改動放在同一個 commit，不單獨發 commit（使用者指定）。
 
 ## 重要決策
 
@@ -98,9 +103,10 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan：`-DCMAKE_BUILD_TYPE=Debug -DMC2_ENABLE_ASAN=ON`。`unit_stuff` 的洩漏報告來自原版記憶體池，可以忽略。
 
-## 最近一次結果（2026-11-29）
+## 最近一次結果（2026-11-30）
 
-- 本機 ctest 25/25；流程新增 `mech_swap`；聯機 battle、logistics、away、hostlost（新情境）通過。
+- 本機 ctest 28/28；流程測試全過（campaign、solo_mission、mech_designs 另跑繁中）；聯機 logistics、battle 通過；拿掉 `misc.fst` 時跳「檔案遺失」並結束。
+- test.62 CI：Linux、Windows 通過，macOS 沒排到 runner（使用者說這次不用補）。
 - 注意：Linux 遊戲載入的是 `libmc2res.so`。
 
 ## 下一步
