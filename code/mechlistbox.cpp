@@ -496,7 +496,9 @@ void MechListBox::initIcon( LogisticsMech* pMech, aObject& mechIcon )
 	float v2 = (fY * height);
 
 	mechIcon.setFileWidth(256.f);
-	mechIcon.setUVs( u, v, u2, v2 );
+	// a quarter texel inside the cell: the scaled screen otherwise samples
+	// the next row (opaque magenta below the last icon row, red once tinted)
+	mechIcon.setUVs( u + .25f, v + .25f, u2 - .25f, v2 - .25f );
 
 }
 

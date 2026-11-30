@@ -267,7 +267,9 @@ void LogisticsPilotListBox::makeUVs( LogisticsPilot* pPilot, aObject& icon )
 	float v2 = (fY * height);
 
 	icon.setFileWidth(256.f);
-	icon.setUVs( u, v, u2, v2 );
+	// a quarter texel inside the cell: the scaled screen otherwise samples
+	// the next row (opaque magenta below the last icon row, red once tinted)
+	icon.setUVs( u + .25f, v + .25f, u2 - .25f, v2 - .25f );
 
 }
 
