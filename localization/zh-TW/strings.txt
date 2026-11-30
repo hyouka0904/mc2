@@ -396,8 +396,8 @@ IDS_MM_EXIT_HELP	離開《MechCommander 2》。
 IDS_MM_LEGAL_BUTTON_HELP	查看產品識別碼。
 IDS_MM_LOAD	載入遊戲
 IDS_MM_LOAD_HELP	載入已儲存的任務。
-IDS_MM_MULTIPLAYER	多人遊戲
-IDS_MM_MULTIPLAYER_HELP	開始多人遊戲。
+IDS_MM_MULTIPLAYER	原版連機對戰
+IDS_MM_MULTIPLAYER_HELP	開始原版連機對戰。
 IDS_MM_NEWCAMPAIGN	新戰役
 IDS_MM_NEWCAMPAIGN_HELP	開始新的戰役。
 IDS_MM_OPTIONS	選項
@@ -436,7 +436,7 @@ IDS_MP_CONNECT_ERROR_NO_HOST	找不到房主。
 IDS_MP_CONNECT_NO_SESSION	房間已關閉。
 IDS_MP_CON_IP_RADIO_HELP	選擇直接 TCP/IP 連線，輸入 IP 位址後加入遊戲，或自行建立房間。
 IDS_MP_CON_MODEM_CONNECTING	正在連線至 %s
-IDS_MP_CON_TITLE_HELP	選擇多人遊戲的連線方式。
+IDS_MP_CON_TITLE_HELP	選擇原版連機對戰的連線方式。
 IDS_MP_CON_ZONE_WARNING	遊戲即將關閉並開啟 Zone。
 IDS_MP_CON_ZONE_WARNING_NEXT	繼續
 IDS_MP_DATA_MISMATCH	無法連線：你的遊戲資料或模組與房主不同。
@@ -824,7 +824,7 @@ IDS_STRING26012	瀏覽房間
 IDS_STRING26013	加入遊戲
 IDS_STRING26014	輸入房主的 IP 位址後按此按鈕。房間已鎖定、已滿或遊戲已開始時無法加入。
 IDS_STRING26015	建立房間
-IDS_STRING26016	建立新的多人遊戲房間。
+IDS_STRING26016	建立新的原版連機對戰房間。
 IDS_STRING26017	透過房主提供的 IP 位址進行多人遊戲。建立房間時，請把你的 IP 位址提供給其他玩家。
 IDS_STRING26018	房主 IP 位址
 IDS_STRING26019	從下拉清單選擇位址，或輸入房主的 IP 位址，再按「加入遊戲」。房間已鎖定、已滿或遊戲已開始時無法加入。
