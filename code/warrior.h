@@ -985,6 +985,10 @@ class MechWarrior {
 			return(descID);
 		}
 
+		// the English name: pilot videos and pictures are named after it,
+		// and the shown name can be translated
+		const char* getFileName (void);
+
 		int32_t getPhoto (void) {
 			return(photoIndex);
 		}

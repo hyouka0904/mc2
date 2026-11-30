@@ -3178,8 +3178,9 @@ bool ControlGui::playPilotVideo( MechWarrior* pPilot, char movieCode )
 	char fileName[512];
 	strcpy( fileName, moviePath );
 
+	// the English name: a translated one (the repair truck's pilot) names no file
 	char realPilotName[8];
-	strncpy(realPilotName, pPilot->getName(), 7);
+	strncpy(realPilotName, pPilot->getFileName(), 7);
 	realPilotName[7] = '\0'; // sebi: fix
 
 	strcat( fileName, realPilotName ); // swap in pilot name when videos are done

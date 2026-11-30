@@ -463,9 +463,7 @@ bool ForceGroupBar::setPilotVideo( const char* pVideo, MechWarrior* pPilot )
 					// The picture is named after the English name: a translated
 					// name (the repair truck's pilot, for one) names no file.
 					memset(realPilotName,0,9);
-					const char* fileName = pPilot->getNameStringID() > 0 ?
-						gos_GetEnglishResourceString(gosResourceHandle, pPilot->getNameStringID()) : pPilot->getName();
-					strncpy(realPilotName,fileName,8);
+					strncpy(realPilotName,pPilot->getFileName(),8);
 
 					FullPathFileName path;
 					path.init( moviePath, realPilotName, ".tga" );

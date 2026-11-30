@@ -1015,6 +1015,13 @@ void MechWarrior::init (bool create) {
 
 //---------------------------------------------------------------------------
 
+const char* MechWarrior::getFileName (void) {
+
+	return (descID > 0) ? gos_GetEnglishResourceString(gosResourceHandle, descID) : name;
+}
+
+//---------------------------------------------------------------------------
+
 long MechWarrior::init (FitIniFile* warriorFile) {
 
 	//----------------------------------------------------------------------

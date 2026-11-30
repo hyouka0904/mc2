@@ -735,7 +735,7 @@ void PilotReadyScreen::setPilot( LogisticsPilot* pPilot )
 		char fileName[256];
 		strcpy( fileName, artPath );
 		strcat( fileName, "MCL_PR_" );
-		strcat( fileName, pPilot->getName() );
+		strcat( fileName, pPilot->getPortraitName() );
 		strcat( fileName, ".tga" );
 		EString str = fileName;
 		str.MakeLower();

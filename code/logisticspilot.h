@@ -54,6 +54,8 @@ class LogisticsPilot
 
 
 		const EString&  getName() const { return name; }
+		// the English name: the big portrait is named after it
+		const EString&  getPortraitName() const { return portraitName; }
 		const EString&	 getAudio() const { return audio; }
 		const EString& getVideo() const { return video; }
 		int			getRank() const { return rank; }
@@ -120,6 +122,7 @@ class LogisticsPilot
 
 	private:
 		EString		name;
+		EString		portraitName;
 		EString		audio;
 		EString		video;
 		long			rank;

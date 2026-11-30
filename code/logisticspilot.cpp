@@ -88,6 +88,7 @@ int LogisticsPilot::init( char* pilotFileName )
 	cLoadString( tmp, path, 256 );
 
 	name = path;
+	portraitName = gos_GetEnglishResourceString( gosResourceHandle, tmp );
 
 	result = pilotFile.readIdLong("PictureIndex", photoIndex);
 	if (result != NO_ERR)
