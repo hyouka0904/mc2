@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo]
+                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
 keys), each with its own user data directory, and talk over 127.0.0.1:
@@ -53,6 +53,9 @@ mission must keep running (one team is not "last team standing"); after
 about 90 seconds the host ends it from the pause menu and returns to the
 room from the stats screen. Then an original-game room tries the same:
 Start must do nothing with one player.
+--scenario effects: as solo, but MC2_COOP_TEST_BURN=1 sets the host's units
+on fire (a damage-over-time status effect) 20 seconds in. They must burn
+down and the mission must end by itself with nobody winning.
 --scenario version: the host pretends to be release 9.9.9 with another
 network protocol (MC2_NET_TEST_VERSION / MC2_NET_TEST_PROTOCOL). The client
 must list the room as incompatible, show the version dialog when Join is
@@ -335,13 +338,30 @@ def check_solo(host_dir, host_status):
     return problems
 
 
+def check_effects(host_dir, host_status):
+    problems = []
+    log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
+    if host_status != 0:
+        problems.append("host exit status %s" % host_status)
+    problems += ["host log has %r" % b for b in FORBIDDEN if b in log]
+    m = re.search(r"\[coop\] test burn on (\d+) units", log)
+    if not m or int(m.group(1)) < 1:
+        problems.append("no unit was set on fire")
+    if "[net] mission over, winning team -1" not in log:
+        problems.append("the mission did not end with the units burnt down")
+    end = log.find("[net] mission over")
+    if end != -1 and "[net] room screen" not in log[end:]:
+        problems.append("host did not return to the room")
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game_dir")
     ap.add_argument("--renderer", default="gl")
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
-    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo"), default="battle")
+    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects"), default="battle")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
@@ -358,11 +378,20 @@ def main():
         abort = args.scenario == "abort"
         hostlost = args.scenario == "hostlost"
         solo = args.scenario == "solo"
+        effects = args.scenario == "effects"
         # Try starting before preparation, then give both players time to finish.
         start_frame = 7900 if logistics else 6700
         host_preparation = (host_room_script() + click(1500, *START_GAME) +
                             prepare_mech(1700) + click(start_frame, *START_GAME))
-        if solo:
+        if effects:
+            # alone with burning units: the mission ends by itself, then Next
+            # on the stats screen (the end is not known in advance: try twice)
+            script = (host_room_script() + prepare_mech(1700) + click(3200, *START_GAME) +
+                      click(9000, *NEXT) + click(10500, *NEXT))
+            host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display,
+                                   {"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_BURN": "1"},
+                                   captures="6500,8900,11900")
+        elif solo:
             # alone: prepare, start at 3200 (the mission runs from about 5700),
             # end it at 8700 and leave the stats screen at 9900
             script = (host_room_script() + prepare_mech(1700) + click(3200, *START_GAME) +
@@ -401,7 +430,9 @@ def main():
                 break
             time.sleep(0.5)
         statuses = {}
-        if solo:
+        if effects:
+            statuses["host"] = host.wait(timeout=max(1, deadline - time.time()))
+        elif solo:
             statuses["host"] = host.wait(timeout=max(1, deadline - time.time()))
             # the original game keeps its two-player rule
             classic, classic_dir = start("classic", host_room_script() + prepare_mech(1700) +
@@ -483,7 +514,9 @@ def main():
         xvfb.kill()
 
     print("net test (%s, %s): logs in %s" % (args.scenario, args.renderer, out))
-    if solo:
+    if effects:
+        problems = check_effects(host_dir, statuses["host"])
+    elif solo:
         problems = check_solo(host_dir, statuses["host"])
         classic_log = open(os.path.join(classic_dir, "game.log"), errors="replace").read()
         if statuses["classic"] != 0:

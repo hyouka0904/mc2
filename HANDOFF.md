@@ -18,7 +18,7 @@
   - Mod Studio（F1–F4）、機甲設計（多人購買自訂配置）。
 - 最新測試版：[v0.1.1-test.62](https://github.com/hyouka0904/mc2/releases/tag/v0.1.1-test.62)（dev `e558083`；macOS 這次沒建成：runner 15 分鐘沒排到被取消，只有 Windows／Linux）。
 - 停止點 1＋U-a 實機測試通過（2026-11-30：雙機搜房對戰、中止任務回房間、房主斷線、各自語言訊息、區塊更新）。
-- **M2 進行中**（框架＋自動測試，介面不露出新模式）：S1、S5 完成，接著 S4 → S2 → S3 → S6。
+- **M2 進行中**（框架＋自動測試，介面不露出新模式）：S1、S5、S4 完成，接著 S2 → S3 → S6。
 
 ## 待使用者實機確認
 
@@ -58,7 +58,7 @@
 ## 未完成事項
 
 - U4 minisign 簽章：需要使用者建立 secret `MINISIGN_KEY`，不急。
-- M2 剩下 S4、S2、S3、S6；之後 M3–M8、U7、L4、L6，見 ROADMAP。
+- M2 剩下 S2、S3、S6；之後 M3–M8、U7、L4、L6，見 ROADMAP。
 
 ## 工作規則（使用者指定，補充 CLAUDE.md）
 
@@ -75,6 +75,7 @@
   - 新規則只套用在新模式（房間 `gameMode` ≠ 0，`IsNewGameMode()`）；原版連機對戰的開始條件、勝負、彈藥一律不動。
   - 新模式房間上限先維持 8 人，實測不穩再調降。
   - M2 只做框架和自動測試，不在介面露出；測試用 `MC2_GAME_MODE=coop` 開房。模式設定在 `data/coop/`（`code/coop/coopconfig.*`）。
+  - 增益／狀態效果（`code/coop/modifiers.*`）只在主機計算；沒有任何單位帶效果時掛點直接跳過，原版和單人結果不變。速度、裝甲的掛點等第一個用到的功能（M6）再接。
 - 玩法（M5 之後）：
   - 「改裝」取代武器特性：每台機甲一個，收解鎖費＋安裝費，換掉不退。
   - 佔領用勝利條，指揮中心被毀判負。
@@ -94,7 +95,7 @@ cmake -S . -B build && cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure
 scripts/run_screenshot_tests.py game shots [--renderer gpu]
 scripts/run_flow_tests.py game --renderer gl
-timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost|solo]
+timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost|solo|effects]
 ```
 
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
@@ -104,11 +105,12 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 
 - S1：ctest 29/29（新增 `unit_coopconfig`；`unit_netlayout` 更新為 `MC2NET-6`）。
 - S5：聯機 solo（coop 單人跑 184 秒不自動結束、中止回房間；原版一人不能開始）、battle、abort 通過。
+- S4：ctest 30/30（新增 `unit_modifiers`）；截圖 18/18、流程測試全過（單人結果不變）；聯機 effects（著火燒毀→自動結束、無人獲勝）、solo、battle 通過。
 - 先前：本機 ctest 28/28；流程測試全過（campaign、solo_mission、mech_designs 另跑繁中）；聯機 logistics、battle 通過；拿掉 `misc.fst` 時跳「檔案遺失」並結束。
 - test.62 CI：Linux、Windows 通過，macOS 沒排到 runner（使用者說這次不用補）。
 - 注意：Linux 遊戲載入的是 `libmc2res.so`。
 
 ## 下一步
 
-1. M2 S4 增益／狀態效果框架（`code/coop/modifiers.*`、`statuseffects.*`，預設 1.0，單人和原版結果不變）。
-2. 接著 S2 → S3 → S6（ROADMAP 第 4 節）。M2 做完停下來，附自動測試結果，實機試玩等 M3。
+1. M2 S2 聯機整備畫面（新模式：每人預算 `budget.csv`、隊友面板、整備同步）。
+2. 接著 S3 → S6（ROADMAP 第 4 節）。M2 做完停下來，附自動測試結果，實機試玩等 M3。

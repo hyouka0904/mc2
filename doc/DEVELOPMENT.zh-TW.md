@@ -229,6 +229,7 @@ cd game && ./mc2
 - `scripts/run_net_test.py game --scenario abort`：開戰後房主從暫停選單結束任務（Abort → Yes），兩邊看到結算畫面後回到房間，客端不能再載入一次任務。
 - `scripts/run_net_test.py game --scenario hostlost`：開戰後直接結束房主的遊戲；客端要自己離開任務，回到主選單並跳出「與房主的連線已中斷」。
 - `scripts/run_net_test.py game --scenario solo`：房主用 coop 模式開房（`MC2_GAME_MODE=coop`，新模式還沒有選單入口），一個人開始，任務不能自己結束，最後從暫停選單中止。原版房間只有一人時不能開始。新模式設定在 `data/coop/`（`code/coop/coopconfig.h`），原版不讀這裡。
+- `scripts/run_net_test.py game --scenario effects`：同 solo，但 `MC2_COOP_TEST_BURN=1` 在開局 20 秒後讓主機的單位著火（持續傷害狀態效果，`code/coop/modifiers.h`），單位要燒毀，任務自己以無人獲勝結束。
 
 ### 房間裡的版本
 

@@ -13,6 +13,8 @@
 #ifndef MCLIB_H
 #include"mclib.h"
 #endif
+#include"coop/modifiers.h"
+#include"coop/coophooks.h"
 
 #ifndef MISSION_H
 #include"mission.h"
@@ -497,7 +499,10 @@ long Mission::update (void)
 		if ( MissionSimPaused(missionInterface) )
 			ObjectManager->updateAppearancesOnly( true, true, true );
 		else
+		{
 			ObjectManager->update(true, true, true);
+			coop::UpdateUnitEffects(frameLength);	// new LAN modes (M2 S4)
+		}
 
 		ProfileTime(MCTimeCraterUpdate,craterManager->update());
 		
@@ -2104,6 +2109,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	ObjectManager = new GameObjectManager;
 	if (!ObjectManager)
 		Fatal(0, " Mission.init: unable to create ObjectManager ");
+	coop::ResetModifiers();	// new LAN modes (M2 S4): nothing carries over between missions
 	ObjectManager->init("object2", 716799, 3072000);
 	gosASSERT(result == NO_ERR);
 
@@ -3102,6 +3108,7 @@ void Mission::destroy (bool initLogistics)
 	if (ObjectManager)
 	{
 		ObjectManager->destroy();
+		coop::ResetModifiers();
 		delete ObjectManager;
 		ObjectManager = NULL;
 	}

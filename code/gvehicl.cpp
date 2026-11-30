@@ -8,6 +8,7 @@
 #ifndef MCLIB_H
 #include"mclib.h"
 #endif
+#include"coop/modifiers.h"
 
 #ifndef GAMEOBJ_H
 #include"gameobj.h"
@@ -4089,6 +4090,14 @@ long GroundVehicle::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 		return(NO_ERR);
 
 	printHandleWeaponHitDebugInfo(shotInfo);
+	// New LAN modes (M2 S4): damage the unit takes. The host scales the
+	// shot before it goes into the hit chunk; clients have no modifiers.
+	WeaponShotInfo coopShot;
+	if (coop::Active()) {
+		coopShot = *shotInfo;
+		coopShot.damage = coop::ScaleDamage(coopShot.damage, coop::Multiplier(getWatchID(), coop::STAT_DAMAGE_TAKEN));
+		shotInfo = &coopShot;
+	}
 
 	if (getTeam() && Team::noPain[getTeamId()])
 		return(NO_ERR);
