@@ -1058,6 +1058,25 @@ long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 
 					warrior->orderMoveToPoint(unitOrder, false, origin, destination, selectionIndex, params);
 					time = 0;
+					// where the truck is heading: followed while the 'mech moves
+					moveParams.wayPath.points[0] = destination.x;
+					moveParams.wayPath.points[1] = destination.y;
+					moveParams.wayPath.points[2] = destination.z;
+
+					// The player's own 'mech drops what it was doing and comes
+					// to meet the truck; both stop once they are in range.
+					MechWarriorPtr patient = target->getPilot();
+					if (patient && (target->getCommanderId() == warrior->getVehicle()->getCommanderId()) &&
+						(warrior->getVehicle()->distanceFrom(target->getPosition()) >= Mover::refitRange))
+					{
+						patient->clearTacOrderQueue();
+						patient->clearCurTacOrder();
+						land->worldToCell(warrior->getVehicle()->getPosition(), cellRow, cellCol);
+						Stuff::Vector3D meet;
+						land->cellToWorld(cellRow, cellCol, meet);
+						patient->orderMoveToPoint(unitOrder, false, ORDER_ORIGIN_SELF, meet, -1, TACORDER_PARAM_FACE_OBJECT);
+					}
+
 					((MoverPtr)target)->refitBuddyWID = warrior->getVehicle()->getWatchID();
 					warrior->getVehicle()->refitBuddyWID = target->getWatchID();
 					result = TACORDER_FAILURE;
@@ -1422,22 +1441,44 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 				switch(stage)
 				{
 					case 1:	// move
-						if (warrior->getMovePath()->numStepsWhenNotPaused == 0 && warrior->getMovePathRequest() == NULL)
+						if (warrior->getVehicle()->distanceFrom(target->getPosition()) < Mover::refitRange)
 						{
-							if (warrior->getVehicle()->distanceFrom(target->getPosition()) < Mover::refitRange)
-							{
-								stage++;
-							}
-							else
+							// in range: both stand still for the repair
+							warrior->clearMoveOrders();
+							MechWarriorPtr patient = target->getPilot();
+							if (patient && (target->getCommanderId() == warrior->getVehicle()->getCommanderId()))
+								patient->clearMoveOrders();
+							stage++;
+							time = 0;
+						}
+						else
+						{
+							// Head for where the 'mech is now, not where it was
+							// when the order was given (at most once a second).
+							const bool idle = (warrior->getMovePath()->numStepsWhenNotPaused == 0) &&
+								(warrior->getMovePathRequest() == NULL);
+							Stuff::Vector3D targetPos = target->getPosition();
+							const float dx = targetPos.x - moveParams.wayPath.points[0];
+							const float dy = targetPos.y - moveParams.wayPath.points[1];
+							const bool targetMoved = (dx * dx + dy * dy) > (2.0f * Mover::refitRange) * (2.0f * Mover::refitRange);
+							if (idle || (targetMoved && (scenarioTime > time + 1.0f)))
 							{
 								int cellRow, cellCol;
 								Stuff::Vector3D		destination;
-								land->worldToCell(target->getPosition(), cellRow, cellCol);
-								cellRow++;
-								cellCol++;
+								land->worldToCell(targetPos, cellRow, cellCol);
+								if (idle && !targetMoved)
+								{
+									// the 'mech's own cell is taken: the one next to it
+									cellRow++;
+									cellCol++;
+								}
 								land->cellToWorld(cellRow, cellCol, destination);
 								unsigned long params = TACORDER_PARAM_FACE_OBJECT;
 								warrior->orderMoveToPoint(unitOrder, false, origin, destination, selectionIndex, params);
+								moveParams.wayPath.points[0] = targetPos.x;
+								moveParams.wayPath.points[1] = targetPos.y;
+								moveParams.wayPath.points[2] = targetPos.z;
+								time = scenarioTime;
 							}
 						}
 						break;
