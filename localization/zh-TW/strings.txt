@@ -2169,10 +2169,15 @@ IDS_UPDATE_BUTTON_READY	%s 已下載，回主選單即可安裝
 IDS_UPDATE_BUTTON_RETRY	下載失敗，點此重試
 IDS_DIALOG_MP_HOST_ABORT_PROMPT	結束所有玩家的這場遊戲並回到房間？
 IDS_MECH_DESIGNS	機甲設計
-IDS_MECH_DESIGNS_HELP	為每種機甲設計配置。多人遊戲中，陣營有這台機甲和所有裝備時可以購買。
-IDS_MECH_DESIGNS_HINT	選擇一台機甲，按「改裝機甲」編輯它的配置。多人遊戲中，你的陣營（或開放全部技術時）有這台機甲和配置裡的所有裝備，才能購買儲存的配置。
+IDS_MECH_DESIGNS_HELP	為每種機甲自訂配置，在原版連機對戰中購買。
+IDS_MECH_DESIGNS_HINT	選擇一台機甲，按「自訂機甲」自訂並儲存它的配置。
 IDS_MP_HOST_CONNECTION_LOST	與房主（%s）的連線已中斷。
 IDS_UPDATE_RECONNECTING	重新連線中 %s\n%s（%d%%）
 IDS_UPDATE_BUTTON_RECONNECTING	正在重新連線 %s：%s（%d%%）
 IDS_MP_CON_BACK_HELP	返回主選單。
 IDS_UPDATE_BUTTON_TO_STABLE	回到最新正式版
+IDS_DESIGN_BLOCKED_NO_VARIANTS	房主開啟了「禁用自訂型號」，這場對戰不能購買自訂配置。
+IDS_DESIGN_BLOCKED_CHASSIS	你的陣營買不到 %s。
+IDS_DESIGN_BLOCKED_COMPONENTS	你的陣營買不到這些裝備：%s。
+IDS_DESIGN_BLOCKED_ALL_TECH	可以換一個陣營，或請房主開放全部技術。
+IDS_MECH_DESIGNS_CUSTOMIZE	自訂機甲

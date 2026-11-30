@@ -121,6 +121,10 @@ public:
 
 	int					getPurchasableMechs( LogisticsVariant**, int& count );
 	int					canPurchaseMech( LogisticsVariant* pVar );
+	// Classic multiplayer: true when a saved design cannot be bought in this
+	// room (No Variants, or the faction's purchase list lacks its chassis or
+	// a component); `reason` (may be NULL) gets the text for the player.
+	bool				designBlocked( LogisticsVariant* pVar, EString* reason );
 	int					purchaseMech( LogisticsVariant* pVar );
 	int					sellMech( LogisticsMech* pVar );
 	int					getEncyclopediaMechs( const LogisticsVariant**, int& count );
@@ -194,6 +198,8 @@ public:
 
 	void				addNewBonusPurchaseFile( const char* pFileName ); 
 	void				appendAvailability(const char* pFileName, bool* availableArray );
+	// chassis files (lower case, no extension) the purchase files list
+	EList< EString, const EString& >	availableChassis;
 
 	bool				skipLogistics();
 	bool				showChooseMission();

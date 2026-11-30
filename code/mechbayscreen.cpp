@@ -158,6 +158,8 @@ void MechBayScreen::begin()
 		textObjects[0].setText( IDS_MECH_DESIGNS );
 	else
 		textObjects[0].setText( bayTitle );
+	if ( aButton* modify = getButton( MB_MSG_CHANGE_LOADOUT ) )
+		modify->setText( designMode ? IDS_MECH_DESIGNS_CUSTOMIZE : IDS_CHANGE_WEAPONS );
 
 	pDragMech = NULL;
 

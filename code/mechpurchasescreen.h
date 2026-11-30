@@ -74,6 +74,7 @@ class MechPurchaseScreen: public LogisticsScreen
 		float				oldCBillsAmount;
 
 		float				flashTime;
+		bool				bReasonDlg; // why a saved design cannot be bought
 
 
 	// HELPER FUNCTIONS

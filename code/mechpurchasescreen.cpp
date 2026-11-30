@@ -16,6 +16,7 @@ MechPurchaseScreen.cpp			: Implementation of the MechPurchaseScreen component.
 #include"attributemeter.h"
 #include"chatwindow.h"
 #include"multplyr.h"
+#include"logisticsdialog.h"
 
 MechPurchaseScreen* MechPurchaseScreen::s_instance = NULL;
 
@@ -45,6 +46,7 @@ MechPurchaseScreen::MechPurchaseScreen(  )
 	oldCBillsAmount  =0;
 
 	flashTime = 0.f;
+	bReasonDlg = 0;
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -89,6 +91,13 @@ int MechPurchaseScreen::init( FitIniFile& file )
 
 void MechPurchaseScreen::update()
 {
+	if ( bReasonDlg )
+	{
+		LogisticsOneButtonDialog::instance()->update();
+		if ( LogisticsOneButtonDialog::instance()->isDone() )
+			bReasonDlg = 0;
+		return;
+	}
 
 	
 	if ( !MPlayer || !ChatWindow::instance()->pointInside(userInput->getMouseX(), userInput->getMouseY()) )
@@ -246,6 +255,9 @@ void MechPurchaseScreen::render( int xOffset, int yOffset )
 	if ( MPlayer && ChatWindow::instance() )
 		ChatWindow::instance()->render(xOffset, yOffset);
 
+	if ( bReasonDlg && !xOffset && !yOffset )
+		LogisticsOneButtonDialog::instance()->render();
+
 
 
 }
@@ -309,11 +321,27 @@ void MechPurchaseScreen::begin()
 
 	for ( int i =0; i < count; i++ )
 	{
-		if ( !MPlayer || MPlayer->missionSettings.variants || pVariants[i]->isDesignerMech() )
+		// classic multiplayer lists every saved design below, also the ones
+		// the room does not allow (they explain why when clicked)
+		if ( !MPlayer || pVariants[i]->isDesignerMech() )
 		{
 			LogisticsMech* pMech = new LogisticsMech( pVariants[i], -1 );
 			MechListBoxItem* item = new MechListBoxItem( pMech, 1 );
 			variantListBox.AddItem( item );
+		}
+	}
+	if ( MPlayer )
+	{
+		const char* names[256];
+		int nameCount = 256;
+		LogisticsData::instance->getPlayerVariantNames( names, nameCount );
+		for ( int i = 0; i < nameCount && i < 256; i++ )
+		{
+			LogisticsVariant* pVar = LogisticsData::instance->getVariant( names[i] );
+			if ( !pVar )
+				continue;
+			LogisticsMech* pMech = new LogisticsMech( pVar, -1 );
+			variantListBox.AddItem( new MechListBoxItem( pMech, 1 ) );
 		}
 	}
 
@@ -378,7 +406,16 @@ void MechPurchaseScreen::setMech( LogisticsMech* pMech, bool FromLB )
 {
 	if ( status == RUNNING )
 	{
-		if ( FromLB ) // clicked on a disabled item
+		EString reason;
+		if ( FromLB && pMech && LogisticsData::instance->designBlocked( pMech->getVariant(), &reason ) )
+		{
+			// the room's rules, not the money: say why
+			LogisticsOneButtonDialog::instance()->setText( IDS_DESIGN_BLOCKED_NO_VARIANTS, IDS_DIALOG_OK, IDS_DIALOG_OK );
+			LogisticsOneButtonDialog::instance()->setText( (const char*)reason );
+			LogisticsOneButtonDialog::instance()->begin();
+			bReasonDlg = true;
+		}
+		else if ( FromLB ) // clicked on a disabled item
 		{
 			if ( !flashTime )
 				flashTime = .000001f;
@@ -521,6 +558,8 @@ void MechPurchaseScreen::addSelectedMech()
 
 void MechPurchaseScreen::addMech( LogisticsMech* pMech )
 {
+	if ( LogisticsData::instance->designBlocked( pMech->getVariant(), NULL ) )
+		return;
 	LogisticsData::instance->purchaseMech( pMech->getVariant() );
 
 		for ( int i = 0; i < inventoryListBox.GetItemCount(); i++ )

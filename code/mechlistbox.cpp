@@ -587,7 +587,9 @@ void MechListBox::disableItemsThatCostMoreThanRP()
 	bool bDisabledSel = 0;
 	for ( int i = 0; i < itemCount; i++ )
 	{
-		if ( ((MechListBoxItem*)items[i])->pMech->getCost() > LogisticsData::instance->getCBills() )
+		LogisticsMech* pMech = ((MechListBoxItem*)items[i])->pMech;
+		if ( pMech->getCost() > LogisticsData::instance->getCBills() ||
+			LogisticsData::instance->designBlocked( pMech->getVariant(), NULL ) )
 		{
 			items[i]->setState( aListItem::DISABLED );
 			if ( itemSelected == i )

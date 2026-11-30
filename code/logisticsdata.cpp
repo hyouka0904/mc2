@@ -481,7 +481,7 @@ int LogisticsData::getPurchasableMechs( LogisticsVariant** array, int& count )
 
 int LogisticsData::purchaseMech( LogisticsVariant* pVariant )
 {
-	if ( !pVariant )
+	if ( !pVariant || designBlocked( pVariant, NULL ) )
 		return -1;
 
 	int RP = pVariant->getCost();
@@ -500,7 +500,7 @@ int LogisticsData::purchaseMech( LogisticsVariant* pVariant )
 
 int LogisticsData::canPurchaseMech( LogisticsVariant* pVar )
 {
-	if ( !pVar )
+	if ( !pVar || designBlocked( pVar, NULL ) )
 		return INVALID_ID;
 
 	int RP = pVar->getCost();
@@ -512,6 +512,90 @@ int LogisticsData::canPurchaseMech( LogisticsVariant* pVar )
 
 	return NOT_ENOUGH_RESOURCE_POINTS;
 
+}
+
+// Sentences joined with a space after Latin text, without one after CJK
+// punctuation.
+static void appendSentence( EString& text, const char* sentence )
+{
+	const int length = text.Length();
+	if ( length && (unsigned char)((const char*)text)[length - 1] < 0x80 )
+		text += " ";
+	text += sentence;
+}
+
+bool LogisticsData::designBlocked( LogisticsVariant* pVar, EString* reason )
+{
+	if ( reason )
+		*reason = "";
+	if ( !MPlayer || !pVar || pVar->isDesignerMech() )
+		return false;
+	char text[1024];
+	if ( !MPlayer->missionSettings.variants )
+	{
+		if ( reason )
+		{
+			cLoadString( IDS_DESIGN_BLOCKED_NO_VARIANTS, text, sizeof( text ) - 1 );
+			*reason = text;
+		}
+		return true;
+	}
+	if ( pVar->isAvailable() )
+		return false;
+	if ( !reason )
+		return true;
+
+	char chassisName[256] = "";
+	_splitpath( pVar->getFileName(), NULL, NULL, chassisName, NULL );
+	EString chassis = chassisName;
+	chassis.MakeLower();
+	bool chassisListed = false;
+	for ( EList< EString, const EString& >::EIterator it = availableChassis.Begin(); !it.IsDone(); it++ )
+		chassisListed |= ( *it == chassis );
+
+	char format[512];
+	if ( !chassisListed )
+	{
+		char name[256];
+		cLoadString( pVar->getChassisName(), name, sizeof( name ) - 1 );
+		cLoadString( IDS_DESIGN_BLOCKED_CHASSIS, format, sizeof( format ) - 1 );
+		snprintf( text, sizeof( text ), format, name );
+		appendSentence( *reason, text );
+	}
+
+	long ids[256];
+	long count = 255;
+	pVar->getComponents( count, ids );
+	EString missing;
+	long listed[256];
+	int listedCount = 0;
+	for ( int i = 0; i < count; i++ )
+	{
+		LogisticsComponent* pComp = getComponent( ids[i] );
+		if ( !pComp || pComp->isAvailable() )
+			continue;
+		bool seen = false;
+		for ( int j = 0; j < listedCount; j++ )
+			seen |= listed[j] == ids[i];
+		if ( seen )
+			continue;
+		listed[listedCount++] = ids[i];
+		if ( missing.Length() )
+			missing += ", ";
+		missing += pComp->getName();
+	}
+	if ( missing.Length() )
+	{
+		cLoadString( IDS_DESIGN_BLOCKED_COMPONENTS, format, sizeof( format ) - 1 );
+		snprintf( text, sizeof( text ), format, (const char*)missing );
+		appendSentence( *reason, text );
+	}
+	if ( !MPlayer->missionSettings.allTech )
+	{
+		cLoadString( IDS_DESIGN_BLOCKED_ALL_TECH, text, sizeof( text ) - 1 );
+		appendSentence( *reason, text );
+	}
+	return true;
 }
 
 
@@ -1589,6 +1673,7 @@ long LogisticsData::updateAvailability()
  	missionInfo->getAdditionalPurachaseFiles( pFileNames, count );
 
 
+	availableChassis.Clear();
 	// reset all variants to unavailable
 	for ( VARIANT_LIST::EIterator vIter = variants.Begin(); !vIter.IsDone(); vIter++ )
 	{
@@ -1624,6 +1709,11 @@ long LogisticsData::updateAvailability()
 		sprintf( tmp, "Mech%d", i );
 		if ( NO_ERR != file.readIdString( tmp, chassisFileName, 254 ) )
 			break;
+		{
+			EString chassis = chassisFileName;
+			chassis.MakeLower();
+			availableChassis.Append( chassis );
+		}
 
 		// go through each variant, if it has the same chassis, check and see if all of its components are valid
 		for (VARIANT_LIST::EIterator vIter = variants.Begin(); !vIter.IsDone(); vIter++ )
@@ -1764,6 +1854,11 @@ void LogisticsData::appendAvailability(const char* pFileName, bool* availableArr
 		sprintf( tmp, "Mech%d", i );
 		if ( NO_ERR != file.readIdString( tmp, chassisFileName, 255 ) )
 			break;
+		{
+			EString chassis = chassisFileName;
+			chassis.MakeLower();
+			availableChassis.Append( chassis );
+		}
 
 		// go through each variant, if it has the same chassis, check and see if all of its components are valid
 		for ( VARIANT_LIST::EIterator vIter = variants.Begin(); !vIter.IsDone(); vIter++ )
