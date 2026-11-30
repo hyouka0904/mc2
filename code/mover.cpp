@@ -5901,6 +5901,33 @@ bool Mover::needsRefit(void) {
 
 //---------------------------------------------------------------------------
 
+void Mover::setAmmoTypeTotal (long ammoTypeIndex, long amount) {
+
+	if ((ammoTypeIndex < 0) || (ammoTypeIndex >= numAmmoTypes) || (amount < 0))
+		return;
+	AmmoTally& tally = ammoTypeTotal[ammoTypeIndex];
+	if (amount > tally.maxAmount)
+		amount = tally.maxAmount;
+	const long change = amount - tally.curAmount;
+	if (change < 0)
+		reduceAmmo(tally.masterId, -change);
+	else if (change > 0) {
+		// into the first ammo slot of that type
+		const bool wasEmpty = (tally.curAmount == 0);
+		const long firstAmmo = numOther + numWeapons;
+		for (long item = firstAmmo; item < firstAmmo + numAmmos; item++)
+			if (inventory[item].masterID == tally.masterId) {
+				inventory[item].amount += change;
+				break;
+			}
+		tally.curAmount = amount;
+		if (wasEmpty)
+			calcFireRanges();
+	}
+}
+
+//---------------------------------------------------------------------------
+
 long Mover::reduceAmmo (long ammoMasterId, long amount) {
 
 	long amountUsed = amount;
@@ -5989,6 +6016,10 @@ long Mover::refillAmmo (long ammoMasterId, long amount) {
 
 void Mover::deductWeaponShot (long weaponIndex, long ammoAmount) {
 
+	// New LAN modes (M2 S3): the host's ammo is the truth; clients take it
+	// from the ammo update instead of counting shots themselves.
+	if (MPlayer && !MPlayer->isServer() && IsNewGameMode(MPlayer->missionSettings))
+		return;
 	if (ammoAmount > 0 && coop::Active())
 		ammoAmount = coop::AmmoUse(getWatchID(), ammoAmount);	// new LAN modes (M2 S4)
 	if (ammoAmount > 0)

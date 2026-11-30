@@ -618,6 +618,7 @@ void InfoWindow::drawScrollingStuff()
 
 	char disabledCount[60][2];
 	long ammo[60];
+	bool lowAmmo[60];	// new LAN modes (M2 S3): blink when a fifth or less is left
 	char ranges[60];
 	// Component master IDs are unsigned char (0..255); a plain char turned IDs
 	// above 127 negative and picked the wrong abbreviation string.
@@ -630,6 +631,7 @@ void InfoWindow::drawScrollingStuff()
 
 	memset( ranges, 0, sizeof( char ) * 60 );
 	memset( ammo, 0, sizeof( long ) * 60 );
+	memset( lowAmmo, 0, sizeof( lowAmmo ) );
 
 	bool bDraw[4];
 	memset( bDraw, 0, sizeof( bool ) * 4 );
@@ -668,7 +670,14 @@ void InfoWindow::drawScrollingStuff()
 				|| useUnlimitedAmmo )
 				ammo[i] = -1;
 			else
+			{
 				ammo[i] += pUnit->getWeaponShots( curWeapon );
+				if ( MPlayer && IsNewGameMode( MPlayer->missionSettings ) )
+				{
+					const float level = pUnit->getWeaponAmmoLevel( curWeapon );
+					lowAmmo[i] = lowAmmo[i] || ( level >= 0.0f && level <= 0.2f );
+				}
+			}
 
 			int  range = MasterComponent::masterList[pUnit->inventory[curWeapon].masterID].getWeaponRange();
 			ranges[i] = range;
@@ -727,7 +736,9 @@ void InfoWindow::drawScrollingStuff()
 						char tmpNumber2[64];
 						cLoadString( IDS_MISSION_SHOTSLEFT, tmpNumber, 63 );
 						sprintf( tmpNumber2, tmpNumber, ammo[i] );
-						componentFont.render( tmpNumber2, COMPONENTLEFT, curY, SCROLLLEFT - COMPONENTLEFT, height,  textColors[j], 0, 0 );	
+						// low ammo blinks red twice a second
+						const bool blinkOn = lowAmmo[i] && ( ((long)( scenarioTime * 4.0f )) & 1 );
+						componentFont.render( tmpNumber2, COMPONENTLEFT, curY, SCROLLLEFT - COMPONENTLEFT, height,  blinkOn ? 0xffff2020 : textColors[j], 0, 0 );	
 				
 					}
 					curY += height;

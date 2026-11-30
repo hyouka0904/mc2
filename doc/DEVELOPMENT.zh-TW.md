@@ -231,12 +231,13 @@ cd game && ./mc2
 - `scripts/run_net_test.py game --scenario solo`：房主用 coop 模式開房（`MC2_GAME_MODE=coop`，新模式還沒有選單入口），一個人開始，任務不能自己結束，最後從暫停選單中止。原版房間只有一人時不能開始。新模式設定在 `data/coop/`（`code/coop/coopconfig.h`），原版不讀這裡。
 - `scripts/run_net_test.py game --scenario effects`：同 solo，但 `MC2_COOP_TEST_BURN=1` 在開局 20 秒後讓主機的單位著火（持續傷害狀態效果，`code/coop/modifiers.h`），單位要燒毀，任務自己以無人獲勝結束。
 - `scripts/run_net_test.py game --scenario coop`：同 logistics，但在 coop 房間。兩人都拿到兩人份預算（`data/coop/budget.csv`），也都收到對方的出戰配置（`NetLoadout`，顯示在玩家列表下方），客端重新整備後再收到一次。
+- `scripts/run_net_test.py game --scenario ammo`：同 battle，但在 coop 房間。彈藥有限（房間規則優先於單人選項），交火會消耗，`MC2_COOP_TEST_SUPPLY=80` 把所有單位補滿，客端彈藥跟著主機（`MCMSG_AMMO_UPDATE` 每秒一次；新模式下客端不自己扣彈）。
 
 ### 房間裡的版本
 
 - 房間廣播的最後是主機的遊戲版本。0.2 以前的主機送的是較短的廣播，仍然收得到，版本顯示成「< 0.2」。客端在協定 stamp 和遊戲資料雜湊都和自己相同時，才把房間標成可加入。
 - 不能加入的房間，地圖欄改顯示 `VERSION x.y.z`（版本相同但資料不同時顯示 `DIFFERENT GAME DATA`）。按 Join 不會連線，直接顯示雙方的版本。主機比較新時，房間列表的對話框有 **Download**（打開 Release 頁面）；直接輸入 IP 的面板則寫出下載位置。主機比較舊時，提示主機要更新。
-- 能不能一起玩仍然由協定 stamp（`code/multplyr_wire.h` 的 `MC2NET-7`）決定，版本字串只用來顯示。網路訊息有任何改動時，都要更新 stamp。`unit_netlayout` 會對所有訊息與封包結構的大小算出雜湊，大小變了而 stamp 沒變就失敗：先更新 stamp，再改 `tests/unit/test_netlayout.cpp` 的 `kStamp` 和 `kCurrent`（所有平台同一個值：大小在不同系統上不一樣，跨平台就無法連線）。大小不變的改動（例如 chunk 內的位元配置）仍要手動更新 stamp。
+- 能不能一起玩仍然由協定 stamp（`code/multplyr_wire.h` 的 `MC2NET-8`）決定，版本字串只用來顯示。網路訊息有任何改動時，都要更新 stamp。`unit_netlayout` 會對所有訊息與封包結構的大小算出雜湊，大小變了而 stamp 沒變就失敗：先更新 stamp，再改 `tests/unit/test_netlayout.cpp` 的 `kStamp` 和 `kCurrent`（所有平台同一個值：大小在不同系統上不一樣，跨平台就無法連線）。大小不變的改動（例如 chunk 內的位元配置）仍要手動更新 stamp。
 
 ---
 

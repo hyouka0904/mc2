@@ -1549,6 +1549,11 @@ long MultiPlayer::updateServer (void) {
 		lastTurretSend = now;
 		sendTurretUpdate();
 	}
+	static double lastAmmoSend = 0.0;
+	if (IsNewGameMode(missionSettings) && (now - lastAmmoSend >= 1.0)) {
+		lastAmmoSend = now;
+		sendAmmoUpdate();
+	}
 	return(MPLAYER_NO_ERR);
 }
 
@@ -1605,10 +1610,14 @@ void MultiPlayer::logState (void) {
 		if (!mover)
 			continue;
 		Stuff::Vector3D pos = mover->getPosition();
-		// team and the local player's contact status (what this machine draws)
-		fprintf(file, "%ld %ld %.1f %.1f %d %d %ld %ld\n", second, i, pos.x, pos.y,
+		// team, the local player's contact status (what this machine draws)
+		// and the unit's ammo, all types together
+		long ammo = 0;
+		for (long t = 0; t < mover->getNumAmmoTypes(); t++)
+			ammo += mover->getAmmoTypeTotal(t);
+		fprintf(file, "%ld %ld %.1f %.1f %d %d %ld %ld %ld\n", second, i, pos.x, pos.y,
 			mover->isDestroyed() ? 1 : 0, mover->isDisabled() ? 1 : 0, mover->getTeamId(),
-			Team::home ? mover->getContactStatus(Team::home->getId(), true) : -1L);
+			Team::home ? mover->getContactStatus(Team::home->getId(), true) : -1L, ammo);
 	}
 	if (getenv("MC2_NET_DEBUG_COMBAT") && (second % 10 == 0))
 		for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++) {

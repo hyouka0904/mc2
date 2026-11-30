@@ -1280,6 +1280,7 @@ void MultiPlayer::applyNewModeRules (void) {
 	}
 	missionSettings.defaultCBills = budget;
 	missionSettings.dropWeight = cfg.modes[mode].dropTonnage;
+	missionSettings.unlimitedAmmo = cfg.modes[mode].unlimitedAmmo;	// S3: FALSE in every new mode
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
 		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player)
 			playerInfo[i].cBills = budget;
@@ -2092,6 +2093,10 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 			break;
 		case MCMSG_LOADOUT:
 			handleLoadout(sender, buffer, size);
+			break;
+		case MCMSG_AMMO_UPDATE:
+			if (iAmHost) return;
+			handleAmmoUpdate(sender, buffer, size);
 			break;
 		case MCMSG_WORLD_UPDATE:
 			if (iAmHost) return;

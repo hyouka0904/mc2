@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop]
+                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
 keys), each with its own user data directory, and talk over 127.0.0.1:
@@ -60,6 +60,10 @@ down and the mission must end by itself with nobody winning.
 players get the two-player budget (data/coop/budget.csv) and each machine
 receives the other's drop (NetLoadout), again after the client prepares a
 second time.
+--scenario ammo: as battle, in a co-op room (MC2_GAME_MODE=coop): ammo is
+limited, so the fight uses it up; MC2_COOP_TEST_SUPPLY=80 refills every unit
+80 seconds in (the fight starts at about 50). Both machines must agree on each unit's ammo (once a second
+the host sends it) and the refill must show on both.
 --scenario version: the host pretends to be release 9.9.9 with another
 network protocol (MC2_NET_TEST_VERSION / MC2_NET_TEST_PROTOCOL). The client
 must list the room as incompatible, show the version dialog when Join is
@@ -377,13 +381,60 @@ def check_coop(host_dir, client_dir):
     return problems
 
 
+def load_ammo(path):
+    """Ammo per second and unit (the 9th field of the state file)."""
+    ammo = defaultdict(dict)
+    if os.path.exists(path):
+        for line in open(path):
+            f = line.split()
+            if len(f) >= 9 and f[1] not in ("kills", "dbg"):
+                ammo[int(f[0])][int(f[1])] = int(f[8])
+    return ammo
+
+
+def check_ammo(host_dir, client_dir):
+    problems = []
+    host_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
+    if not re.search(r"\[coop\] test supply refilled [1-9]", host_log):
+        problems.append("the test supply refilled no unit")
+    h = load_ammo(os.path.join(host_dir, "state.txt"))
+    c = load_ammo(os.path.join(client_dir, "state.txt"))
+    common = sorted(set(h) & set(c))
+    if not common:
+        return problems + ["no ammo lines in the state files"]
+    first = h[common[0]]
+    used = any(h[s].get(u, v) < v for s in common for u, v in first.items())
+    if not used:
+        problems.append("no unit used ammo (unlimited ammo?)")
+    # the client shows what the host had at most four seconds before (the
+    # host sends ammo once a second, between the state file's samples)
+    for s in common:
+        def recent(u):
+            values = [h[t][u] for t in range(s - 4, s + 1) if t in h and u in h[t]]
+            # a few rounds of slack: shots between two samples
+            return min(values) - 10 <= c[s][u] <= max(values) if values else True
+        diff = [u for u in c[s] if u in h[s] and not recent(u)]
+        if diff:
+            problems.append("client ammo at %d is no recent host value: %s" %
+                            (s, ["%d: client %d, host %d" % (u, c[s][u], h[s][u]) for u in diff]))
+            break
+    # the refill at 80 s: some unit has more ammo afterwards than before
+    before = [s for s in common if s < 80]
+    after = [s for s in common if s >= 85]
+    if before and after:
+        b, a = h[before[-1]], c[after[0]]
+        if not any(a.get(u, 0) > v for u, v in b.items()):
+            problems.append("no unit had more ammo after the refill (client view)")
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game_dir")
     ap.add_argument("--renderer", default="gl")
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
-    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop"), default="battle")
+    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop", "ammo"), default="battle")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
@@ -407,7 +458,7 @@ def main():
         # co-op: the budget shrinks when the client joins (about frame 2400),
         # which unreadies a drop prepared before
         host_preparation = (host_room_script() + click(1500, *START_GAME) +
-                            prepare_mech(3000 if args.scenario == "coop" else 1700) +
+                            prepare_mech(3000 if args.scenario in ("coop", "ammo") else 1700) +
                             click(start_frame, *START_GAME))
         if effects:
             # alone with burning units: the mission ends by itself, then Next
@@ -451,8 +502,11 @@ def main():
             host, host_dir = start("host", host_room_script(), HOST_FRAMES, game_dir, out, args.renderer, display,
                                    {"MC2_NET_TEST_VERSION": "9.9.9", "MC2_NET_TEST_PROTOCOL": "MC2NET-T"})
         else:
+            env = {"MC2_NET_TEST_CHARGE": "1"}
+            if args.scenario == "ammo":
+                env.update({"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_SUPPLY": "80"})
             host, host_dir = start("host", host_preparation, HOST_FRAMES, game_dir, out, args.renderer,
-                                   display, {"MC2_NET_TEST_CHARGE": "1"})
+                                   display, env)
         host_log = os.path.join(host_dir, "game.log")
         while time.time() < deadline and host.poll() is None:
             if "[net] hosting" in open(host_log, errors="replace").read():
@@ -561,6 +615,8 @@ def main():
                          abort)
         if coop:
             problems += check_coop(host_dir, client_dir)
+        if args.scenario == "ammo":
+            problems += check_ammo(host_dir, client_dir)
     for p in problems:
         print("  FAIL: " + p)
     print("PASS" if not problems else "FAILED")

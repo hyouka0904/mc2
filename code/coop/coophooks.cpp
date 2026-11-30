@@ -58,12 +58,60 @@ static void TestBurn()
 	fflush(stdout);
 }
 
+long ResupplyArea(float x, float y, float radius)
+{
+	if (!ObjectManager || (MPlayer && !MPlayer->isServer()))
+		return 0;
+	long n = 0;
+	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
+		MoverPtr mover = ObjectManager->getMover(i);
+		if (!mover || !mover->getExists() || mover->isDestroyed() || mover->isDisabled())
+			continue;
+		const long cid = mover->getCommanderId();
+		if (cid < 0 || cid >= MAX_MC_PLAYERS)
+			continue;
+		if (radius >= 0.0f) {
+			Stuff::Vector3D pos = mover->getPosition();
+			const float dx = pos.x - x, dy = pos.y - y;
+			if (dx * dx + dy * dy > radius * radius)
+				continue;
+		}
+		bool needs = false;
+		for (long t = 0; t < mover->getNumAmmoTypes(); t++)
+			needs = needs || (mover->getAmmoTypeTotal(t) < mover->getAmmoTypeStart(t));
+		if (!needs)
+			continue;
+		for (long t = 0; t < mover->getNumAmmoTypes(); t++)
+			mover->setAmmoTypeTotal(t, mover->getAmmoTypeStart(t));
+		n++;
+	}
+	return n;
+}
+
+// Test aid (run_net_test.py --scenario ammo): MC2_COOP_TEST_SUPPLY=<seconds>
+// refills every player unit once at that mission time, like a called-in
+// supply drop over the whole map.
+static void TestSupply()
+{
+	static float doneAt = -1.0f;
+	if (scenarioTime < doneAt)
+		doneAt = -1.0f;
+	const char* when = getenv("MC2_COOP_TEST_SUPPLY");
+	if (doneAt >= 0.0f || !when || !MPlayer || !IsNewGameMode(MPlayer->missionSettings)
+		|| scenarioTime < (float)atof(when))
+		return;
+	doneAt = scenarioTime;
+	printf("[coop] test supply refilled %ld units\n", ResupplyArea(0.0f, 0.0f, -1.0f));
+	fflush(stdout);
+}
+
 void UpdateUnitEffects(float frameLength)
 {
 	// the host decides; clients see the results through the unit sync
 	if (MPlayer && !MPlayer->isServer())
 		return;
 	TestBurn();
+	TestSupply();
 	if (Active())
 		UpdateEffects(frameLength, DamageOverTime, nullptr);
 }

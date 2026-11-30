@@ -12,7 +12,7 @@
 
 #include <cstddef>
 
-#define MC2_NET_PROTOCOL_STAMP	"MC2NET-7"		// bump when the wire format changes
+#define MC2_NET_PROTOCOL_STAMP	"MC2NET-8"		// bump when the wire format changes
 
 #pragma pack(1)
 // Discovery answer payload (see GosNetSession::setDiscoveryPayload).
@@ -126,4 +126,19 @@ typedef struct _NetLoadout {
 	int				dropWeight;			// tons used
 	NetLoadoutMech	mechs[NET_LOADOUT_MAX_MECHS];
 } NetLoadout;
+
+// MCMSG_AMMO_UPDATE (new LAN modes, M2 S3): host -> all, once a second. Each
+// unit's ammo per type, so resupply on the host shows on every machine.
+// Header, then numEntries NetAmmoEntry.
+#define NET_AMMO_TYPES	10			// MAX_AMMO_TYPES in mover.h
+typedef struct _NetAmmoUpdate {
+	unsigned char	type;				// MCMSG_AMMO_UPDATE
+	unsigned char	numEntries;
+} NetAmmoUpdate;
+
+typedef struct _NetAmmoEntry {
+	unsigned char	index;				// net roster index
+	unsigned char	numTypes;
+	unsigned short	amount[NET_AMMO_TYPES];
+} NetAmmoEntry;
 #pragma pack()

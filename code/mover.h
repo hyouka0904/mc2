@@ -1520,6 +1520,10 @@ class Mover : public GameObject {
 
 		virtual long reduceAmmo (long ammoMasterId, long amount);
 
+		// New LAN modes (M2 S3): sets an ammo type's total, as the host has
+		// it (clients) or after a resupply.
+		void setAmmoTypeTotal (long ammoTypeIndex, long amount);
+
 		virtual long getNumAmmoTypes (void) {
 			return(numAmmoTypes);
 		}

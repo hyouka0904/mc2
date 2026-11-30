@@ -18,7 +18,7 @@
   - Mod Studio（F1–F4）、機甲設計（多人購買自訂配置）。
 - 最新測試版：[v0.1.1-test.62](https://github.com/hyouka0904/mc2/releases/tag/v0.1.1-test.62)（dev `e558083`；macOS 這次沒建成：runner 15 分鐘沒排到被取消，只有 Windows／Linux）。
 - 停止點 1＋U-a 實機測試通過（2026-11-30：雙機搜房對戰、中止任務回房間、房主斷線、各自語言訊息、區塊更新）。
-- **M2 進行中**（框架＋自動測試，介面不露出新模式）：S1、S5、S4、S2 完成，接著 S3 → S6。
+- **M2 進行中**（框架＋自動測試，介面不露出新模式）：S1、S5、S4、S2、S3 完成，接著 S6。
 
 ## 待使用者實機確認
 
@@ -57,8 +57,10 @@
 
 ## 未完成事項
 
+- 原版連機對戰疑似 bug（未修，等使用者決定）：載入畫面 `prefs.applyPrefs` 用單人選項蓋掉房間的「無限彈藥」設定；新模式已在 `CPrefs::applyPrefs` 處理。
+
 - U4 minisign 簽章：需要使用者建立 secret `MINISIGN_KEY`，不急。
-- M2 剩下 S3、S6；S2 的「點隊友機甲看配裝細節」等 M3 設計合作整備畫面時做；之後 M3–M8、U7、L4、L6，見 ROADMAP。
+- M2 剩下 S6；S3 的補給站建築、空投補給箱、呼叫補給的介面等 M3 有地圖時做（核心 `coop::ResupplyArea` 已有）；S2 的「點隊友機甲看配裝細節」等 M3 設計合作整備畫面時做；之後 M3–M8、U7、L4、L6，見 ROADMAP。
 
 ## 工作規則（使用者指定，補充 CLAUDE.md）
 
@@ -70,7 +72,7 @@
 ## 重要決策
 
 - 名稱：原版的多人模式叫「原版連機對戰」（中文介面），和之後的新聯機模式區分（使用者指定）。
-- 聯機：主機權威星狀拓撲，協定 stamp 目前是 `MC2NET-7`，搜房共用 UDP 27015。
+- 聯機：主機權威星狀拓撲，協定 stamp 目前是 `MC2NET-8`，搜房共用 UDP 27015。
 - M2 起（使用者指定）：
   - 新規則只套用在新模式（房間 `gameMode` ≠ 0，`IsNewGameMode()`）；原版連機對戰的開始條件、勝負、彈藥一律不動。
   - 新模式房間上限先維持 8 人，實測不穩再調降。
@@ -95,7 +97,7 @@ cmake -S . -B build && cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure
 scripts/run_screenshot_tests.py game shots [--renderer gpu]
 scripts/run_flow_tests.py game --renderer gl
-timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost|solo|effects|coop]
+timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo]
 ```
 
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
@@ -105,6 +107,7 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 
 - S1：ctest 29/29（新增 `unit_coopconfig`；`unit_netlayout` 更新為 `MC2NET-6`）。
 - S5：聯機 solo（coop 單人跑 184 秒不自動結束、中止回房間；原版一人不能開始）、battle、abort 通過。
+- S3：聯機 ammo（彈藥會用完、80 秒補給後回升、客端跟主機一致）、coop、battle 通過；ctest 30/30（`MC2NET-8`）。
 - S2：聯機 coop（兩人預算 90 萬、雙方收到對方配置並更新、房間顯示全隊配置）、logistics（原版）通過；ctest 30/30（`unit_netlayout` 更新為 `MC2NET-7`）。
 - S4：ctest 30/30（新增 `unit_modifiers`）；截圖 18/18、流程測試全過（單人結果不變）；聯機 effects（著火燒毀→自動結束、無人獲勝）、solo、battle 通過。
 - 先前：本機 ctest 28/28；流程測試全過（campaign、solo_mission、mech_designs 另跑繁中）；聯機 logistics、battle 通過；拿掉 `misc.fst` 時跳「檔案遺失」並結束。
@@ -113,5 +116,5 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 
 ## 下一步
 
-1. M2 S3 彈藥上限與補給（新模式強制有限彈藥；補給站、空投、維修車、呼叫補給的開關在 `coop_modes.fit`）。
-2. 接著 S6（ROADMAP 第 4 節）。M2 做完停下來，附自動測試結果，實機試玩等 M3。
+1. M2 S6 教學框架（提示卡、首次彈窗、不再提示），做完 M2 停下來回報。
+2. 問使用者：原版房間的「無限彈藥」不打勾可能無效（載入畫面用單人選項蓋掉），要不要修（ROADMAP 第 4 節）。M2 做完停下來，附自動測試結果，實機試玩等 M3。

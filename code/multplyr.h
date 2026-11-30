@@ -204,7 +204,8 @@ enum {
 	MCMSG_SESSIONCHECKIN,
 	MCMSG_REINFORCEMENT,
 	MCMSG_PAUSE,						// network pause (request / host decision)
-	MCMSG_LOADOUT						// new LAN modes: a player's preparation (NetLoadout)
+	MCMSG_LOADOUT,						// new LAN modes: a player's preparation (NetLoadout)
+	MCMSG_AMMO_UPDATE					// new LAN modes: ammo of every unit (NetAmmoUpdate)
 };
 
 #define	MAXLEN_SESSION_NAME			25
@@ -1792,6 +1793,8 @@ class MultiPlayer {
 		void sendLoadoutIfChanged (void);
 		void handleLoadout (NETPLAYER sender, const unsigned char* data, int size);
 		void clearLoadouts (long commanderID = -1);	// -1: everybody's
+		void sendAmmoUpdate (void);
+		void handleAmmoUpdate (NETPLAYER sender, const unsigned char* data, int size);
 		const struct _NetLoadout* getLoadout (long commanderID);	// null when unknown
 		bool waitFor (bool (MultiPlayer::*done)(void), float timeoutSeconds);
 		bool startLoadingReady (void);

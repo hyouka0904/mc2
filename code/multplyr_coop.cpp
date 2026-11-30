@@ -8,6 +8,7 @@
 #include"logisticsdata.h"
 #include"logisticsmech.h"
 #include"logisticspilot.h"
+#include"mover.h"
 
 #include <cstdio>
 #include <cstring>
@@ -129,4 +130,61 @@ const NetLoadout* MultiPlayer::getLoadout (long cid) {
 	if ((cid < 0) || (cid >= MAX_MC_PLAYERS) || (teamLoadouts[cid].type != MCMSG_LOADOUT))
 		return(NULL);
 	return(&teamLoadouts[cid]);
+}
+
+//---------------------------------------------------------------------------
+// M2 S3: ammo of every unit, host -> all once a second in the new modes, so
+// a resupply on the host shows on every machine (shots already match: the
+// clients replay the host's weapon fire).
+
+void MultiPlayer::sendAmmoUpdate (void) {
+
+	if (!iAmHost)
+		return;
+	static unsigned char buffer[sizeof(NetAmmoUpdate) + MAX_MULTIPLAYER_MOVERS * sizeof(NetAmmoEntry)];
+	NetAmmoUpdate* hdr = (NetAmmoUpdate*)buffer;
+	NetAmmoEntry* entries = (NetAmmoEntry*)(buffer + sizeof(NetAmmoUpdate));
+	hdr->type = MCMSG_AMMO_UPDATE;
+	hdr->numEntries = 0;
+	for (long i = 0; i < MAX_MULTIPLAYER_MOVERS && hdr->numEntries < 255; i++) {
+		MoverPtr mover = moverRoster[i];
+		if (!mover || !mover->getExists() || (mover->getNumAmmoTypes() <= 0))
+			continue;
+		NetAmmoEntry& e = entries[hdr->numEntries++];
+		memset(&e, 0, sizeof(e));
+		e.index = (unsigned char)i;
+		long types = mover->getNumAmmoTypes();
+		if (types > NET_AMMO_TYPES)
+			types = NET_AMMO_TYPES;
+		e.numTypes = (unsigned char)types;
+		for (long t = 0; t < types; t++) {
+			long amount = mover->getAmmoTypeTotal(t);
+			e.amount[t] = (unsigned short)(amount < 0 ? 0 : (amount > 65535 ? 65535 : amount));
+		}
+	}
+	if (hdr->numEntries)
+		sendMessage(0, buffer, (int)(sizeof(NetAmmoUpdate) + hdr->numEntries * sizeof(NetAmmoEntry)), true);
+}
+
+void MultiPlayer::handleAmmoUpdate (NETPLAYER sender, const unsigned char* data, int size) {
+
+	if (!IsNewGameMode(missionSettings) || (size < (int)sizeof(NetAmmoUpdate)))
+		return;
+	NetAmmoUpdate hdr;
+	memcpy(&hdr, data, sizeof(hdr));
+	if (size < (int)(sizeof(NetAmmoUpdate) + hdr.numEntries * sizeof(NetAmmoEntry)))
+		return;
+	for (int n = 0; n < hdr.numEntries; n++) {
+		NetAmmoEntry e;
+		memcpy(&e, data + sizeof(NetAmmoUpdate) + n * sizeof(NetAmmoEntry), sizeof(e));
+		if (e.index >= MAX_MULTIPLAYER_MOVERS)
+			continue;
+		MoverPtr mover = moverRoster[e.index];
+		if (!mover || !mover->getExists())
+			continue;
+		const long types = (e.numTypes < mover->getNumAmmoTypes()) ? e.numTypes : mover->getNumAmmoTypes();
+		for (long t = 0; t < types; t++)
+			if (mover->getAmmoTypeTotal(t) != (long)e.amount[t])
+				mover->setAmmoTypeTotal(t, e.amount[t]);
+	}
 }
