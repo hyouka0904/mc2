@@ -74,6 +74,9 @@ public:
 	void		setText( long resID );
 	const char* getText() const;
 	void		sizeToText();
+	// a text that wraps gets the extra lines' height, so the rows of a drop
+	// down list do not run into each other
+	void		growToText();
 
 	void init( FitIniFile& file, const char* blockName = "Text0" );
 

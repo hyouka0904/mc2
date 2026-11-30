@@ -907,7 +907,9 @@ bool aDropList::pointInside(long xPos, long yPos) const
 long aDropList::AddItem(aListItem* itemString)
 {
 	long retval = ListBox().AddItem(itemString);
-	float newHeight = (itemString->height() + ListBox().getSpaceBetweenItems()) * ListBox().GetItemCount()+4;
+	float newHeight = 4;
+	for ( long i = 0; i < ListBox().GetItemCount(); i++ )
+		newHeight += ListBox().GetItem( i )->height() + ListBox().getSpaceBetweenItems();
 	if (newHeight > listBoxMaxHeight)
 	{
 		newHeight = listBoxMaxHeight;
@@ -922,6 +924,7 @@ long				aDropList::AddItem( const char* text, unsigned long color )
 	aAnimTextListItem* pItem = new aAnimTextListItem( 27333 );
 	*pItem = templateItem;
 	pItem->setText( text );
+	pItem->growToText();
 	pItem->setColor( color );
 	return AddItem( pItem );
 }
@@ -931,6 +934,7 @@ long aDropList::AddItem( unsigned long textID, unsigned long color )
 		aAnimTextListItem* pItem = new aAnimTextListItem( 27333 );
 		*pItem = templateItem;
 		pItem->setText( textID );
+		pItem->growToText();
 		pItem->setColor( color );
 		return AddItem( pItem );
 }
@@ -1210,7 +1214,9 @@ bool aComboBox::pointInside(long xPos, long yPos) const
 
 long aComboBox::AddItem(aListItem* itemString)
 {
-	float newHeight = (itemString->height() + (float)ListBox().getSpaceBetweenItems()) * ((float)ListBox().GetItemCount()+1)+4;
+	float newHeight = itemString->height() + (float)ListBox().getSpaceBetweenItems() + 4;
+	for ( long i = 0; i < ListBox().GetItemCount(); i++ )
+		newHeight += ListBox().GetItem( i )->height() + (float)ListBox().getSpaceBetweenItems();
 	if (newHeight > listBoxMaxHeight)
 	{
 		newHeight = listBoxMaxHeight;
@@ -1226,6 +1232,7 @@ long aComboBox::AddItem( unsigned long textID, unsigned long color )
 		aAnimTextListItem* pItem = new aAnimTextListItem( 27333 );
 		*pItem = templateItem;
 		pItem->setText( textID );
+		pItem->growToText();
 		pItem->setColor( color );
 		return AddItem( pItem );
 }
@@ -1235,6 +1242,7 @@ long				aComboBox::AddItem( const char* text, unsigned long color )
 	aAnimTextListItem* pItem = new aAnimTextListItem( 27333 );
 	*pItem = templateItem;
 	pItem->setText( text );
+	pItem->growToText();
 	pItem->setColor( color );
 	return AddItem( pItem );
 }
@@ -1317,6 +1325,14 @@ void aTextListItem::setText( long resID )
 	tmp[0] = 0;
 	cLoadString( resID, tmp, 4095 );
 	text = tmp;
+}
+
+void aTextListItem::growToText()
+{
+	const unsigned long lineHeight = font.height();
+	const unsigned long textHeight = font.height( text, width() );
+	if ( textHeight > lineHeight )
+		resize( width(), height() + ( textHeight - lineHeight ) );
 }
 
 void aTextListItem::sizeToText()
