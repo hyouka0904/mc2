@@ -2169,8 +2169,8 @@ IDS_UPDATE_BUTTON_READY	%s 已下載，回主選單即可安裝
 IDS_UPDATE_BUTTON_RETRY	下載失敗，點此重試
 IDS_DIALOG_MP_HOST_ABORT_PROMPT	結束所有玩家的這場遊戲並回到房間？
 IDS_MECH_DESIGNS	機甲設計
-IDS_MECH_DESIGNS_HELP	為每種機甲設計配置，多人遊戲中可以購買。
-IDS_MECH_DESIGNS_HINT	選擇一台機甲，按「改裝機甲」編輯它的配置。儲存的配置在每場多人遊戲中都能使用。
+IDS_MECH_DESIGNS_HELP	為每種機甲設計配置。多人遊戲中，陣營有這台機甲和所有裝備時可以購買。
+IDS_MECH_DESIGNS_HINT	選擇一台機甲，按「改裝機甲」編輯它的配置。多人遊戲中，你的陣營（或開放全部技術時）有這台機甲和配置裡的所有裝備，才能購買儲存的配置。
 IDS_MP_HOST_CONNECTION_LOST	與房主（%s）的連線已中斷。
 IDS_UPDATE_RECONNECTING	重新連線中 %s\n%s（%d%%）
 IDS_UPDATE_BUTTON_RECONNECTING	正在重新連線 %s：%s（%d%%）
