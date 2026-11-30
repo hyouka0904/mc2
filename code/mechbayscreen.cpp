@@ -218,9 +218,6 @@ void MechBayScreen::begin()
 				setMech( NULL );
 		}
 	}
-	if ( designMode )
-		fprintf( stderr, "[designs] bay: %d mechs, selected %s, skip purchasing %d\n", (int)mechListBox.GetItemCount(),
-			pCurMech ? (const char*)pCurMech->getName() : "none", (int)LogisticsData::instance->skipPurchasing() );
 	else
 	{
 		LogisticsMech* pMech = pCurMech;
@@ -250,6 +247,9 @@ void MechBayScreen::begin()
 			}
 		}
 	}
+	if ( designMode )
+		fprintf( stderr, "[designs] bay: %d mechs, selected %s, skip purchasing %d\n", (int)mechListBox.GetItemCount(),
+			pCurMech ? (const char*)pCurMech->getName() : "none", (int)LogisticsData::instance->skipPurchasing() );
 	
 }
 void MechBayScreen::render(int xOffset, int yOffset)
