@@ -18,6 +18,10 @@ CMakeFiles/
 *.tga
 Editor
 data
+# repo-side game data: settings of the new LAN modes
+!/data/
+/data/*
+!/data/coop/
 unpacked_data
 unpacked_data--
 data-orig

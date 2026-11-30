@@ -319,10 +319,15 @@ typedef struct _MissionSettings {
 	char			maxTeams;
 	char			maxPlayers;
 	char			numPlayers;
+	unsigned char	gameMode;		// coop::GameMode; 0 = the original game (M2 S1)
 	int			dropWeight;
 	bool			locked;
 	bool			inProgress;
 } MissionSettings;
+
+// The M2+ modes (coop::GameMode other than MODE_CLASSIC). Everything new is
+// gated on this; the original multiplayer game keeps its own rules.
+inline bool IsNewGameMode (const MissionSettings& s) { return s.gameMode != 0; }
 
 typedef struct _CompressedMech {
 	bool			lastMech;

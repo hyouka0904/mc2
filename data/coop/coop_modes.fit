@@ -1,0 +1,72 @@
+FITini
+
+// Settings of the new LAN modes (ROADMAP M2). The original multiplayer game
+// does not read this file. Change a number and restart the game: no rebuild.
+// Values are provisional until each mode's milestone tunes them.
+//
+//   MinPlayers / MaxPlayers  room size (1 = the host may start alone; at most 8)
+//   BaseBudget               C-Bills for one player; budget.csv scales it
+//   DropTonnage              drop weight per player
+//   UnlimitedAmmo            FALSE: ammo runs out and must be resupplied
+//   SupplyDepots, Airdrops, RepairTruck, CallSupply, SalvageAmmo
+//                            which resupply ways the mode offers
+//   CallSupplyCooldown       seconds between called-in supply drops
+//   ShopPool                 the purchase list the mode uses
+
+[coop]
+l MinPlayers = 1
+l MaxPlayers = 8
+l BaseBudget = 1500000
+l DropTonnage = 300
+b UnlimitedAmmo = FALSE
+b SupplyDepots = TRUE
+b Airdrops = TRUE
+b RepairTruck = TRUE
+b CallSupply = TRUE
+b SalvageAmmo = FALSE
+f CallSupplyCooldown = 90.0
+st ShopPool = "default"
+
+[rogue_assault]
+l MinPlayers = 1
+l MaxPlayers = 8
+l BaseBudget = 1000000
+l DropTonnage = 250
+b UnlimitedAmmo = FALSE
+b SupplyDepots = TRUE
+b Airdrops = TRUE
+b RepairTruck = TRUE
+b CallSupply = TRUE
+b SalvageAmmo = TRUE
+f CallSupplyCooldown = 90.0
+st ShopPool = "default"
+
+[rogue_defense]
+l MinPlayers = 1
+l MaxPlayers = 8
+l BaseBudget = 1000000
+l DropTonnage = 250
+b UnlimitedAmmo = FALSE
+b SupplyDepots = TRUE
+b Airdrops = TRUE
+b RepairTruck = TRUE
+b CallSupply = TRUE
+b SalvageAmmo = TRUE
+f CallSupplyCooldown = 90.0
+st ShopPool = "default"
+
+[versus]
+l MinPlayers = 2
+l MaxPlayers = 2
+l BaseBudget = 1500000
+l DropTonnage = 300
+b UnlimitedAmmo = FALSE
+b SupplyDepots = TRUE
+b Airdrops = FALSE
+b RepairTruck = TRUE
+b CallSupply = TRUE
+b SalvageAmmo = FALSE
+f CallSupplyCooldown = 90.0
+st ShopPool = "default"
+
+FITend

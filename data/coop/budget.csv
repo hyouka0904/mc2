@@ -1,0 +1,12 @@
+# Each player's budget as a percentage of the mode's BaseBudget
+# (data/coop/coop_modes.fit), by the number of players in the room.
+# Provisional; the original multiplayer game does not use this file.
+players,percent
+1,100
+2,60
+3,45
+4,35
+5,30
+6,26
+7,23
+8,20

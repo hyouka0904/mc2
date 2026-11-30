@@ -18,6 +18,7 @@
 #include"multplyr.h"
 #include"mpspawn.h"
 #include"multplyr_wire.h"
+#include"coop/coopconfig.h"
 #endif
 
 #ifndef TEAM_H
@@ -762,6 +763,11 @@ bool MultiPlayer::hostSession (char* sessionName, char* playerName, long mxPlaye
 	serverPlayer = HOST_NETPLAYER;
 	if (mxPlayers > 0 && mxPlayers <= MAX_MC_PLAYERS)
 		missionSettings.maxPlayers = (char)mxPlayers;
+	// The new modes have no menu entry yet (M2 is framework only): tests pick
+	// one with MC2_GAME_MODE=coop|rogue_assault|rogue_defense|versus.
+	missionSettings.gameMode = coop::ModeFromName(getenv("MC2_GAME_MODE"));
+	if (missionSettings.gameMode != coop::MODE_CLASSIC)
+		printf("[net] game mode %s\n", coop::ModeName((coop::GameMode)missionSettings.gameMode));
 
 	commanderID = 0;
 	availableCIDs[0] = false;
@@ -874,6 +880,7 @@ long MultiPlayer::closeSession (void) {
 	cancelled = false;
 	missionSettings.locked = false;
 	missionSettings.inProgress = false;
+	missionSettings.gameMode = coop::MODE_CLASSIC;
 	startLogistics = false;
 	startLoading = false;
 	startMission = false;
@@ -1733,6 +1740,8 @@ void MultiPlayer::handleMissionSettingsUpdate (NETPLAYER sender, MCMSG_MissionSe
 	missionSettings.map[MAXLEN_MAP_NAME - 1] = '\0';
 	missionSettings.name[MAXLEN_MAP_DESC - 1] = '\0';
 	missionSettings.url[sizeof(missionSettings.url) - 1] = '\0';
+	if (missionSettings.gameMode >= coop::MODE_COUNT)
+		missionSettings.gameMode = coop::MODE_CLASSIC;
 	locked = missionSettings.locked;
 	inProgress = missionSettings.inProgress;
 }

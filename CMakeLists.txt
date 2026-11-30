@@ -222,6 +222,8 @@ set(SOURCES
     "code/multplyr.cpp"
     "code/mpspawn.cpp"
     "code/multplyr_sync.cpp"
+    "code/coop/coopconfig.cpp"
+    "code/coop/coopconfig_load.cpp"
     "code/mc2movie.cpp"
     )
 

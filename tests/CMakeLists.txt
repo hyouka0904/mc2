@@ -12,6 +12,7 @@
 #  unit_update        update check: versions, release JSON, update.ini, local HTTP
 #  unit_savelayout    in-mission save structures keep their sizes
 #  unit_netlayout     LAN wire structures match the protocol stamp
+#  unit_coopconfig    new LAN modes' settings (data/coop)
 #  zh_tw_translations zh-TW strings.txt names, placeholders, duplicates
 #  unit_mods          mod system: versions, manifests, modpacks, load order, overlay
 #  unit_modkit        mod studio formats: tga/txm/png, fst, pak, tgl<->glTF, fonts,
@@ -149,6 +150,11 @@ mc2_add_unit_test(unit_savelayout
 mc2_add_unit_test(unit_netlayout
     SOURCES unit/test_netlayout.cpp unit/savelayout_stubs.cpp ${CMAKE_SOURCE_DIR}/code/netlayout.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/code)
+
+mc2_add_unit_test(unit_coopconfig
+    SOURCES unit/test_coopconfig.cpp ${CMAKE_SOURCE_DIR}/code/coop/coopconfig.cpp
+    INCLUDES ${CMAKE_SOURCE_DIR}/code/coop)
+target_compile_definitions(unit_coopconfig PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 mc2_add_unit_test(unit_mods
     SOURCES unit/test_mods.cpp
