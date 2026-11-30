@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects]
+                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
 keys), each with its own user data directory, and talk over 127.0.0.1:
@@ -56,6 +56,10 @@ Start must do nothing with one player.
 --scenario effects: as solo, but MC2_COOP_TEST_BURN=1 sets the host's units
 on fire (a damage-over-time status effect) 20 seconds in. They must burn
 down and the mission must end by itself with nobody winning.
+--scenario coop: as logistics, in a co-op room (MC2_GAME_MODE=coop). Both
+players get the two-player budget (data/coop/budget.csv) and each machine
+receives the other's drop (NetLoadout), again after the client prepares a
+second time.
 --scenario version: the host pretends to be release 9.9.9 with another
 network protocol (MC2_NET_TEST_VERSION / MC2_NET_TEST_PROTOCOL). The client
 must list the room as incompatible, show the version dialog when Join is
@@ -320,7 +324,8 @@ def check_solo(host_dir, host_status):
     if host_status != 0:
         problems.append("host exit status %s" % host_status)
     problems += ["host log has %r" % b for b in FORBIDDEN if b in log]
-    for expect in ("[net] game mode coop", "[net] mission setup 4 from commander 0",
+    for expect in ("[net] game mode coop", "[coop] budget 1500000 per player (1 players)",
+                   "[net] mission setup 4 from commander 0",
                    "[net] mission ended by the host"):
         if expect not in log:
             problems.append("host log lacks %r" % expect)
@@ -355,13 +360,30 @@ def check_effects(host_dir, host_status):
     return problems
 
 
+def check_coop(host_dir, client_dir):
+    problems = []
+    host_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
+    client_log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
+    if "[coop] budget 900000 per player (2 players)" not in host_log:
+        problems.append("host did not set the two-player budget")
+    got = re.findall(r"\[coop\] loadout of commander 1: (\d+) mechs", host_log)
+    if not got or int(got[-1]) < 1:
+        problems.append("host never received the client's drop")
+    elif len(got) < 2:
+        problems.append("host did not receive the client's changed drop")
+    got = re.findall(r"\[coop\] loadout of commander 0: (\d+) mechs", client_log)
+    if not got or int(got[-1]) < 1:
+        problems.append("client never received the host's drop")
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game_dir")
     ap.add_argument("--renderer", default="gl")
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
-    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects"), default="battle")
+    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop"), default="battle")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
@@ -373,7 +395,8 @@ def main():
     try:
         version_test = args.scenario == "version"
         rejoin = args.scenario == "rejoin"
-        logistics = args.scenario in ("logistics", "rejoin")
+        coop = args.scenario == "coop"
+        logistics = args.scenario in ("logistics", "rejoin", "coop")
         away = args.scenario == "away"
         abort = args.scenario == "abort"
         hostlost = args.scenario == "hostlost"
@@ -381,8 +404,11 @@ def main():
         effects = args.scenario == "effects"
         # Try starting before preparation, then give both players time to finish.
         start_frame = 7900 if logistics else 6700
+        # co-op: the budget shrinks when the client joins (about frame 2400),
+        # which unreadies a drop prepared before
         host_preparation = (host_room_script() + click(1500, *START_GAME) +
-                            prepare_mech(1700) + click(start_frame, *START_GAME))
+                            prepare_mech(3000 if args.scenario == "coop" else 1700) +
+                            click(start_frame, *START_GAME))
         if effects:
             # alone with burning units: the mission ends by itself, then Next
             # on the stats screen (the end is not known in advance: try twice)
@@ -406,8 +432,11 @@ def main():
             host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display,
                                    {"MC2_NET_LOG": "2"}, captures="5500,8000")
         elif logistics:
+            env = {"MC2_NET_LOG": "2"}
+            if coop:
+                env["MC2_GAME_MODE"] = "coop"
             host, host_dir = start("host", host_preparation, 11500, game_dir, out, args.renderer, display,
-                                   {"MC2_NET_LOG": "2"}, captures="1480,1770,2470,2770,2870,8500")
+                                   env, captures="1480,1770,2470,2770,2870,8500")
         elif abort:
             # the mission runs from about frame 9200; Next on the stats screen
             script = (host_preparation + ["10600 key Escape"] + click(10700, *PAUSE_ABORT) +
@@ -530,6 +559,8 @@ def main():
     else:
         problems = check(host_dir, client_dir, statuses["host"], statuses["client"], logistics, away, rejoin,
                          abort)
+        if coop:
+            problems += check_coop(host_dir, client_dir)
     for p in problems:
         print("  FAIL: " + p)
     print("PASS" if not problems else "FAILED")

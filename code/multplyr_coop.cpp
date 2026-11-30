@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The new LAN modes' part of the MultiPlayer class (ROADMAP M2): players
+// share their preparation (NetLoadout) so the teammate panel can show it.
+// The original multiplayer game never sends or reads these messages.
+#include"mclib.h"
+#include"multplyr.h"
+#include"multplyr_wire.h"
+#include"logisticsdata.h"
+#include"logisticsmech.h"
+#include"logisticspilot.h"
+
+#include <cstdio>
+#include <cstring>
+
+#define HOST_NETPLAYER_ID	((NETPLAYER)1)		// as HOST_NETPLAYER in multplyr.cpp
+
+// each player's drop, by commander id (type 0: nothing received yet)
+static NetLoadout teamLoadouts[MAX_MC_PLAYERS];
+
+//---------------------------------------------------------------------------
+// The local player's drop, as the logistics screens have it now.
+
+static void BuildLocalLoadout (MultiPlayer* mp, NetLoadout& out) {
+
+	memset(&out, 0, sizeof(out));
+	out.type = MCMSG_LOADOUT;
+	out.commanderID = (char)mp->commanderID;
+	MC2Player* me = mp->getPlayerInfo(mp->commanderID);
+	out.ready = (me && me->ready) ? 1 : 0;
+	if (!LogisticsData::instance)
+		return;
+	out.budgetLeft = LogisticsData::instance->getCBills();
+	out.dropWeight = LogisticsData::instance->getCurrentDropWeight();
+	EList<LogisticsMech*, LogisticsMech*> force;
+	LogisticsData::instance->getForceGroup(force);
+	for (auto iter = force.Begin(); !iter.IsDone() && out.numMechs < NET_LOADOUT_MAX_MECHS; iter++) {
+		LogisticsMech* mech = *iter;
+		NetLoadoutMech& m = out.mechs[out.numMechs++];
+		strncpy(m.variantName, mech->getName(), sizeof(m.variantName) - 1);
+		if (mech->getPilot())
+			strncpy(m.pilotName, mech->getPilot()->getName(), sizeof(m.pilotName) - 1);
+		m.chassisNameID = (int)mech->getChassisName();
+		m.cost = mech->getCost();
+		const int tons = (int)(mech->getMaxWeight() + 0.5f);
+		m.tonnage = (unsigned char)(tons < 0 ? 0 : (tons > 255 ? 255 : tons));
+		const long count = mech->getComponentCount();
+		if (count > 0 && count <= 256) {
+			long list[256];
+			long got = count;
+			mech->getComponents(got, list);
+			if (got > NET_LOADOUT_MAX_COMPONENTS)
+				got = NET_LOADOUT_MAX_COMPONENTS;
+			for (long i = 0; i < got; i++)
+				m.components[i] = (unsigned char)list[i];
+			m.numComponents = (unsigned char)got;
+		}
+	}
+}
+
+//---------------------------------------------------------------------------
+// Called from syncLobbyState (every 0.1 s in the room and preparation): sends
+// the local drop when it changed. Teammates see it within a second.
+
+void MultiPlayer::sendLoadoutIfChanged (void) {
+
+	// syncLobbyState only runs in the room and its preparation screens
+	if (!IsNewGameMode(missionSettings) || (commanderID < 0) || missionSettings.inProgress)
+		return;
+	NetLoadout now;
+	BuildLocalLoadout(this, now);
+	if (memcmp(&now, &teamLoadouts[commanderID], sizeof(now)) == 0)
+		return;
+	if (iAmHost)
+		handleLoadout(HOST_NETPLAYER_ID, (const unsigned char*)&now, sizeof(now));
+	else {
+		teamLoadouts[commanderID] = now;
+		sendMessage(MCGROUP_SERVER, &now, sizeof(now), true);
+	}
+}
+
+//---------------------------------------------------------------------------
+
+void MultiPlayer::handleLoadout (NETPLAYER sender, const unsigned char* data, int size) {
+
+	if (!IsNewGameMode(missionSettings) || (size < (int)sizeof(NetLoadout)))
+		return;
+	NetLoadout msg;
+	memcpy(&msg, data, sizeof(msg));
+	if (msg.numMechs > NET_LOADOUT_MAX_MECHS)
+		msg.numMechs = NET_LOADOUT_MAX_MECHS;
+	for (int i = 0; i < NET_LOADOUT_MAX_MECHS; i++) {
+		NetLoadoutMech& m = msg.mechs[i];
+		m.variantName[sizeof(m.variantName) - 1] = 0;
+		m.pilotName[sizeof(m.pilotName) - 1] = 0;
+		if (m.numComponents > NET_LOADOUT_MAX_COMPONENTS)
+			m.numComponents = NET_LOADOUT_MAX_COMPONENTS;
+	}
+	if (iAmHost) {
+		// a client may only speak for itself
+		const long cid = (sender == HOST_NETPLAYER_ID) ? commanderID : findPlayer(sender);
+		if ((cid < 0) || (cid >= MAX_MC_PLAYERS))
+			return;
+		msg.commanderID = (char)cid;
+		teamLoadouts[cid] = msg;
+		sendMessage(0, &msg, sizeof(msg), true);
+	}
+	else {
+		if ((msg.commanderID < 0) || (msg.commanderID >= MAX_MC_PLAYERS) || (msg.commanderID == commanderID))
+			return;
+		teamLoadouts[(int)msg.commanderID] = msg;
+	}
+	printf("[coop] loadout of commander %d: %d mechs, %d tons, %d C-Bills left\n",
+		(int)msg.commanderID, (int)msg.numMechs, msg.dropWeight, msg.budgetLeft);
+	fflush(stdout);
+}
+
+//---------------------------------------------------------------------------
+
+void MultiPlayer::clearLoadouts (long cid) {
+
+	if ((cid >= 0) && (cid < MAX_MC_PLAYERS))
+		memset(&teamLoadouts[cid], 0, sizeof(NetLoadout));
+	else if (cid < 0)
+		memset(teamLoadouts, 0, sizeof(teamLoadouts));
+}
+
+const NetLoadout* MultiPlayer::getLoadout (long cid) {
+
+	if ((cid < 0) || (cid >= MAX_MC_PLAYERS) || (teamLoadouts[cid].type != MCMSG_LOADOUT))
+		return(NULL);
+	return(&teamLoadouts[cid]);
+}

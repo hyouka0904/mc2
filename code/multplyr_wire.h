@@ -12,7 +12,7 @@
 
 #include <cstddef>
 
-#define MC2_NET_PROTOCOL_STAMP	"MC2NET-6"		// bump when the wire format changes
+#define MC2_NET_PROTOCOL_STAMP	"MC2NET-7"		// bump when the wire format changes
 
 #pragma pack(1)
 // Discovery answer payload (see GosNetSession::setDiscoveryPayload).
@@ -101,4 +101,29 @@ typedef struct _NetPause {
 	char			commanderID;	// who asked
 	unsigned char	refused;		// host: no pauses left
 } NetPause;
+
+// MCMSG_LOADOUT (new LAN modes, M2 S2): a player's preparation, sent to the
+// host whenever it changes; the host keeps a copy and passes it on to
+// everybody, so each machine can show its teammates' drops.
+#define NET_LOADOUT_MAX_MECHS		12
+#define NET_LOADOUT_MAX_COMPONENTS	50
+typedef struct _NetLoadoutMech {
+	char			variantName[64];
+	char			pilotName[32];
+	int				chassisNameID;		// string id of the chassis name
+	int				cost;
+	unsigned char	tonnage;
+	unsigned char	numComponents;
+	unsigned char	components[NET_LOADOUT_MAX_COMPONENTS];	// master component ids
+} NetLoadoutMech;
+
+typedef struct _NetLoadout {
+	unsigned char	type;				// MCMSG_LOADOUT
+	char			commanderID;
+	unsigned char	numMechs;			// in the drop
+	unsigned char	ready;
+	int				budgetLeft;			// C-Bills
+	int				dropWeight;			// tons used
+	NetLoadoutMech	mechs[NET_LOADOUT_MAX_MECHS];
+} NetLoadout;
 #pragma pack()

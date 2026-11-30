@@ -26,6 +26,8 @@ uint32_t NetLayoutHash()
         sizeof(NetTurretFire),
         sizeof(NetChunkList),
         sizeof(NetPause),
+        sizeof(NetLoadoutMech),
+        sizeof(NetLoadout),
         sizeof(MCMSG_Generic),
         sizeof(MCMSG_PlayerCID),
         sizeof(MCMSG_PlayerUpdate),

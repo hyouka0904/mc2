@@ -203,7 +203,8 @@ enum {
 	MCMSG_TECHBASE_CHANGE,
 	MCMSG_SESSIONCHECKIN,
 	MCMSG_REINFORCEMENT,
-	MCMSG_PAUSE							// network pause (request / host decision)
+	MCMSG_PAUSE,						// network pause (request / host decision)
+	MCMSG_LOADOUT						// new LAN modes: a player's preparation (NetLoadout)
 };
 
 #define	MAXLEN_SESSION_NAME			25
@@ -1785,6 +1786,13 @@ class MultiPlayer {
 		void refreshDiscoveryInfo (void);
 		void updateSessionScan (void);
 		long numActivePlayers (void);
+
+		void applyNewModeRules (void);
+		// new LAN modes (multplyr_coop.cpp)
+		void sendLoadoutIfChanged (void);
+		void handleLoadout (NETPLAYER sender, const unsigned char* data, int size);
+		void clearLoadouts (long commanderID = -1);	// -1: everybody's
+		const struct _NetLoadout* getLoadout (long commanderID);	// null when unknown
 		bool waitFor (bool (MultiPlayer::*done)(void), float timeoutSeconds);
 		bool startLoadingReady (void);
 		bool allMechDataReceived (void);

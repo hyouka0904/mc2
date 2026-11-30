@@ -27,8 +27,9 @@ extern bool quitGame;
 
 #ifndef GAMESOUND_H
 #include"gamesound.h"
-#include"coop/coopconfig.h"
 #endif
+#include"coop/coopconfig.h"
+#include"multplyr_wire.h"
 
 #define	MP_PLAYER_PREFS 120
 #define MAP_INFO		121
@@ -380,6 +381,9 @@ void MPParameterScreen::render(int xOffset, int yOffset )
 		if ( pFocus )
 			pFocus->render();
 
+		if ( IsNewGameMode( MPlayer->missionSettings ) && !dialogUp )
+			renderTeamDrops( playerCount );
+
 		ChatWindow::instance()->render(xOffset, yOffset);
 		if ( !dialogUp )
 			renderHoverLabel();
@@ -415,6 +419,55 @@ void MPParameterScreen::render(int xOffset, int yOffset )
 void MPParameterScreen::render()
 {
 	render(0, 0);
+}
+
+// New LAN modes (M2 S2): everybody's drop under the player list, kept up
+// to date by the NetLoadout messages (multplyr_coop.cpp).
+void MPParameterScreen::renderTeamDrops(int playerCount)
+{
+    const int left = 30, right = 485, bottom = 410;
+    int y = 86 + playerCount * 41 + 8;	// below the player rows
+    if (y > bottom - 40)
+        return;
+    aFont& font = textObjects[11].font;
+    const int line = (int)font.height() + 2;
+    char text[512];
+    cLoadString(IDS_COOP_TEAM_DROPS, text, sizeof(text) - 1);
+    font.render(text, left, y, right - left, line, 0xffc66600, false, 0);
+    y += line + 4;
+    char format[256];
+    cLoadString(IDS_COOP_DROP_SUMMARY, format, sizeof(format) - 1);
+    long count = 0;
+    const MC2Player* players = MPlayer->getPlayers(count);
+    for (long i = 0; i < count && y + line <= bottom; ++i)
+    {
+        const NetLoadout* drop = MPlayer->getLoadout(players[i].commanderID);
+        if (!drop)
+            continue;
+        snprintf(text, sizeof(text), format, players[i].name, (int)drop->numMechs, drop->dropWeight, drop->budgetLeft);
+        font.render(text, left, y, right - left, line, players[i].ready ? 0xff00ff00 : 0xffffffff, false, 0);
+        y += line;
+        // the 'Mechs and their pilots, as many as fit on one line
+        EString mechs;
+        for (int m = 0; m < drop->numMechs; ++m)
+        {
+            if (m)
+                mechs += ", ";
+            mechs += drop->mechs[m].variantName;
+            if (drop->mechs[m].pilotName[0])
+            {
+                mechs += " (";
+                mechs += drop->mechs[m].pilotName;
+                mechs += ")";
+            }
+        }
+        if (mechs.Length() && y + line <= bottom)
+        {
+            font.render(mechs, left + 16, y, right - left - 16, line, 0xff9a9a9a, false, 0);
+            y += line;
+        }
+        y += 4;
+    }
 }
 
 // The lock and remove buttons are icons only: name them while hovered.

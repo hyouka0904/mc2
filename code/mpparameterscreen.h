@@ -202,6 +202,7 @@ public:
 private:
     void renderLobbyAction(aButton& button, int labelId, int xOffset, int yOffset);
     void renderHoverLabel();
+    void renderTeamDrops(int playerCount);
     bool prepareLoadout();
     bool preparationValid();
     // Ready shows only while the player is in the room, back from a valid

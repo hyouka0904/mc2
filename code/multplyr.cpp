@@ -18,8 +18,8 @@
 #include"multplyr.h"
 #include"mpspawn.h"
 #include"multplyr_wire.h"
-#include"coop/coopconfig.h"
 #endif
+#include"coop/coopconfig.h"
 
 #ifndef TEAM_H
 #include"team.h"
@@ -886,6 +886,7 @@ long MultiPlayer::closeSession (void) {
 	startMission = false;
 	endMission = false;
 	missionTeams = 0;
+	clearLoadouts();
 	missionSetupReceived = false;
 	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 		memset(&playerInfo[i], 0, sizeof(MC2Player));
@@ -1242,6 +1243,7 @@ void MultiPlayer::syncLobbyState (void) {
 	lastSyncTime = now;
 
 	if (iAmHost) {
+		applyNewModeRules();
 		for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 			if ((playerInfo[i].commanderID < 0) || !playerInfo[i].player)
 				continue;
@@ -1255,6 +1257,32 @@ void MultiPlayer::syncLobbyState (void) {
 		if (memcmp(&playerInfo[commanderID], &lastSentPlayerInfo[commanderID], sizeof(MC2Player)) != 0)
 			sendPlayerUpdate(0, 5, commanderID);
 	}
+	sendLoadoutIfChanged();
+}
+
+//---------------------------------------------------------------------------
+// M2 S2: in the new modes every player has the same budget, a share of the
+// mode's BaseBudget that shrinks with the number of players
+// (data/coop/budget.csv), and the mode's drop tonnage. The host keeps them
+// so; a change unreadies prepared players (their budget no longer matches).
+
+void MultiPlayer::applyNewModeRules (void) {
+
+	if (!iAmHost || !IsNewGameMode(missionSettings) || missionSettings.inProgress)
+		return;
+	const coop::GameMode mode = (coop::GameMode)missionSettings.gameMode;
+	const coop::CoopConfig& cfg = coop::Coop();
+	const long players = numActivePlayers();
+	const int budget = coop::PlayerBudget(cfg, mode, (int)players);
+	if (missionSettings.defaultCBills != budget) {
+		printf("[coop] budget %d per player (%ld players)\n", budget, players);
+		fflush(stdout);
+	}
+	missionSettings.defaultCBills = budget;
+	missionSettings.dropWeight = cfg.modes[mode].dropTonnage;
+	for (long i = 0; i < MAX_MC_PLAYERS; i++)
+		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player)
+			playerInfo[i].cBills = budget;
 }
 
 //---------------------------------------------------------------------------
@@ -1426,6 +1454,7 @@ void MultiPlayer::handlePlayerLeftSession (NETPLAYER leftPlayer) {
 		memset(&lastSentPlayerInfo[cid], 0, sizeof(MC2Player));
 		lastSentPlayerInfo[cid].commanderID = -1;
 		availableCIDs[cid] = true;
+		clearLoadouts(cid);
 		for (long i = 0; i < MAX_COLORS; i++)
 			if (colorsCID[i] == cid)
 				colorsCID[i] = -1;
@@ -2061,6 +2090,9 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 		case MCMSG_PAUSE:
 			handlePause(sender, buffer, size);
 			break;
+		case MCMSG_LOADOUT:
+			handleLoadout(sender, buffer, size);
+			break;
 		case MCMSG_WORLD_UPDATE:
 			if (iAmHost) return;
 			NEED(MCMSG_WorldUpdate);
@@ -2120,6 +2152,7 @@ void MultiPlayer::resetForNewGame (void) {
 	startMission = false;
 	endMission = false;
 	missionTeams = 0;
+	clearLoadouts();
 	missionSetupReceived = false;
 	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 		playerInfo[i].ready = false;

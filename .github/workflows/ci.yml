@@ -168,6 +168,9 @@ jobs:
       - name: LAN multiplayer, status effects burn a co-op room's units down
         run: python3 scripts/run_net_test.py game --scenario effects --out net_effects --timeout 900
 
+      - name: LAN multiplayer, two players prepare a co-op room and see each other's drops
+        run: python3 scripts/run_net_test.py game --scenario coop --out net_coop --timeout 900
+
       - name: Upload screenshot and log
         if: always()
         uses: actions/upload-artifact@v4
@@ -189,6 +192,7 @@ jobs:
             net_hostlost/
             net_solo/
             net_effects/
+            net_coop/
 
   build-macos:
     # Apple Silicon, Metal through SDL3 GPU. No GPU on the runner for the

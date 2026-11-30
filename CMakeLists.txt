@@ -222,6 +222,7 @@ set(SOURCES
     "code/multplyr.cpp"
     "code/mpspawn.cpp"
     "code/multplyr_sync.cpp"
+    "code/multplyr_coop.cpp"
     "code/coop/coopconfig.cpp"
     "code/coop/coopconfig_load.cpp"
     "code/coop/modifiers.cpp"
