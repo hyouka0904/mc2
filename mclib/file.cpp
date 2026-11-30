@@ -266,97 +266,12 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 			fastFile = FastFileFind(fileName,fastFileHandle);
 			if (!fastFile)
 			{
-                if(!Environment.checkCDForFiles)
-                    return 2;
-
-				//Not in main installed directory and not in fastfile.  Look on CD.
-
-				char actualPath[2048];
-				strcpy(actualPath,CDInstallPath);
-				strcat(actualPath,fileName);
-				handle = _open(actualPath,_O_RDONLY);
-				if (handle == INVALID_HANDLE_VALUE)
-				{
-					bool openFailed = false;
-					bool alreadyFullScreen = (Environment.fullScreen != 0);
-					while (handle == INVALID_HANDLE_VALUE)
-					{
-						openFailed = true;
-
-						//OK, check to see if the CD is actually present.
-						// Do this by checking for tgl.fst on the CD Path.
-						// If its there, the CD is present BUT the file is missing.
-						// MANY files in MechCommander 2 are LEGALLY missing!
-						// Tell it to the art staff.
-						char testCDPath[2048];
-						strcpy(testCDPath,CDInstallPath);
-						strcat(testCDPath,"tgl.fst");
-
-						DWORD findCD = fileExists(testCDPath);
-						if (findCD == 1)	//File exists. CD is in drive.  Return 2 to indicate file not found.
-							return 2;
-
-						EnterWindowMode();
-		
-						char data[2048];
-						sprintf(data,FileMissingString,fileName,CDMissingString);
-						DWORD result1 = MessageBox(NULL,data,MissingTitleString,MB_OKCANCEL | MB_ICONWARNING);
-						if (result1 == IDCANCEL)
-						{
-							ExitGameOS();
-							return (2);		//File not found.  Never returns though!
-						}
-		
-						handle = _open(actualPath,_O_RDONLY);
-					}
-		
-					if (openFailed && (Environment.fullScreen == 0) && alreadyFullScreen)
-						EnterFullScreenMode();
-				}
-				else
-				{
-					if (logFileTraffic && (handle != INVALID_HANDLE_VALUE))
-					{
-						if (!fileTrafficLog)
-						{
-							createTrafficLog();
-						}
-
-						char msg[300];
-						sprintf(msg,"CFHandle  Length: %010ld    File: %s",fileSize(),fileName);
-						fileTrafficLog->writeLine(msg);
-					}
-
-					setup();
-
-					//------------------------------------------------------------
-					// NEW FUNCTIONALITY!!!
-					// 
-					// Each file may have a number of files open as children which
-					// use the parent's handle for reads and writes.  This would
-					// allow us to open a packet file and read a packet as a fitIni
-					// or allow us to write a packet as a fit ini and so forth.
-					//
-					// It also allows us to use the packet file extensions as tree
-					// files to avoid the ten thousand file syndrome.
-					//
-					// There is now an open which takes a FilePtr and a size.
-					maxChildren = numChild;
-					childList = (FilePtr *)systemHeap->Malloc(sizeof(FilePtr) * maxChildren);
-
-					if (!childList)
-					{
-						return(NO_RAM_FOR_CHILD_LIST);
-					}
-
-					numChildren = 0;
-					for (long i=0;i<(long)maxChildren;i++)
-					{
-						childList[i] = NULL;
-					}	
-
-					return (NO_ERR);
-				}
+				// Not here and not in an archive: the file is missing, and many
+				// are legally missing. The original looked on the CD next and
+				// asked for it unless tgl.fst was found, quitting on Cancel; the
+				// "CD" is the game directory itself, so that only ever added a
+				// prompt when tgl.fst or the working directory was off.
+				return 2;
 			}
 
 			if (logFileTraffic)

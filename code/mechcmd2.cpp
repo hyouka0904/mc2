@@ -959,10 +959,8 @@ void __stdcall InitializeGameEngine()
 		// look in CD Install Path for files.
 		
 		//Changed for the shared source release, just set to current directory
-		// The "CD" is the game directory itself on every platform. The CD
-		// check in File::open() relies on finding tgl.fst here to tell a
-		// legally missing file apart from a missing CD; pointing it anywhere
-		// else turns every optional file into a "CD not inserted" prompt.
+		// The "CD" is the game directory itself on every platform. Nothing
+		// asks for a CD any more: a missing file is just not found.
 		strcpy(CDInstallPath,"./");
 
 		//--------------------------------------------------------------

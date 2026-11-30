@@ -2017,9 +2017,9 @@ IDS_HOTKEY_TRACKR	向右移動鏡頭
 IDS_HOTKEY_TRACKU	向上移動鏡頭
 IDS_LONG	長程
 IDS_LOSTPLAYER	玩家已離線
-IDS_MC2_CDMISSING	請放入 MechCommander 2 光碟，再按「確定」繼續。
+IDS_MC2_CDMISSING	遊戲檔案遺失或損壞，請重新安裝遊戲，或再更新一次。
 IDS_MC2_FILEMISSING	MechCommander 2 無法開啟檔案 %s。\n%s
-IDS_MC2_MISSING_TITLE	尚未放入 MechCommander 2 光碟
+IDS_MC2_MISSING_TITLE	MechCommander 2 檔案遺失
 IDS_MC2_movieMISSING	MechCommander 2 無法開啟影片 %s。\n%s
 IDS_MC_COMPONENT_TOO_HOT	發熱量超出上限
 IDS_MC_COMPONENT_TOO_MUCH_ARMOR	裝甲超出上限

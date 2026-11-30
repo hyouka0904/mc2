@@ -28,6 +28,8 @@
 #include"platform_io.h"
 
 #include<string.h>
+#include<stdio.h>
+#include<stdlib.h>
 #include"platform_str.h"
 #include<gameos.hpp>
 
@@ -42,6 +44,19 @@ void __stdcall ExitGameOS();
 char FileMissingString[512];
 char CDMissingString[1024];
 char MissingTitleString[256];
+
+// A game archive is missing or cut short: the install or an update is
+// incomplete. Tell the player and quit now: ExitGameOS() only ends the
+// game after this frame, and reading on from a broken archive crashes.
+static void fastFileUnreadable(const char* name)
+{
+	EnterWindowMode();
+	char data[2048];
+	snprintf(data,sizeof(data),FileMissingString,name,CDMissingString);
+	fprintf(stderr, "[fastfile] cannot read %s\n", name);
+	MessageBox(NULL,data,MissingTitleString,MB_OK | MB_ICONERROR);
+	exit(1);
+}
 //---------------------------------------------------------------------------
 //	class FastFile member functions
 //---------------------------------------------------------------------------
@@ -155,28 +170,11 @@ long FastFile::open (const char* fName)
 		handle = fopen(actualPath,"r");
 		if (handle == NULL)
 		{
-			//OPEN Error.  Maybe the CD is missing?
-			bool openFailed = false;
-			bool alreadyFullScreen = (Environment.fullScreen != 0);
-			while (handle == NULL)
-			{
-				openFailed = true;
-				EnterWindowMode();
-
-				char data[2048];
-				sprintf(data,FileMissingString,fileName,CDMissingString);
-				DWORD result1 = MessageBox(NULL,data,MissingTitleString,MB_OKCANCEL | MB_ICONWARNING);
-				if (result1 == IDCANCEL)
-				{
-					ExitGameOS();
-					return (2);		//File not found.  Never returns though!
-				}
-
-				handle = fopen(actualPath,"r");
-			}
-
-			if (openFailed && (Environment.fullScreen == 0) && alreadyFullScreen)
-				EnterFullScreenMode();
+			// OPEN error: the archive is missing or cut short
+			// The original asked for the CD here and retried on OK; nothing
+			// changes between tries, so say what is wrong and stop.
+			fastFileUnreadable(fileName);
+			return (2);
 		}
 		else
 		{
@@ -494,30 +492,11 @@ long FastFile::readFast (DWORD fastFileHandle, void *bfr, DWORD size)
 				//sebi: second condition to handle zero-length files
 				if (result != files[fastFileHandle].pfe->size && files[fastFileHandle].pfe->size>0)
 				{
-					//READ Error.  Maybe the CD is missing?
-					bool openFailed = false;
-					bool alreadyFullScreen = (Environment.fullScreen != 0);
-					while (result != files[fastFileHandle].pfe->size)
-					{
-						openFailed = true;
-						EnterWindowMode();
-		
-						char data[2048];
-						sprintf(data,FileMissingString,fileName,CDMissingString);
-						DWORD result1 = MessageBox(NULL,data,MissingTitleString,MB_OKCANCEL | MB_ICONWARNING);
-						if (result1 == IDCANCEL)
-						{
-							ExitGameOS();
-							return (2);		//File not found.  Never returns though!
-						}
-		
-						logicalPosition = fseek(handle,files[fastFileHandle].pos + files[fastFileHandle].pfe->offset,SEEK_SET);
-						result = fread(LZPacketBuffer,1,files[fastFileHandle].pfe->size,handle);
-						logicalPosition += files[fastFileHandle].pfe->size;
-					}
-		
-					if (openFailed && (Environment.fullScreen == 0) && alreadyFullScreen)
-						EnterFullScreenMode();
+					// READ error: the archive is missing or cut short
+					// The original asked for the CD here and retried on OK; nothing
+					// changes between tries, so say what is wrong and stop.
+					fastFileUnreadable(fileName);
+					return (2);
 				}
 
 				//--------------------------------------------------------
@@ -671,30 +650,11 @@ long FastFile::readFastRAW (DWORD fastFileHandle, void *bfr, DWORD size)
 
 		if (result != files[fastFileHandle].pfe->size)
 		{
-			//READ Error.  Maybe the CD is missing?
-			bool openFailed = false;
-			bool alreadyFullScreen = (Environment.fullScreen != 0);
-			while (result != files[fastFileHandle].pfe->size)
-			{
-				openFailed = true;
-				EnterWindowMode();
-
-				char data[2048];
-				sprintf(data,FileMissingString,fileName,CDMissingString);
-				DWORD result1 = MessageBox(NULL,data,MissingTitleString,MB_OKCANCEL | MB_ICONWARNING);
-				if (result1 == IDCANCEL)
-				{
-					ExitGameOS();
-					return (2);		//File not found.  Never returns though!
-				}
-
-				logicalPosition = fseek(handle,files[fastFileHandle].pos + files[fastFileHandle].pfe->offset,SEEK_SET);
-				result = fread(bfr,1,files[fastFileHandle].pfe->size,handle);
-				logicalPosition += files[fastFileHandle].pfe->size;
-			}
-
-			if (openFailed && (Environment.fullScreen == 0) && alreadyFullScreen)
-				EnterFullScreenMode();
+			// READ error: the archive is missing or cut short
+			// The original asked for the CD here and retried on OK; nothing
+			// changes between tries, so say what is wrong and stop.
+			fastFileUnreadable(fileName);
+			return (2);
 		}
 
 		return result;
