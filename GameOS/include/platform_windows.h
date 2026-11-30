@@ -5,6 +5,11 @@
 
 #ifdef PLATFORM_WINDOWS
 	#include<windows.h>
+	// Game text is UTF-8 (Traditional Chinese, file names): MessageBoxA would
+	// show it in the ANSI code page, so boxes go through MessageBoxW.
+	int platform_MessageBoxUtf8(HWND hwnd, LPCSTR message, LPCSTR caption, UINT type);
+	#undef MessageBox
+	#define MessageBox platform_MessageBoxUtf8
 #else
 
 	#include"platform_windef.h"

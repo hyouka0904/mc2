@@ -74,4 +74,33 @@ LPWSTR CharUpperW(LPWSTR s)
 
 }
 
+#else // PLATFORM_WINDOWS
+
+#include"platform_windows.h"
+#include<string>
+
+static std::wstring widen(const char* text)
+{
+    if (!text || !*text)
+        return std::wstring();
+    const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, NULL, 0);
+    if (length <= 0) // not UTF-8: the ANSI code page, as before
+    {
+        const int ansi = MultiByteToWideChar(CP_ACP, 0, text, -1, NULL, 0);
+        std::wstring wide(ansi > 0 ? ansi : 1, L'\0');
+        MultiByteToWideChar(CP_ACP, 0, text, -1, &wide[0], ansi);
+        wide.resize(wcslen(wide.c_str()));
+        return wide;
+    }
+    std::wstring wide(length, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, text, -1, &wide[0], length);
+    wide.resize(wcslen(wide.c_str()));
+    return wide;
+}
+
+int platform_MessageBoxUtf8(HWND hwnd, LPCSTR message, LPCSTR caption, UINT type)
+{
+    return MessageBoxW(hwnd, widen(message).c_str(), widen(caption).c_str(), type);
+}
+
 #endif // PLATFORM_WINDOWS
