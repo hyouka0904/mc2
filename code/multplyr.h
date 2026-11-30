@@ -1379,6 +1379,7 @@ class MultiPlayer {
 		long				lastTurretTargetSent[MAX_MULTIPLAYER_TURRETS];
 		double				lastFullUpdateTime;
 		double				nextMissionStatusCheck;
+		long				missionTeams;		// new modes: most teams seen playing (host)
 		bool				netPaused;
 		bool				onLAN;
 		bool				hostLeft;

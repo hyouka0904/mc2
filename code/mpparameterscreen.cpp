@@ -27,6 +27,7 @@ extern bool quitGame;
 
 #ifndef GAMESOUND_H
 #include"gamesound.h"
+#include"coop/coopconfig.h"
 #endif
 
 #define	MP_PLAYER_PREFS 120
@@ -605,6 +606,13 @@ bool MPParameterScreen::canStartGame()
 
     long count = 0;
     const auto* players = MPlayer->getPlayers(count);
+    if (IsNewGameMode(MPlayer->missionSettings))
+    {
+        // M2 S5: the new modes may start alone and need no opposing team
+        const coop::GameMode mode = (coop::GameMode)MPlayer->missionSettings.gameMode;
+        return count >= coop::Coop().modes[mode].minPlayers &&
+               count <= MPlayer->missionSettings.maxPlayers;
+    }
     if (count < 2 || count > MPlayer->missionSettings.maxPlayers)
         return false;
     for (long i = 1; i < count; ++i)
@@ -969,6 +977,13 @@ void MPParameterScreen::setMission( const char* fileName, bool resetData )
 			MPlayer->missionSettings.maxPlayers = lTmp;
 		else
 			MPlayer->missionSettings.maxPlayers = 8;
+		if ( IsNewGameMode( MPlayer->missionSettings ) )
+		{
+			// the mode's room size (data/coop/coop_modes.fit) within the map's
+			const int modeMax = coop::Coop().modes[MPlayer->missionSettings.gameMode].maxPlayers;
+			if ( MPlayer->missionSettings.maxPlayers > modeMax )
+				MPlayer->missionSettings.maxPlayers = modeMax;
+		}
 		
 		unsigned long tmp;
 		result = missionFile.readIdULong( "MissionType", tmp );

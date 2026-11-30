@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost]
+                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
 keys), each with its own user data directory, and talk over 127.0.0.1:
@@ -47,6 +47,12 @@ screen back to the room.
 --scenario hostlost: as battle, then the host's game is killed during the
 mission. The client must leave the mission by itself and show the lost-host
 dialog on the main menu (client/capture_*.png).
+--scenario solo: the host opens a co-op room (MC2_GAME_MODE=coop, a new
+mode with no menu entry yet) and starts alone, with no client at all. The
+mission must keep running (one team is not "last team standing"); after
+about 90 seconds the host ends it from the pause menu and returns to the
+room from the stats screen. Then an original-game room tries the same:
+Start must do nothing with one player.
 --scenario version: the host pretends to be release 9.9.9 with another
 network protocol (MC2_NET_TEST_VERSION / MC2_NET_TEST_PROTOCOL). The client
 must list the room as incompatible, show the version dialog when Join is
@@ -305,13 +311,37 @@ def check_hostlost(client_dir, client_status):
     return problems
 
 
+def check_solo(host_dir, host_status):
+    problems = []
+    log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
+    if host_status != 0:
+        problems.append("host exit status %s" % host_status)
+    problems += ["host log has %r" % b for b in FORBIDDEN if b in log]
+    for expect in ("[net] game mode coop", "[net] mission setup 4 from commander 0",
+                   "[net] mission ended by the host"):
+        if expect not in log:
+            problems.append("host log lacks %r" % expect)
+    if "[net] mission over" in log:
+        problems.append("the mission ended by itself: %s" %
+                        re.search(r"\[net\] mission over[^\n]*", log).group(0))
+    end = log.find("[net] mission ended by the host")
+    if end != -1 and "[net] room screen" not in log[end:]:
+        problems.append("host did not return to the room")
+    units, _, _ = load_state(os.path.join(host_dir, "state.txt"))
+    if len(units) < 60:
+        problems.append("only %d seconds of mission" % len(units))
+    else:
+        print("  %d seconds of mission alone" % len(units))
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game_dir")
     ap.add_argument("--renderer", default="gl")
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
-    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost"), default="battle")
+    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo"), default="battle")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
@@ -327,11 +357,20 @@ def main():
         away = args.scenario == "away"
         abort = args.scenario == "abort"
         hostlost = args.scenario == "hostlost"
+        solo = args.scenario == "solo"
         # Try starting before preparation, then give both players time to finish.
         start_frame = 7900 if logistics else 6700
         host_preparation = (host_room_script() + click(1500, *START_GAME) +
                             prepare_mech(1700) + click(start_frame, *START_GAME))
-        if away:
+        if solo:
+            # alone: prepare, start at 3200 (the mission runs from about 5700),
+            # end it at 8700 and leave the stats screen at 9900
+            script = (host_room_script() + prepare_mech(1700) + click(3200, *START_GAME) +
+                      ["8600 key Escape"] + click(8700, *PAUSE_ABORT) + click(8800, *DIALOG_YES) +
+                      click(9900, *NEXT))
+            host, host_dir = start("host", script, 11000, game_dir, out, args.renderer, display,
+                                   {"MC2_GAME_MODE": "coop"}, captures="3300,6000,8750,9800,10900")
+        elif away:
             # the first Start falls while the client is away and must do nothing
             script = (host_room_script() + prepare_mech(1700) + click(5600, *START_GAME) +
                       click(9000, *START_GAME))
@@ -361,7 +400,15 @@ def main():
             if "[net] hosting" in open(host_log, errors="replace").read():
                 break
             time.sleep(0.5)
-        if version_test:
+        statuses = {}
+        if solo:
+            statuses["host"] = host.wait(timeout=max(1, deadline - time.time()))
+            # the original game keeps its two-player rule
+            classic, classic_dir = start("classic", host_room_script() + prepare_mech(1700) +
+                                         click(3200, *START_GAME), 4200, game_dir, out, args.renderer,
+                                         display, {}, captures="3400")
+            statuses["classic"] = classic.wait(timeout=max(1, deadline - time.time()))
+        elif version_test:
             client, client_dir = start("client", join_room_script(), 1600, game_dir, out,
                                        args.renderer, display, {}, captures="1380,1560")
         elif away:
@@ -402,7 +449,6 @@ def main():
         else:
             client, client_dir = start("client", join_room_script() + prepare_mech(2200), CLIENT_FRAMES, game_dir, out,
                                        args.renderer, display, {})
-        statuses = {}
         if hostlost:
             # a crash, not a goodbye: the client only notices the silence
             state = os.path.join(host_dir, "state.txt")
@@ -423,7 +469,7 @@ def main():
             statuses["host"] = host.poll() if host.poll() not in (None, 0) else 0
             host.kill()
         for name, proc in (("client", client), ("host", host)):
-            if name in statuses:
+            if name in statuses or proc is None:
                 continue
             try:
                 statuses[name] = proc.wait(timeout=max(1, deadline - time.time()))
@@ -437,7 +483,14 @@ def main():
         xvfb.kill()
 
     print("net test (%s, %s): logs in %s" % (args.scenario, args.renderer, out))
-    if version_test:
+    if solo:
+        problems = check_solo(host_dir, statuses["host"])
+        classic_log = open(os.path.join(classic_dir, "game.log"), errors="replace").read()
+        if statuses["classic"] != 0:
+            problems.append("classic host exit status %s" % statuses["classic"])
+        if "[net] mission setup" in classic_log:
+            problems.append("an original-game room started with one player")
+    elif version_test:
         problems = check_version(host_dir, client_dir, statuses["host"], statuses["client"])
     elif hostlost:
         problems = check_hostlost(client_dir, statuses["client"])

@@ -162,6 +162,9 @@ jobs:
       - name: LAN multiplayer, the host's game dies during the battle
         run: python3 scripts/run_net_test.py game --scenario hostlost --out net_hostlost --timeout 900
 
+      - name: LAN multiplayer, a co-op room started alone (the original game still needs two)
+        run: python3 scripts/run_net_test.py game --scenario solo --out net_solo --timeout 900
+
       - name: Upload screenshot and log
         if: always()
         uses: actions/upload-artifact@v4
@@ -181,6 +184,7 @@ jobs:
             net_rejoin/
             net_abort/
             net_hostlost/
+            net_solo/
 
   build-macos:
     # Apple Silicon, Metal through SDL3 GPU. No GPU on the runner for the

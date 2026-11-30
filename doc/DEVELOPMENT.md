@@ -240,6 +240,7 @@ For playing, see the [LAN skirmish manual](manual/lan-skirmish.md).
 - `scripts/run_net_test.py game --scenario rejoin`: the client opens preparation, leaves the room from the briefing's System menu, joins again and prepares; both games must load the two prepared mechs (an old preparation must not be reused).
 - `scripts/run_net_test.py game --scenario abort`: after the battle starts, the host ends the mission from the pause menu (Abort → Yes); both players see the stats screen and return to the room, and the client must not load the mission again.
 - `scripts/run_net_test.py game --scenario hostlost`: the host's game is killed during the battle; the client must leave the mission by itself and show "The connection to the host was lost" on the main menu.
+- `scripts/run_net_test.py game --scenario solo`: the host opens a co-op room (`MC2_GAME_MODE=coop`, a new mode with no menu entry yet), starts alone and plays until it ends the mission from the pause menu; the mission must not end by itself. An original-game room with one player must not start. New-mode settings live in `data/coop/` (`code/coop/coopconfig.h`); the original game reads nothing from there.
 
 ### Versions in the lobby
 

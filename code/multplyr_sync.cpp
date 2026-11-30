@@ -1049,7 +1049,27 @@ bool MultiPlayer::calcMissionStatus (void) {
 			over = true;
 			winner = t;
 		}
-	if (!over && (teamsLeft <= 1)) {
+	if (IsNewGameMode(missionSettings)) {
+		// M2 S5: a new-mode game may start alone or with everybody on one
+		// team, so "last team standing" only counts once two teams played.
+		// With one team it ends when that team is wiped out (nobody wins),
+		// on objectives or on time.
+		long teamsPlaying = 0;
+		for (long t = 0; t < MAX_TEAMS; t++)
+			if (teamPlaying[t])
+				teamsPlaying++;
+		if (teamsPlaying > missionTeams)
+			missionTeams = teamsPlaying;
+		if (!over && (missionTeams > 1) && (teamsLeft <= 1)) {
+			over = true;
+			winner = lastTeam;
+		}
+		if (!over && (teamsLeft == 0)) {
+			over = true;
+			winner = -1;
+		}
+	}
+	else if (!over && (teamsLeft <= 1)) {
 		over = true;
 		winner = lastTeam;
 	}
@@ -1069,6 +1089,8 @@ bool MultiPlayer::calcMissionStatus (void) {
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
 		playerInfo[i].winner = (playerInfo[i].commanderID > -1) && (winner > -1) && (playerInfo[i].team == winner);
 	endMission = true;
+	printf("[net] mission over, winning team %ld\n", winner);
+	fflush(stdout);
 	sendEndMission(winner);
 	return(true);
 }

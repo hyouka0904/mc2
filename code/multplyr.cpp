@@ -885,6 +885,7 @@ long MultiPlayer::closeSession (void) {
 	startLoading = false;
 	startMission = false;
 	endMission = false;
+	missionTeams = 0;
 	missionSetupReceived = false;
 	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 		memset(&playerInfo[i], 0, sizeof(MC2Player));
@@ -2118,6 +2119,7 @@ void MultiPlayer::resetForNewGame (void) {
 	startLoading = false;
 	startMission = false;
 	endMission = false;
+	missionTeams = 0;
 	missionSetupReceived = false;
 	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 		playerInfo[i].ready = false;
