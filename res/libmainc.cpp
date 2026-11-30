@@ -21,4 +21,9 @@ DLL_EXPORT const char* CDECL getStringById(unsigned int id)
     return getStringById__(id);
 }
 
+DLL_EXPORT const char* CDECL getEnglishStringById(unsigned int id)
+{
+    return getEnglishStringById__(id);
+}
+
 

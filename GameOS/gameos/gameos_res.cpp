@@ -102,6 +102,10 @@ HSTRRES __stdcall gos_OpenResourceDLL(char const* FileName, const char** strings
 
     gos_StringRes* pstrres = new gos_StringRes();
     pstrres->getStringByIdFptr = fptr;
+    DL_GetError();
+    pstrres->getEnglishStringByIdFptr =
+        (get_string_by_id_fptr)DL_LoadFunction(module, "getEnglishStringById");
+    DL_GetError();
     pstrres->module = module;
 
     /* deprecated */
@@ -128,6 +132,15 @@ void __stdcall gos_CloseResourceDLL(HSTRRES handle)
 
     DL_Close(pstrres->module);
     delete pstrres;
+}
+
+const char* __stdcall gos_GetEnglishResourceString(HSTRRES handle, DWORD id)
+{
+    gos_StringRes* pstrres = (gos_StringRes*)(handle);
+    if (pstrres && pstrres->getEnglishStringByIdFptr)
+        if (const char* str = pstrres->getEnglishStringByIdFptr(id))
+            return str;
+    return gos_GetResourceString(handle, id);
 }
 
 const char* __stdcall gos_GetResourceString(HSTRRES handle, DWORD id)

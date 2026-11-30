@@ -55,6 +55,12 @@ void /*__attribute__ ((destructor))*/ freeStringResources__()
     delete gpStrings;
 }
 
+const char* getEnglishStringById__(unsigned int id)
+{
+    const auto it = gpStrings->find(id);
+    return it != gpStrings->end() ? it->second : 0;
+}
+
 const char* getStringById__(unsigned int id) {
 
     const auto localized = localizedStrings.find(id);

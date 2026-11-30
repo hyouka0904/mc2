@@ -13,6 +13,7 @@ struct gos_StringRes {
     int num_strings;
     void* module;
     get_string_by_id_fptr getStringByIdFptr;
+    get_string_by_id_fptr getEnglishStringByIdFptr; // may be null (older library)
 };
 
 #endif // STRRES_H

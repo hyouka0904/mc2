@@ -14,6 +14,8 @@ extern "C" {
 #endif
 
 DLL_EXPORT const char* CDECL getStringById(unsigned int id);
+// the original English text, also when a translation is active
+DLL_EXPORT const char* CDECL getEnglishStringById(unsigned int id);
 DLL_EXPORT void CDECL initStringResources();
 DLL_EXPORT void CDECL initStringResourcesForLanguage(const char* language);
 DLL_EXPORT void CDECL freeStringResources();
@@ -23,6 +25,7 @@ DLL_EXPORT void CDECL freeStringResources();
 #endif
 
 const char* getStringById__(unsigned int id);
+const char* getEnglishStringById__(unsigned int id);
 void initStringResources__(const char* language);
 void freeStringResources__();
 

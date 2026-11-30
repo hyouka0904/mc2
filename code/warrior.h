@@ -980,6 +980,11 @@ class MechWarrior {
 			return(name);
 		}
 
+		// string id of the name (its English text names the pilot's files)
+		int32_t getNameStringID (void) {
+			return(descID);
+		}
+
 		int32_t getPhoto (void) {
 			return(photoIndex);
 		}

@@ -460,8 +460,12 @@ bool ForceGroupBar::setPilotVideo( const char* pVideo, MechWarrior* pPilot )
 					char realPilotName[9];
 
 					//Set everything to zero so the strncpy below doesn't go off into LALA land!!
+					// The picture is named after the English name: a translated
+					// name (the repair truck's pilot, for one) names no file.
 					memset(realPilotName,0,9);
-					strncpy(realPilotName,pPilot->getName(),8);
+					const char* fileName = pPilot->getNameStringID() > 0 ?
+						gos_GetEnglishResourceString(gosResourceHandle, pPilot->getNameStringID()) : pPilot->getName();
+					strncpy(realPilotName,fileName,8);
 
 					FullPathFileName path;
 					path.init( moviePath, realPilotName, ".tga" );
@@ -470,49 +474,9 @@ bool ForceGroupBar::setPilotVideo( const char* pVideo, MechWarrior* pPilot )
 						ForceGroupIcon::pilotVideoTexture = gos_NewTextureFromFile( gos_Texture_Solid, path, 0 );
 					else
 					{
-						char realMovieName[256];
-						char realMoviePath[1024];
-						_splitpath(path,NULL,realMoviePath,realMovieName,NULL);
-
-						//Not in main installed directory and not in fastfile.  Look on CD.
-						char actualPath[2048];
-						strcpy(actualPath,CDInstallPath);
-						strcat(actualPath,realMoviePath);
-						strcat(actualPath,realMovieName);
-						strcat(actualPath,".tga");
-
-						bool fileThere = fileExists(actualPath);
-						if (fileThere)
-							ForceGroupIcon::pilotVideoTexture = gos_NewTextureFromFile( gos_Texture_Solid, actualPath, 0 );
-
-						bool openFailed = false;
-						while (!fileThere)
-						{
-							openFailed = true;
-							EnterWindowMode();
-
-							char data[2048];
-							char msg[1024];
-							char msg1[512];
-							char title[256];
-							cLoadString(IDS_MC2_movieMISSING,msg1,511);
-							cLoadString(IDS_MC2_CDMISSING,msg,1023);
-							cLoadString(IDS_MC2_MISSING_TITLE,title,255);
-							sprintf(data,msg1,(const char*)path,msg);
-							DWORD result = MessageBox(NULL,data,title,MB_OKCANCEL | MB_ICONWARNING);
-							if (result == IDCANCEL)
-							{
-								ExitGameOS();
-								return 1; 
-							}
-
-							fileThere = fileExists(actualPath);
-							if (fileThere)
-								ForceGroupIcon::pilotVideoTexture = gos_NewTextureFromFile( gos_Texture_Solid, actualPath, 0 );
-						}
-
-						if (openFailed && (Environment.fullScreen == 0) && prefs.fullScreen)
-							EnterFullScreenMode();
+						// No picture: the pilot talks without one. The original
+						// asked for the CD here and quit the game on Cancel.
+						fprintf(stderr, "[pilot] no picture %s\n", (const char*)path);
 					}
 				}
 

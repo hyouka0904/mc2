@@ -853,6 +853,9 @@ void __stdcall gos_CloseResourceDLL(HSTRRES Handle);
 // This returns a pointer to an internal GameOS 4K buffer. It is only valid until the next call to gos_GetResourceString
 //
 const char* __stdcall gos_GetResourceString(HSTRRES Handle, DWORD Id );
+// The original English text of a string (file names built from names that a
+// translation would change); the active text with an older library.
+const char* __stdcall gos_GetEnglishResourceString(HSTRRES Handle, DWORD Id );
 
 //
 // Returns a void* to block of memory stored in the resource .dll. Resources
