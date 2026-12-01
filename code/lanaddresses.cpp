@@ -6,10 +6,14 @@
 #include "userinput.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <vector>
 
 std::string LanAddressSummary()
 {
+    // screenshot tests: the same text on every machine
+    if (const char* fixed = getenv("MC2_TEST_LAN_ADDRESS"))
+        return fixed;
     const std::vector<gosNetInterface> itfs = gos_NetLocalInterfaces();
     if (itfs.empty())
         return gos_NetLocalAddress();

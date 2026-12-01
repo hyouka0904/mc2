@@ -2183,3 +2183,13 @@ IDS_DESIGN_BLOCKED_ALL_TECH	可以換一個陣營，或請房主開放全部技�
 IDS_MECH_DESIGNS_CUSTOMIZE	自訂機甲
 IDS_COOP_TEAM_DROPS	全隊出戰配置
 IDS_COOP_DROP_SUMMARY	%s：%d 台機甲，%d 噸，剩 %d C-Bills
+IDS_TUTORIAL_BUTTON	教學
+IDS_TUTORIAL_ASK	這個模式有簡短的教學，要看看嗎？
+IDS_TUTORIAL_YES	是
+IDS_TUTORIAL_NO	否
+IDS_TUTORIAL_NEVER	不再提示
+IDS_TUTORIAL_HINT	點一下或按 Enter 繼續，Esc 跳過（%d/%d）
+IDS_TUTORIAL_COOP_1	玩家清單：房間裡的每位玩家，以及隊伍、陣營和 C-Bills。合作模式大家的預算相同，人越多每人分到越少。
+IDS_TUTORIAL_COOP_2	全隊出戰配置：每位玩家準備好的機甲和駕駛員。綠色代表已就緒。
+IDS_TUTORIAL_COOP_3	準備：購買機甲、調整配備、指派駕駛員。帶著有駕駛員的機甲回到房間就算就緒。
+IDS_TUTORIAL_COOP_4	開始遊戲：所有人就緒後，由房主開始。

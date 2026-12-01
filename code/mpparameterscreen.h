@@ -20,6 +20,7 @@ MPParameterScreen.h			: Interface for the MPParameterScreen component.
 #include"elist.h"
 #include"multplyr.h"
 #include"mploadmap.h"
+#include "mptutorial.h"
 
 #ifndef AANIM_H
 #include"aanim.h"
@@ -187,6 +188,7 @@ private:
     aAnimButton prepareButton;
     aFont lobbyActionFont;
     aFont hoverLabelFont;
+    ModeTutorial tutorial;     // M2 S6: new modes only
     bool hasPreparation = false;
     unsigned long roomSerial = 0;  // MultiPlayer::instanceSerial of the room above
     uint32_t preparationRevision = 0;

@@ -76,9 +76,12 @@ case "$(uname -s)" in
         ;;
 esac
 cp -r "$repo_dir/shaders" "$game_dir/"
-# settings of the new LAN modes (code/coop/coopconfig.h), kept as plain text
-mkdir -p "$game_dir/data/coop"
-cp "$repo_dir"/data/coop/* "$game_dir/data/coop/"
+# settings and tutorials of the new LAN modes (code/coop/coopconfig.h,
+# code/coop/tutorial.h), kept as plain text
+for sub in coop tutorial; do
+    mkdir -p "$game_dir/data/$sub"
+    cp "$repo_dir"/data/$sub/* "$game_dir/data/$sub/"
+done
 # precompiled shaders for the non-OpenGL backends, when the build made them
 if [ -d "$build_dir/shaders_out" ]; then
     rm -rf "$game_dir/shaders/compiled"

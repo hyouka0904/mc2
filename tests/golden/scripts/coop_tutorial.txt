@@ -1,0 +1,18 @@
+# Main menu -> Multiplayer -> LAN -> host a room (MC2_GAME_MODE=coop):
+# the tutorial question, then Yes (first card)
+590 move 402 264
+600 click left
+790 move 406 150
+800 click left
+890 move 597 447
+900 click left
+990 move 297 219
+1000 click left
+1010 key R
+1014 key O
+1018 key O
+1022 key M
+1040 move 550 437
+1050 click left
+1440 move 255 338
+1450 click left

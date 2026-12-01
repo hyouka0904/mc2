@@ -49,6 +49,7 @@ extern DWORD gEnableDetailTexture;
 
 CPrefs::CPrefs() {
 	DigitalMasterVolume = 255;
+	modeTutorialsOff = 0;
 	MusicVolume = 64;
 	sfxVolume = 64;
 	RadioVolume = 64;
@@ -339,6 +340,9 @@ int CPrefs::load( const char* pPath ) {
 			result = prefsFile->readIdBoolean( "Tutorials", tutorials );
 			if ( result != NO_ERR )
 				tutorials = true;
+			// M2 S6: one bit per new LAN mode whose tutorial question is off
+			if ( prefsFile->readIdLong( "ModeTutorialsOff", modeTutorialsOff ) != NO_ERR )
+				modeTutorialsOff = 0;
 
 		}
 
@@ -429,6 +433,7 @@ int CPrefs::save() {
 
 			result = prefsFile->writeIdBoolean( "SaveTranscripts", saveTranscripts );
 			result = prefsFile->writeIdBoolean( "Tutorials", tutorials );
+			result = prefsFile->writeIdLong( "ModeTutorialsOff", modeTutorialsOff );
 
 		}
 	}

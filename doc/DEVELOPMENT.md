@@ -245,6 +245,7 @@ For playing, see the [LAN skirmish manual](manual/lan-skirmish.md).
 - `scripts/run_net_test.py game --scenario coop`: as logistics in a co-op room. Both players get the two-player budget (`data/coop/budget.csv`) and receive each other's drop (`NetLoadout`, shown under the player list), again after the client prepares a second time.
 - `scripts/run_net_test.py game --scenario ammo`: as battle in a co-op room. Ammo is limited, the fight uses it, `MC2_COOP_TEST_SUPPLY=80` refills every unit, and the client's ammo follows the host's (`MCMSG_AMMO_UPDATE` once a second; clients do not count shots themselves in the new modes).
 - `scripts/run_net_test.py game --scenario classic_ammo`: an original-game room with Unlimited Ammo unticked by the host; ammo must run down on both machines although both players' Options say unlimited ammo (that option is for the campaign and single missions only).
+- `scripts/run_net_test.py game --scenario tutorial`: the co-op room's tutorial (`code/mptutorial.h`, `data/tutorial/coop.fit`), alone in three runs: the question on entering the room, Yes, cards moved on by Enter and a click, Esc skips, the room's Tutorial button starts it again; then "Don't ask again", which must be in `options.cfg` (`ModeTutorialsOff`) and keep the question away after a restart. The other scenarios start with the question off (`ModeTutorialsOff = 30`), since it would cover the room.
 
 ### Versions in the lobby
 
@@ -406,8 +407,8 @@ A few GameOS-level command-line options make every run produce pixel-identical f
 | `-no-batching` | Disable draw batching: every `gos_Draw*` call draws on its own (for performance comparison or debugging) |
 | `-gpu-shapes` | Transform and light the solid parts of 3D models on the GPU through `gos_RenderShape` (lighting matches the CPU path); slower on software rendering, off by default |
 
-The tests run in an 800×600 Xvfb screen with `-windowed`, using a fresh user folder seeded with the low quality preset (`minprefs.cfg`, which the golden images were made with). `tests/golden/manifest.txt` lists 18 golden images: 3 frames each from 4 missions, the main menu, campaign selection, the Solo Mission screen,
-a paused mission, and the main menu with the example mod / modpack. Run and compare:
+The tests run in an 800×600 Xvfb screen with `-windowed`, using a fresh user folder seeded with the low quality preset (`minprefs.cfg`, which the golden images were made with). `tests/golden/manifest.txt` lists 20 golden images: 3 frames each from 4 missions, the main menu, campaign selection, the Solo Mission screen,
+a paused mission, the main menu with the example mod / modpack, and the co-op room's tutorial question and first card. A row may start with `NAME=value` environment variables for its run; the tutorial rows host a room with `MC2_TEST_LAN_ADDRESS` fixing the address line. Run and compare:
 
 ```bash
 sudo apt-get install python3-pil python3-numpy

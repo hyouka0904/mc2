@@ -1,6 +1,6 @@
 # Screenshot comparison tests: scripts/run_screenshot_tests.py
 #
-# <image name>        <frame>  <game arguments>
+# <image name>        <frame>  [NAME=value ...] <game arguments>
 # Every run uses -fixedstep 33 -seed 1 -windowed on an 800x600 screen. @file names are relative to this
 # directory. Rows with identical arguments share one game run.
 
@@ -25,3 +25,9 @@ mc2_01_paused         1000     -mission mc2_01 -input-script @scripts/pause.txt
 # red_main_menu win. Both replace data/art/mcl_mm_1.tga from art.fst.
 main_menu_mods        600      -mods @../../examples/mods
 main_menu_modpack     600      -mods @../../examples/mods -modpack @../../examples/modpacks/red_menu_pack/modpack.ini
+
+# New LAN modes (M2 S6): hosting a co-op room asks about its tutorial (the
+# question at 1400), Yes shows the first card (1550). The room's own address
+# line is fixed so the images match on every machine.
+tutorial_ask          1400     MC2_GAME_MODE=coop MC2_TEST_LAN_ADDRESS=192.0.2.1 -input-script @scripts/coop_tutorial.txt
+tutorial_card         1550     MC2_GAME_MODE=coop MC2_TEST_LAN_ADDRESS=192.0.2.1 -input-script @scripts/coop_tutorial.txt

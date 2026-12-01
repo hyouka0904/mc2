@@ -22,6 +22,7 @@ data
 !/data/
 /data/*
 !/data/coop/
+!/data/tutorial/
 unpacked_data
 unpacked_data--
 data-orig

@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Mode tutorial data (code/coop/tutorial.h): data/tutorial/*.fit.
+#include "mc2test.h"
+#include "tutorial.h"
+
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+using namespace coop;
+
+static std::string ReadRepoFile(const char* rel)
+{
+	std::string path = std::string(MC2_SOURCE_DIR) + "/" + rel;
+	std::string out;
+	if (FILE* f = std::fopen(path.c_str(), "rb")) {
+		char buf[4096];
+		size_t n;
+		while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0)
+			out.append(buf, n);
+		std::fclose(f);
+	}
+	return out;
+}
+
+TEST(steps_in_block_order)
+{
+	const char text[] =
+		"FITini\r\n"
+		"[Step1]\r\n"
+		"l Text = 200\r\n"
+		"st Screen = \"room\"   // a comment\r\n"
+		"[Step0]\r\n"
+		"l X = 10\r\nl Y = 20\r\nl W = 30\r\nl H = 40\r\n"
+		"l Text = 100\r\n"
+		"st Next = \"click\"\r\n"
+		"FITend\r\n";
+	Tutorial t;
+	CHECK(ParseTutorial(text, sizeof(text) - 1, t));
+	CHECK_EQ(t.count, 2);
+	CHECK_EQ(t.steps[0].textId, 100);
+	CHECK_EQ(t.steps[0].x, 10);
+	CHECK_EQ(t.steps[0].h, 40);
+	CHECK_EQ(std::string(t.steps[0].screen), std::string("room"));	// default
+	CHECK_EQ(t.steps[1].textId, 200);
+	CHECK_EQ((int)t.steps[1].next, (int)NEXT_CLICK);
+}
+
+TEST(gap_ends_the_list_and_textless_steps_drop)
+{
+	const char text[] =
+		"FITini\n[Step0]\nl Text = 1\n[Step1]\nl X = 5\n[Step2]\nl Text = 3\n[Step4]\nl Text = 5\nFITend\n";
+	Tutorial t;
+	CHECK(ParseTutorial(text, sizeof(text) - 1, t));
+	CHECK_EQ(t.count, 2);		// step 1 has no text, step 4 follows a gap
+	CHECK_EQ(t.steps[1].textId, 3);
+}
+
+TEST(frame_kept_inside_the_window)
+{
+	const char text[] = "FITini\n[Step0]\nl X = -5\nl Y = 590\nl W = 900\nl H = 50\nl Text = 7\n";
+	Tutorial t;
+	CHECK(ParseTutorial(text, sizeof(text) - 1, t));
+	CHECK_EQ(t.count, 1);
+	CHECK_EQ(t.steps[0].x, 0);
+	CHECK_EQ(t.steps[0].w, 800);
+	CHECK_EQ(t.steps[0].y + t.steps[0].h, 600);
+}
+
+TEST(not_a_fit_file)
+{
+	Tutorial t;
+	CHECK(!ParseTutorial("hello", 5, t));
+	CHECK_EQ(t.count, 0);
+	CHECK(!ParseTutorial(nullptr, 0, t));
+}
+
+TEST(shipped_coop_tutorial)
+{
+	const std::string text = ReadRepoFile("data/tutorial/coop.fit");
+	CHECK(!text.empty());
+	Tutorial t;
+	CHECK(ParseTutorial(text.data(), text.size(), t));
+	CHECK_EQ(t.count, 4);
+	// the strings exist in the English table
+	const std::string table = ReadRepoFile("res/strings/strings.res.h");
+	for (int i = 0; i < t.count; ++i) {
+		CHECK(t.steps[i].w > 0 && t.steps[i].h > 0);
+		CHECK(table.find("= " + std::to_string(t.steps[i].textId) + ",") != std::string::npos);
+	}
+}
+

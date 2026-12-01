@@ -18,7 +18,8 @@
   - Mod Studio（F1–F4）、機甲設計（多人購買自訂配置）。
 - 最新測試版：[v0.1.1-test.62](https://github.com/hyouka0904/mc2/releases/tag/v0.1.1-test.62)（dev `e558083`；macOS 這次沒建成：runner 15 分鐘沒排到被取消，只有 Windows／Linux）。
 - 停止點 1＋U-a 實機測試通過（2026-11-30：雙機搜房對戰、中止任務回房間、房主斷線、各自語言訊息、區塊更新）。
-- **M2 進行中**（框架＋自動測試，介面不露出新模式）：S1、S5、S4、S2、S3 完成，接著 S6。
+- 正式版 v0.1.1 已公開（master `9c04233`，2026-12-01）。
+- **M2 完成**（框架＋自動測試，介面不露出新模式）：S1、S5、S4、S2、S3、S6。依決定不做實機試玩，等 M3 有地圖一起測。
 
 ## 待使用者實機確認
 
@@ -101,8 +102,9 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan：`-DCMAKE_BUILD_TYPE=Debug -DMC2_ENABLE_ASAN=ON`。`unit_stuff` 的洩漏報告來自原版記憶體池，可以忽略。
 
-## 最近一次結果（2026-11-30）
+## 最近一次結果（2026-12-01）
 
+- S6：ctest 31/31（新增 `unit_tutorial`）；截圖 20/20（新增 `tutorial_ask`、`tutorial_card`，GPU 也比對通過）；聯機 tutorial（英文與繁中）、solo、effects、coop、ammo、logistics 通過。
 - S1：ctest 29/29（新增 `unit_coopconfig`；`unit_netlayout` 更新為 `MC2NET-6`）。
 - S5：聯機 solo（coop 單人跑 184 秒不自動結束、中止回房間；原版一人不能開始）、battle、abort 通過。
 - CI 的 coop 情境曾失敗：CI 上客端加入較晚（主機第 3000 幀後），預算縮減讓主機已準備的配置失效（設計如此）。coop、ammo 的主機準備改到第 4800 幀，本機兩者通過；失敗時腳本會印出雙方 `[net]`/`[coop]` log。
@@ -116,5 +118,4 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 
 ## 下一步
 
-1. M2 S6 教學框架（提示卡、首次彈窗、不再提示），做完 M2 停下來回報。
-2. 正式版 v0.1.1：等使用者切到 Accept edits 後推 tag `v0.1.1`（master `9c04233`），Release 全綠後公開草稿，再改 README 的正式版說明（ROADMAP 第 4 節）。M2 做完停下來，附自動測試結果，實機試玩等 M3。
+1. M2 結束，停下來回報使用者；實機試玩等 M3。M3 開始前等使用者指示。

@@ -210,6 +210,7 @@ void MPParameterScreen::init(FitIniFile* file)
     }
     lobbyActionFont.init(IDS_MP_PARAM_QUICKSTART_FONT);
     hoverLabelFont.init(IDS_CHAT_FONT);
+    tutorial.init();
 
 	int curY = 0;
 	playerParameters[0].init( file, "PlayerParams" );
@@ -382,7 +383,10 @@ void MPParameterScreen::render(int xOffset, int yOffset )
 			pFocus->render();
 
 		if ( IsNewGameMode( MPlayer->missionSettings ) && !dialogUp )
+		{
 			renderTeamDrops( playerCount );
+			tutorial.renderButton( !tutorial.active() && !MPlayer->missionSettings.inProgress );
+		}
 
 		ChatWindow::instance()->render(xOffset, yOffset);
 		if ( !dialogUp )
@@ -411,6 +415,10 @@ void MPParameterScreen::render(int xOffset, int yOffset )
 	if ( bHostLeftDlg )
 	{
 		LogisticsOneButtonDialog::instance()->render();
+	}
+	else if ( tutorial.active() && !xOffset && !yOffset )
+	{
+		tutorial.render();
 	}
 
 
@@ -1242,6 +1250,32 @@ void MPParameterScreen::update()
 	else
 		getButton( MB_MSG_PREV )->disable( false );
 
+	// M2 S6: the new modes' tutorial; the original game never gets here.
+	// While it shows, the room keeps updating but gets no mouse or keys.
+	bool tutorialInput = false;
+	if ( IsNewGameMode( MPlayer->missionSettings ) && !bMapInfoDlg && !bHostLeftDlg && !bErrorDlg
+		&& !bShowNoMapDlg && !bBootDlg && !bDisconnectDlg && !bLoading )
+	{
+		const int mode = MPlayer->missionSettings.gameMode;
+		if ( MPlayer->missionSettings.inProgress )
+			tutorial.close();
+		else if ( tutorial.active() )
+		{
+			tutorial.update();
+			tutorialInput = true;
+		}
+		else
+		{
+			if ( tutorial.buttonClicked() )
+				tutorial.start( mode );
+			else
+				tutorial.offer( mode );
+			tutorialInput = tutorial.active();
+		}
+	}
+	else if ( !IsNewGameMode( MPlayer->missionSettings ) )
+		tutorial.close();
+
 	if ( bMapInfoDlg )
 	{
 		mapInfoDlg.update();
@@ -1421,7 +1455,7 @@ void MPParameterScreen::update()
 			// see if they clicked the launch button and there are too many players
 			if ( playerCount > MPlayer->missionSettings.maxPlayers )
 			{
-				if ( userInput->isLeftClick() &&
+				if ( !tutorialInput && userInput->isLeftClick() &&
 					getButton( MB_MSG_NEXT )->pointInside( userInput->getMouseX(), userInput->getMouseY() ) )
 				{
 					char errorStr[256];
@@ -1485,7 +1519,7 @@ void MPParameterScreen::update()
 			if ( edits[i].hasFocus() )
 				oldEditFocus = i;
 		}
-		if ( !ChatWindow::instance()->pointInside(userInput->getMouseX(), userInput->getMouseY()) )
+		if ( !tutorialInput && !ChatWindow::instance()->pointInside(userInput->getMouseX(), userInput->getMouseY()) )
 		{
 			LogisticsScreen::update();
             prepareButton.update();
@@ -1572,7 +1606,7 @@ void MPParameterScreen::update()
 			}
 			for(int i = 0; i < playerCount; i++ )
 			{
-                if (!ChatWindow::instance()->pointInside(userInput->getMouseX(), userInput->getMouseY()))
+                if (!tutorialInput && !ChatWindow::instance()->pointInside(userInput->getMouseX(), userInput->getMouseY()))
                     playerParameters[i].update();
 
 				if ( playerParameters[i].hasFocus() )
@@ -1667,7 +1701,7 @@ void MPParameterScreen::update()
 
 		}
 
-		if ( !bEditHasFocus )
+		if ( !bEditHasFocus && !tutorialInput )
 			ChatWindow::instance()->update();
 
 	}

@@ -233,6 +233,7 @@ cd game && ./mc2
 - `scripts/run_net_test.py game --scenario coop`：同 logistics，但在 coop 房間。兩人都拿到兩人份預算（`data/coop/budget.csv`），也都收到對方的出戰配置（`NetLoadout`，顯示在玩家列表下方），客端重新整備後再收到一次。
 - `scripts/run_net_test.py game --scenario ammo`：同 battle，但在 coop 房間。彈藥有限，交火會消耗，`MC2_COOP_TEST_SUPPLY=80` 把所有單位補滿，客端彈藥跟著主機（`MCMSG_AMMO_UPDATE` 每秒一次；新模式下客端不自己扣彈）。
 - `scripts/run_net_test.py game --scenario classic_ammo`：原版房間由房主取消「無限彈藥」，雖然雙方選項畫面都開著無限彈藥（那個選項只管戰役和單人任務），兩邊彈藥都要會減少。
+- `scripts/run_net_test.py game --scenario tutorial`：coop 房間的教學（`code/mptutorial.h`、`data/tutorial/coop.fit`），一個人分三次執行：進房間時的詢問、按「是」、用 Enter 和點擊翻頁、Esc 跳過、房間的「教學」按鈕重新開始；接著按「不再提示」，`options.cfg` 要記下 `ModeTutorialsOff`，重開遊戲後不再詢問。其他情境一開始就關掉詢問（`ModeTutorialsOff = 30`），以免擋住房間。
 
 ### 房間裡的版本
 
@@ -394,8 +395,8 @@ SDL3 GPU 後端在沒有 GPU 的環境使用 Mesa 的軟體 Vulkan（lavapipe）
 | `-no-batching` | 關閉繪製合併，每個 `gos_Draw*` 呼叫各畫一次（比較效能或排查問題用） |
 | `-gpu-shapes` | 3D 模型的實心部分改用 `gos_RenderShape` 在 GPU 上轉換與打光（光照與 CPU 路徑一致）；在軟體繪圖上較慢，預設關閉 |
 
-測試在 800×600 的 Xvfb 畫面上以 `-windowed` 執行，使用一個預先放入低畫質預設（`minprefs.cfg`，基準圖以此產生）的全新使用者目錄。`tests/golden/manifest.txt` 列出 18 張基準圖：4 個任務各 3 幀、主選單、戰役選擇、Solo Mission 畫面、
-暫停中的任務，以及載入範例 Mod / Modpack 的主選單。執行與比對：
+測試在 800×600 的 Xvfb 畫面上以 `-windowed` 執行，使用一個預先放入低畫質預設（`minprefs.cfg`，基準圖以此產生）的全新使用者目錄。`tests/golden/manifest.txt` 列出 20 張基準圖：4 個任務各 3 幀、主選單、戰役選擇、Solo Mission 畫面、
+暫停中的任務、載入範例 Mod / Modpack 的主選單，以及 coop 房間的教學詢問和第一張提示卡。每列開頭可以寫 `名稱=值` 設定該次執行的環境變數；教學那兩列會開房，並用 `MC2_TEST_LAN_ADDRESS` 固定位址那一行。執行與比對：
 
 ```bash
 sudo apt-get install python3-pil python3-numpy

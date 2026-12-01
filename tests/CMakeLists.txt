@@ -157,6 +157,11 @@ mc2_add_unit_test(unit_coopconfig
     INCLUDES ${CMAKE_SOURCE_DIR}/code/coop)
 target_compile_definitions(unit_coopconfig PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
+mc2_add_unit_test(unit_tutorial
+    SOURCES unit/test_tutorial.cpp ${CMAKE_SOURCE_DIR}/code/coop/tutorial.cpp
+    INCLUDES ${CMAKE_SOURCE_DIR}/code/coop)
+target_compile_definitions(unit_tutorial PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 mc2_add_unit_test(unit_modifiers
     SOURCES unit/test_modifiers.cpp ${CMAKE_SOURCE_DIR}/code/coop/modifiers.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/code/coop)

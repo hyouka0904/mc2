@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "mptutorial.h"
+
+#include "mclib.h"
+#include "utilities.h"
+#include "userinput.h"
+#include "prefs.h"
+#include "../res/resource.h"
+#include "coop/coopconfig.h"
+
+#include <algorithm>
+#include <cstdio>
+
+// Untextured geometry takes BGR colours, text ARGB (see renderHoverLabel).
+static const DWORD kFrameBGR = 0xff00d0ff;		// yellow frame
+static const DWORD kBorderBGR = 0xff1e94ff;		// orange border
+static const DWORD kText = 0xffffffff;
+static const DWORD kHint = 0xffb0b0b0;
+static const DWORD kLabel = 0xffff941e;			// orange label
+static const DWORD kLabelHover = 0xffffb14a;
+
+static const GUI_RECT kAskBox = {170, 200, 630, 370};
+static const GUI_RECT kAskButtons[3] = {
+	{185, 322, 325, 354}, {330, 322, 470, 354}, {475, 322, 615, 354}};	// yes, no, never
+static const int kAskLabels[3] = {IDS_TUTORIAL_YES, IDS_TUTORIAL_NO, IDS_TUTORIAL_NEVER};
+
+static bool Inside(const GUI_RECT& r, long x, long y)
+{
+	return x >= r.left && x < r.right && y >= r.top && y < r.bottom;
+}
+
+static bool Released(gosEnum_KeyIndex key)
+{
+	return gos_GetKeyStatus(key) == KEY_RELEASED;
+}
+
+void ModeTutorial::init()
+{
+	font.init(IDS_CHAT_FONT);
+	buttonFont.init(IDS_MP_PARAM_QUICKSTART_FONT);
+	state = OFF;
+}
+
+void ModeTutorial::offer(int newMode)
+{
+	if (state != OFF || newMode <= coop::MODE_CLASSIC || newMode >= coop::MODE_COUNT)
+		return;
+	const unsigned bit = 1u << newMode;
+	if (askedThisRun & bit)
+		return;
+	askedThisRun |= bit;
+	if (prefs.modeTutorialsOff & bit)
+		return;
+	coop::Tutorial t;
+	if (!coop::TutorialLoad(newMode, t))
+		return;		// this mode has no tutorial yet
+	mode = newMode;
+	state = ASK;
+	fprintf(stderr, "[tutorial] ask %s\n", coop::ModeName((coop::GameMode)mode));
+}
+
+void ModeTutorial::start(int newMode)
+{
+	if (!coop::TutorialLoad(newMode, data))
+		return;
+	mode = newMode;
+	step = 0;
+	state = CARD;
+	fprintf(stderr, "[tutorial] %s step 1/%d\n", coop::ModeName((coop::GameMode)mode), data.count);
+}
+
+void ModeTutorial::finish(const char* why)
+{
+	state = OFF;
+	fprintf(stderr, "[tutorial] %s %s\n", coop::ModeName((coop::GameMode)mode), why);
+}
+
+void ModeTutorial::update()
+{
+	const long x = userInput->getMouseX(), y = userInput->getMouseY();
+	const bool click = userInput->leftMouseReleased();
+	if (state == ASK)
+	{
+		int choice = -1;
+		if (click)
+			for (int i = 0; i < 3; ++i)
+				if (Inside(kAskButtons[i], x, y))
+					choice = i;
+		if (Released(KEY_ESCAPE))
+			choice = 1;
+		else if (Released(KEY_RETURN))
+			choice = 0;
+		if (choice == 0)
+			start(mode);
+		else if (choice == 1)
+			finish("declined");
+		else if (choice == 2)
+		{
+			prefs.modeTutorialsOff |= 1L << mode;
+			prefs.save();
+			finish("never ask again");
+		}
+	}
+	else if (state == CARD)
+	{
+		if (Released(KEY_ESCAPE))
+			finish("skipped");
+		else if (click || Released(KEY_RETURN))
+		{
+			if (++step >= data.count)
+				finish("done");
+			else
+				fprintf(stderr, "[tutorial] %s step %d/%d\n", coop::ModeName((coop::GameMode)mode),
+						step + 1, data.count);
+		}
+	}
+}
+
+void ModeTutorial::render()
+{
+	char text[1024];
+	if (state == ASK)
+	{
+		const GUI_RECT screen = {0, 0, Environment.screenWidth, Environment.screenHeight};
+		drawRect(screen, 0x90000000);
+		drawRect(kAskBox, 0xf0000000);
+		drawEmptyRect(kAskBox, kBorderBGR, kBorderBGR);
+		cLoadString(IDS_TUTORIAL_ASK, text, sizeof(text) - 1);
+		const int w = kAskBox.right - kAskBox.left - 40;
+		font.render(text, kAskBox.left + 20, kAskBox.top + 24, w, 90, kText, false, 0);
+		const long mx = userInput->getMouseX(), my = userInput->getMouseY();
+		for (int i = 0; i < 3; ++i)
+		{
+			const GUI_RECT& b = kAskButtons[i];
+			const bool hover = Inside(b, mx, my);
+			const DWORD border = hover ? 0xff4ab1ff : kBorderBGR;
+			drawEmptyRect(b, border, border);
+			cLoadString(kAskLabels[i], text, sizeof(text) - 1);
+			DWORD tw, th;
+			buttonFont.getSize(tw, th, text);
+			const int left = b.left + (b.right - b.left - (int)tw) / 2;
+			const int top = b.top + (b.bottom - b.top - (int)th) / 2;
+			buttonFont.render(text, left, top, b.right - left, b.bottom - top, hover ? kLabelHover : kLabel,
+							  false, 0);
+		}
+		return;
+	}
+	if (state != CARD || step >= data.count)
+		return;
+
+	const coop::TutorialStep& s = data.steps[step];
+	const long sw = Environment.screenWidth, sh = Environment.screenHeight;
+	const GUI_RECT frame = {s.x, s.y, s.x + s.w, s.y + s.h};
+	// dim everything but the framed area
+	const DWORD dim = 0xa0000000;
+	drawRect({0, 0, sw, frame.top}, dim);
+	drawRect({0, frame.bottom, sw, sh}, dim);
+	drawRect({0, frame.top, frame.left, frame.bottom}, dim);
+	drawRect({frame.right, frame.top, sw, frame.bottom}, dim);
+	drawEmptyRect(frame, kFrameBGR, kFrameBGR);
+	drawEmptyRect({frame.left - 1, frame.top - 1, frame.right + 1, frame.bottom + 1}, kFrameBGR, kFrameBGR);
+
+	// the card: under the frame, else above it, else in the middle
+	const long width = 420, padding = 10, inner = width - 2 * padding;
+	cLoadString(s.textId, text, sizeof(text) - 1);
+	char format[256], hint[256];
+	cLoadString(IDS_TUTORIAL_HINT, format, sizeof(format) - 1);
+	snprintf(hint, sizeof(hint), format, step + 1, data.count);
+	const long textH = (long)font.height(text, inner);
+	const long hintH = (long)font.height(hint, inner);
+	const long height = textH + hintH + 3 * padding + 4;
+	long top = frame.bottom + 8;
+	if (top + height > sh - 8)
+		top = frame.top - height - 8;
+	if (top < 8)
+		top = (sh - height) / 2;
+	long left = std::min<long>(std::max<long>(frame.left, 8), sw - width - 8);
+	const GUI_RECT card = {left, top, left + width, top + height};
+	drawRect(card, 0xf0000000);
+	drawEmptyRect(card, kBorderBGR, kBorderBGR);
+	font.render(text, left + padding, top + padding, inner, textH + 4, kText, false, 0);
+	font.render(hint, left + padding, top + 2 * padding + textH + 4, inner, hintH + 4, kHint, false, 0);
+}
+
+void ModeTutorial::renderButton(bool enabled)
+{
+	const GUI_RECT b = {kButtonLeft, kButtonTop, kButtonRight, kButtonBottom};
+	const bool hover = enabled && Inside(b, userInput->getMouseX(), userInput->getMouseY());
+	const DWORD border = !enabled ? 0xff858585 : hover ? 0xff4ab1ff : kBorderBGR;
+	drawEmptyRect(b, border, border);
+	char text[64];
+	cLoadString(IDS_TUTORIAL_BUTTON, text, sizeof(text) - 1);
+	DWORD tw, th;
+	buttonFont.getSize(tw, th, text);
+	const int left = b.left + (b.right - b.left - (int)tw) / 2;
+	const int top = b.top + (b.bottom - b.top - (int)th) / 2;
+	buttonFont.render(text, std::max(left, (int)b.left + 2), top, b.right - left + 8, b.bottom - top,
+					  !enabled ? 0xff858585 : hover ? kLabelHover : kLabel, false, 0);
+}
+
+bool ModeTutorial::buttonClicked() const
+{
+	const GUI_RECT b = {kButtonLeft, kButtonTop, kButtonRight, kButtonBottom};
+	return state == OFF && userInput->leftMouseReleased() &&
+		   Inside(b, userInput->getMouseX(), userInput->getMouseY());
+}

@@ -7,6 +7,7 @@
 #include "paths.h"
 
 #include <cstdio>
+#include <cstring>
 #include <vector>
 
 namespace coop {
@@ -43,6 +44,28 @@ const CoopConfig& Coop()
 	if (!g_loaded)
 		CoopConfigLoad();
 	return g_config;
+}
+
+} // namespace coop
+
+#include "tutorial.h"
+
+namespace coop {
+
+bool TutorialLoad(int mode, Tutorial& out)
+{
+	std::memset(&out, 0, sizeof(out));
+	if (mode <= MODE_CLASSIC || mode >= MODE_COUNT)
+		return false;
+	char path[256];
+	snprintf(path, sizeof(path), "data" PATH_SEPARATOR "tutorial" PATH_SEPARATOR "%s.fit",
+			 ModeName((GameMode)mode));
+	std::vector<char> text;
+	if (!ReadWhole(path, text))
+		return false;
+	if (!ParseTutorial(text.data(), text.size(), out))
+		fprintf(stderr, "[tutorial] %s is not a FIT file\n", path);
+	return out.count > 0;
 }
 
 } // namespace coop

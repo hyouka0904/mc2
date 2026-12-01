@@ -25,6 +25,7 @@ Exit status: 0 pass, 1 mismatch or capture failure, 2 setup error.
 import argparse
 import os
 import random
+import re
 import shlex
 import shutil
 import subprocess
@@ -63,8 +64,13 @@ def read_manifest(path):
             parts = shlex.split(line)
             if len(parts) < 2 or not parts[1].isdigit():
                 raise SystemExit("%s:%d: expected '<name> <frame> [args]'" % (path, line_no))
-            args = [os.path.join(GOLDEN, a[1:]) if a.startswith("@") else a for a in parts[2:]]
-            rows.append((parts[0], int(parts[1]), args))
+            rest = parts[2:]
+            # leading NAME=value words are environment variables of that run
+            env = []
+            while rest and re.match(r"^[A-Z][A-Z0-9_]*=", rest[0]):
+                env.append(rest.pop(0))
+            args = [os.path.join(GOLDEN, a[1:]) if a.startswith("@") else a for a in rest]
+            rows.append((parts[0], int(parts[1]), env + args))
     return rows
 
 
@@ -133,11 +139,19 @@ def main():
             label = " ".join(game_args) or "(no arguments)"
             print("run %d/%d: %s  frames %s" % (run_index + 1, len(runs), label, frames))
             tmp = tempfile.mkdtemp(prefix="mc2cap")
-            cmd = ["./mc2"] + list(game_args) + fixed_args + ["-capture-frames", frames, "-capture-dir", tmp]
+            run_env = dict(env)
+            run_args = []
+            for a in game_args:
+                if re.match(r"^[A-Z][A-Z0-9_]*=", a):
+                    name, value = a.split("=", 1)
+                    run_env[name] = value
+                else:
+                    run_args.append(a)
+            cmd = ["./mc2"] + run_args + fixed_args + ["-capture-frames", frames, "-capture-dir", tmp]
             log_path = os.path.join(out_dir, "run%02d.log" % (run_index + 1))
             with open(log_path, "w") as log:
                 try:
-                    status = subprocess.call(cmd, cwd=game_dir, env=env, stdout=log,
+                    status = subprocess.call(cmd, cwd=game_dir, env=run_env, stdout=log,
                                              stderr=subprocess.STDOUT, timeout=args.timeout)
                 except subprocess.TimeoutExpired:
                     status = "timeout"

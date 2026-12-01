@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "coopconfig.h"
+#include "fittext.h"
 
 #include <cctype>
 #include <cstdlib>
@@ -56,40 +57,6 @@ GameMode ModeFromName(const char* name)
 const char* ModeName(GameMode mode)
 {
 	return mode < MODE_COUNT ? kModeNames[mode] : kModeNames[MODE_CLASSIC];
-}
-
-static std::string Trim(const std::string& s)
-{
-	size_t b = 0, e = s.size();
-	while (b < e && std::isspace((unsigned char)s[b]))
-		++b;
-	while (e > b && std::isspace((unsigned char)s[e - 1]))
-		--e;
-	return s.substr(b, e - b);
-}
-
-// Splits the text into lines without '\r' and without // comments outside quotes.
-template <class F>
-static void ForEachLine(const char* text, size_t len, F f)
-{
-	size_t i = 0;
-	while (i < len) {
-		size_t e = i;
-		while (e < len && text[e] != '\n')
-			++e;
-		std::string line(text + i, e - i);
-		bool quoted = false;
-		for (size_t k = 0; k < line.size(); ++k) {
-			if (line[k] == '"')
-				quoted = !quoted;
-			else if (!quoted && line[k] == '/' && k + 1 < line.size() && line[k + 1] == '/') {
-				line.resize(k);
-				break;
-			}
-		}
-		f(Trim(line));
-		i = e + 1;
-	}
 }
 
 static bool ParseBool(const std::string& v)

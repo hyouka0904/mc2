@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo]
+                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
 keys), each with its own user data directory, and talk over 127.0.0.1:
@@ -107,6 +107,9 @@ SYSTEM_CLOSE = (402, 379)     # System menu: Close
 MAP_INFO = (700, 175)         # room: Map Info
 MAP_INFO_CLOSE = (555, 436)   # Map Info dialog: Close
 UNLIMITED_AMMO = (519, 425)   # room: Unlimited Ammo check box (host)
+TUTORIAL_YES = (255, 338)     # new modes' tutorial question: Yes
+TUTORIAL_NEVER = (545, 338)   # ... Don't ask again
+TUTORIAL_BUTTON = (58, 449)   # room (new modes): Tutorial
 MENU_MAIN = (400, 337)        # System menu: Back to main menu
 LEAVE_YES = (497, 397)        # "Leave the room?" dialog: Yes
 PAUSE_ABORT = (728, 234)      # in-mission pause menu: Abort
@@ -136,13 +139,25 @@ def prepare_mech(frame):
     return [event for i, xy in enumerate(actions) for event in click(frame + 100 * i, *xy)]
 
 
-def start(name, script, frames, game_dir, out, renderer, display, extra_env, captures=None):
+def start(name, script, frames, game_dir, out, renderer, display, extra_env, captures=None,
+          tutorials=False, user_from=None):
+    """tutorials: keep the new modes' tutorial question (off for the other
+    scenarios, it would cover the room); user_from: start with the user data
+    of an earlier run (a restart)."""
     work = os.path.join(out, name)
     shutil.rmtree(work, ignore_errors=True)
     user_dir = os.path.join(work, "User Data", "MechCommander2")
-    os.makedirs(user_dir)
-    for cfg in ("options.cfg", "orgprefs.cfg"):
-        shutil.copy(os.path.join(game_dir, "minprefs.cfg"), os.path.join(user_dir, cfg))
+    if user_from:
+        shutil.copytree(os.path.join(out, user_from, "User Data", "MechCommander2"), user_dir)
+    else:
+        os.makedirs(user_dir)
+        with open(os.path.join(game_dir, "minprefs.cfg"), newline="") as f:
+            prefs = f.read()
+        if not tutorials:
+            prefs = prefs.replace("b Tutorials = TRUE\r\n", "b Tutorials = TRUE\r\nl ModeTutorialsOff = 30\r\n")
+        for cfg in ("options.cfg", "orgprefs.cfg"):
+            with open(os.path.join(user_dir, cfg), "w", newline="") as f:
+                f.write(prefs)
     script_path = os.path.join(work, "input.txt")
     with open(script_path, "w") as f:
         f.write("\n".join(script) + "\n")
@@ -446,13 +461,57 @@ def check_classic_ammo(host_dir, client_dir):
     return problems
 
 
+def run_tutorial(game_dir, out, renderer, display, deadline):
+    """The co-op room's tutorial (M2 S6), alone in three game runs:
+    a: the question, Yes, cards (Enter, a click), Esc skips; the Tutorial
+       button starts it again, Esc
+    b: the question, Don't ask again (kept in options.cfg)
+    c: b's user data, a restart: no question"""
+    problems = []
+    env = {"MC2_GAME_MODE": "coop"}
+    runs = (
+        ("tutorial_a", host_room_script() + click(1450, *TUTORIAL_YES) + ["1600 key Return"] +
+         click(1700, 400, 300) + ["1800 key Escape"] + click(1900, *TUTORIAL_BUTTON) +
+         ["2000 key Escape"], 2200, "1400,1550,1650,1750,1850,1950,2100", None),
+        ("tutorial_b", host_room_script() + click(1450, *TUTORIAL_NEVER), 1700, "1400,1550", None),
+        ("tutorial_c", host_room_script(), 1700, "1550", "tutorial_b"),
+    )
+    logs = {}
+    for name, script, frames, captures, user_from in runs:
+        proc, work = start(name, script, frames, game_dir, out, renderer, display, env,
+                           captures=captures, tutorials=True, user_from=user_from)
+        try:
+            status = proc.wait(timeout=max(1, deadline - time.time()))
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            status = "timeout"
+        if status != 0:
+            problems.append("%s exit status %s" % (name, status))
+        logs[name] = [l.strip() for l in open(os.path.join(work, "game.log"), errors="replace")
+                      if l.startswith("[tutorial]")]
+    want = ["[tutorial] ask coop", "[tutorial] coop step 1/4", "[tutorial] coop step 2/4",
+            "[tutorial] coop step 3/4", "[tutorial] coop skipped", "[tutorial] coop step 1/4",
+            "[tutorial] coop skipped"]
+    if logs["tutorial_a"] != want:
+        problems.append("run a: tutorial log %s, expected %s" % (logs["tutorial_a"], want))
+    if logs["tutorial_b"] != ["[tutorial] ask coop", "[tutorial] coop never ask again"]:
+        problems.append("run b: tutorial log %s" % logs["tutorial_b"])
+    cfg = open(os.path.join(out, "tutorial_b", "User Data", "MechCommander2", "options.cfg"),
+               errors="replace").read()
+    if not re.search(r"ModeTutorialsOff = 2\b", cfg):
+        problems.append("run b: options.cfg lacks ModeTutorialsOff = 2")
+    if logs["tutorial_c"]:
+        problems.append("run c (restart): tutorial log %s, expected nothing" % logs["tutorial_c"])
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game_dir")
     ap.add_argument("--renderer", default="gl")
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
-    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop", "ammo", "classic_ammo"), default="battle")
+    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop", "ammo", "classic_ammo", "tutorial"), default="battle")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
@@ -460,6 +519,16 @@ def main():
 
     xvfb, display = start_xvfb("800x600")
     deadline = time.time() + args.timeout
+    if args.scenario == "tutorial":
+        try:
+            problems = run_tutorial(game_dir, out, args.renderer, display, deadline)
+        finally:
+            xvfb.kill()
+        print("net test (tutorial, %s): logs in %s" % (args.renderer, out))
+        for p in problems:
+            print("  FAIL: " + p)
+        print("PASS" if not problems else "FAILED")
+        return 1 if problems else 0
     host = client = None
     host_dir = client_dir = None
     try:
@@ -628,6 +697,8 @@ def main():
             problems.append("classic host exit status %s" % statuses["classic"])
         if "[net] mission setup" in classic_log:
             problems.append("an original-game room started with one player")
+        if "[tutorial]" in classic_log:
+            problems.append("an original-game room offered a tutorial")
     elif version_test:
         problems = check_version(host_dir, client_dir, statuses["host"], statuses["client"])
     elif hostlost:

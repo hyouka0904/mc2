@@ -72,6 +72,7 @@ public:
 
 	bool	saveTranscripts;
 	bool	tutorials;
+	long	modeTutorialsOff;	// M2 S6: bit per coop::GameMode, "don't ask again"
 
 };
 

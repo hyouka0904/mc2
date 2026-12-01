@@ -179,6 +179,7 @@ set(SOURCES
     "code/mphostgame.cpp"
     "code/mploadmap.cpp"
     "code/mpparameterscreen.cpp"
+    "code/mptutorial.cpp"
     "code/mpsetuparea.cpp"
     "code/optionsarea.cpp"
     "code/optionsscreenwrapper.cpp"
@@ -227,6 +228,7 @@ set(SOURCES
     "code/coop/coopconfig_load.cpp"
     "code/coop/modifiers.cpp"
     "code/coop/coophooks.cpp"
+    "code/coop/tutorial.cpp"
     "code/mc2movie.cpp"
     )
 
