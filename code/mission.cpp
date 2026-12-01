@@ -2769,6 +2769,9 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 			}
 		}
 
+	numPartMechs = curMech;
+	numPartVehicles = curVehicle;
+
 #ifdef LAB_ONLY
 	x1=GetCycles();
 	MCTimeMoverPartsLoad=x1-x;

@@ -528,6 +528,13 @@ def check_mission(host_dir, client_dir):
         return problems + ["no common seconds in the state files"]
     alive = lambda units: [i for i, u in units.items() if u[4] == ENEMY_TEAM and not (u[2] or u[3])]
     first, last = alive(h_units[common[0]]), alive(h_units[common[-1]])
+    # every unit of the enemy force is there at the start: the players'
+    # mechs must not take the slots of the enemy mechs loaded before them
+    h_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
+    force = re.findall(r"\[coop\] enemy force: (\d+) mechs, (\d+) vehicles", h_log)
+    if force and len(first) != int(force[-1][0]) + int(force[-1][1]):
+        problems.append("%d enemy units at the start, the force has %s mechs and %s vehicles" %
+                        (len(first), force[-1][0], force[-1][1]))
     # destroyed enemies leave the roster; both machines must agree on who is left
     if len(last) >= len(first):
         problems.append("no enemy unit was destroyed (%d at the start, %d at the end)" % (len(first), len(last)))

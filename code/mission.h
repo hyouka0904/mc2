@@ -173,6 +173,11 @@ class Mission
 
 										
 	public:								
+		// M3: mechs and vehicles made from the map's parts (a co-op map's
+		// enemy force); the players' units are added after them
+		long							numPartMechs = 0;
+		long							numPartVehicles = 0;
+
 
 		static bool						terminationCounterStarted;
 		static unsigned long			terminationResult;

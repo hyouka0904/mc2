@@ -631,8 +631,10 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 				return(0);
 			}
 	
-			ObjectManager->numMechs = 0;
-			ObjectManager->numVehicles = 0;
+			// The players' mechs go after the units the map's parts made
+			// (a co-op map's enemy force), not over them.
+			ObjectManager->numMechs = mission->numPartMechs;
+			ObjectManager->numVehicles = mission->numPartVehicles;
 			for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 				if (MPlayer->mechDataReceived[i]) {
 					for (long j = 0; j < 12; j++) {
