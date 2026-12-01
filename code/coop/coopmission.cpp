@@ -1,0 +1,170 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Co-op missions (ROADMAP M3): what a co-op map asks for beyond the original
+// objectives. See coopmission.h.
+#include "coop/coopmission.h"
+#include "coop/coophooks.h"
+
+#include "mclib.h"
+#include "bldng.h"
+#include "controlgui.h"
+#include "mission.h"
+#include "multplyr.h"
+#include "objective.h"
+#include "objmgr.h"
+#include "team.h"
+#include "turret.h"
+#include "../res/resource.h"
+
+#include <cstdio>
+#include <cstdlib>
+
+namespace coop {
+
+namespace {
+
+struct Script {
+	bool	active = false;
+	long	extractObjective = -1;
+	float	extractTime = 0.0f;
+	long	resupplyObjective = -1;
+	bool	resupplied = false;
+	float	lastWarning = -1.0f;
+} g;
+
+CObjective* ObjectiveAt(long index)
+{
+	if (index < 0 || !Team::home)
+		return nullptr;
+	long n = 0;
+	for (CObjectives::EIterator it = Team::home->objectives.Begin(); !it.IsDone(); it++, n++)
+		if (n == index)
+			return *it;
+	return nullptr;
+}
+
+bool g_enemyTeam = false;
+
+// Test aid (run_net_test.py --scenario mission): MC2_COOP_TEST_OBJECTIVES=<s>
+// makes the host complete the next active primary objective every <s>
+// seconds of mission time, so a test walks the phases without fighting.
+void TestObjectives()
+{
+	static double next = 0.0;
+	const char* every = getenv("MC2_COOP_TEST_OBJECTIVES");
+	if (!every || !Team::home)
+		return;
+	if (scenarioTime < 1.0f)
+		next = 0.0;
+	if (next == 0.0)
+		next = atof(every);
+	if (scenarioTime < next)
+		return;
+	next = scenarioTime + atof(every);
+	long n = 0;
+	for (CObjectives::EIterator it = Team::home->objectives.Begin(); !it.IsDone(); it++, n++) {
+		CObjective* o = *it;
+		if (o->Priority() != 1 || o->IsHiddenTrigger() || !o->IsActive() || o->Status() != OS_UNDETERMINED)
+			continue;
+		o->ForceSuccess();
+		fprintf(stderr, "[coop] test: objective %ld done\n", n);
+		return;
+	}
+}
+
+} // namespace
+
+void SetEnemyTeamActive(bool active)
+{
+	g_enemyTeam = active;
+}
+
+bool EnemyTeamActive()
+{
+	return g_enemyTeam;
+}
+
+void CoopMissionLoad(FitIniFile* missionFile)
+{
+	g = Script();
+	if (!missionFile || missionFile->seekBlock("CoopMission") != NO_ERR)
+		return;
+	g.active = true;
+	missionFile->readIdLong("ExtractionObjective", g.extractObjective);
+	missionFile->readIdFloat("ExtractionTime", g.extractTime);
+	missionFile->readIdLong("ResupplyObjective", g.resupplyObjective);
+}
+
+void CoopMissionReset()
+{
+	g = Script();
+}
+
+float CoopExtractionLeft()
+{
+	CObjective* o = g.active ? ObjectiveAt(g.extractObjective) : nullptr;
+	if (!o || !o->IsActive() || g.extractTime <= 0.0f || o->Status() == OS_SUCCESSFUL)
+		return -1.0f;
+	const float left = g.extractTime - (float)(mission->actualTime - o->ActivationTime());
+	return left > 0.0f ? left : 0.0f;
+}
+
+bool CoopMissionFailed()
+{
+	return g.active && CoopExtractionLeft() == 0.0f;
+}
+
+void UpdateCoopMission()
+{
+	if (!g.active)
+		return;
+	// every machine: tell the players how long the extraction has left
+	const float left = CoopExtractionLeft();
+	static const float kWarnings[] = {300.0f, 240.0f, 180.0f, 120.0f, 60.0f, 30.0f, 10.0f};
+	for (float w : kWarnings)
+		if (left > 0.0f && left <= w && (g.lastWarning < 0.0f || g.lastWarning > w)) {
+			g.lastWarning = w;
+			char format[256], text[256];
+			cLoadString(IDS_COOP_EXTRACT_LEFT, format, 255);
+			snprintf(text, sizeof(text), format, (int)(left + 0.5f));
+			if (ControlGui::instance)
+				ControlGui::instance->setChatText("", text, 0xf0000000, 0);
+			fprintf(stderr, "[coop] extraction: %d seconds left\n", (int)(left + 0.5f));
+			break;
+		}
+	// the host: the reward of the resupply objective
+	if (MPlayer && !MPlayer->isServer())
+		return;
+	TestObjectives();
+	CObjective* o = ObjectiveAt(g.resupplyObjective);
+	if (!g.resupplied && o && o->IsActive() && o->Status() == OS_SUCCESSFUL) {
+		g.resupplied = true;
+		fprintf(stderr, "[coop] objective %ld reward: refilled %ld units\n", g.resupplyObjective,
+				ResupplyArea(0.0f, 0.0f, -1.0f));
+	}
+}
+
+void MarkBuildingsImpassable()
+{
+	// The original maps carry the footprints of their own buildings; a
+	// co-op map adds some. Like the random resource buildings of the
+	// original game, they mark their cells when the map loads.
+	long n = 0;
+	for (long i = 0; i < ObjectManager->getNumBuildings(); i++) {
+		BuildingPtr b = ObjectManager->getBuilding(i);
+		if (!b || !b->getAppearance() || (b->getObjectClass() != BUILDING)
+			|| (b->getObjectType()->getSubType() != BUILDING_SUBTYPE_NONE))
+			continue;
+		b->getAppearance()->markMoveMap(false, NULL);
+		n++;
+	}
+	for (long i = 0; i < ObjectManager->getNumTurrets(); i++) {
+		TurretPtr t = ObjectManager->getTurret(i);
+		if (t && t->getAppearance()) {
+			t->getAppearance()->markMoveMap(false, NULL);
+			n++;
+		}
+	}
+	fprintf(stderr, "[coop] %ld buildings and turrets block movement\n", n);
+}
+
+} // namespace coop

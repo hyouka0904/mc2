@@ -178,6 +178,26 @@ scripts/prepare_game_dir.sh build mc2srcdata game
 
 The script copies the data tools into `mc2srcdata/build_scripts`, runs the data build (about 15 seconds),
 then assembles the data, the executable, `libmc2res.so` and `shaders/` into `game/`.
+It also copies the repository's `data/coop`, `data/tutorial` and `data/missions` (co-op AI brains and shops)
+and builds the co-op maps.
+
+#### Co-op maps
+
+The co-op maps are not stored in the repository: `scripts/build_coop_maps.py <mc2srcdata> <game>` builds them from an
+original multiplayer map and a layout in `scripts/coop_maps/<name>.json` and writes `data/missions/<name>.fit` and
+`.pak`. The layout keeps the base map's terrain, water, colour map and scenery and gives:
+
+- `anchors`: named points; other entries use `"at"` with `dx`/`dy`.
+- `objects`: buildings and turrets added to the map (object type numbers from `object2.pak`, team 7 = the enemy;
+  `parent` links a turret to its control building and a control to its generator), `swaps`: the map's own objects
+  given another type (by index; removing objects is avoided because the map stores their footprints).
+- `units`: the enemy force (`tier`: the unit is there with that many players or more; `brain`: `CoopGuard` or
+  `CoopWave` with `trigger` objective and `target`), `drop_zones`: the players' start points.
+- `objectives`: the original objective system (`DestroySpecificStructure`, `CaptureSpecificStructure`,
+  `MoveAnyUnitToArea`, `MoveAllSurvivingMechsToArea`, `BooleanFlagIsSet`; actions `SetBooleanFlag`,
+  `DisplayResourceTextMessage`), with flags to chain the phases.
+- `coop`: `[CoopMission]` keys (`ExtractionObjective`, `ExtractionTime`, `ResupplyObjective`), `settings`:
+  `[MissionSettings]` keys such as `GameMode = "coop"` and `PurchaseFile`.
 
 Without the LFS movies you can use 1-second test patterns instead (the game runs normally; the cutscenes are just test patterns):
 
@@ -246,6 +266,7 @@ For playing, see the [LAN skirmish manual](manual/lan-skirmish.md).
 - `scripts/run_net_test.py game --scenario ammo`: as battle in a co-op room. Ammo is limited, the fight uses it, `MC2_COOP_TEST_SUPPLY=80` refills every unit, and the client's ammo follows the host's (`MCMSG_AMMO_UPDATE` once a second; clients do not count shots themselves in the new modes).
 - `scripts/run_net_test.py game --scenario classic_ammo`: an original-game room with Unlimited Ammo unticked by the host; ammo must run down on both machines although both players' Options say unlimited ammo (that option is for the campaign and single missions only).
 - `scripts/run_net_test.py game --scenario tutorial`: the co-op room's tutorial (`code/mptutorial.h`, `data/tutorial/coop.fit`), alone in three runs: the question on entering the room, Yes, cards moved on by Enter and a click, Esc skips, the room's Tutorial button starts it again; then "Don't ask again", which must be in `options.cfg` (`ModeTutorialsOff`) and keep the question away after a restart. The other scenarios start with the question off (`ModeTutorialsOff = 30`), since it would cover the room.
+- `scripts/run_net_test.py game --scenario mission`: the co-op map `coop01` (built by `scripts/build_coop_maps.py`, see "Co-op maps") with two players. The map's enemy force loads on both machines (scaled for two players), the host's units charge it (`MC2_NET_TEST_CHARGE`), and both must agree on the live enemy units. `MC2_COOP_TEST_OBJECTIVES=12` makes the host complete the next primary objective every 12 seconds: the phases must follow in order (0, 1, 2, then 4 and 5 after the hidden phase 3 trigger), the first reinforcements must leave their staging point, and both machines must see the players win. The M2 scenarios above run on WetWork (`MC2_NET_TEST_MAP=mc2_m01`) so their checks do not meet an enemy force.
 
 ### Versions in the lobby
 

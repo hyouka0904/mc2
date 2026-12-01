@@ -41,12 +41,20 @@ std::vector<Point> readZones(const char* missionName)
         file.close();
         return zones;
     }
+    // M3: a map made for a new mode also holds its enemy force
+    // (PlayerPart = FALSE); only the players' parts mark drop zones there.
+    char gameMode[32] = "";
+    const bool modeMap = file.seekBlock("MissionSettings") == NO_ERR &&
+                         file.readIdString("GameMode", gameMode, 31) == NO_ERR && gameMode[0];
     std::vector<Point> sum(MAX_MC_PLAYERS);
     std::vector<int> count(MAX_MC_PLAYERS, 0);
     for (unsigned long i = 1; i <= numParts; ++i) {
         char block[32];
         snprintf(block, sizeof(block), "Part%lu", i);
         if (file.seekBlock(block) != NO_ERR)
+            continue;
+        bool playerPart = true;
+        if (modeMap && file.readIdBoolean("PlayerPart", playerPart) == NO_ERR && !playerPart)
             continue;
         char cid = -1;
         if (file.readIdChar("CommanderId", cid) != NO_ERR) {

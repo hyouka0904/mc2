@@ -2193,3 +2193,22 @@ IDS_TUTORIAL_COOP_1	玩家清單：房間裡的每位玩家，以及隊伍、陣
 IDS_TUTORIAL_COOP_2	全隊出戰配置：每位玩家準備好的機甲和駕駛員。綠色代表已就緒。
 IDS_TUTORIAL_COOP_3	準備：購買機甲、調整配備、指派駕駛員。帶著有駕駛員的機甲回到房間就算就緒。
 IDS_TUTORIAL_COOP_4	開始遊戲：所有人就緒後，由房主開始。
+IDS_COOP01_NAME	卡佛五號：礦業基地
+IDS_COOP01_BLURB	合作，1–4 人。海盜聯盟佔據了卡佛五號的礦業基地。突破外圍防線、攻下基地、摧毀指揮中心，然後撤離。
+IDS_COOP01_OBJ_TURRETS	1. 突破防線：摧毀兩座砲塔發電機
+IDS_COOP01_OBJ_POWER	2. 摧毀東方基地的發電廠
+IDS_COOP01_OBJ_DEPOT	3. 佔領礦場中央的補給站
+IDS_COOP01_OBJ_HQ	4. 摧毀海盜指揮中心
+IDS_COOP01_OBJ_EXTRACT	5. 撤離：所有存活機甲抵達撤離點
+IDS_COOP01_OBJ_RESCUE	次要：救援困在西北基地的小隊
+IDS_COOP01_OBJ_AMMO	次要：摧毀北方基地的彈藥庫
+IDS_COOP01_MSG_PHASE2	外圍防線已突破。攻佔基地：發電廠和補給站。
+IDS_COOP01_MSG_PHASE3	基地已攻下。海盜指揮中心在東北基地。
+IDS_COOP01_MSG_EXTRACT	指揮中心已摧毀。在時限內讓所有機甲抵達撤離點！
+IDS_COOP01_MSG_SUPPLY	被困小隊帶著補給：彈藥已補滿。
+IDS_COOP_EXTRACT_FAILED	撤離失敗：時間已到。
+IDS_COOP_EXTRACT_LEFT	撤離剩餘 %d 秒。
+IDS_MP_LM_COOP	合作任務
+IDS_TUTORIAL_COOP_5	任務中，目標面板列出要做的事。每完成一個階段會出現新的目標，照地圖上的標記前進。次要目標完成後有獎勵。
+IDS_TUTORIAL_COOP_6	合作模式的彈藥會用完。佔領補給站後，把機甲派過去就能補給；也可以帶維修車同行。
+IDS_TUTORIAL_COOP_7	任務結束後，結算畫面會顯示結果、完成的目標，以及每位玩家的擊殺、損失和承受傷害。

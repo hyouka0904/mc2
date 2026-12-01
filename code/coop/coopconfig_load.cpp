@@ -69,3 +69,40 @@ bool TutorialLoad(int mode, Tutorial& out)
 }
 
 } // namespace coop
+
+#include "inifile.h"
+#include "cident.h"
+
+namespace coop {
+
+static bool MapSetting(const char* mapName, const char* key, char* out, int size)
+{
+	out[0] = '\0';
+	if (!mapName || !mapName[0])
+		return false;
+	FullPathFileName path;
+	path.init(missionPath, mapName, ".fit");
+	FitIniFile file;
+	if (file.open(path) != NO_ERR)
+		return false;
+	if (file.seekBlock("MissionSettings") != NO_ERR || file.readIdString(key, out, size - 1) != NO_ERR)
+		out[0] = '\0';
+	file.close();
+	return out[0] != '\0';
+}
+
+bool MapPurchaseFile(const char* mapName, char* out, int size)
+{
+	return MapSetting(mapName, "PurchaseFile", out, size);
+}
+
+GameMode MapGameMode(const char* mapName)
+{
+	if (!mapName || !mapName[0])
+		return MODE_CLASSIC;
+	char name[32];
+	MapSetting(mapName, "GameMode", name, sizeof(name));
+	return ModeFromName(name);
+}
+
+} // namespace coop

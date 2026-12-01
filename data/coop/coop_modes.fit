@@ -12,6 +12,7 @@ FITini
 //                            which resupply ways the mode offers
 //   CallSupplyCooldown       seconds between called-in supply drops
 //   ShopPool                 the purchase list the mode uses
+//   DefaultMap               the map a new room of this mode starts with
 
 [coop]
 l MinPlayers = 1
@@ -26,6 +27,7 @@ b CallSupply = TRUE
 b SalvageAmmo = FALSE
 f CallSupplyCooldown = 90.0
 st ShopPool = "default"
+st DefaultMap = "coop01"
 
 [rogue_assault]
 l MinPlayers = 1

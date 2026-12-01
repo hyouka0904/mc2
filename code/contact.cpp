@@ -1037,8 +1037,16 @@ void TeamSensorSystem::modifyContact (SensorSystemPtr sensor, MoverPtr contact, 
 		else if (contactStatus < curStatus) {
 			long bestStatus;
 			SensorSystemPtr bestSensor = findBestSpotter(contact, &bestStatus);
-			contactInfo->contactStatus[teamId] = bestStatus;
-			contactInfo->teamSpotter[teamId] = bestSensor->owner->getHandle();
+			if (bestSensor) {
+				contactInfo->contactStatus[teamId] = bestStatus;
+				contactInfo->teamSpotter[teamId] = bestSensor->owner->getHandle();
+			}
+			else {
+				// No sensor of this team sees it any more: the spotter's owner
+				// changed team (a captured building keeps its old contacts).
+				// Keep this one as the spotter with the lower status.
+				contactInfo->contactStatus[teamId] = contactStatus;
+			}
 		}
 		}
 	else {

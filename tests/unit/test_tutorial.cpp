@@ -81,11 +81,12 @@ TEST(shipped_coop_tutorial)
 	CHECK(!text.empty());
 	Tutorial t;
 	CHECK(ParseTutorial(text.data(), text.size(), t));
-	CHECK_EQ(t.count, 4);
-	// the strings exist in the English table
+	CHECK_EQ(t.count, 7);
+	// the strings exist in the English table; the first four frame part of
+	// the room, the rest are cards in the middle
 	const std::string table = ReadRepoFile("res/strings/strings.res.h");
 	for (int i = 0; i < t.count; ++i) {
-		CHECK(t.steps[i].w > 0 && t.steps[i].h > 0);
+		CHECK((t.steps[i].w > 0 && t.steps[i].h > 0) == (i < 4));
 		CHECK(table.find("= " + std::to_string(t.steps[i].textId) + ",") != std::string::npos);
 	}
 }

@@ -523,7 +523,7 @@ void SimpleCamera::setObject( const char* pFileName, long type, long base, long 
 {
 	if ( !pFileName || !strlen( pFileName ) )
 	{
-		assert(0 && "SimpleCamera::setObject");// sebi: check if we go here
+		// an objective without a model (the briefing shows none)
 		if ( appearanceTypeList && appearanceTypeList->pointerCanBeDeleted(pObject) )
 			delete pObject;
 

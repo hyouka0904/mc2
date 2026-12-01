@@ -1,0 +1,1208 @@
+{
+ "name": "coop01",
+ "base": "mc2_m07",
+ "color_map": "mc2_m07",
+ "anchors": {
+  "sw": [
+   -4459,
+   -3179
+  ],
+  "s": [
+   661,
+   -4501
+  ],
+  "e": [
+   4501,
+   -2411
+  ],
+  "ne": [
+   4501,
+   3221
+  ],
+  "n": [
+   -619,
+   5739
+  ],
+  "nw": [
+   -4459,
+   3221
+  ],
+  "mine": [
+   0,
+   0
+  ],
+  "lz": [
+   1700,
+   6100
+  ],
+  "stage_a": [
+   6300,
+   -1100
+  ],
+  "stage_b": [
+   3000,
+   6300
+  ],
+  "stage_c": [
+   -2800,
+   6600
+  ]
+ },
+ "settings": {
+  "MissionName": "Carver V: Mining Base",
+  "MissionNameUseResourceString": true,
+  "MissionNameResourceStringID": 60140,
+  "Blurb": "Co-op assault",
+  "BlurbUseResourceString": true,
+  "BlurbResourceStringID": 60141,
+  "Blurb2": "",
+  "Blurb2UseResourceString": false,
+  "Author": "MechCommander 2 source port",
+  "TimeLimit": 3600.0,
+  "MaximumNumberOfTeams": 1,
+  "MaximumNumberOfPlayers": 4,
+  "MissionType": 0,
+  "NumRandomRPbuildings": 0,
+  "ResourcePoints": 0,
+  "AdditionalCBills": 0,
+  "GameMode": "coop",
+  "PurchaseFile": "coop01purchase",
+  "ResourceBuildingsEnabledDefault": false,
+  "UnlimitedAmmoEnabledDefault": false
+ },
+ "coop": {
+  "ExtractionObjective": "extract",
+  "ExtractionTime": 300.0,
+  "ResupplyObjective": "rescue"
+ },
+ "drop_zones": [
+  [
+   -2325,
+   -5781
+  ],
+  [
+   -2496,
+   -5781
+  ],
+  [
+   -2325,
+   -6165
+  ],
+  [
+   -2496,
+   -6165
+  ]
+ ],
+ "swaps": [
+  {
+   "id": "hq",
+   "index": 3755,
+   "expect_type": 637,
+   "type": 438,
+   "team": 7
+  }
+ ],
+ "objects": [
+  {
+   "id": "sw_gen",
+   "type": 72,
+   "at": "sw",
+   "dx": -350,
+   "dy": -350
+  },
+  {
+   "id": "sw_ctl",
+   "type": 71,
+   "at": "sw",
+   "dx": -350,
+   "dy": 250,
+   "parent": "sw_gen"
+  },
+  {
+   "type": 349,
+   "at": "sw",
+   "dx": -300,
+   "dy": -560,
+   "parent": "sw_ctl"
+  },
+  {
+   "type": 349,
+   "at": "sw",
+   "dx": 250,
+   "dy": -560,
+   "parent": "sw_ctl"
+  },
+  {
+   "type": 175,
+   "at": "sw",
+   "dx": 330,
+   "dy": -250,
+   "parent": "sw_ctl"
+  },
+  {
+   "type": 171,
+   "at": "sw",
+   "dx": -500,
+   "dy": 380,
+   "parent": "sw_ctl"
+  },
+  {
+   "id": "s_gen",
+   "type": 72,
+   "at": "s",
+   "dx": -350,
+   "dy": -250
+  },
+  {
+   "id": "s_ctl",
+   "type": 71,
+   "at": "s",
+   "dx": -350,
+   "dy": 150,
+   "parent": "s_gen"
+  },
+  {
+   "type": 349,
+   "at": "s",
+   "dx": -450,
+   "dy": -400,
+   "parent": "s_ctl"
+  },
+  {
+   "type": 349,
+   "at": "s",
+   "dx": 350,
+   "dy": -400,
+   "parent": "s_ctl"
+  },
+  {
+   "type": 175,
+   "at": "s",
+   "dx": 400,
+   "dy": 200,
+   "parent": "s_ctl"
+  },
+  {
+   "type": 171,
+   "at": "s",
+   "dx": -150,
+   "dy": 300,
+   "parent": "s_ctl"
+  },
+  {
+   "id": "power1",
+   "type": 32,
+   "at": "e",
+   "dx": 300,
+   "dy": 250
+  },
+  {
+   "id": "power2",
+   "type": 32,
+   "at": "e",
+   "dx": 300,
+   "dy": -250
+  },
+  {
+   "type": 175,
+   "at": "e",
+   "dx": -350,
+   "dy": -400
+  },
+  {
+   "type": 175,
+   "at": "e",
+   "dx": 550,
+   "dy": 450
+  },
+  {
+   "id": "depot",
+   "type": 33,
+   "at": "mine",
+   "dx": -640,
+   "dy": 0
+  },
+  {
+   "id": "ne_gen",
+   "type": 72,
+   "at": "ne",
+   "dx": 350,
+   "dy": 350
+  },
+  {
+   "id": "ne_ctl",
+   "type": 71,
+   "at": "ne",
+   "dx": 350,
+   "dy": -250,
+   "parent": "ne_gen"
+  },
+  {
+   "type": 168,
+   "at": "ne",
+   "dx": -300,
+   "dy": 450,
+   "parent": "ne_ctl"
+  },
+  {
+   "type": 171,
+   "at": "ne",
+   "dx": 600,
+   "dy": -300,
+   "parent": "ne_ctl"
+  },
+  {
+   "type": 349,
+   "at": "ne",
+   "dx": -300,
+   "dy": -350,
+   "parent": "ne_ctl"
+  },
+  {
+   "type": 175,
+   "at": "ne",
+   "dx": 600,
+   "dy": 400,
+   "parent": "ne_ctl"
+  },
+  {
+   "id": "ammo1",
+   "type": 19,
+   "at": "n",
+   "dx": 300,
+   "dy": 250
+  },
+  {
+   "id": "ammo2",
+   "type": 19,
+   "at": "n",
+   "dx": -350,
+   "dy": 250
+  },
+  {
+   "id": "ammo3",
+   "type": 19,
+   "at": "n",
+   "dx": 300,
+   "dy": -150
+  }
+ ],
+ "units": [
+  {
+   "group": "sw",
+   "at": "sw",
+   "dx": -200,
+   "dy": -300,
+   "csv": "LRMC",
+   "object": 201,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWGreen",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "sw",
+   "at": "sw",
+   "dx": 150,
+   "dy": -350,
+   "csv": "Harasser",
+   "object": 118,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWGreen",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "sw",
+   "at": "sw",
+   "dx": 0,
+   "dy": 200,
+   "csv": "Raven",
+   "object": 48,
+   "profile": "PM101100",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWGreen",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "sw",
+   "at": "sw",
+   "dx": 250,
+   "dy": -150,
+   "csv": "Vedette",
+   "object": 123,
+   "profile": "pv20500",
+   "tier": 2,
+   "brain": "CoopGuard",
+   "pilot": "PMWGreen",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "sw",
+   "at": "sw",
+   "dx": -250,
+   "dy": 100,
+   "csv": "Hunchback",
+   "object": 16,
+   "profile": "PM101100",
+   "tier": 3,
+   "brain": "CoopGuard",
+   "pilot": "PMWGreen",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "s",
+   "at": "s",
+   "dx": -200,
+   "dy": -250,
+   "csv": "Harasser",
+   "object": 118,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWGreen",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "s",
+   "at": "s",
+   "dx": 200,
+   "dy": -250,
+   "csv": "Hetzer",
+   "object": 225,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWGreen",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "s",
+   "at": "s",
+   "dx": 0,
+   "dy": 250,
+   "csv": "Raven",
+   "object": 48,
+   "profile": "PM101100",
+   "tier": 2,
+   "brain": "CoopGuard",
+   "pilot": "PMWGreen",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "s",
+   "at": "s",
+   "dx": -300,
+   "dy": 0,
+   "csv": "LRMC",
+   "object": 201,
+   "profile": "pv20500",
+   "tier": 2,
+   "brain": "CoopGuard",
+   "pilot": "PMWGreen",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "s",
+   "at": "s",
+   "dx": 300,
+   "dy": 0,
+   "csv": "Centipede",
+   "object": 328,
+   "profile": "pv20500",
+   "tier": 3,
+   "brain": "CoopGuard",
+   "pilot": "PMWGreen",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "e",
+   "at": "e",
+   "dx": 0,
+   "dy": -150,
+   "csv": "Hunchback",
+   "object": 16,
+   "profile": "PM101100",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "e",
+   "at": "e",
+   "dx": -200,
+   "dy": 150,
+   "csv": "Storm",
+   "object": 200,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "e",
+   "at": "e",
+   "dx": 150,
+   "dy": 350,
+   "csv": "Hunter",
+   "object": 146,
+   "profile": "pv20500",
+   "tier": 2,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "e",
+   "at": "e",
+   "dx": 350,
+   "dy": 0,
+   "csv": "Catapult",
+   "object": 18,
+   "profile": "PM101100",
+   "tier": 3,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "e",
+   "at": "e",
+   "dx": -300,
+   "dy": -250,
+   "csv": "Hetzer",
+   "object": 225,
+   "profile": "pv20500",
+   "tier": 3,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "e",
+   "at": "e",
+   "dx": 100,
+   "dy": 150,
+   "csv": "Shootist",
+   "object": 878,
+   "profile": "PM101100",
+   "tier": 4,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "mine",
+   "at": "mine",
+   "dx": -500,
+   "dy": 300,
+   "csv": "Vedette",
+   "object": 123,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 700.0,
+   "rot": 0.0
+  },
+  {
+   "group": "mine",
+   "at": "mine",
+   "dx": -500,
+   "dy": -300,
+   "csv": "Harasser",
+   "object": 118,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 700.0,
+   "rot": 0.0
+  },
+  {
+   "group": "mine",
+   "at": "mine",
+   "dx": 300,
+   "dy": -200,
+   "csv": "Hollander",
+   "object": 47,
+   "profile": "PM101100",
+   "tier": 2,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 700.0,
+   "rot": 0.0
+  },
+  {
+   "group": "mine",
+   "at": "mine",
+   "dx": 200,
+   "dy": 300,
+   "csv": "Centipede",
+   "object": 328,
+   "profile": "pv20500",
+   "tier": 3,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 700.0,
+   "rot": 0.0
+  },
+  {
+   "group": "ne",
+   "at": "ne",
+   "dx": -200,
+   "dy": 200,
+   "csv": "Catapult",
+   "object": 18,
+   "profile": "PM101100",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWVeteran",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "ne",
+   "at": "ne",
+   "dx": 150,
+   "dy": -200,
+   "csv": "Zeus",
+   "object": 58,
+   "profile": "PM101100",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWVeteran",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "ne",
+   "at": "ne",
+   "dx": -250,
+   "dy": -200,
+   "csv": "Storm",
+   "object": 200,
+   "profile": "pv20500",
+   "tier": 2,
+   "brain": "CoopGuard",
+   "pilot": "PMWVeteran",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "ne",
+   "at": "ne",
+   "dx": 250,
+   "dy": 250,
+   "csv": "Highlander",
+   "object": 49,
+   "profile": "PM101100",
+   "tier": 3,
+   "brain": "CoopGuard",
+   "pilot": "PMWVeteran",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "ne",
+   "at": "ne",
+   "dx": 0,
+   "dy": 350,
+   "csv": "Atlas",
+   "object": 51,
+   "profile": "PM101100",
+   "tier": 4,
+   "brain": "CoopGuard",
+   "pilot": "PMWVeteran",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "ne",
+   "at": "ne",
+   "dx": -350,
+   "dy": 0,
+   "csv": "Bushwacker",
+   "object": 874,
+   "profile": "PM101100",
+   "tier": 4,
+   "brain": "CoopGuard",
+   "pilot": "PMWVeteran",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "n",
+   "at": "n",
+   "dx": 0,
+   "dy": 300,
+   "csv": "Hunter",
+   "object": 146,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "n",
+   "at": "n",
+   "dx": -300,
+   "dy": -100,
+   "csv": "LRMC",
+   "object": 201,
+   "profile": "pv20500",
+   "tier": 2,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "n",
+   "at": "n",
+   "dx": 250,
+   "dy": 0,
+   "csv": "Raven",
+   "object": 48,
+   "profile": "PM101100",
+   "tier": 3,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "nw",
+   "at": "nw",
+   "dx": -200,
+   "dy": -200,
+   "csv": "Harasser",
+   "object": 118,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "nw",
+   "at": "nw",
+   "dx": 200,
+   "dy": -150,
+   "csv": "Werewolf",
+   "object": 45,
+   "profile": "PM101100",
+   "tier": 2,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "nw",
+   "at": "nw",
+   "dx": 0,
+   "dy": 250,
+   "csv": "Vedette",
+   "object": 123,
+   "profile": "pv20500",
+   "tier": 3,
+   "brain": "CoopGuard",
+   "pilot": "PMWRegular",
+   "radius": 500.0,
+   "rot": 0.0
+  },
+  {
+   "group": "waveA",
+   "at": "stage_a",
+   "dx": 0,
+   "dy": 0,
+   "csv": "Harasser",
+   "object": 118,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopWave",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "rot": 0.0,
+   "trigger": "turrets",
+   "target": {
+    "at": "mine"
+   }
+  },
+  {
+   "group": "waveA",
+   "at": "stage_a",
+   "dx": 120,
+   "dy": 0,
+   "csv": "Vedette",
+   "object": 123,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopWave",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "rot": 0.0,
+   "trigger": "turrets",
+   "target": {
+    "at": "mine"
+   }
+  },
+  {
+   "group": "waveA",
+   "at": "stage_a",
+   "dx": 0,
+   "dy": 120,
+   "csv": "Hunchback",
+   "object": 16,
+   "profile": "PM101100",
+   "tier": 2,
+   "brain": "CoopWave",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "rot": 0.0,
+   "trigger": "turrets",
+   "target": {
+    "at": "mine"
+   }
+  },
+  {
+   "group": "waveA",
+   "at": "stage_a",
+   "dx": 120,
+   "dy": 120,
+   "csv": "Storm",
+   "object": 200,
+   "profile": "pv20500",
+   "tier": 3,
+   "brain": "CoopWave",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "rot": 0.0,
+   "trigger": "turrets",
+   "target": {
+    "at": "mine"
+   }
+  },
+  {
+   "group": "waveB",
+   "at": "stage_b",
+   "dx": 0,
+   "dy": 0,
+   "csv": "Hollander",
+   "object": 47,
+   "profile": "PM101100",
+   "tier": 1,
+   "brain": "CoopWave",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "rot": 0.0,
+   "trigger": "phase3",
+   "target": {
+    "at": "mine"
+   }
+  },
+  {
+   "group": "waveB",
+   "at": "stage_b",
+   "dx": 120,
+   "dy": 0,
+   "csv": "Storm",
+   "object": 200,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopWave",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "rot": 0.0,
+   "trigger": "phase3",
+   "target": {
+    "at": "mine"
+   }
+  },
+  {
+   "group": "waveB",
+   "at": "stage_b",
+   "dx": 0,
+   "dy": 120,
+   "csv": "Catapult",
+   "object": 18,
+   "profile": "PM101100",
+   "tier": 2,
+   "brain": "CoopWave",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "rot": 0.0,
+   "trigger": "phase3",
+   "target": {
+    "at": "mine"
+   }
+  },
+  {
+   "group": "waveB",
+   "at": "stage_b",
+   "dx": 120,
+   "dy": 120,
+   "csv": "Hunter",
+   "object": 146,
+   "profile": "pv20500",
+   "tier": 3,
+   "brain": "CoopWave",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "rot": 0.0,
+   "trigger": "phase3",
+   "target": {
+    "at": "mine"
+   }
+  },
+  {
+   "group": "waveC",
+   "at": "stage_c",
+   "dx": 0,
+   "dy": 0,
+   "csv": "Hunchback",
+   "object": 16,
+   "profile": "PM101100",
+   "tier": 1,
+   "brain": "CoopWave",
+   "pilot": "PMWVeteran",
+   "radius": 700.0,
+   "rot": 0.0,
+   "trigger": "hq",
+   "target": {
+    "at": "lz"
+   }
+  },
+  {
+   "group": "waveC",
+   "at": "stage_c",
+   "dx": 120,
+   "dy": 0,
+   "csv": "Hunter",
+   "object": 146,
+   "profile": "pv20500",
+   "tier": 1,
+   "brain": "CoopWave",
+   "pilot": "PMWVeteran",
+   "radius": 700.0,
+   "rot": 0.0,
+   "trigger": "hq",
+   "target": {
+    "at": "lz"
+   }
+  },
+  {
+   "group": "waveC",
+   "at": "stage_c",
+   "dx": 0,
+   "dy": 120,
+   "csv": "LRMC",
+   "object": 201,
+   "profile": "pv20500",
+   "tier": 2,
+   "brain": "CoopWave",
+   "pilot": "PMWVeteran",
+   "radius": 700.0,
+   "rot": 0.0,
+   "trigger": "hq",
+   "target": {
+    "at": "lz"
+   }
+  },
+  {
+   "group": "waveC",
+   "at": "stage_c",
+   "dx": 120,
+   "dy": 120,
+   "csv": "Uller",
+   "object": 15,
+   "profile": "PM101100",
+   "tier": 3,
+   "brain": "CoopWave",
+   "pilot": "PMWVeteran",
+   "radius": 700.0,
+   "rot": 0.0,
+   "trigger": "hq",
+   "target": {
+    "at": "lz"
+   }
+  },
+  {
+   "group": "waveC",
+   "at": "stage_c",
+   "dx": -120,
+   "dy": 0,
+   "csv": "Catapult",
+   "object": 18,
+   "profile": "PM101100",
+   "tier": 4,
+   "brain": "CoopWave",
+   "pilot": "PMWVeteran",
+   "radius": 700.0,
+   "rot": 0.0,
+   "trigger": "hq",
+   "target": {
+    "at": "lz"
+   }
+  },
+  {
+   "group": "waveC",
+   "at": "stage_c",
+   "dx": -120,
+   "dy": 120,
+   "csv": "Zeus",
+   "object": 58,
+   "profile": "PM101100",
+   "tier": 4,
+   "brain": "CoopWave",
+   "pilot": "PMWVeteran",
+   "radius": 700.0,
+   "rot": 0.0,
+   "trigger": "hq",
+   "target": {
+    "at": "lz"
+   }
+  }
+ ],
+ "objectives": [
+  {
+   "id": "turrets",
+   "string": 60142,
+   "points": 20000,
+   "marker": {
+    "ref": "sw_gen"
+   },
+   "conditions": [
+    {
+     "type": "DestroySpecificStructure",
+     "ref": "sw_gen"
+    },
+    {
+     "type": "DestroySpecificStructure",
+     "ref": "s_gen"
+    }
+   ],
+   "actions": [
+    {
+     "type": "SetBooleanFlag",
+     "flag": "phase2"
+    },
+    {
+     "type": "DisplayResourceTextMessage",
+     "string": 60149
+    }
+   ],
+   "model": [
+    "L_TurretGenerator",
+    72
+   ]
+  },
+  {
+   "id": "power",
+   "string": 60143,
+   "points": 20000,
+   "flag": "phase2",
+   "marker": {
+    "ref": "power1"
+   },
+   "conditions": [
+    {
+     "type": "DestroySpecificStructure",
+     "ref": "power1"
+    },
+    {
+     "type": "DestroySpecificStructure",
+     "ref": "power2"
+    }
+   ],
+   "actions": [
+    {
+     "type": "SetBooleanFlag",
+     "flag": "power_done"
+    }
+   ],
+   "model": [
+    "PowerGenerator",
+    32
+   ]
+  },
+  {
+   "id": "depot",
+   "string": 60144,
+   "points": 20000,
+   "flag": "phase2",
+   "marker": {
+    "ref": "depot"
+   },
+   "conditions": [
+    {
+     "type": "CaptureSpecificStructure",
+     "ref": "depot"
+    }
+   ],
+   "actions": [
+    {
+     "type": "SetBooleanFlag",
+     "flag": "depot_done"
+    }
+   ],
+   "model": [
+    "RepairBay",
+    33
+   ]
+  },
+  {
+   "id": "phase3",
+   "priority": 2,
+   "hidden": true,
+   "flag": "phase2",
+   "conditions": [
+    {
+     "type": "BooleanFlagIsSet",
+     "flag": "power_done"
+    },
+    {
+     "type": "BooleanFlagIsSet",
+     "flag": "depot_done"
+    }
+   ],
+   "actions": [
+    {
+     "type": "SetBooleanFlag",
+     "flag": "phase3"
+    },
+    {
+     "type": "DisplayResourceTextMessage",
+     "string": 60150
+    }
+   ]
+  },
+  {
+   "id": "hq",
+   "string": 60145,
+   "points": 40000,
+   "flag": "phase3",
+   "marker": {
+    "ref": "hq"
+   },
+   "conditions": [
+    {
+     "type": "DestroySpecificStructure",
+     "ref": "hq"
+    }
+   ],
+   "actions": [
+    {
+     "type": "SetBooleanFlag",
+     "flag": "extract"
+    },
+    {
+     "type": "DisplayResourceTextMessage",
+     "string": 60151
+    }
+   ],
+   "model": [
+    "S_HQ",
+    438
+   ]
+  },
+  {
+   "id": "extract",
+   "string": 60146,
+   "points": 30000,
+   "flag": "extract",
+   "marker": {
+    "at": "lz"
+   },
+   "conditions": [
+    {
+     "type": "MoveAllSurvivingMechsToArea",
+     "at": "lz",
+     "radius": 500.0
+    }
+   ],
+   "model": [
+    "ExtractionMarker",
+    289
+   ]
+  },
+  {
+   "id": "rescue",
+   "string": 60147,
+   "priority": 2,
+   "points": 15000,
+   "marker": {
+    "at": "nw"
+   },
+   "conditions": [
+    {
+     "type": "MoveAnyUnitToArea",
+     "at": "nw",
+     "radius": 350.0
+    }
+   ],
+   "actions": [
+    {
+     "type": "DisplayResourceTextMessage",
+     "string": 60152
+    }
+   ],
+   "model": [
+    "Nav1",
+    290
+   ]
+  },
+  {
+   "id": "ammo",
+   "string": 60148,
+   "priority": 2,
+   "points": 15000,
+   "marker": {
+    "ref": "ammo1"
+   },
+   "conditions": [
+    {
+     "type": "DestroySpecificStructure",
+     "ref": "ammo1"
+    },
+    {
+     "type": "DestroySpecificStructure",
+     "ref": "ammo2"
+    },
+    {
+     "type": "DestroySpecificStructure",
+     "ref": "ammo3"
+    }
+   ],
+   "model": [
+    "AmmoDump",
+    19
+   ]
+  }
+ ]
+}

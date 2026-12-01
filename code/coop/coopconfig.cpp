@@ -93,6 +93,8 @@ static void SetKey(ModeConfig& c, const std::string& key, std::string value)
 		c.callSupplyCooldown = (float)std::strtod(value.c_str(), nullptr);
 	else if (key == "ShopPool")
 		CopyId(c.shopPool, sizeof(c.shopPool), value.c_str());
+	else if (key == "DefaultMap")
+		CopyId(c.defaultMap, sizeof(c.defaultMap), value.c_str());
 }
 
 static void Clamp(ModeConfig& c)

@@ -3,8 +3,9 @@ FITini
 // Tutorial of the co-op mode (ROADMAP M2 S6): one hint card per step.
 // Screen: where the card shows ("room"). X, Y, W, H: the framed area in
 // 800x600 window pixels. Text: the string resource. Next: "click" (a click
-// or Enter). M3 writes the real content; these steps show the room of
-// one player (the team drops move down as players join).
+// or Enter). W = 0 or H = 0: no frame, the card shows in the middle. The
+// frames fit the room of one player (the team drops move down as players
+// join).
 
 [Step0]
 st Screen = "room"
@@ -40,6 +41,33 @@ l Y = 466
 l W = 268
 l H = 44
 l Text = 60138
+st Next = "click"
+
+[Step4]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60156
+st Next = "click"
+
+[Step5]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60157
+st Next = "click"
+
+[Step6]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60158
 st Next = "click"
 
 FITend

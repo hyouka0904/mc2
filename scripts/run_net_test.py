@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial]
+                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
 keys), each with its own user data directory, and talk over 127.0.0.1:
@@ -64,6 +64,12 @@ second time.
 limited, so the fight uses it up; MC2_COOP_TEST_SUPPLY=80 refills every unit
 80 seconds in (the fight starts at about 50). Both machines must agree on each unit's ammo (once a second
 the host sends it) and the refill must show on both.
+--scenario mission: as battle, in a co-op room on the co-op map (coop01):
+the map's enemy force loads on both machines (scaled for two players), the
+host's units charge it, and both machines must agree on the fight. The host
+completes a primary objective every 12 seconds (MC2_COOP_TEST_OBJECTIVES):
+the phases must follow in order, the first reinforcements must set out, and
+both machines must see the players win after the extraction.
 --scenario classic_ammo: as battle in an original-game room, but the host
 unticks Unlimited Ammo in the room. Ammo must run down on both machines,
 whatever the players' own Options say (they default to unlimited ammo).
@@ -161,6 +167,11 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
     script_path = os.path.join(work, "input.txt")
     with open(script_path, "w") as f:
         f.write("\n".join(script) + "\n")
+    extra_env = dict(extra_env)
+    if "MC2_GAME_MODE" in extra_env:
+        # the M2 framework scenarios play on WetWork (no enemy force); a
+        # mode's own map is chosen with MC2_NET_TEST_MAP
+        extra_env.setdefault("MC2_NET_TEST_MAP", "mc2_m01")
     env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
                MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir,
                MC2_NET_STATEFILE=os.path.join(work, "state.txt"), **extra_env)
@@ -173,6 +184,9 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
 
 
 CONTACT_VISUAL = 5  # code/dcontact.h
+
+
+ENEMY_TEAM = 7  # code/coop/coopmission.h
 
 
 def load_state(path):
@@ -189,15 +203,17 @@ def load_state(path):
         if f[1] == "kills":
             kills[int(f[0])] = f[2:]
         elif f[1] != "dbg" and len(f) >= 6:
-            units[int(f[0])][int(f[1])] = (float(f[2]), float(f[3]), f[4] == "1", f[5] == "1")
-            # f[6] team, f[7] the local player's contact status
+            # f[6] team (ENEMY_TEAM: a co-op map's enemy force), f[7] the
+            # local player's contact status
+            team = int(f[6]) if len(f) >= 7 else 0
+            units[int(f[0])][int(f[1])] = (float(f[2]), float(f[3]), f[4] == "1", f[5] == "1", team)
             if len(f) >= 8 and int(f[7]) == CONTACT_VISUAL:
                 seen.add(int(f[1]))
     return units, kills, seen
 
 
 def check(host_dir, client_dir, host_status, client_status, logistics=False, away=False, rejoin=False,
-          abort=False):
+          abort=False, mission=False):
     problems = []
     host_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
     client_log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
@@ -226,7 +242,9 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
     h_units, h_kills, h_seen = load_state(os.path.join(host_dir, "state.txt"))
     c_units, c_kills, c_seen = load_state(os.path.join(client_dir, "state.txt"))
     common = sorted(set(h_units) & set(c_units))
-    if not common or h_units[common[0]] != c_units[common[0]] or len(h_units[common[0]]) != 2:
+    players = lambda units: {i: u for i, u in units.items() if u[4] != ENEMY_TEAM}
+    if (not common or h_units[common[0]] != c_units[common[0]]
+            or len(players(h_units[common[0]])) != 2):
         problems.append("both players must load the two prepared mechs")
     if away:
         updates = re.findall(r"player update from commander 1: ready ([01]) away ([01])", host_log)
@@ -275,12 +293,12 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
                         % (sorted(h_seen), sorted(c_seen)))
     last = common[-1]
     knocked_out = sum(1 for u in h_units[last].values() if u[2] or u[3])
-    if knocked_out == 0:
+    if knocked_out == 0 and not mission:  # (mission: destroyed enemies leave the roster)
         problems.append("no unit was destroyed or disabled (no fight?)")
     # Allow a short lag in destroyed and disabled state.
     lagging = 0
     for s in common:
-        diff = [i for i in h_units[s] if i in c_units[s] and h_units[s][i][2:] != c_units[s][i][2:]]
+        diff = [i for i in h_units[s] if i in c_units[s] and h_units[s][i][2:4] != c_units[s][i][2:4]]
         lagging = lagging + 1 if diff else 0
         if lagging > 2:
             problems.append("destroyed or disabled units differ for 3 seconds at %d: %s" % (s, diff))
@@ -288,8 +306,8 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
     # positions of live units
     worst = (0.0, None, None)
     for s in common:
-        for i, (x, y, destroyed, disabled) in h_units[s].items():
-            if destroyed or disabled or i not in c_units[s] or any(c_units[s][i][2:]):
+        for i, (x, y, destroyed, disabled, _team) in h_units[s].items():
+            if destroyed or disabled or i not in c_units[s] or any(c_units[s][i][2:4]):
                 continue
             d = math.hypot(x - c_units[s][i][0], y - c_units[s][i][1])
             if d > worst[0]:
@@ -447,6 +465,57 @@ def check_ammo(host_dir, client_dir):
     return problems
 
 
+def check_mission(host_dir, client_dir):
+    problems = []
+    for what, d in (("host", host_dir), ("client", client_dir)):
+        log = open(os.path.join(d, "game.log"), errors="replace").read()
+        got = re.findall(r"\[coop\] enemy force: (\d+) mechs, (\d+) vehicles for (\d+) players", log)
+        if not got:
+            problems.append("%s loaded no enemy force" % what)
+        elif got[-1][2] != "2":
+            problems.append("%s loaded the enemy force for %s players" % (what, got[-1][2]))
+    h_units, h_kills, _ = load_state(os.path.join(host_dir, "state.txt"))
+    c_units = load_state(os.path.join(client_dir, "state.txt"))[0]
+    common = sorted(set(h_units) & set(c_units))
+    if not common:
+        return problems + ["no common seconds in the state files"]
+    alive = lambda units: [i for i, u in units.items() if u[4] == ENEMY_TEAM and not (u[2] or u[3])]
+    first, last = alive(h_units[common[0]]), alive(h_units[common[-1]])
+    # destroyed enemies leave the roster; both machines must agree on who is left
+    if len(last) >= len(first):
+        problems.append("no enemy unit was destroyed (%d at the start, %d at the end)" % (len(first), len(last)))
+    lagging = 0
+    for sec in common:
+        diff = set(alive(h_units[sec])) ^ set(alive(c_units[sec]))
+        lagging = lagging + 1 if diff else 0
+        if lagging > 2:
+            problems.append("live enemy units differ for 3 seconds at %d: %s" % (sec, sorted(diff)))
+            break
+    print("  enemy units: %d at the start, %d at the end" % (len(first), len(last)))
+    # the phases: the host completes one primary objective every 12 seconds
+    # (MC2_COOP_TEST_OBJECTIVES); the hidden phase 3 trigger (3) follows by
+    # itself, then the command center (4) and the extraction (5) win
+    host_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
+    client_log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
+    done = [int(n) for n in re.findall(r"\[coop\] test: objective (\d+) done", host_log)]
+    if done != [0, 1, 2, 4, 5]:
+        problems.append("objectives completed in the order %s (expected [0, 1, 2, 4, 5])" % done)
+    for what, text in (("host", host_log), ("client", client_log)):
+        if "[net] mission over, winning team 0" not in text:
+            problems.append("%s did not see the players win" % what)
+    # the first reinforcements leave their staging point (6300, -1100) once
+    # objective 0 is done
+    start = h_units[common[0]]
+    staged = [i for i, u in start.items() if u[4] == ENEMY_TEAM and math.hypot(u[0] - 6300, u[1] + 1100) < 300]
+    moved = [i for i in staged for sec in common[-5:]
+             if i in h_units[sec] and math.hypot(h_units[sec][i][0] - 6300, h_units[sec][i][1] + 1100) > 500]
+    if not staged:
+        problems.append("no reinforcements at the first staging point")
+    elif not moved:
+        problems.append("the first reinforcements never left their staging point")
+    return problems
+
+
 def check_classic_ammo(host_dir, client_dir):
     problems = []
     for what, d in (("host", host_dir), ("client", client_dir)):
@@ -489,8 +558,8 @@ def run_tutorial(game_dir, out, renderer, display, deadline):
             problems.append("%s exit status %s" % (name, status))
         logs[name] = [l.strip() for l in open(os.path.join(work, "game.log"), errors="replace")
                       if l.startswith("[tutorial]")]
-    want = ["[tutorial] ask coop", "[tutorial] coop step 1/4", "[tutorial] coop step 2/4",
-            "[tutorial] coop step 3/4", "[tutorial] coop skipped", "[tutorial] coop step 1/4",
+    want = ["[tutorial] ask coop", "[tutorial] coop step 1/7", "[tutorial] coop step 2/7",
+            "[tutorial] coop step 3/7", "[tutorial] coop skipped", "[tutorial] coop step 1/7",
             "[tutorial] coop skipped"]
     if logs["tutorial_a"] != want:
         problems.append("run a: tutorial log %s, expected %s" % (logs["tutorial_a"], want))
@@ -511,7 +580,7 @@ def main():
     ap.add_argument("--renderer", default="gl")
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
-    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop", "ammo", "classic_ammo", "tutorial"), default="battle")
+    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission"), default="battle")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
@@ -546,7 +615,7 @@ def main():
         # co-op: the budget shrinks when the client joins (about frame 2400
         # here, past 3000 on CI), which unreadies a drop prepared before
         host_preparation = (host_room_script() + click(1500, *START_GAME) +
-                            prepare_mech(4800 if args.scenario in ("coop", "ammo") else 1700) +
+                            prepare_mech(4800 if args.scenario in ("coop", "ammo", "mission") else 1700) +
                             click(start_frame, *START_GAME))
         if effects:
             # alone with burning units: the mission ends by itself, then Next
@@ -593,6 +662,9 @@ def main():
             env = {"MC2_NET_TEST_CHARGE": "1"}
             if args.scenario == "ammo":
                 env.update({"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_SUPPLY": "80"})
+            if args.scenario == "mission":
+                env.update({"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "coop01",
+                            "MC2_COOP_TEST_OBJECTIVES": "12"})
             script = host_preparation
             if args.scenario == "classic_ammo":
                 script = host_room_script() + click(1300, *UNLIMITED_AMMO) + host_preparation[len(host_room_script()):]
@@ -705,13 +777,15 @@ def main():
         problems = check_hostlost(client_dir, statuses["client"])
     else:
         problems = check(host_dir, client_dir, statuses["host"], statuses["client"], logistics, away, rejoin,
-                         abort)
+                         abort, args.scenario == "mission")
         if coop:
             problems += check_coop(host_dir, client_dir)
         if args.scenario == "ammo":
             problems += check_ammo(host_dir, client_dir)
         if args.scenario == "classic_ammo":
             problems += check_classic_ammo(host_dir, client_dir)
+        if args.scenario == "mission":
+            problems += check_mission(host_dir, client_dir)
     for p in problems:
         print("  FAIL: " + p)
     if problems:

@@ -23,6 +23,7 @@ data
 /data/*
 !/data/coop/
 !/data/tutorial/
+!/data/missions/
 unpacked_data
 unpacked_data--
 data-orig

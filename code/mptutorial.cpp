@@ -150,15 +150,19 @@ void ModeTutorial::render()
 
 	const coop::TutorialStep& s = data.steps[step];
 	const long sw = Environment.screenWidth, sh = Environment.screenHeight;
-	const GUI_RECT frame = {s.x, s.y, s.x + s.w, s.y + s.h};
+	const bool framed = s.w > 0 && s.h > 0;	// a step without a frame: a card in the middle
+	const GUI_RECT frame = framed ? GUI_RECT{s.x, s.y, s.x + s.w, s.y + s.h}
+								  : GUI_RECT{sw / 2, sh / 2, sw / 2, sh / 2};
 	// dim everything but the framed area
 	const DWORD dim = 0xa0000000;
 	drawRect({0, 0, sw, frame.top}, dim);
 	drawRect({0, frame.bottom, sw, sh}, dim);
 	drawRect({0, frame.top, frame.left, frame.bottom}, dim);
 	drawRect({frame.right, frame.top, sw, frame.bottom}, dim);
-	drawEmptyRect(frame, kFrameBGR, kFrameBGR);
-	drawEmptyRect({frame.left - 1, frame.top - 1, frame.right + 1, frame.bottom + 1}, kFrameBGR, kFrameBGR);
+	if (framed) {
+		drawEmptyRect(frame, kFrameBGR, kFrameBGR);
+		drawEmptyRect({frame.left - 1, frame.top - 1, frame.right + 1, frame.bottom + 1}, kFrameBGR, kFrameBGR);
+	}
 
 	// the card: under the frame, else above it, else in the middle
 	const long width = 420, padding = 10, inner = width - 2 * padding;
@@ -172,9 +176,11 @@ void ModeTutorial::render()
 	long top = frame.bottom + 8;
 	if (top + height > sh - 8)
 		top = frame.top - height - 8;
-	if (top < 8)
+	if (top < 8 || !framed)
 		top = (sh - height) / 2;
 	long left = std::min<long>(std::max<long>(frame.left, 8), sw - width - 8);
+	if (!framed)
+		left = (sw - width) / 2;
 	const GUI_RECT card = {left, top, left + width, top + height};
 	drawRect(card, 0xf0000000);
 	drawEmptyRect(card, kBorderBGR, kBorderBGR);

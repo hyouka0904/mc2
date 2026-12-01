@@ -1,7 +1,7 @@
 # 交接資訊（HANDOFF）
 
 > 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/code-map.md)，計畫看 [ROADMAP](doc/ROADMAP_MULTIPLAYER_ZH.md)。
-> 最後更新：2026-11-30
+> 最後更新：2026-12-01
 
 ## 任務目標
 
@@ -19,7 +19,8 @@
 - 最新測試版：[v0.1.1-test.62](https://github.com/hyouka0904/mc2/releases/tag/v0.1.1-test.62)（dev `e558083`；macOS 這次沒建成：runner 15 分鐘沒排到被取消，只有 Windows／Linux）。
 - 停止點 1＋U-a 實機測試通過（2026-11-30：雙機搜房對戰、中止任務回房間、房主斷線、各自語言訊息、區塊更新）。
 - 正式版 v0.1.1 已公開（master `9c04233`，2026-12-01）。
-- **M2 完成**（框架＋自動測試，介面不露出新模式）：S1、S5、S4、S2、S3、S6。依決定不做實機試玩，等 M3 有地圖一起測。
+- **M2 完成**（框架＋自動測試）：S1、S5、S4、S2、S3、S6。
+- **M3 進行中**（使用者 2026-12-01 指示開始，先不併 dev）：C0 敵軍、C1 地圖 coop01、C2 目標與階段、C3 商店、從地圖清單選合作模式、教學 7 張卡已完成；剩 C4 結算畫面、說明書、README。
 
 ## 待使用者實機確認
 
@@ -59,7 +60,8 @@
 ## 未完成事項
 
 - U4 minisign 簽章：需要使用者建立 secret `MINISIGN_KEY`，不急。
-- M2 剩下 S6；S3 的補給站建築、空投補給箱、呼叫補給的介面等 M3 有地圖時做（核心 `coop::ResupplyArea` 已有）；S2 的「點隊友機甲看配裝細節」等 M3 設計合作整備畫面時做；之後 M3–M8、U7、L4、L6，見 ROADMAP。
+- M3 C4 結算畫面（主機統計承受傷害、新訊息、協定升 MC2NET-9）、`doc/manual/coop*.md`、README 表格（草稿暫存，C4 完成後提交）。
+- S3 的補給站建築、空投補給箱、呼叫補給的介面等 M3 有地圖時做（核心 `coop::ResupplyArea` 已有）；S2 的「點隊友機甲看配裝細節」等 M3 設計合作整備畫面時做；之後 M3–M8、U7、L4、L6，見 ROADMAP。
 
 ## 工作規則（使用者指定，補充 CLAUDE.md）
 
@@ -96,13 +98,15 @@ cmake -S . -B build && cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure
 scripts/run_screenshot_tests.py game shots [--renderer gpu]
 scripts/run_flow_tests.py game --renderer gl
-timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo]
+timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission]
 ```
 
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan：`-DCMAKE_BUILD_TYPE=Debug -DMC2_ENABLE_ASAN=ON`。`unit_stuff` 的洩漏報告來自原版記憶體池，可以忽略。
 
 ## 最近一次結果（2026-12-01）
+
+- M3 C0–C3：ctest 31/31；截圖 20/20（教學兩張基準圖改為 coop01 房間、7 張卡）；聯機 mission（敵軍雙方一致、階段依序、增援出動、撤離勝利）、battle、solo、coop 通過。修了三個原有問題：`pointerOnHeap` 留著除錯中斷（簡報選到沒有模型的目標就結束遊戲）、建築被佔領後感應器偵察記錄指向它導致當機、地形過渡貼圖寫回 `data/textures` 讓不同地圖互相覆蓋（戰役出現洋紅色地塊）。
 
 - S6：ctest 31/31（新增 `unit_tutorial`）；截圖 20/20（新增 `tutorial_ask`、`tutorial_card`，GPU 也比對通過）；聯機 tutorial（英文與繁中）、solo、effects、coop、ammo、logistics 通過。
 - S1：ctest 29/29（新增 `unit_coopconfig`；`unit_netlayout` 更新為 `MC2NET-6`）。
@@ -118,4 +122,4 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 
 ## 下一步
 
-1. M2 結束，停下來回報使用者；實機試玩等 M3。M3 開始前等使用者指示。
+1. M3 C4，然後 M3 結束：全部測試、CI、Windows 實測步驟，停下來回報。

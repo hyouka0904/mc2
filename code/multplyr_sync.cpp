@@ -16,6 +16,8 @@
 #include"crtdbg.h"
 #endif
 
+#include"coop/coopmission.h"
+
 #ifndef MULTPLYR_H
 #include"multplyr.h"
 #include"multplyr_wire.h"
@@ -1068,6 +1070,19 @@ bool MultiPlayer::calcMissionStatus (void) {
 			over = true;
 			winner = -1;
 		}
+		// M3: a failed primary objective or a missed extraction loses the
+		// mission for everybody
+		for (long t = 0; t < MAX_TEAMS && !over; t++)
+			if (teamPlaying[t] && Team::teams[t] && (Team::teams[t]->numPrimaryObjectives > 0)
+				&& (Team::teams[t]->objectives.Status() == OS_FAILED)) {
+				over = true;
+				winner = -1;
+			}
+		if (!over && coop::CoopMissionFailed()) {
+			over = true;
+			winner = -1;
+			fprintf(stderr, "[coop] extraction failed\n");
+		}
 	}
 	else if (!over && (teamsLeft <= 1)) {
 		over = true;
@@ -1485,7 +1500,7 @@ long MultiPlayer::updateServer (void) {
 	if (!isServer() || !net)
 		return(MPLAYER_NO_ERR);
 	// Test aid (scripts/run_net_test.py): MC2_NET_TEST_CHARGE=1 sends the
-	// host's units at the other players' units after 10 seconds, so the
+	// host's units at the other teams' units after 10 seconds, so the
 	// test sees combat without driving the host's mouse.
 	static bool charged = false;
 	if (!charged && (scenarioTime > 10.0f) && getenv("MC2_NET_TEST_CHARGE")) {
@@ -1495,7 +1510,8 @@ long MultiPlayer::updateServer (void) {
 		long n = 0;
 		for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++)
 			if (moverRoster[i] && (moverRoster[i]->getCommanderId() != commanderID)
-				&& (moverRoster[i]->getCommanderId() > -1)) {
+				&& (moverRoster[i]->getCommanderId() > -1)
+				&& (moverRoster[i]->getTeamId() != Team::home->getId())) {
 				goal.x += moverRoster[i]->getPosition().x;
 				goal.y += moverRoster[i]->getPosition().y;
 				n++;
@@ -1510,7 +1526,8 @@ long MultiPlayer::updateServer (void) {
 				float bestDist = 0.0f;
 				for (long j = 0; j < MAX_MULTIPLAYER_MOVERS; j++) {
 					MoverPtr enemy = moverRoster[j];
-					if (!enemy || (enemy->getCommanderId() == commanderID) || (enemy->getCommanderId() < 0))
+					if (!enemy || (enemy->getCommanderId() == commanderID) || (enemy->getCommanderId() < 0)
+						|| (enemy->getTeamId() == mover->getTeamId()) || enemy->isDestroyed())
 						continue;
 					float d = mover->distanceFrom(enemy->getPosition());
 					if (!best || (d < bestDist)) {

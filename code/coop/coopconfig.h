@@ -38,6 +38,7 @@ struct ModeConfig {
 	bool	salvageAmmo;
 	float	callSupplyCooldown;	// seconds
 	char	shopPool[32];
+	char	defaultMap[32];		// M3: the map a new room of this mode starts with ("" = none)
 };
 
 struct CoopConfig {
@@ -63,6 +64,13 @@ int PlayerBudget(const CoopConfig& cfg, GameMode mode, int players);
 // "coop" -> MODE_COOP; MODE_CLASSIC for "classic", null or unknown names.
 GameMode ModeFromName(const char* name);
 const char* ModeName(GameMode mode);
+
+// M3: the mode a map is made for ([MissionSettings] GameMode in its .fit),
+// MODE_CLASSIC for the original maps.
+GameMode MapGameMode(const char* mapName);
+// M3 C3: the shop a new-mode map brings ([MissionSettings] PurchaseFile,
+// a file in data/missions without .fit). False when it has none.
+bool MapPurchaseFile(const char* mapName, char* out, int size);
 
 // The game's copy, loaded on first use (CoopConfigLoad reloads it).
 const CoopConfig& Coop();

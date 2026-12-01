@@ -1,0 +1,50 @@
+//****************************************************************************************//
+//
+//		CoopGuard (ROADMAP M3, co-op missions)
+//		Holds the spot where the mission places it and fights whatever comes
+//		within the engage radius, then returns there.
+//
+//		Brain cells:
+//			R_ENGAGE_RADIUS		cell 2, real --> radius in meters
+//			I_MOVE_SPEED		cell 9, integer --> 1 = FAST, 0 = SLOW
+//			I_TACTIC			cell 28, integer --> 0 thru 20
+//
+//****************************************************************************************//
+
+module CoopGuard : integer;
+
+const
+    #include_ "OConst.abi"
+    #include_ "UnitConst.abi"
+type
+
+var
+
+	static position		Home;
+
+//----------------------------------------------------------------------------------------
+function Init;
+
+    code
+         #include_ "UBInit.abi"
+
+         SetEngageRadius(getRealMemory(R_ENGAGE_RADIUS));
+         SetDisEngageRadius(getRealMemory(R_ENGAGE_RADIUS) + 300.0);
+         SetSpeed(getIntegerMemory(I_MOVE_SPEED) == 1);
+         SetTactic(getIntegerMemory(I_TACTIC));
+         MoveAndFireON;
+         getObjectPosition(-1, Home);
+
+endfunction;
+
+//----------------------------------------------------------------------------------------
+// Main Code
+//----------------------------------------------------------------------------------------
+
+code
+
+    initOrders;
+    Sentry(Home[0], Home[1]);
+    return(1);
+
+endmodule.

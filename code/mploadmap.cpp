@@ -7,6 +7,7 @@ MPLoadMap.cpp			: Implementation of the MPLoadMap component.
 \*************************************************************************************************/
 
 #include"mploadmap.h"
+#include "coop/coopconfig.h"
 #include"prefs.h"
 #include"inifile.h"
 #include"userinput.h"
@@ -218,12 +219,18 @@ void MPLoadMap::addFile( const char* pFileName, bool bSeedSingle )
 				{
 					unsigned long type = 0;
 					tmp.readIdULong( "MissionType", type );
+					// M3: maps made for a new mode get the mode's heading;
+					// choosing one switches the room to that mode
+					char gameMode[32] = "";
+					tmp.readIdString( "GameMode", gameMode, 31 );
+					const long headerId = coop::ModeFromName( gameMode ) == coop::MODE_COOP
+						? IDS_MP_LM_COOP : IDS_MP_LM_TYPE0 + (long)type;
 
 					bool bFound = 0;
 					// now go looking for the appropriate header
 					for ( int i = 0; i < mapList.GetItemCount(); i++ )
 					{
-						if ( mapList.GetItem( i )->getID()  - IDS_MP_LM_TYPE0 == type )
+						if ( mapList.GetItem( i )->getID() == headerId )
 						{
 							pEntry->move( 10, 0 );
 							mapList.InsertItem( pEntry, i+1 );
@@ -236,10 +243,10 @@ void MPLoadMap::addFile( const char* pFileName, bool bSeedSingle )
 					{
 						aLocalizedListItem* pHeaderEntry = new aLocalizedListItem();
 						*pHeaderEntry = templateItem;
-						pHeaderEntry->setText( 	IDS_MP_LM_TYPE0 + type );
+						pHeaderEntry->setText( headerId );
 						pHeaderEntry->resize( mapList.width() - mapList.getScrollBarWidth() - 30, pHeaderEntry->height());
 						pHeaderEntry->sizeToText();
-						pHeaderEntry->setID( IDS_MP_LM_TYPE0 + type );
+						pHeaderEntry->setID( headerId );
 						pHeaderEntry->setState( aListItem::DISABLED );
 						mapList.AddItem( pHeaderEntry );
 						pEntry->move( 10, 0 );

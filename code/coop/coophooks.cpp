@@ -68,7 +68,8 @@ long ResupplyArea(float x, float y, float radius)
 		if (!mover || !mover->getExists() || mover->isDestroyed() || mover->isDisabled())
 			continue;
 		const long cid = mover->getCommanderId();
-		if (cid < 0 || cid >= MAX_MC_PLAYERS)
+		// players' units only (a co-op map's enemy force has a commander too)
+		if (cid < 0 || cid >= MAX_MC_PLAYERS || (MPlayer && MPlayer->playerInfo[cid].commanderID < 0))
 			continue;
 		if (radius >= 0.0f) {
 			Stuff::Vector3D pos = mover->getPosition();

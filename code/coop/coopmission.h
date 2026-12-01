@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Co-op missions (ROADMAP M3): a map made for a new mode says so in its
+// .fit ([MissionSettings] st GameMode = "coop"). In a room of that mode the
+// map's own units (parts with PlayerPart = FALSE) load as the enemy force:
+// the host runs their brains, the clients follow the host's updates. The
+// players' drop zones are the PlayerPart = TRUE parts, as on any
+// multiplayer map. The original game never loads these units.
+//
+// The enemy force always uses the last commander and team slot. Players
+// are numbered from 0 when a mission loads, and a co-op map holds fewer
+// than 8 (MaximumNumberOfPlayers), so they never reach it.
+#pragma once
+
+class FitIniFile;
+
+namespace coop {
+
+const int kEnemyCommander = 7;
+const int kEnemyTeam = 7;
+
+// True while a mission with a co-op enemy force loads or runs: the enemy
+// team is part of the session even though no player is on it.
+void SetEnemyTeamActive(bool active);
+bool EnemyTeamActive();
+
+// [PartN] l CoopTier = n: the unit is only there with n or more players
+// (default 1), which scales the enemy force with the room size.
+inline bool EnemyPartLoads(long tier, int players) {
+	if (tier < 1)
+		tier = 1;
+	return tier <= players;
+}
+
+// The map's [CoopMission] block (written by scripts/build_coop_maps.py):
+//   ExtractionObjective, ExtractionTime  the extraction must succeed within
+//                                        ExtractionTime seconds of becoming
+//                                        active, or the mission is lost
+//   ResupplyObjective                    completing it refills every
+//                                        player unit's ammo (host)
+// Load at mission start (Reset when the map has none).
+void CoopMissionLoad(FitIniFile* missionFile);
+void CoopMissionReset();
+// Every frame on every machine: extraction warnings in the chat; on the
+// host also the rewards.
+void UpdateCoopMission();
+// Seconds the extraction has left, -1 when it is not running.
+float CoopExtractionLeft();
+// The host's mission status check: true once the extraction ran out.
+bool CoopMissionFailed();
+// After the terrain objects load: the buildings a co-op map adds block
+// movement like the map's own.
+void MarkBuildingsImpassable();
+
+} // namespace coop

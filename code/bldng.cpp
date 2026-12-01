@@ -10,6 +10,7 @@
 
 #ifndef MCLIB_h
 #include"mclib.h"
+#include "coop/coopmission.h"
 #endif
 
 #ifndef TEAM_H
@@ -926,7 +927,9 @@ long Building::setTeamId (long _teamId, bool setup)
 	{
 		//--------------------------------------------------------------------------
 		// If this building is set for a team that isn't in this session, kill it...
-		if (_teamId >= MPlayer->numTeams && (getObjectType()->getObjTypeNum() != GENERIC_HQ_BUILDING_OBJNUM))
+		// (a co-op map's enemy team is in the session: code/coop/coopmission.h)
+		if (_teamId >= MPlayer->numTeams && (getObjectType()->getObjTypeNum() != GENERIC_HQ_BUILDING_OBJNUM)
+			&& !(coop::EnemyTeamActive() && (_teamId == coop::kEnemyTeam)))
 			_teamId = -1;
 		captureTime = scenarioTime;
 		scoreTime = scenarioTime + 1.0;

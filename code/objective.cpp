@@ -1990,6 +1990,17 @@ void CObjective::Status(objective_status_type newStatus) {
 	m_changedStatus = true;
 }
 
+void CObjective::ForceSuccess() {
+	if (m_resolved)
+		return;
+	Status(OS_SUCCESSFUL);
+	action_list_type::EIterator it = m_actionList.Begin();
+	while (!it.IsDone()) {
+		(*it)->Execute();
+		it++;
+	}
+}
+
 bool CObjective::StatusChangedSuccess (void)
 {
 	if (!IsActive())

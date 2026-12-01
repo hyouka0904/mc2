@@ -1,0 +1,68 @@
+//****************************************************************************************//
+//
+//		CoopWave (ROADMAP M3, co-op missions)
+//		Reinforcements: holds the staging point until the players complete
+//		objective Trigger, then heads for (TargetX, TargetY) and fights there.
+//
+//		Brain cells:
+//			R_ENGAGE_RADIUS		cell 2, real --> radius in meters
+//			I_MOVE_SPEED		cell 9, integer --> 1 = FAST, 0 = SLOW
+//			I_TACTIC			cell 28, integer --> 0 thru 20
+//
+//		Static variables (from the mission):
+//			Trigger				integer, objective number (0 = first)
+//			TargetX, TargetY	real, where the wave goes
+//
+//****************************************************************************************//
+
+module CoopWave : integer;
+
+const
+    #include_ "OConst.abi"
+    #include_ "UnitConst.abi"
+type
+
+var
+
+	static position		Home;
+	static integer		Trigger;
+	static real			TargetX;
+	static real			TargetY;
+	static integer		Released;
+
+//----------------------------------------------------------------------------------------
+function Init;
+
+    code
+         #include_ "UBInit.abi"
+
+         SetEngageRadius(getRealMemory(R_ENGAGE_RADIUS));
+         SetDisEngageRadius(getRealMemory(R_ENGAGE_RADIUS) + 300.0);
+         SetSpeed(getIntegerMemory(I_MOVE_SPEED) == 1);
+         SetTactic(getIntegerMemory(I_TACTIC));
+         MoveAndFireON;
+         getObjectPosition(-1, Home);
+         Released = 0;
+
+endfunction;
+
+//----------------------------------------------------------------------------------------
+// Main Code
+//----------------------------------------------------------------------------------------
+
+code
+
+    initOrders;
+    if (Released == 0) then
+         if (CheckObjectiveStatus(Trigger) == 1) then
+              Released = 1;
+         endif;
+    endif;
+    if (Released == 0) then
+         Sentry(Home[0], Home[1]);
+    else
+         Sentry(TargetX, TargetY);
+    endif;
+    return(1);
+
+endmodule.

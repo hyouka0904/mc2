@@ -1141,7 +1141,12 @@ long TerrainTextures::createTransition (DWORD typeInfo, DWORD overlayInfo)
 			}
 		}
 
-		if (!listTransitionFile)
+		// The combined transitions are written back only in the editor: the
+		// game shares data/textures between maps, and the same file name
+		// holds different pixels for maps with and without a colour map (one
+		// map's copy broke another's terrain), and an installed game may not
+		// be writable. The game combines them again at load instead.
+		if (!listTransitionFile && InEditor)
 		{
 			//Check for the magic list and then for all of the textures on the magic list.
 			CreateDirectory(texturePath,NULL);
@@ -1316,19 +1321,22 @@ long TerrainTextures::createTransition (DWORD typeInfo, DWORD overlayInfo)
 				listTransitionFile->writeByte(0);
 			}
 
-			MemoryPtr lzBuffer = (MemoryPtr)malloc(mipSize * mipSize * sizeof(DWORD) * 2);
-			long bufferSize = LZCompress(lzBuffer,ourRAM,(mipSize * mipSize * sizeof(DWORD)));
+			if (InEditor)
+			{
+				MemoryPtr lzBuffer = (MemoryPtr)malloc(mipSize * mipSize * sizeof(DWORD) * 2);
+				long bufferSize = LZCompress(lzBuffer,ourRAM,(mipSize * mipSize * sizeof(DWORD)));
 
-			File txmFile;
-			txmFile.create(testPath);
-			txmFile.write(lzBuffer,bufferSize);
-			txmFile.close();
+				File txmFile;
+				txmFile.create(testPath);
+				txmFile.write(lzBuffer,bufferSize);
+				txmFile.close();
+				free(lzBuffer);
+			}
 				
 			if (kmp == 0)
 				txmResult = result;
 
 			tileRAMHeap->Free(ourRAM);
-			free(lzBuffer);
 		}
 
 		transitions[nextTransition].transitionIndex = typeInfo;

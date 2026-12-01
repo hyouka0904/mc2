@@ -177,6 +177,9 @@ jobs:
       - name: Co-op room tutorial question, cards and "don't ask again" across a restart
         run: python3 scripts/run_net_test.py game --scenario tutorial --out net_tutorial --timeout 600
 
+      - name: Co-op mission coop01, enemy force on both machines, phases and extraction win
+        run: python3 scripts/run_net_test.py game --scenario mission --out net_mission --timeout 900
+
       - name: Upload screenshot and log
         if: always()
         uses: actions/upload-artifact@v4
@@ -201,6 +204,7 @@ jobs:
             net_coop/
             net_ammo/
             net_tutorial/
+            net_mission/
 
   build-macos:
     # Apple Silicon, Metal through SDL3 GPU. No GPU on the runner for the

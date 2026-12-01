@@ -291,13 +291,25 @@ void MPParameterScreen::begin()
 
 	if ( MPlayer->isHost() )
 	{
-		// A new room starts with the first multiplayer map instead of none.
+		// A new room starts with the first multiplayer map instead of none;
+		// a new-mode room with the mode's own map (data/coop/coop_modes.fit).
 		if ( !strlen( MPlayer->missionSettings.map ) )
 		{
+			const char* first = "mc2_m01";
+			if ( getenv( "MC2_NET_TEST_MAP" ) && getenv( "MC2_NET_TEST_MAP" )[0] )	// tests: a fixed map in any mode
+				first = getenv( "MC2_NET_TEST_MAP" );
+			else if ( IsNewGameMode( MPlayer->missionSettings ) )
+			{
+				const char* modeMap = coop::Coop().modes[MPlayer->missionSettings.gameMode].defaultMap;
+				FullPathFileName modeMapPath;
+				modeMapPath.init( missionPath, modeMap, ".fit" );
+				if ( modeMap[0] && fileExists( modeMapPath ) )
+					first = modeMap;
+			}
 			FullPathFileName defaultMap;
-			defaultMap.init( missionPath, "mc2_m01", ".fit" );
+			defaultMap.init( missionPath, first, ".fit" );
 			if ( fileExists( defaultMap ) )
-				strcpy( MPlayer->missionSettings.map, "mc2_m01" );
+				snprintf( MPlayer->missionSettings.map, sizeof(MPlayer->missionSettings.map), "%s", first );
 		}
 		if ( strlen( MPlayer->missionSettings.map ) )
 			setMission( MPlayer->missionSettings.map, !returning && status != NEXT );
@@ -577,7 +589,13 @@ bool MPParameterScreen::prepareLoadout()
     if (!hasPreparation || preparationRevision != revision ||
         preparationBudget != player->cBills || preparationFaction != faction)
     {
-        LogisticsData::instance->setPurchaseFile(pPurchaseFiles[MPlayer->missionSettings.allTech ? 4 : faction]);
+        // M3 C3: a new-mode map may bring its own shop instead of the faction's
+        char mapShop[64];
+        if (IsNewGameMode(MPlayer->missionSettings) &&
+            coop::MapPurchaseFile(MPlayer->missionSettings.map, mapShop, sizeof(mapShop)))
+            LogisticsData::instance->setPurchaseFile(mapShop);
+        else
+            LogisticsData::instance->setPurchaseFile(pPurchaseFiles[MPlayer->missionSettings.allTech ? 4 : faction]);
         if (LogisticsData::instance->setCurrentMission(MPlayer->missionSettings.map) != NO_ERR)
             return false;
         preparationRevision = revision;
@@ -1038,6 +1056,21 @@ void MPParameterScreen::setMission( const char* fileName, bool resetData )
 			MPlayer->missionSettings.maxPlayers = lTmp;
 		else
 			MPlayer->missionSettings.maxPlayers = 8;
+		// M3: a map made for a new mode sets the room's mode; an original map
+		// is played in the original game (tests may keep MC2_GAME_MODE)
+		{
+			char gameMode[32] = "";
+			missionFile.readIdString( "GameMode", gameMode, 31 );
+			coop::GameMode mode = coop::ModeFromName( gameMode );
+			if ( mode == coop::MODE_CLASSIC )
+				mode = coop::ModeFromName( getenv( "MC2_GAME_MODE" ) );
+			if ( MPlayer->missionSettings.gameMode != mode )
+			{
+				printf( "[net] game mode %s (map %s)\n", coop::ModeName( mode ), fileName );
+				fflush( stdout );
+			}
+			MPlayer->missionSettings.gameMode = mode;
+		}
 		if ( IsNewGameMode( MPlayer->missionSettings ) )
 		{
 			// the mode's room size (data/coop/coop_modes.fit) within the map's

@@ -166,6 +166,17 @@ scripts/prepare_game_dir.sh build mc2srcdata game
 
 這個腳本會把資料工具複製到 `mc2srcdata/build_scripts`，執行資料建置（約 15 秒），
 再把資料、執行檔、`libmc2res.so` 與 `shaders/` 組合到 `game/` 目錄。
+它也會複製 repo 的 `data/coop`、`data/tutorial` 和 `data/missions`（合作模式的 AI 腳本和商店），並產生合作地圖。
+
+#### 合作地圖
+
+合作地圖不放在 repo 裡：`scripts/build_coop_maps.py <mc2srcdata> <game>` 用原版多人地圖加上 `scripts/coop_maps/<名稱>.json` 的配置，產生 `data/missions/<名稱>.fit` 和 `.pak`。地形、水面、地表色圖和樹木沿用原圖，配置檔指定：
+
+- `anchors`：具名座標點，其他項目用 `"at"` 加上 `dx`/`dy` 參照。
+- `objects`：新增的建築和砲塔（物件編號取自 `object2.pak`，第 7 隊是敵軍；`parent` 把砲塔連到控制塔、控制塔連到發電機）；`swaps`：把原圖的物件換成別的類型（用索引指定；不刪除物件，因為地圖記錄了它們佔的格子）。
+- `units`：敵軍（`tier`：玩家人數達到這個值才出現；`brain`：`CoopGuard`，或 `CoopWave` 加上觸發目標 `trigger` 和目的地 `target`）；`drop_zones`：玩家出生點。
+- `objectives`：原版的目標系統（`DestroySpecificStructure`、`CaptureSpecificStructure`、`MoveAnyUnitToArea`、`MoveAllSurvivingMechsToArea`、`BooleanFlagIsSet`；動作 `SetBooleanFlag`、`DisplayResourceTextMessage`），用旗標串起各階段。
+- `coop`：`[CoopMission]` 的設定（`ExtractionObjective`、`ExtractionTime`、`ResupplyObjective`）；`settings`：`[MissionSettings]` 的設定，例如 `GameMode = "coop"` 和 `PurchaseFile`。
 
 若無法取得 LFS 動畫檔，可以用 1 秒的測試畫面代替（遊戲可正常執行，只是過場動畫是測試畫面）：
 
@@ -234,6 +245,7 @@ cd game && ./mc2
 - `scripts/run_net_test.py game --scenario ammo`：同 battle，但在 coop 房間。彈藥有限，交火會消耗，`MC2_COOP_TEST_SUPPLY=80` 把所有單位補滿，客端彈藥跟著主機（`MCMSG_AMMO_UPDATE` 每秒一次；新模式下客端不自己扣彈）。
 - `scripts/run_net_test.py game --scenario classic_ammo`：原版房間由房主取消「無限彈藥」，雖然雙方選項畫面都開著無限彈藥（那個選項只管戰役和單人任務），兩邊彈藥都要會減少。
 - `scripts/run_net_test.py game --scenario tutorial`：coop 房間的教學（`code/mptutorial.h`、`data/tutorial/coop.fit`），一個人分三次執行：進房間時的詢問、按「是」、用 Enter 和點擊翻頁、Esc 跳過、房間的「教學」按鈕重新開始；接著按「不再提示」，`options.cfg` 要記下 `ModeTutorialsOff`，重開遊戲後不再詢問。其他情境一開始就關掉詢問（`ModeTutorialsOff = 30`），以免擋住房間。
+- `scripts/run_net_test.py game --scenario mission`：兩人玩合作地圖 `coop01`（由 `scripts/build_coop_maps.py` 產生，見「合作地圖」）。雙方都要載入地圖上的敵軍（兩人份），主機的部隊衝向敵軍（`MC2_NET_TEST_CHARGE`），雙方看到的存活敵軍要一致。`MC2_COOP_TEST_OBJECTIVES=12` 讓主機每 12 秒完成下一個主要目標：各階段要依序完成（0、1、2，隱藏的第三階段觸發後是 4、5），第一波增援要離開集結點，雙方都要看到玩家勝利。上面的 M2 情境都在 WetWork 上跑（`MC2_NET_TEST_MAP=mc2_m01`），以免碰到敵軍。
 
 ### 房間裡的版本
 

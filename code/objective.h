@@ -705,6 +705,8 @@ public:
 	objectives. */
 	objective_status_type Status(CObjectives &objectives);
 	void Status(objective_status_type newStatus);
+	/* Test aid (co-op missions): resolves the objective as successful and runs its actions. */
+	void ForceSuccess();
 	/* The following function evaluates the status of the objective in the context of the given
 	objectives. It returns a bool telling me if the objective has failed or been completed since I last checked!*/
 	bool StatusChangedSuccess (void);
