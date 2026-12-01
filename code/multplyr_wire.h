@@ -12,7 +12,7 @@
 
 #include <cstddef>
 
-#define MC2_NET_PROTOCOL_STAMP	"MC2NET-8"		// bump when the wire format changes
+#define MC2_NET_PROTOCOL_STAMP	"MC2NET-9"		// bump when the wire format changes
 
 #pragma pack(1)
 // Discovery answer payload (see GosNetSession::setDiscoveryPayload).
@@ -141,4 +141,15 @@ typedef struct _NetAmmoEntry {
 	unsigned char	numTypes;
 	unsigned short	amount[NET_AMMO_TYPES];
 } NetAmmoEntry;
+
+// MCMSG_COOP_RESULT (co-op maps, M3 C4): host -> all when the mission ends.
+// The results screen's co-op lines (code/coop/coopmission.h CoopResult).
+typedef struct _NetCoopResult {
+	unsigned char	type;				// MCMSG_COOP_RESULT
+	unsigned char	success;
+	unsigned char	primaryDone, primaryTotal;
+	unsigned char	optionalDone, optionalTotal;
+	unsigned char	pad[2];
+	int				damage[8];			// by commander id
+} NetCoopResult;
 #pragma pack()

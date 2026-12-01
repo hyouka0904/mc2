@@ -1,0 +1,66 @@
+# Co-op Missions
+
+[繁體中文](coop.zh-TW.md) ｜ [Back to README](../../README.md)
+
+1–4 players on the same local network (or a virtual LAN) fight a computer-controlled enemy together. Hosting, joining, the firewall and connection problems work as in a LAN skirmish: see the [LAN skirmish manual](lan-skirmish.md).
+
+## Starting a co-op mission
+
+1. Main menu → **Multiplayer** → **Local Network** → **Host Game**, as for a skirmish.
+2. In the room, press **Load Map** and pick a map under **Co-op Missions** (for now "Carver V: Mining Base"). Picking a co-op map turns the room into a co-op room; picking any other map turns it back into a skirmish.
+3. The first time you enter a co-op room, the game asks whether you want the tutorial: Yes, No or Don't ask again. The **Tutorial** button at the bottom left of the room shows it again at any time.
+4. Once the others have joined, everyone presses **Prepare** to buy mechs and assign pilots, then **Ready** to return to the room. When everyone is ready, the host presses **Start Game**. The host may also start alone.
+
+## Co-op room rules
+
+- All players are on one team; the team setting does not matter.
+- **Budget**: everyone gets the same budget, which shrinks as more players join (1 player 100%, 2 players 60%, 3 players 45%, 4 players 35% of 1.5 million C-Bills). When someone joins or leaves, players who already prepared prepare again.
+- **Shop**: only the map's mechs (three light, three medium, three heavy) and weapons.
+- **Drop weight**: 300 tons per player.
+- **Limited ammo**: ammo runs out. See Resupply below.
+- **Enemy force** grows with the room: about 19 units for 1 player, 30 for 2, 41 for 3, 46 for 4.
+- The preparation panel on the right of the room lists every teammate's drop.
+
+## Carver V: Mining Base
+
+After the Carver V campaign a pirate alliance took over the mining base. You are the mercenaries hired to clear them out, starting in the southwest corner.
+
+| Phase | Primary objectives | Where |
+|---|---|---|
+| 1. Break the outer defenses | Destroy both turret generators (their turrets stop) | Southwest and south bases |
+| 2. Take the base | Destroy both power plants; capture the supply depot | East base; the mine in the middle |
+| 3. Command center | Destroy the pirate command center | Northeast base |
+| 4. Extraction | Bring every surviving mech to the landing zone within 5 minutes | North of the map |
+
+- Each phase's objectives appear once the previous phase is done (the objectives button lists them; markers show them on the map).
+- The enemy sends reinforcements as each phase is completed.
+- During the extraction the chat shows the time left.
+
+**Optional objectives** (they do not decide the outcome):
+
+- Reach the trapped squad in the northwest base with any unit: every unit's ammo is refilled.
+- Destroy the three ammo dumps in the north base.
+
+**Winning and losing**: the extraction wins. Losing all units, or running out of time during the extraction, fails the mission.
+
+## Resupply
+
+- **Supply depot**: once the depot in the mine is captured, select a damaged mech and right-click the depot to send it there for repairs and ammo.
+- **Repair truck**: can be bought during preparation and follows the force.
+- **Optional objective reward**: rescuing the trapped squad refills everyone's ammo.
+- When a unit has a fifth of its ammo left, the ammo bar in its info window flashes red.
+
+## Results screen
+
+After the mission the screen shows:
+
+- The outcome (accomplished or failed), the primary and optional objectives done, and a rating.
+  - Rating: **S** with every primary and optional objective done, **A** with one optional objective, **B** with the primary objectives only, **D** when the mission failed.
+- Every player's score, kills and damage taken.
+
+**Next** returns to the room for another round.
+
+## Current limits
+
+- One co-op map for now. Escort, salvage and recon missions come in later versions.
+- The salvage craft and units leaving the battlefield are not synchronized yet; as in a skirmish, turn the salvage craft off.

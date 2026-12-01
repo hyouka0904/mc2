@@ -43,6 +43,8 @@ CObjective* ObjectiveAt(long index)
 }
 
 bool g_enemyTeam = false;
+float g_damage[8];
+CoopResult g_result;
 
 // Test aid (run_net_test.py --scenario mission): MC2_COOP_TEST_OBJECTIVES=<s>
 // makes the host complete the next active primary objective every <s>
@@ -86,6 +88,9 @@ bool EnemyTeamActive()
 void CoopMissionLoad(FitIniFile* missionFile)
 {
 	g = Script();
+	g_result = CoopResult();
+	for (float& d : g_damage)
+		d = 0.0f;
 	if (!missionFile || missionFile->seekBlock("CoopMission") != NO_ERR)
 		return;
 	g.active = true;
@@ -97,6 +102,7 @@ void CoopMissionLoad(FitIniFile* missionFile)
 void CoopMissionReset()
 {
 	g = Script();
+	g_result = CoopResult();
 }
 
 float CoopExtractionLeft()
@@ -165,6 +171,67 @@ void MarkBuildingsImpassable()
 		}
 	}
 	fprintf(stderr, "[coop] %ld buildings and turrets block movement\n", n);
+}
+
+} // namespace coop
+
+namespace coop {
+
+void NoteDamageTaken(long commanderId, float damage)
+{
+	if (!g.active || !MPlayer || !MPlayer->isServer() || commanderId < 0 || commanderId >= 8
+		|| commanderId == kEnemyCommander || damage <= 0.0f)
+		return;
+	g_damage[commanderId] += damage;
+}
+
+void BuildCoopResult(bool success, CoopResult& out)
+{
+	out = CoopResult();
+	out.valid = true;
+	out.success = success;
+	for (int i = 0; i < 8; i++)
+		out.damage[i] = (int)(g_damage[i] + 0.5f);
+	if (!Team::home)
+		return;
+	for (CObjectives::EIterator it = Team::home->objectives.Begin(); !it.IsDone(); it++) {
+		CObjective* o = *it;
+		if (o->IsHiddenTrigger())
+			continue;
+		const bool done = o->IsActive() && o->Status() == OS_SUCCESSFUL;
+		if (o->Priority() == 1) {
+			out.primaryTotal++;
+			out.primaryDone += done ? 1 : 0;
+		}
+		else {
+			out.optionalTotal++;
+			out.optionalDone += done ? 1 : 0;
+		}
+	}
+}
+
+void SetCoopResult(const CoopResult& result)
+{
+	g_result = result;
+}
+
+const CoopResult& LastCoopResult()
+{
+	return g_result;
+}
+
+char CoopRating(const CoopResult& r)
+{
+	if (!r.success || r.primaryDone < r.primaryTotal)
+		return 'D';
+	if (r.optionalTotal > 0 && r.optionalDone >= r.optionalTotal)
+		return 'S';
+	return r.optionalDone > 0 ? 'A' : 'B';
+}
+
+bool CoopMissionActive()
+{
+	return g.active;
 }
 
 } // namespace coop

@@ -1106,6 +1106,7 @@ bool MultiPlayer::calcMissionStatus (void) {
 	endMission = true;
 	printf("[net] mission over, winning team %ld\n", winner);
 	fflush(stdout);
+	sendCoopResult(winner > -1);
 	sendEndMission(winner);
 	return(true);
 }
@@ -1118,6 +1119,7 @@ void MultiPlayer::abortMission (void) {
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
 		playerInfo[i].winner = false;
 	endMission = true;
+	sendCoopResult(false);
 	sendEndMission(-1);
 	printf("[net] mission ended by the host\n");
 	fflush(stdout);

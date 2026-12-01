@@ -7,6 +7,7 @@ MPStats.cpp			: Implementation of the MPStats component.
 \*************************************************************************************************/
 
 #include"mpstats.h"
+#include "coop/coopmission.h"
 #include"../res/resource.h"
 #include"missionbriefingscreen.h"
 #include"chatwindow.h"
@@ -135,6 +136,17 @@ void MPStats::begin()
 	cLoadString( IDS_MP_LM_MAP_LIST_MAX_PLAYERS, text, 255 );
 	sprintf( text2, text, numPlayers );
 	textObjects[7].setText( text2 );
+
+	// M3 C4: a co-op mission shows its outcome, objectives and rating instead
+	const coop::CoopResult& coopResult = coop::LastCoopResult();
+	if ( coopResult.valid )
+	{
+		textObjects[6].setText( coopResult.success ? IDS_COOP_RESULT_WIN : IDS_COOP_RESULT_LOSS );
+		cLoadString( IDS_COOP_RESULT_LINE, text, 255 );
+		snprintf( text2, sizeof(text2), text, coopResult.primaryDone, coopResult.primaryTotal,
+				  coopResult.optionalDone, coopResult.optionalTotal, coop::CoopRating( coopResult ) );
+		textObjects[7].setText( text2 );
+	}
 
 
 
@@ -358,7 +370,8 @@ void MPStatsEntry::setData(const MC2Player* data, bool bShowScore )
 		textObjects[1].setText( "" );
 		textObjects[2].setText( IDS_MP_STATS_SCORE );
 		textObjects[3].setText( IDS_MP_STATS_KILLS );
-		textObjects[4].setText( IDS_MP_STATS_LOSSES );
+		// co-op: everyone is on one team; the damage taken replaces the losses
+		textObjects[4].setText( coop::LastCoopResult().valid ? IDS_COOP_DAMAGE : IDS_MP_STATS_LOSSES );
 	}
 	else
 	{
@@ -388,6 +401,9 @@ void MPStatsEntry::setData(const MC2Player* data, bool bShowScore )
 		textObjects[3].setText( team );
 
 		sprintf( team, "%d", data->losses );
+		const coop::CoopResult& coopResult = coop::LastCoopResult();
+		if ( coopResult.valid && data->commanderID >= 0 && data->commanderID < 8 )
+			sprintf( team, "%d", coopResult.damage[(int)data->commanderID] );
 		textObjects[4].setText( team );
 
 	}

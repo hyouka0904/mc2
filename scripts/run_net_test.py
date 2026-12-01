@@ -69,7 +69,8 @@ the map's enemy force loads on both machines (scaled for two players), the
 host's units charge it, and both machines must agree on the fight. The host
 completes a primary objective every 12 seconds (MC2_COOP_TEST_OBJECTIVES):
 the phases must follow in order, the first reinforcements must set out, and
-both machines must see the players win after the extraction.
+both machines must see the players win after the extraction, with the
+co-op result (objectives 5/5, optional 0/2, rating B).
 --scenario classic_ammo: as battle in an original-game room, but the host
 unticks Unlimited Ammo in the room. Ammo must run down on both machines,
 whatever the players' own Options say (they default to unlimited ammo).
@@ -503,6 +504,9 @@ def check_mission(host_dir, client_dir):
     for what, text in (("host", host_log), ("client", client_log)):
         if "[net] mission over, winning team 0" not in text:
             problems.append("%s did not see the players win" % what)
+        # the results screen's co-op lines (MCMSG_COOP_RESULT on the client)
+        if "[coop] result: success, objectives 5/5, optional 0/2, rating B" not in text:
+            problems.append("%s lacks the co-op result (success, 5/5, 0/2, B)" % what)
     # the first reinforcements leave their staging point (6300, -1100) once
     # objective 0 is done
     start = h_units[common[0]]

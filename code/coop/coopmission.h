@@ -40,6 +40,7 @@ inline bool EnemyPartLoads(long tier, int players) {
 // Load at mission start (Reset when the map has none).
 void CoopMissionLoad(FitIniFile* missionFile);
 void CoopMissionReset();
+bool CoopMissionActive();	// the mission loaded has a [CoopMission] block
 // Every frame on every machine: extraction warnings in the chat; on the
 // host also the rewards.
 void UpdateCoopMission();
@@ -47,6 +48,24 @@ void UpdateCoopMission();
 float CoopExtractionLeft();
 // The host's mission status check: true once the extraction ran out.
 bool CoopMissionFailed();
+// M3 C4, the results screen. The host counts the damage each player's
+// units take on a co-op map and, when the mission ends, sends it with the
+// objectives done (MCMSG_COOP_RESULT); every machine keeps the last result.
+struct CoopResult {
+	bool	valid;
+	bool	success;
+	int		damage[8];			// by commander id
+	int		primaryDone, primaryTotal;
+	int		optionalDone, optionalTotal;
+};
+void NoteDamageTaken(long commanderId, float damage);
+void BuildCoopResult(bool success, CoopResult& out);	// the host
+void SetCoopResult(const CoopResult& result);
+const CoopResult& LastCoopResult();
+// S: every objective; A: every primary and one optional; B: primaries
+// only; D: failed.
+char CoopRating(const CoopResult& result);
+
 // After the terrain objects load: the buildings a co-op map adds block
 // movement like the map's own.
 void MarkBuildingsImpassable();

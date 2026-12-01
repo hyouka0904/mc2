@@ -205,7 +205,8 @@ enum {
 	MCMSG_REINFORCEMENT,
 	MCMSG_PAUSE,						// network pause (request / host decision)
 	MCMSG_LOADOUT,						// new LAN modes: a player's preparation (NetLoadout)
-	MCMSG_AMMO_UPDATE					// new LAN modes: ammo of every unit (NetAmmoUpdate)
+	MCMSG_AMMO_UPDATE,					// new LAN modes: ammo of every unit (NetAmmoUpdate)
+	MCMSG_COOP_RESULT					// co-op maps: the results screen's lines (NetCoopResult)
 };
 
 #define	MAXLEN_SESSION_NAME			25
@@ -1795,6 +1796,8 @@ class MultiPlayer {
 		void clearLoadouts (long commanderID = -1);	// -1: everybody's
 		void sendAmmoUpdate (void);
 		void handleAmmoUpdate (NETPLAYER sender, const unsigned char* data, int size);
+		void sendCoopResult (bool success);
+		void handleCoopResult (NETPLAYER sender, const unsigned char* data, int size);
 		const struct _NetLoadout* getLoadout (long commanderID);	// null when unknown
 		bool waitFor (bool (MultiPlayer::*done)(void), float timeoutSeconds);
 		bool startLoadingReady (void);

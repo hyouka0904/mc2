@@ -11,6 +11,7 @@
 #ifndef MCLIB_H
 #include"mclib.h"
 #endif
+#include"coop/coopmission.h"
 #include"coop/modifiers.h"
 
 #ifndef GAMEOBJ_H
@@ -7190,6 +7191,7 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 
 	if (!MPlayer && CantTouchThis && pilot->onHomeTeam())
 		return(NO_ERR);
+	coop::NoteDamageTaken(getCommanderId(), shotInfo->damage);	// co-op results (M3 C4)
 
 	//-----------------
 	// FOR DEBUGGING...

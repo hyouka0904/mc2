@@ -2,6 +2,7 @@
 // The new LAN modes' part of the MultiPlayer class (ROADMAP M2): players
 // share their preparation (NetLoadout) so the teammate panel can show it.
 // The original multiplayer game never sends or reads these messages.
+#include "coop/coopmission.h"
 #include"mclib.h"
 #include"multplyr.h"
 #include"multplyr_wire.h"
@@ -187,4 +188,56 @@ void MultiPlayer::handleAmmoUpdate (NETPLAYER sender, const unsigned char* data,
 			if (mover->getAmmoTypeTotal(t) != (long)e.amount[t])
 				mover->setAmmoTypeTotal(t, e.amount[t]);
 	}
+}
+
+//---------------------------------------------------------------------------
+// M3 C4: the co-op results (objectives done, damage taken), host -> all at
+// the end of a co-op mission, before the end message.
+
+void MultiPlayer::sendCoopResult (bool success) {
+
+	coop::CoopResult result;
+	memset(&result, 0, sizeof(result));
+	if (!iAmHost || !coop::CoopMissionActive()) {
+		coop::SetCoopResult(result);
+		return;
+	}
+	coop::BuildCoopResult(success, result);
+	coop::SetCoopResult(result);
+	NetCoopResult msg;
+	memset(&msg, 0, sizeof(msg));
+	msg.type = MCMSG_COOP_RESULT;
+	msg.success = result.success ? 1 : 0;
+	msg.primaryDone = (unsigned char)result.primaryDone;
+	msg.primaryTotal = (unsigned char)result.primaryTotal;
+	msg.optionalDone = (unsigned char)result.optionalDone;
+	msg.optionalTotal = (unsigned char)result.optionalTotal;
+	for (int i = 0; i < 8; i++)
+		msg.damage[i] = result.damage[i];
+	printf("[coop] result: %s, objectives %d/%d, optional %d/%d, rating %c\n", result.success ? "success" : "failed",
+		   result.primaryDone, result.primaryTotal, result.optionalDone, result.optionalTotal, coop::CoopRating(result));
+	fflush(stdout);
+	sendMessage(0, &msg, sizeof(msg), true);
+}
+
+void MultiPlayer::handleCoopResult (NETPLAYER sender, const unsigned char* data, int size) {
+
+	if (size < (int)sizeof(NetCoopResult))
+		return;
+	NetCoopResult msg;
+	memcpy(&msg, data, sizeof(msg));
+	coop::CoopResult result;
+	memset(&result, 0, sizeof(result));
+	result.valid = true;
+	result.success = msg.success != 0;
+	result.primaryDone = msg.primaryDone;
+	result.primaryTotal = msg.primaryTotal;
+	result.optionalDone = msg.optionalDone;
+	result.optionalTotal = msg.optionalTotal;
+	for (int i = 0; i < 8; i++)
+		result.damage[i] = msg.damage[i];
+	coop::SetCoopResult(result);
+	printf("[coop] result: %s, objectives %d/%d, optional %d/%d, rating %c\n", result.success ? "success" : "failed",
+		   result.primaryDone, result.primaryTotal, result.optionalDone, result.optionalTotal, coop::CoopRating(result));
+	fflush(stdout);
 }

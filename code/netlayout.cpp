@@ -30,6 +30,7 @@ uint32_t NetLayoutHash()
         sizeof(NetLoadout),
         sizeof(NetAmmoUpdate),
         sizeof(NetAmmoEntry),
+        sizeof(NetCoopResult),
         sizeof(MCMSG_Generic),
         sizeof(MCMSG_PlayerCID),
         sizeof(MCMSG_PlayerUpdate),

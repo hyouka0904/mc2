@@ -2098,6 +2098,10 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 			if (iAmHost) return;
 			handleAmmoUpdate(sender, buffer, size);
 			break;
+		case MCMSG_COOP_RESULT:
+			if (iAmHost) return;
+			handleCoopResult(sender, buffer, size);
+			break;
 		case MCMSG_WORLD_UPDATE:
 			if (iAmHost) return;
 			NEED(MCMSG_WorldUpdate);
