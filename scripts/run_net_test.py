@@ -461,6 +461,7 @@ def main():
     xvfb, display = start_xvfb("800x600")
     deadline = time.time() + args.timeout
     host = client = None
+    host_dir = client_dir = None
     try:
         version_test = args.scenario == "version"
         rejoin = args.scenario == "rejoin"
@@ -642,6 +643,16 @@ def main():
             problems += check_classic_ammo(host_dir, client_dir)
     for p in problems:
         print("  FAIL: " + p)
+    if problems:
+        # the CI job output is often all there is to go on
+        for name, d in (("host", host_dir), ("client", client_dir)):
+            path = os.path.join(d, "game.log") if d else None
+            if path and os.path.exists(path):
+                lines = [l.rstrip() for l in open(path, errors="replace")
+                         if re.search(r"\[(net|coop)\]|FATAL|ASSERT|STOP|Segmentation", l)]
+                print("  --- %s log (%d lines, last 60) ---" % (name, len(lines)))
+                for l in lines[-60:]:
+                    print("    " + l)
     print("PASS" if not problems else "FAILED")
     return 1 if problems else 0
 
