@@ -1,0 +1,52 @@
+//****************************************************************************************//
+//
+//		GoTarget (ROADMAP M4, generated maps)
+//		Heads for (TargetX, TargetY) from the start and holds there.
+//
+//		Brain cells:
+//			R_ENGAGE_RADIUS		cell 2, real --> radius in meters
+//			I_MOVE_SPEED		cell 9, integer --> 1 = FAST, 0 = SLOW
+//			I_TACTIC			cell 28, integer --> 0 thru 20
+//
+//		Static variables (from the mission):
+//			TargetX, TargetY	real, where the unit goes
+//
+//****************************************************************************************//
+
+module GoTarget : integer;
+
+const
+    #include_ "OConst.abi"
+    #include_ "UnitConst.abi"
+type
+
+var
+
+	static real			TargetX;
+	static real			TargetY;
+
+//----------------------------------------------------------------------------------------
+function Init;
+
+    code
+         #include_ "UBInit.abi"
+
+         SetEngageRadius(getRealMemory(R_ENGAGE_RADIUS));
+         SetDisEngageRadius(getRealMemory(R_ENGAGE_RADIUS) + 300.0);
+         SetSpeed(getIntegerMemory(I_MOVE_SPEED) == 1);
+         SetTactic(getIntegerMemory(I_TACTIC));
+         MoveAndFireON;
+
+endfunction;
+
+//----------------------------------------------------------------------------------------
+// Main Code
+//----------------------------------------------------------------------------------------
+
+code
+
+    initOrders;
+    Sentry(TargetX, TargetY);
+    return(1);
+
+endmodule.

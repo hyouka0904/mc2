@@ -385,6 +385,52 @@ def check_solo(host_dir, host_status):
     return problems
 
 
+GENMAP_FRAMES = 21000
+
+
+def check_genmap(host_dir, host_status):
+    """M4 G0: the generated map loads, its movement data is built from the
+    heights, and the enemy mech goes round the ridge to its target."""
+    import genmap_poc as g
+    problems = []
+    log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
+    if host_status != 0:
+        problems.append("host exit status %s" % host_status)
+    problems += ["host log has %r" % b for b in FORBIDDEN if b in log]
+    built = re.search(r"\[gen\] move data built: (\d+)x\d+ cells, (\d+) blocked, (\d+) areas", log)
+    if not built:
+        problems.append("host log lacks the movement data of the generated map")
+    else:
+        print("  move data: %s cells a side, %s blocked, %s areas" % built.groups())
+    if "[coop] enemy force: 1 mechs" not in log:
+        problems.append("the enemy mech did not load")
+    track = [tuple(float(v) for v in m.groups()) for m in
+             re.finditer(r"\[track\] (\d+) \d+ %d (-?\d+) (-?\d+)" % g.ENEMY, log)]
+    if len(track) < 10:
+        problems.append("only %d positions of the enemy mech" % len(track))
+        return problems
+    x0, y0 = track[0][1:]
+    xe, ye = track[-1][1:]
+    if math.hypot(x0 - g.START[0], y0 - g.START[1]) > 200:
+        problems.append("the enemy mech started at %.0f, %.0f" % (x0, y0))
+    on_ridge = [(t, x, y) for t, x, y in track if abs(x) < g.RIDGE_WIDTH * 0.8 and y < g.RIDGE_END]
+    if on_ridge:
+        problems.append("the enemy mech crossed the ridge at %.0f, %.0f (second %.0f)" %
+                        (on_ridge[0][1], on_ridge[0][2], on_ridge[0][0]))
+    north = max(y for _, _, y in track)
+    if north < g.RIDGE_END:
+        problems.append("the enemy mech never went north of the ridge (furthest y %.0f)" % north)
+    arrived = [t for t, x, y in track if math.hypot(x - g.TARGET[0], y - g.TARGET[1]) < 400]
+    if not arrived:
+        problems.append("the enemy mech did not reach its target (ended at %.0f, %.0f)" % (xe, ye))
+    else:
+        walked = sum(math.hypot(b[1] - a[1], b[2] - a[2]) for a, b in zip(track, track[1:]))
+        print("  the enemy mech reached its target after %.0f s, walking %.0f (straight %.0f), "
+              "furthest north %.0f" % (arrived[0] - track[0][0], walked,
+                                       math.hypot(g.TARGET[0] - g.START[0], g.TARGET[1] - g.START[1]), north))
+    return problems
+
+
 def check_effects(host_dir, host_status):
     problems = []
     log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
@@ -584,7 +630,7 @@ def main():
     ap.add_argument("--renderer", default="gl")
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
-    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission"), default="battle")
+    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission", "genmap"), default="battle")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
@@ -614,6 +660,7 @@ def main():
         hostlost = args.scenario == "hostlost"
         solo = args.scenario == "solo"
         effects = args.scenario == "effects"
+        genmap = args.scenario == "genmap"
         # Try starting before preparation, then give both players time to finish.
         start_frame = 7900 if logistics else 6700
         # co-op: the budget shrinks when the client joins (about frame 2400
@@ -629,6 +676,15 @@ def main():
             host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display,
                                    {"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_BURN": "1"},
                                    captures="6500,8900,11900")
+        elif genmap:
+            # alone on the generated map (scripts/genmap_poc.py): the mission
+            # runs from about frame 5700 while the enemy mech walks round the
+            # ridge; the game exits at the end
+            script = host_room_script() + prepare_mech(1700) + click(3200, *START_GAME)
+            host, host_dir = start("host", script, GENMAP_FRAMES, game_dir, out, args.renderer, display,
+                                   {"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "gen_poc",
+                                    "MC2_TRACK_UNITS": "5"},
+                                   captures="6000,%d" % (GENMAP_FRAMES - 10))
         elif solo:
             # alone: prepare, start at 3200 (the mission runs from about 5700),
             # end it at 8700 and leave the stats screen at 9900
@@ -680,7 +736,7 @@ def main():
                 break
             time.sleep(0.5)
         statuses = {}
-        if effects:
+        if effects or genmap:
             statuses["host"] = host.wait(timeout=max(1, deadline - time.time()))
         elif solo:
             statuses["host"] = host.wait(timeout=max(1, deadline - time.time()))
@@ -766,6 +822,8 @@ def main():
     print("net test (%s, %s): logs in %s" % (args.scenario, args.renderer, out))
     if effects:
         problems = check_effects(host_dir, statuses["host"])
+    elif genmap:
+        problems = check_genmap(host_dir, statuses["host"])
     elif solo:
         problems = check_solo(host_dir, statuses["host"])
         classic_log = open(os.path.join(classic_dir, "game.log"), errors="replace").read()

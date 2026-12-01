@@ -227,6 +227,7 @@ set(SOURCES
     "code/coop/coopconfig.cpp"
     "code/coop/coopconfig_load.cpp"
     "code/coop/coopmission.cpp"
+    "code/gen/genmap.cpp"
     "code/coop/modifiers.cpp"
     "code/coop/coophooks.cpp"
     "code/coop/tutorial.cpp"

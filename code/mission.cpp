@@ -17,6 +17,7 @@
 #include"coop/coophooks.h"
 #include"coop/coopmission.h"
 #include"coop/coopconfig.h"
+#include"gen/genmap.h"
 #include<vector>
 
 #ifndef MISSION_H
@@ -506,6 +507,7 @@ long Mission::update (void)
 			ObjectManager->update(true, true, true);
 			coop::UpdateUnitEffects(frameLength);	// new LAN modes (M2 S4)
 			coop::UpdateCoopMission();				// co-op maps (M3)
+			gen::TrackUnits();						// test aid (M4)
 		}
 
 		ProfileTime(MCTimeCraterUpdate,craterManager->update());
@@ -2198,9 +2200,14 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	MOVE_init(SimpleMovePathRange);
 	if (pakFile.seekPacket(4) == NO_ERR)
 	{
-		if (pakFile.getPacketSize() != 0)
+		// M4: a generated map brings no movement data; build it from the heights
+		const bool generated = (pakFile.getPacketSize() == 0) && gen::IsGeneratedMap(missionFile);
+		if (generated)
+			gen::BuildMoveData();
+		if (generated || (pakFile.getPacketSize() != 0))
 		{
-			MOVE_readData(&pakFile, 4);
+			if (!generated)
+				MOVE_readData(&pakFile, 4);
 			if (GlobalMoveMap[0]->badLoad)
 				Fatal(0, " Mission.init: old version of move data (re-save map) ");
 			GameMap->placeMoversCallback = PlaceMovers;
