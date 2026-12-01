@@ -105,6 +105,7 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 
 - S1：ctest 29/29（新增 `unit_coopconfig`；`unit_netlayout` 更新為 `MC2NET-6`）。
 - S5：聯機 solo（coop 單人跑 184 秒不自動結束、中止回房間；原版一人不能開始）、battle、abort 通過。
+- CI 的 coop 情境曾失敗：CI 上客端加入較晚（主機第 3000 幀後），預算縮減讓主機已準備的配置失效（設計如此）。coop、ammo 的主機準備改到第 4800 幀，本機兩者通過；失敗時腳本會印出雙方 `[net]`/`[coop]` log。
 - 選項「無限彈藥」標註（戰役＆單人任務）；聯機 classic_ammo 確認原版房間的無限彈藥設定有效（先前懷疑的覆蓋問題不存在）。
 - S3：聯機 ammo（彈藥會用完、80 秒補給後回升、客端跟主機一致）、coop、battle 通過；ctest 30/30（`MC2NET-8`）。
 - S2：聯機 coop（兩人預算 90 萬、雙方收到對方配置並更新、房間顯示全隊配置）、logistics（原版）通過；ctest 30/30（`unit_netlayout` 更新為 `MC2NET-7`）。

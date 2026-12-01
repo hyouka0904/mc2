@@ -474,10 +474,10 @@ def main():
         effects = args.scenario == "effects"
         # Try starting before preparation, then give both players time to finish.
         start_frame = 7900 if logistics else 6700
-        # co-op: the budget shrinks when the client joins (about frame 2400),
-        # which unreadies a drop prepared before
+        # co-op: the budget shrinks when the client joins (about frame 2400
+        # here, past 3000 on CI), which unreadies a drop prepared before
         host_preparation = (host_room_script() + click(1500, *START_GAME) +
-                            prepare_mech(3000 if args.scenario in ("coop", "ammo") else 1700) +
+                            prepare_mech(4800 if args.scenario in ("coop", "ammo") else 1700) +
                             click(start_frame, *START_GAME))
         if effects:
             # alone with burning units: the mission ends by itself, then Next
