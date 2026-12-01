@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo]
+                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
 keys), each with its own user data directory, and talk over 127.0.0.1:
@@ -64,6 +64,9 @@ second time.
 limited, so the fight uses it up; MC2_COOP_TEST_SUPPLY=80 refills every unit
 80 seconds in (the fight starts at about 50). Both machines must agree on each unit's ammo (once a second
 the host sends it) and the refill must show on both.
+--scenario classic_ammo: as battle in an original-game room, but the host
+unticks Unlimited Ammo in the room. Ammo must run down on both machines,
+whatever the players' own Options say (they default to unlimited ammo).
 --scenario version: the host pretends to be release 9.9.9 with another
 network protocol (MC2_NET_TEST_VERSION / MC2_NET_TEST_PROTOCOL). The client
 must list the room as incompatible, show the version dialog when Join is
@@ -103,6 +106,7 @@ SYSTEM = (702, 28)            # room: System menu
 SYSTEM_CLOSE = (402, 379)     # System menu: Close
 MAP_INFO = (700, 175)         # room: Map Info
 MAP_INFO_CLOSE = (555, 436)   # Map Info dialog: Close
+UNLIMITED_AMMO = (519, 425)   # room: Unlimited Ammo check box (host)
 MENU_MAIN = (400, 337)        # System menu: Back to main menu
 LEAVE_YES = (497, 397)        # "Leave the room?" dialog: Yes
 PAUSE_ABORT = (728, 234)      # in-mission pause menu: Abort
@@ -428,13 +432,27 @@ def check_ammo(host_dir, client_dir):
     return problems
 
 
+def check_classic_ammo(host_dir, client_dir):
+    problems = []
+    for what, d in (("host", host_dir), ("client", client_dir)):
+        a = load_ammo(os.path.join(d, "state.txt"))
+        secs = sorted(a)
+        if not secs:
+            problems.append("%s: no ammo lines" % what)
+            continue
+        first = a[secs[0]]
+        if not any(a[s].get(u, v) < v for s in secs for u, v in first.items()):
+            problems.append("%s: ammo never ran down (unlimited ammo despite the room setting)" % what)
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game_dir")
     ap.add_argument("--renderer", default="gl")
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
-    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop", "ammo"), default="battle")
+    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop", "ammo", "classic_ammo"), default="battle")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
@@ -505,8 +523,11 @@ def main():
             env = {"MC2_NET_TEST_CHARGE": "1"}
             if args.scenario == "ammo":
                 env.update({"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_SUPPLY": "80"})
-            host, host_dir = start("host", host_preparation, HOST_FRAMES, game_dir, out, args.renderer,
-                                   display, env)
+            script = host_preparation
+            if args.scenario == "classic_ammo":
+                script = host_room_script() + click(1300, *UNLIMITED_AMMO) + host_preparation[len(host_room_script()):]
+            host, host_dir = start("host", script, HOST_FRAMES, game_dir, out, args.renderer,
+                                   display, env, captures="1350,%d" % (HOST_FRAMES - 10))
         host_log = os.path.join(host_dir, "game.log")
         while time.time() < deadline and host.poll() is None:
             if "[net] hosting" in open(host_log, errors="replace").read():
@@ -617,6 +638,8 @@ def main():
             problems += check_coop(host_dir, client_dir)
         if args.scenario == "ammo":
             problems += check_ammo(host_dir, client_dir)
+        if args.scenario == "classic_ammo":
+            problems += check_classic_ammo(host_dir, client_dir)
     for p in problems:
         print("  FAIL: " + p)
     print("PASS" if not problems else "FAILED")

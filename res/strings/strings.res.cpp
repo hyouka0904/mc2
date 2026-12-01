@@ -2277,7 +2277,7 @@ StringResRecord StringRecords[] = {
 	{ IDS_BLURB_T2, "Learn how to find enemies visually and using sensors. Learn about effectively firing on enemies." },
 	{ IDS_FINAL_MISSION, "AfterGame" },
 	{ IDS_VEHICLE38, "Hover Limo" },
-	{ IDS_OPTIONS_UNLIMITED_AMMO, "UNLIMITED AMMO" },
+	{ IDS_OPTIONS_UNLIMITED_AMMO, "UNLIMITED AMMO (CAMPAIGN & SINGLE MISSIONS)" },
 	{ IDS_VEHICLE48, "Refit Rig" },
 	{ IDS_COMPENCYCLO57, "undefined" },
 	{ IDS_OBJECT_220, "Spotlight Control" },

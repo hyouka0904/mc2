@@ -17,7 +17,6 @@
 #include"missiongui.h"
 
 #include"soundsys.h"
-#include"multplyr.h"
 #include"../res/resource.h"
 
 extern SoundSystem *sndSystem;
@@ -469,10 +468,6 @@ int CPrefs::applyPrefs(bool applyRes) {
 
 	::GameDifficulty = this->GameDifficulty;
 	::useUnlimitedAmmo = this->useUnlimitedAmmo;
-	// New LAN modes (M2 S3): the room's ammo rule wins over the single-player
-	// option, which the loading screen applies after the room set it.
-	if (MPlayer && IsNewGameMode(MPlayer->missionSettings))
-		::useUnlimitedAmmo = MPlayer->missionSettings.unlimitedAmmo;
 
 	::renderer = this->renderer;
 	//::resolution = this->resolution;
