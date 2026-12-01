@@ -116,5 +116,5 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 
 ## 下一步
 
-1. M2 S6 教學框架（提示卡、首次彈窗、不再提示），做完 M2 停下來回報。
-2. 正式版 v0.1.1：等使用者切到 Accept edits 後推 tag `v0.1.1`（master `9c04233`），Release 全綠後公開草稿，再改 README 的正式版說明（ROADMAP 第 4 節）。M2 做完停下來，附自動測試結果，實機試玩等 M3。
+1. M2 S6 教學框架（提示卡、首次彈窗、不再提示），做完 M2 停下來回報，附自動測試結果，實機試玩等 M3。
+2. 正式版 v0.1.1 已公開（master `9c04233`）；README 測試版那行在下次發測試版時換回連結。舊測試版 release 本 session 無權刪除（403），由使用者在網頁刪。
