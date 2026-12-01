@@ -82,10 +82,10 @@ for sub in coop tutorial; do
     mkdir -p "$game_dir/data/$sub"
     cp "$repo_dir"/data/$sub/* "$game_dir/data/$sub/"
 done
-# co-op maps (ROADMAP M3): AI brains, and the maps built from an original
-# map and a layout (scripts/coop_maps/*.json)
-mkdir -p "$game_dir/data/missions/warriors"
-cp "$repo_dir"/data/missions/warriors/* "$game_dir/data/missions/warriors/"
+# co-op maps (ROADMAP M3): AI brains, shop lists, and the maps built from
+# an original map and a layout (scripts/coop_maps/*.json)
+mkdir -p "$game_dir/data/missions"
+cp -R "$repo_dir"/data/missions/. "$game_dir/data/missions/"
 python3 "$repo_dir/scripts/build_coop_maps.py" "$data_dir" "$game_dir"
 # precompiled shaders for the non-OpenGL backends, when the build made them
 if [ -d "$build_dir/shaders_out" ]; then

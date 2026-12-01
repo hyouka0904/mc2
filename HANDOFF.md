@@ -112,7 +112,7 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 
 ## 最近一次結果（2026-12-01）
 
-- M3 C4 後全套：截圖 20/20、流程測試全過；聯機 battle、logistics、version、away、rejoin、abort、hostlost、solo、effects、coop、ammo、classic_ammo、tutorial、mission（含雙方結算「success, 5/5, 0/2, B」）全部通過；ctest 31/31。修掉繁中結算行用了字型沒有的全形空白（會讓繁中補丁建不出來）。
+- M3 C4 後全套：截圖 20/20、流程測試全過；聯機 battle、logistics、version、away、rejoin、abort、hostlost、solo、effects、coop、ammo、classic_ammo、tutorial、mission（含雙方結算「success, 5/5, 0/2, B」）全部通過；ctest 31/31。修掉繁中結算行用了字型沒有的全形空白（會讓繁中補丁建不出來）。CI 的 mission 曾失敗：`prepare_game_dir.sh` 沒複製 `coop01purchase.fit`，遊戲停在 PAUSE；改成複製整個 `data/missions`，地圖的商店檔不存在時改用陣營清單（本機拿掉商店檔跑 mission 通過）。
 - M3 C0–C3：ctest 31/31；截圖 20/20（教學兩張基準圖改為 coop01 房間、7 張卡）；聯機 mission（敵軍雙方一致、階段依序、增援出動、撤離勝利）、battle、solo、coop 通過。修了三個原有問題：`pointerOnHeap` 留著除錯中斷（簡報選到沒有模型的目標就結束遊戲）、建築被佔領後感應器偵察記錄指向它導致當機、地形過渡貼圖寫回 `data/textures` 讓不同地圖互相覆蓋（戰役出現洋紅色地塊）。
 
 - S6：ctest 31/31（新增 `unit_tutorial`）；截圖 20/20（新增 `tutorial_ask`、`tutorial_card`，GPU 也比對通過）；聯機 tutorial（英文與繁中）、solo、effects、coop、ammo、logistics 通過。

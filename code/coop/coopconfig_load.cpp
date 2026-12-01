@@ -93,7 +93,19 @@ static bool MapSetting(const char* mapName, const char* key, char* out, int size
 
 bool MapPurchaseFile(const char* mapName, char* out, int size)
 {
-	return MapSetting(mapName, "PurchaseFile", out, size);
+	if (!MapSetting(mapName, "PurchaseFile", out, size))
+		return false;
+	// a shop file that is not there falls back to the faction's list
+	FullPathFileName path;
+	path.init(missionPath, out, ".fit");
+	FitIniFile file;
+	if (file.open(path) != NO_ERR) {
+		fprintf(stderr, "[coop] map %s: shop %s missing, using the faction's\n", mapName, out);
+		out[0] = '\0';
+		return false;
+	}
+	file.close();
+	return true;
 }
 
 GameMode MapGameMode(const char* mapName)
