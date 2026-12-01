@@ -1894,6 +1894,10 @@ void GlobalMap::calcAreas (void) {
 	gosASSERT(numAreas <= MAX_GLOBALMAP_AREAS);
 	areas = (GlobalMapAreaPtr)systemHeap->Malloc(sizeof(GlobalMapArea) * (numAreas + 1));
 	gosASSERT(areas != NULL);
+	// the pointer tables of the 64-bit port, as init() makes them when it reads
+	areas_cellsCovered = (short**)systemHeap->Malloc(sizeof(short*) * (numAreas + 1));
+	areas_doors = (DoorInfoPtr*)systemHeap->Malloc(sizeof(DoorInfoPtr) * (numAreas + 1));
+	gosASSERT((areas_cellsCovered != NULL) && (areas_doors != NULL));
 	for (long i = 0; i < (numAreas + 1); i++) {
 		areas[i].sectorR = 0;
 		areas[i].sectorC = 0;
@@ -2049,6 +2053,9 @@ void GlobalMap::endDoorProcessing (void) {
 		// by the pathfinder...
 		doors = (GlobalMapDoorPtr)systemHeap->Malloc(sizeof(GlobalMapDoor) * (numDoors + NUM_DOOR_OFFSETS));
 		memcpy(doors, doorBuildList, sizeof(GlobalMapDoor) * (numDoors + NUM_DOOR_OFFSETS));
+		doors_links = (DoorInfoLinksPtr*)systemHeap->Malloc(sizeof(DoorInfoLinksPtr) * (numDoors + NUM_DOOR_OFFSETS));
+		gosASSERT(doors_links != NULL);
+		memset(doors_links, 0, sizeof(DoorInfoLinksPtr) * (numDoors + NUM_DOOR_OFFSETS));
 		//----------------------------
 		// Free the temp build list...
 		systemHeap->Free(doorBuildList);
@@ -3665,6 +3672,11 @@ void GlobalMap::destroy (void) {
 		}
 		systemHeap->Free(areas);
 		areas = NULL;
+		if (areas_cellsCovered)
+			systemHeap->Free(areas_cellsCovered);
+		areas_cellsCovered = NULL;
+		if (areas_doors)
+			systemHeap->Free(areas_doors);
         areas_doors = NULL;
 	}
 
@@ -3680,6 +3692,8 @@ void GlobalMap::destroy (void) {
 		}
 		systemHeap->Free(doors);
 		doors = NULL;
+		if (doors_links)
+			systemHeap->Free(doors_links);
         doors_links = NULL;
 	}
 
