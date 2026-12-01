@@ -199,6 +199,16 @@ original multiplayer map and a layout in `scripts/coop_maps/<name>.json` and wri
 - `coop`: `[CoopMission]` keys (`ExtractionObjective`, `ExtractionTime`, `ResupplyObjective`), `settings`:
   `[MissionSettings]` keys such as `GameMode = "coop"` and `PurchaseFile`.
 
+#### Generated maps (M4 G0)
+
+`scripts/genmap_poc.py <mc2srcdata> <game> [--seed N]` writes the test map `gen_poc` from scratch: terrain heights
+(a ridge from the south edge plus random hills), a colour map, a co-op `.fit` with four drop zones and one enemy mech
+on the `GoTarget` brain (`data/missions/warriors/gotarget.abl`), and an empty movement packet. Its `.fit` says
+`[MissionSettings] b GeneratedMap = TRUE`, so the game builds the movement data when the map loads
+(`code/gen/genmap.*`: a cell is blocked at the map edge or where the slope is over 33 degrees, the value the original
+maps fit). Not part of `prepare_game_dir.sh`; run it before the `genmap` net test. `MC2_TRACK_UNITS=<seconds>` logs
+every unit's position (`[track]`).
+
 Without the LFS movies you can use 1-second test patterns instead (the game runs normally; the cutscenes are just test patterns):
 
 ```bash
@@ -266,7 +276,8 @@ For playing, see the [LAN skirmish manual](manual/lan-skirmish.md).
 - `scripts/run_net_test.py game --scenario ammo`: as battle in a co-op room. Ammo is limited, the fight uses it, `MC2_COOP_TEST_SUPPLY=80` refills every unit, and the client's ammo follows the host's (`MCMSG_AMMO_UPDATE` once a second; clients do not count shots themselves in the new modes).
 - `scripts/run_net_test.py game --scenario classic_ammo`: an original-game room with Unlimited Ammo unticked by the host; ammo must run down on both machines although both players' Options say unlimited ammo (that option is for the campaign and single missions only).
 - `scripts/run_net_test.py game --scenario tutorial`: the co-op room's tutorial (`code/mptutorial.h`, `data/tutorial/coop.fit`), alone in three runs: the question on entering the room, Yes, cards moved on by Enter and a click, Esc skips, the room's Tutorial button starts it again; then "Don't ask again", which must be in `options.cfg` (`ModeTutorialsOff`) and keep the question away after a restart. The other scenarios start with the question off (`ModeTutorialsOff = 30`), since it would cover the room.
-- `scripts/run_net_test.py game --scenario mission`: the co-op map `coop01` (built by `scripts/build_coop_maps.py`, see "Co-op maps") with two players. The map's enemy force loads on both machines (scaled for two players), the host's units charge it (`MC2_NET_TEST_CHARGE`), and both must agree on the live enemy units. `MC2_COOP_TEST_OBJECTIVES=12` makes the host complete the next primary objective every 12 seconds: the phases must follow in order (0, 1, 2, then 4 and 5 after the hidden phase 3 trigger), the first reinforcements must leave their staging point, and both machines must see the players win. The M2 scenarios above run on WetWork (`MC2_NET_TEST_MAP=mc2_m01`) so their checks do not meet an enemy force.
+- `scripts/run_net_test.py game --scenario mission`: the co-op map `coop01` (built by `scripts/build_coop_maps.py`, see "Co-op maps") with two players. The map's enemy force loads on both machines (scaled for two players), the host's units charge it (`MC2_NET_TEST_CHARGE`), and both must agree on the live enemy units. `MC2_COOP_TEST_OBJECTIVES=12` makes the host complete the next primary objective every 12 seconds: the phases must follow in order (0, 1, 2, then 4 and 5 after the hidden phase 3 trigger), the first reinforcements must leave their staging point, and both machines must see the players win. The whole enemy force must be there at the start (the players' mechs once took the slots of the first enemy mechs). The M2 scenarios above run on WetWork (`MC2_NET_TEST_MAP=mc2_m01`) so their checks do not meet an enemy force.
+- `scripts/run_net_test.py game --scenario genmap`: the generated map `gen_poc` (run `scripts/genmap_poc.py` first, see "Generated maps"), alone in a co-op room. The movement data must be built at load, and the enemy mech must walk from west of the ridge round its north end to its target on the east side, never crossing it.
 
 ### Versions in the lobby
 

@@ -385,7 +385,7 @@ def check_solo(host_dir, host_status):
     return problems
 
 
-GENMAP_FRAMES = 21000
+GENMAP_FRAMES = 12000
 
 
 def check_genmap(host_dir, host_status):

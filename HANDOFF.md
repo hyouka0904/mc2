@@ -16,11 +16,12 @@
   - 繁中補丁：2,108 條譯文、遊戲內語言切換。
   - 大廳修正：整備流程、聊天、System 選單、準備與暫離。
   - Mod Studio（F1–F4）、機甲設計（多人購買自訂配置）。
-- 最新測試版：[v0.1.2-test.65](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.65)（M3 分支 `2f8a594`，沒有進 dev；macOS 沒排到 runner 被取消，只有 Windows／Linux）。
+- 最新測試版：[v0.1.2-test.65](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.65)（M3 分支 `2f8a594`，之後已併入 dev；macOS 沒排到 runner 被取消，只有 Windows／Linux）。
 - 停止點 1＋U-a 實機測試通過（2026-11-30：雙機搜房對戰、中止任務回房間、房主斷線、各自語言訊息、區塊更新）。
 - 正式版 v0.1.1 已公開（master `9c04233`，2026-12-01）。
 - **M2 完成**（框架＋自動測試）：S1、S5、S4、S2、S3、S6。
-- **M3 完成，等實機測試**（使用者 2026-12-01 指示開始，先不併 dev，分支 `claude/admiring-maxwell-3xhqba`）：C0 敵軍、C1 地圖 coop01、C2 目標與階段、C3 商店、C4 結算畫面、從地圖清單選合作模式、教學 7 張卡、說明書。
+- **M3 完成，等實機測試**（已併 dev）：C0 敵軍、C1 地圖 coop01、C2 目標與階段、C3 商店、C4 結算畫面、從地圖清單選合作模式、教學 7 張卡、說明書。
+- **M4 G0（PoC）通過**（使用者同意在等 M3 實測時先做 G0；G1 起等 M3 回報）：`scripts/genmap_poc.py` 寫出地圖 `gen_poc`，遊戲載入時建移動資料（`code/gen/genmap.*`），敵方機甲會繞過山脊走到目標。還沒進 dev。
 
 ## 待使用者實機確認
 
@@ -63,6 +64,7 @@
     - 目標依序開啟：砲塔 → 電廠 → 補給站（完成後彈藥補滿）→ 總部 → 撤離（倒數 5 分鐘，聊天有剩餘秒數，超時判負）；中途有增援出動。
     - 結算畫面顯示勝敗、主要／次要目標數、評等（S/A/B/D）、每位玩家承受的傷害。
     - 第一次進合作房間跳出教學（7 張卡）。
+    - 已知（G0 時發現並修好，test.65 還有）：開場敵方機甲會少掉和玩家機甲一樣多台（玩家機甲佔掉了它們的位置），兩人各一台時 30 台只剩 28 台。
 
 ## 未完成事項
 
@@ -104,7 +106,7 @@ cmake -S . -B build && cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure
 scripts/run_screenshot_tests.py game shots [--renderer gpu]
 scripts/run_flow_tests.py game --renderer gl
-timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission]
+timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap]
 ```
 
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
@@ -112,6 +114,7 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 
 ## 最近一次結果（2026-12-01）
 
+- M4 G0：聯機 genmap 通過（敵方機甲 110 秒到目標，實走 6314、直線 3000，最北到 y=-490，沒有穿過山脊）；mission 通過且開場敵軍 30/30（修正前 28）。修了三個問題：玩家機甲覆蓋地圖 Part 產生的敵方機甲（`Logistics::beginMission` 把 `numMechs` 歸零）；產生器把玩家 Part 的 `TeamID` 都寫成 0（空降點對不到，單位全落在原點）；整數型大腦格子寫成 `f Value`，讀檔提早結束，靜態變數（目的地）沒讀到。
 - M3 C4 後全套：截圖 20/20、流程測試全過；聯機 battle、logistics、version、away、rejoin、abort、hostlost、solo、effects、coop、ammo、classic_ammo、tutorial、mission（含雙方結算「success, 5/5, 0/2, B」）全部通過；ctest 31/31。修掉繁中結算行用了字型沒有的全形空白（會讓繁中補丁建不出來）。CI 的 mission 曾失敗：`prepare_game_dir.sh` 沒複製 `coop01purchase.fit`，遊戲停在 PAUSE；改成複製整個 `data/missions`，地圖的商店檔不存在時改用陣營清單（本機拿掉商店檔跑 mission 通過）。
 - M3 C0–C3：ctest 31/31；截圖 20/20（教學兩張基準圖改為 coop01 房間、7 張卡）；聯機 mission（敵軍雙方一致、階段依序、增援出動、撤離勝利）、battle、solo、coop 通過。修了三個原有問題：`pointerOnHeap` 留著除錯中斷（簡報選到沒有模型的目標就結束遊戲）、建築被佔領後感應器偵察記錄指向它導致當機、地形過渡貼圖寫回 `data/textures` 讓不同地圖互相覆蓋（戰役出現洋紅色地塊）。
 
@@ -129,4 +132,4 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 
 ## 下一步
 
-1. 等使用者 M3 實機回報；使用者同意後才併 dev、發測試版。之後照 ROADMAP 做 M4。
+1. 等使用者 M3 實機回報（M3 問題優先修）。收到後才開始 M4 G1；G0 的分支改動（含敵軍數量修正）併 dev 要先問。

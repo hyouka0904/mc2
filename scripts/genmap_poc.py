@@ -184,7 +184,7 @@ def mission_fit(srcdata):
     units = []
     for i in range(4):          # the players' drop zones
         units.append(dict(profile="pmp_chopper", brain="PBrain", cells=[], statics=[],
-                          part=part(i, 0, True, PLAYER[0] + 256.0 * i, PLAYER[1], 0.0, -16711936)))
+                          part=part(i, i, True, PLAYER[0] + 256.0 * i, PLAYER[1], 0.0, -16711936)))
     units.append(dict(profile="PMWRegular", brain="gotarget",
                       cells=[(2, 1, 10.0), (9, 0, 1.0), (28, 0, 0.0)],
                       statics=[(1, "TargetX", TARGET[0]), (1, "TargetY", TARGET[1])],
@@ -202,7 +202,8 @@ def mission_fit(srcdata):
                         "l NumStaticVars = %d" % len(u["statics"]), ""]
                 for j, (cell, mem, value) in enumerate(u["cells"]):
                     out += ["[Warrior%dCell%d]" % (i, j), "l Cell = %d" % cell,
-                            "l MemType = %d" % mem, "f Value = %f" % value, ""]
+                            "l MemType = %d" % mem,
+                            ("f Value = %f" % value) if mem == 1 else ("l Value = %d" % value), ""]
                 for j, (typ, name2, value) in enumerate(u["statics"]):
                     out += ["[Warrior%dStatic%d]" % (i, j), "l type = %d" % typ,
                             'st Name = "%s"' % name2,
