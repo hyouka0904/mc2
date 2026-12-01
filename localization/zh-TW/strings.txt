@@ -2214,5 +2214,5 @@ IDS_TUTORIAL_COOP_6	合作模式的彈藥會用完。佔領補給站後，把機
 IDS_TUTORIAL_COOP_7	任務結束後，結算畫面會顯示結果、完成的目標，以及每位玩家的擊殺、損失和承受傷害。
 IDS_COOP_RESULT_WIN	結果：任務成功
 IDS_COOP_RESULT_LOSS	結果：任務失敗
-IDS_COOP_RESULT_LINE	目標 %d/%d　次要 %d/%d　評等 %c
+IDS_COOP_RESULT_LINE	目標 %d/%d  次要 %d/%d  評等 %c
 IDS_COOP_DAMAGE	承受傷害
