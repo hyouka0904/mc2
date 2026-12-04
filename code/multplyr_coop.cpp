@@ -147,11 +147,18 @@ void MultiPlayer::sendAmmoUpdate (void) {
 	NetAmmoEntry* entries = (NetAmmoEntry*)(buffer + sizeof(NetAmmoUpdate));
 	hdr->type = MCMSG_AMMO_UPDATE;
 	hdr->numEntries = 0;
+	// Only units whose ammo changed since the last message, and everyone
+	// every 10 seconds (and at the start of each mission)
+	static NetAmmoEntry lastSent[MAX_MULTIPLAYER_MOVERS];
+	static float lastFull = -1.0f;
+	bool full = (lastFull < 0.0f) || (scenarioTime < lastFull) || (scenarioTime - lastFull >= 10.0f);
+	if (full)
+		lastFull = scenarioTime;
 	for (long i = 0; i < MAX_MULTIPLAYER_MOVERS && hdr->numEntries < 255; i++) {
 		MoverPtr mover = moverRoster[i];
 		if (!mover || !mover->getExists() || (mover->getNumAmmoTypes() <= 0))
 			continue;
-		NetAmmoEntry& e = entries[hdr->numEntries++];
+		NetAmmoEntry e;
 		memset(&e, 0, sizeof(e));
 		e.index = (unsigned char)i;
 		long types = mover->getNumAmmoTypes();
@@ -162,6 +169,10 @@ void MultiPlayer::sendAmmoUpdate (void) {
 			long amount = mover->getAmmoTypeTotal(t);
 			e.amount[t] = (unsigned short)(amount < 0 ? 0 : (amount > 65535 ? 65535 : amount));
 		}
+		if (!full && (memcmp(&e, &lastSent[i], sizeof(e)) == 0))
+			continue;
+		lastSent[i] = e;
+		entries[hdr->numEntries++] = e;
 	}
 	if (hdr->numEntries)
 		sendMessage(0, buffer, (int)(sizeof(NetAmmoUpdate) + hdr->numEntries * sizeof(NetAmmoEntry)), true);
