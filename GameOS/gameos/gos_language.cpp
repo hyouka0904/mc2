@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "gos_language.h"
+#include "mods/gos_mods.h"
 
 #include <algorithm>
 #include <cctype>
@@ -47,17 +48,45 @@ bool validCode(const std::string& code)
                        [](char c) { return std::isalnum((unsigned char)c) || c == '-'; });
 }
 
-bool readPack(const fs::path& dir, gos_LanguageInfo* info,
+bool sameCode(const std::string& a, const std::string& b)
+{
+    return a.size() == b.size() &&
+           std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
+               return std::tolower((unsigned char)x) == std::tolower((unsigned char)y);
+           });
+}
+
+// The file a mod provides for localization/<folder>/<name> ("" if none).
+// Only the running game (no root) uses mods.
+std::string modFile(const char* root, const std::string& folder, const char* name)
+{
+    if (root && *root)
+        return std::string();
+    const char* p = gos_ModResolvePath(("localization/" + folder + "/" + name).c_str());
+    return p ? p : "";
+}
+
+// A pack in the game directory or from a mod: language.ini that names the
+// folder's code and the texts (strings.tsv built by
+// scripts/build_language_pack.py, or a mod's strings.txt).
+bool readPack(const char* root, const std::string& folder, gos_LanguageInfo* info,
               std::vector<std::pair<std::string, std::string>>* ui)
 {
-    std::ifstream f(dir / "language.ini", std::ios::binary);
+    const fs::path dir = base(root) / fs::u8path(folder);
+    const std::string mod_ini = modFile(root, folder, "language.ini");
+    std::ifstream f(mod_ini.empty() ? dir / "language.ini" : fs::u8path(mod_ini), std::ios::binary);
     if (!f)
         return false;
     std::stringstream text;
     text << f.rdbuf();
+    if (!gos_ParseLanguageIni(text.str(), info, ui))
+        return false;
+    // a mod's folders are listed in lowercase
+    if (mod_ini.empty() ? info->code != folder : !sameCode(info->code, folder))
+        return false;
     std::error_code ec;
-    return gos_ParseLanguageIni(text.str(), info, ui) && info->code == dir.filename().u8string() &&
-           fs::is_regular_file(dir / "strings.tsv", ec);
+    return fs::is_regular_file(dir / "strings.tsv", ec) || !modFile(root, folder, "strings.tsv").empty() ||
+           !modFile(root, folder, "strings.txt").empty();
 }
 
 } // namespace
@@ -117,11 +146,29 @@ std::vector<gos_LanguageInfo> gos_ListLanguages(const char* root)
     std::vector<gos_LanguageInfo> list{{GOS_DEFAULT_LANGUAGE, "English", "English"}};
     std::error_code ec;
     std::vector<gos_LanguageInfo> found;
+    auto known = [&](const std::string& code) {
+        return sameCode(code, GOS_DEFAULT_LANGUAGE) ||
+               std::any_of(found.begin(), found.end(),
+                           [&](const gos_LanguageInfo& i) { return sameCode(i.code, code); });
+    };
     for (fs::directory_iterator it(base(root), ec), end; !ec && it != end; it.increment(ec)) {
         gos_LanguageInfo info;
-        if (it->is_directory(ec) && it->path().filename() != GOS_DEFAULT_LANGUAGE &&
-            readPack(it->path(), &info, nullptr))
+        const std::string folder = it->path().filename().u8string();
+        if (it->is_directory(ec) && !known(folder) && readPack(root, folder, &info, nullptr))
             found.push_back(info);
+    }
+    // languages that only mods add
+    if (!root || !*root) {
+        const std::string prefix = "localization/";
+        for (const std::string& path : gos_ModPathsUnder(prefix.c_str())) {
+            const size_t slash = path.find('/', prefix.size());
+            if (slash == std::string::npos || path.compare(slash, std::string::npos, "/language.ini") != 0)
+                continue;
+            const std::string folder = path.substr(prefix.size(), slash - prefix.size());
+            gos_LanguageInfo info;
+            if (validCode(folder) && !known(folder) && readPack(root, folder, &info, nullptr))
+                found.push_back(info);
+        }
     }
     std::sort(found.begin(), found.end(),
               [](const gos_LanguageInfo& a, const gos_LanguageInfo& b) { return a.code < b.code; });
@@ -136,7 +183,7 @@ bool gos_LanguageInstalled(const char* code, const char* root)
     if (std::string(code) == GOS_DEFAULT_LANGUAGE)
         return true;
     gos_LanguageInfo info;
-    return readPack(base(root) / code, &info, nullptr);
+    return readPack(root, code, &info, nullptr);
 }
 
 void gos_SetLanguage(const char* code, const char* root)
@@ -146,7 +193,7 @@ void gos_SetLanguage(const char* code, const char* root)
     if (!code || !validCode(code) || std::string(code) == GOS_DEFAULT_LANGUAGE)
         return;
     Current pack;
-    if (readPack(base(root) / code, &pack.info, &pack.ui))
+    if (readPack(root, code, &pack.info, &pack.ui))
         c = std::move(pack);
 }
 

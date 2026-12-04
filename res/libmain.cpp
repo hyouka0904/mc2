@@ -1,4 +1,5 @@
-#include "strings.res.cpp"
+#include "libmain.h"
+#include "string_table.h"
 #include <cctype>
 #include <charconv>
 #include <cstring>
@@ -7,8 +8,10 @@
 #include <string>
 #include <utility>
 
-static std::map<unsigned int, const char*>* gpStrings;
+// Layers, first match wins: the current language (its pack, then mods),
+// the mods' English text when the language has none, the original English.
 static std::map<unsigned int, std::string> localizedStrings;
+static std::map<unsigned int, std::string> fallbackStrings;
 
 // Any language but English: localization/<code>/strings.tsv in the game
 // directory ("<number><TAB><text>"). The code comes from the game
@@ -32,7 +35,7 @@ static void loadLanguage(const char* language)
         unsigned int id = 0;
         const char* end = line.data() + separator;
         const auto result = std::from_chars(line.data(), end, id);
-        if (result.ec != std::errc() || result.ptr != end || !gpStrings->count(id))
+        if (result.ec != std::errc() || result.ptr != end || !getEnglishStringById__(id))
             continue;
 
         std::string translated = line.substr(separator + 1);
@@ -43,41 +46,49 @@ static void loadLanguage(const char* language)
     }
 }
 
-void /*__attribute__ ((constructor))*/ initStringResources__(const char* language)
+void initStringResources__(const char* language)
 {
-    gpStrings = new std::map<unsigned int, const char*>();
-
-    int num_records = sizeof(StringRecords) / sizeof(StringRecords[0]);
-    for(int i=0; i<num_records;++i) {
-        const StringResRecord& rec = StringRecords[i];
-        gpStrings->insert(std::make_pair((unsigned int)rec.id_, rec.str_));
-    }
+    localizedStrings.clear();
+    fallbackStrings.clear();
     loadLanguage(language);
 }
 
-void /*__attribute__ ((destructor))*/ freeStringResources__()
+void freeStringResources__()
 {
     localizedStrings.clear();
-    gpStrings->clear();
-    delete gpStrings;
+    fallbackStrings.clear();
 }
 
 const char* getEnglishStringById__(unsigned int id)
 {
-    const auto it = gpStrings->find(id);
-    return it != gpStrings->end() ? it->second : 0;
+    const mc2strings::Record* r = mc2strings::findId(id);
+    return r ? r->english : 0;
 }
 
-const char* getStringById__(unsigned int id) {
-
+const char* getStringById__(unsigned int id)
+{
     const auto localized = localizedStrings.find(id);
     if (localized != localizedStrings.end())
         return localized->second.c_str();
-
-    if(gpStrings->count(id)) {
-        return (*gpStrings)[id];
-    } else {
-        return 0;
-    }
+    const auto fallback = fallbackStrings.find(id);
+    if (fallback != fallbackStrings.end())
+        return fallback->second.c_str();
+    return getEnglishStringById__(id);
 }
 
+int getStringIdByName__(const char* name, unsigned int* id)
+{
+    const mc2strings::Record* r = name ? mc2strings::findName(name) : 0;
+    if (!r)
+        return 0;
+    if (id)
+        *id = r->id;
+    return 1;
+}
+
+void setStringOverride__(unsigned int id, const char* text, int layer)
+{
+    if (!text || !getEnglishStringById__(id))
+        return;
+    (layer == MC2RES_LAYER_FALLBACK ? fallbackStrings : localizedStrings)[id] = text;
+}

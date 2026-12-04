@@ -1,0 +1,3 @@
+IDS_MM_EXIT	LEAVE BASE
+# a bad entry: the game skips it and reports it
+IDS_MM_LOAD	%d

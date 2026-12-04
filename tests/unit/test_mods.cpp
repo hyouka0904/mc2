@@ -7,9 +7,13 @@
 
 #include "gos_mods.h"
 #include "mod_system.h"
+#include "mod_strings.h"
+#include "string_table.h"
 
 #include <filesystem>
 #include <fstream>
+#include <map>
+#include <sstream>
 #include <set>
 #include <random>
 #include <zlib.h>
@@ -719,4 +723,127 @@ TEST(game_hook_flags_translated_file_names)
     CHECK(!gos_IsBadGamePath("/home/\xe4\xbd\xbf\xe7\x94\xa8/.local/share/x.fit"));
     CHECK(!gos_IsBadGamePath("C:\\Users\\\xe4\xbd\xbf\\save.fit"));
     CHECK(!gos_IsBadGamePath("\\\\server\\\xe4\xbd\xbf\\save.fit"));
+}
+
+// ------------------------------------------------------------ game text (F7)
+
+namespace {
+
+// A few names and English texts, like the resource library's table
+StringLookup fakeTable()
+{
+    static const std::map<std::string, std::pair<unsigned, const char*>> table = {
+        {"IDS_EXIT", {1, "EXIT"}},
+        {"IDS_KILLS", {2, "%d of %d"}},
+        {"IDS_FONT", {3, "AgencyFB11.d3f"}},
+        {"IDS_NO_TEXT", {4, nullptr}},
+    };
+    StringLookup l;
+    l.id = [](const std::string& name, unsigned* id) {
+        auto it = table.find(name);
+        if (it == table.end())
+            return false;
+        *id = it->second.first;
+        return true;
+    };
+    l.english = [](unsigned id) -> const char* {
+        for (auto& kv : table)
+            if (kv.second.first == id)
+                return kv.second.second;
+        return nullptr;
+    };
+    return l;
+}
+
+} // namespace
+
+TEST(string_checks_match_the_language_pack_checker)
+{
+    // tests/fixtures/string_checks.tsv: the cases check_translations.py shares
+    std::ifstream f(MC2_SOURCE_DIR "/tests/fixtures/string_checks.tsv");
+    REQUIRE(f.good());
+    int cases = 0;
+    for (std::string line; std::getline(f, line);) {
+        if (line.empty() || line[0] == '#')
+            continue;
+        std::istringstream in(line);
+        std::string expect, original, text;
+        std::getline(in, expect, '\t');
+        std::getline(in, original, '\t');
+        std::getline(in, text);
+        const std::string why = checkStringText(original, text);
+        const std::string got = why.empty() ? "ok"
+                                : why.find("empty") != std::string::npos        ? "empty"
+                                : why.find("placeholders") != std::string::npos ? "placeholders"
+                                                                                : "filename";
+        if (got != expect)
+            fprintf(stderr, "case %s -> %s: got %s (%s)\n", original.c_str(), text.c_str(), got.c_str(), why.c_str());
+        CHECK(got == expect);
+        ++cases;
+    }
+    CHECK(cases >= 10);
+}
+
+TEST(string_file_parsing_skips_bad_entries)
+{
+    std::vector<std::string> problems;
+    const auto entries = parseStrings("\xef\xbb\xbfIDS_EXIT\tLEAVE\r\n"
+                                      "# a comment\n"
+                                      "\n"
+                                      "IDS_KILLS\t%d / %d\\nkills\n"
+                                      "IDS_NOPE\tx\n"
+                                      "IDS_KILLS\t%s\n"
+                                      "IDS_FONT\t\xe5\xad\x97\xe5\x9e\x8b\n"
+                                      "IDS_NO_TEXT\tx\n"
+                                      "no tab here\n"
+                                      "IDS_EXIT\tQUIT\n",
+                                      fakeTable(), "m/strings.txt", &problems);
+    REQUIRE(entries.size() == 2);
+    CHECK(entries[0].name == "IDS_EXIT" && entries[0].id == 1 && entries[0].text == "QUIT"); // last wins
+    CHECK(entries[0].line == 10);
+    CHECK(entries[1].text == "%d / %d\nkills");
+    CHECK(problems.size() == 5);
+    CHECK(contains(problems, "m/strings.txt:5: IDS_NOPE is not a game text"));
+    CHECK(contains(problems, "m/strings.txt:6: IDS_KILLS: placeholders [%s] differ from the English [%d, %d]"));
+    CHECK(contains(problems, "m/strings.txt:7: IDS_FONT: the English text names the file"));
+    CHECK(contains(problems, "m/strings.txt:8: IDS_NO_TEXT has no English text"));
+    CHECK(contains(problems, "m/strings.txt:9: expected IDS_NAME<TAB>text"));
+    CHECK(formatStringLine("IDS_KILLS", "a\nb") == "IDS_KILLS\ta\\nb\n");
+}
+
+TEST(string_table_knows_the_game_texts)
+{
+    const mc2strings::Record* exit = mc2strings::findName("IDS_MM_EXIT");
+    REQUIRE(exit != nullptr);
+    CHECK(std::string(exit->english) == "EXIT");
+    CHECK(mc2strings::findId(exit->id) == exit);
+    CHECK(mc2strings::findName("IDS_NOT_A_NAME") == nullptr);
+    size_t n = 0;
+    const mc2strings::Record* all = mc2strings::records(&n);
+    CHECK(n > 4000);
+    for (size_t i = 1; i < n; ++i)
+        CHECK(strcmp(all[i - 1].name, all[i].name) < 0);
+}
+
+TEST(mods_text_files_add_up_in_load_order)
+{
+    TempDir t;
+    makeMod(t.path, "a", "1.0.0", "", {}, "priority = 1\n");
+    makeMod(t.path, "b", "1.0.0", "", {}, "priority = 2\n");
+    writeFile(t.path / "a" / "content" / "localization" / "zh-TW" / "strings.txt", "IDS_EXIT\tA\n");
+    writeFile(t.path / "b" / "content" / "localization" / "zh-TW" / "strings.txt", "IDS_EXIT\tB\n");
+    writeFile(t.path / "b" / "content" / "localization" / "xx" / "language.ini",
+              "[language]\ncode = xx\nname = Xx\n");
+    std::string report;
+    REQUIRE(gos_ModsInit(t.str().c_str(), nullptr, nullptr, &report));
+    const std::vector<std::string> files = gos_ModFilesFor("localization/zh-TW/strings.txt");
+    REQUIRE(files.size() == 2);
+    CHECK(readAll(files[0]) == "IDS_EXIT\tA\n");
+    CHECK(readAll(files[1]) == "IDS_EXIT\tB\n");
+    CHECK(gos_ModFilesFor("localization/en/strings.txt").empty());
+    const std::vector<std::string> under = gos_ModPathsUnder("localization/");
+    CHECK(under.size() == 2);
+    CHECK(under[0] == "localization/xx/language.ini");
+    gos_ModsShutdown();
+    CHECK(gos_ModFilesFor("localization/zh-TW/strings.txt").empty());
 }

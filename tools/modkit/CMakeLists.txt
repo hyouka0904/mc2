@@ -4,12 +4,12 @@
 
 set(MC2_MODKIT_SOURCES
     mk_util.cpp mk_fst.cpp mk_image.cpp mk_pak.cpp mk_audio.cpp mk_font.cpp mk_json.cpp
-    mk_model.cpp mk_project.cpp)
+    mk_model.cpp mk_project.cpp mk_text.cpp)
 
 add_library(mc2modkit STATIC ${MC2_MODKIT_SOURCES})
 set_target_properties(mc2modkit PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 target_include_directories(mc2modkit PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(mc2modkit PUBLIC mc2mods MC2::SDL MC2::Mixer MC2::TTF ZLIB::ZLIB)
+target_link_libraries(mc2modkit PUBLIC mc2mods mc2strings MC2::SDL MC2::Mixer MC2::TTF ZLIB::ZLIB)
 
 if(MC2_MODSTUDIO_SHADERS)
     target_sources(mc2modkit PRIVATE mk_shader.cpp)

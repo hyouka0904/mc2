@@ -454,7 +454,7 @@ int packageCmd(const Args& a)
 
 const char* convertUsage()
 {
-    return "  mc2mod check <mod_dir> [mods_dir]          manifest, files and dependencies\n"
+    return "  mc2mod check <mod_dir> [mods_dir]          manifest, files, game text, dependencies\n"
            "  mc2mod add <game_dir> <mod_dir> <game_path>...\n"
            "                                              copy game files into a mod\n"
            "  mc2mod package <mod_dir> <out.mc2mod> [--game <dir>]\n"

@@ -1,0 +1,21 @@
+# Cases for the game-text checks: mods (GameOS/gameos/mods/mod_strings.cpp,
+# unit_mods) and language packs (scripts/check_translations.py --self-test)
+# must give the same answer.
+# <expect><TAB><English original><TAB><new text>
+# expect: ok, empty, placeholders, filename
+ok	EXIT	LEAVE
+ok	%d of %d	%d / %d
+ok	%s (OTHER MODS)	%s（Mod 不同）
+ok	100%% done	100%% 完成
+ok	AgencyFB11.d3f	AgencyFB14.d3f
+ok	data/art/x.tga	data/art/y.tga
+empty	EXIT	   
+placeholders	%d of %d	%d
+placeholders	%d of %d	%s of %d
+placeholders	%d kills	%5.1f kills
+placeholders	Score: %ld	Score: %d
+placeholders	Done	100% done
+placeholders	%-8s %s	%s %-8s
+filename	AgencyFB11.d3f	阿真字型.d3f
+filename	AgencyFB11.d3f	Big Font
+ok	Very Lgt.	很輕。

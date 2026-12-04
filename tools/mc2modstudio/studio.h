@@ -18,6 +18,9 @@ struct Options {
     std::string select;          // --select <game path> (screenshots)
     std::string screenshot;      // --screenshot <png>: render, save, quit
     std::string lang;            // --lang zh|en
+    std::string text_lang;       // --text <code>: open the Game text tab in that language
+    std::string text_search;     // --text-search <words>
+    std::string set_text;        // --set-text IDS_NAME=text: change it in the mod (tests)
     bool update_check = true;    // --no-update-check
 };
 

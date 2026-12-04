@@ -9,7 +9,9 @@
 //   fonts/         the game's fonts with this language's characters
 //
 // No code names a language: a new one is a new folder. Mods can add or
-// replace these files like any other game file.
+// replace these files like any other game file; a mod's language has
+// strings.txt ("IDS_NAME<TAB>text", mods/mod_strings.h) instead of
+// strings.tsv. The running game (no `root`) also lists those languages.
 #ifndef GOS_LANGUAGE_H
 #define GOS_LANGUAGE_H
 

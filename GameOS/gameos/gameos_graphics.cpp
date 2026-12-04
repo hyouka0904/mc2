@@ -2805,6 +2805,14 @@ void __stdcall gos_TextDraw( const char *Message, ... )
 
     va_end(ap);
 
+    // MC2_TEST_SHOW_TEXT=<part> (tests): reports the first drawn text that
+    // contains <part>, so a test sees which text is on the screen
+    static const char* show = getenv("MC2_TEST_SHOW_TEXT");
+    if (show && *show && strstr(text, show)) {
+        fprintf(stderr, "[text] shown: %s\n", text);
+        show = nullptr;
+    }
+
     gosASSERT(g_gos_renderer);
     g_gos_renderer->drawText(text);
 }

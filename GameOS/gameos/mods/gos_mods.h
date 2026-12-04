@@ -61,6 +61,14 @@ bool gos_ModsSaveChoice(const std::map<std::string, bool>& on, std::string* erro
 // active mod provides it. The pointer stays valid until gos_ModsShutdown().
 const char* gos_ModResolvePath(const char* game_path);
 
+// Every active mod's file for `game_path`, in load order (the last one is
+// what gos_ModResolvePath returns). For files whose entries add up across
+// mods, such as localization/<code>/strings.txt.
+std::vector<std::string> gos_ModFilesFor(const char* game_path);
+// Normalised game paths (lowercase, '/') of the mod files under `prefix`
+// ("localization/").
+std::vector<std::string> gos_ModPathsUnder(const char* prefix);
+
 // The mod file for `game_path` if a mod provides one, else `game_path`.
 // For loaders outside the file layer (fonts, shaders, gos textures).
 // True for a relative path with a non-ASCII byte: game data is ASCII, so

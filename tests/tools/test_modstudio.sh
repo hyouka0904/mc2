@@ -28,5 +28,17 @@ for lang in en zh; do
           --lang $lang --screenshot "$work/shot_$lang.png" 2>&1) || fail "studio ($lang) exited with an error: $out"
     [ -s "$work/shot_$lang.png" ] || fail "no screenshot ($lang): $out"
 done
+# Game text (F7): search, change one text in the mod, refuse a bad one
+out=$("$studio" --game "$work/game" --mods "$work/mods" --open smoke --text en --text-search exit \
+      --set-text "IDS_MM_EXIT=LEAVE BASE" --lang en --screenshot "$work/shot_text.png" 2>&1) ||
+    fail "studio (text) exited with an error: $out"
+[ -s "$work/shot_text.png" ] || fail "no screenshot (text): $out"
+grep -q "^IDS_MM_EXIT	LEAVE BASE$" "$work/mods/smoke/content/localization/en/strings.txt" ||
+    fail "the text was not saved into the mod: $out"
+"$studio" --game "$work/game" --mods "$work/mods" --open smoke --text zh-TW --set-text "IDS_MM_LOAD=%d" \
+    --lang en --screenshot "$work/shot_text2.png" >/dev/null 2>&1
+[ ! -e "$work/mods/smoke/content/localization/zh-TW/strings.txt" ] || fail "a text with other placeholders was saved"
+"$tool" check "$work/mods/smoke" | grep -q "^ok:" || fail "mc2mod check refuses the saved text"
+
 "$studio" --version | grep -q "mod studio" || fail "--version"
 echo "PASS: mc2modstudio"

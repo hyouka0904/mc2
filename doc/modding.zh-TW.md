@@ -22,6 +22,8 @@
 | 字型（`.glyph` 字距表＋`.bmp` 字圖，兩個一起換） | `assets/graphics/`；繁中字型在 `localization/zh-TW/fonts/` |
 | 著色器（預設 GPU 繪圖） | `shaders/compiled/`：改 `shaders/` 的 GLSL 原始碼後，用 `scripts/build_shaders.py <原始碼資料夾> <輸出資料夾>` 編譯，把輸出的 `shaders.txt`、`spirv/`（Windows、Linux）和 `msl/`（macOS）放進來；不要放 `dxil/`（發行版不用 D3D12） |
 | 著色器（`-renderer gl`） | `shaders/*.vert`、`*.frag`、`shaders/include/`（執行時編譯，直接放原始碼） |
+| 遊戲文字：按鈕、任務簡報、單位名稱（見[遊戲文字](#遊戲文字)） | `localization/<語言>/strings.txt` |
+| 新增一種語言 | `localization/<代碼>/language.ini`、`strings.txt`、`fonts/` |
 
 檔名不分大小寫（遊戲開檔前一律轉小寫），`\` 與 `/` 視為相同。
 
@@ -57,6 +59,23 @@ old_lasers = *
 
 版本要求語法：`*`、`1.2.3`（完全相同）、`>=1.0`、`>1.0`、`<=2`、`<2`、`^1.2`（≥1.2.0 且 <2.0.0）、
 `~1.2`（≥1.2.0 且 <1.3.0），多個條件以逗號連接表示「且」：`>=1.0, <1.5`。
+
+## 遊戲文字
+
+Mod 用 `content/localization/<語言>/strings.txt` 修改遊戲裡的任何文字，每條要改的文字寫一行：
+
+```
+IDS_MM_EXIT	離開基地
+IDS_MM_LOAD_HELP	載入已儲存的任務。\n或繼續作戰。
+```
+
+- 名稱（`IDS_...`）和文字之間用一個 Tab 分開；`\n` 是換行。`#` 開頭的行是註解。只列 Mod 要改的文字。
+- `<語言>` 是 `en`（英文）或語言包的代碼（`zh-TW`）。每種語言分開改：Mod 的英文只有在其他語言沒有自己的譯文時，才會顯示在那個語言裡。
+- 多個 Mod 時，較晚載入的勝出，以單條文字為單位（見[載入順序規則](#載入順序規則)）；兩個 Mod 可以分別改同一種語言的不同文字。
+- 遊戲會拿每一行和英文原文比對，會讓遊戲出錯的行直接略過，並寫進 log（`[mods] text skipped:`）：不存在的名稱、printf 佔位符（`%d`、`%s`⋯）和原文不同或順序不同、字型檔名（`AgencyFB11.d3f`）被改成不是檔名的文字。文字永遠不當檔名用：遊戲的檔名是英文。
+- 名稱和英文原文在原始碼的 `res/strings/strings.res.cpp`，或 Mod Studio 的「遊戲文字」分頁。`mc2mod check` 和 `mc2mod validate` 做同樣的檢查。
+
+新增一整種語言：把 `localization/<代碼>/language.ini`（`[language]` 的 `code`、`name`、`english_name`，見 `GameOS/include/gos_language.h`）、含所有文字的 `strings.txt`，以及含這種語言字元的遊戲字型 `fonts/`（用 `scripts/build_language_pack.py` 產生）放進 Mod。選項裡就會出現這種語言；沒翻譯的文字維持英文。
 
 ## 載入順序規則
 
@@ -157,6 +176,7 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 
 - **左邊：Mod**。建立或選擇 Mod，用表單編輯 `mod.ini`（名稱、版本、需要的 Mod、衝突）。存檔前會檢查代號、版本格式，以及需要的 Mod 是否已安裝、版本是否符合。下方列出 Mod 裡的檔案，按「用這個 Mod 啟動遊戲」會只開這個 Mod（和它需要的 Mod）啟動遊戲。
 - **中間：遊戲檔案**。列出遊戲資料夾和 `.fst` 封存檔裡的所有檔案，可以搜尋、依類型篩選。綠色的是 Mod 已經取代或新增的檔案。
+- **中間的「遊戲文字」分頁**。依上方選的語言（英文、已安裝的語言包和 Mod 新增的語言），列出遊戲每一條文字的英文原文、遊戲譯文和 Mod 版本，可以搜尋名稱和文字。選一條修改，按「存入 Mod」寫進 `localization/<語言>/strings.txt`；輸入框下方即時顯示遊戲能不能用（佔位符、字型檔名），不能用時不准存。「改回遊戲原文」會移除 Mod 的版本。
 - **右邊：選取的檔案**。按「加入 Mod」複製到 `content/` 的正確位置，再依類型修改：
 
 | 類型 | 能做的事 |

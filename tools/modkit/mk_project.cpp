@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "mk_project.h"
+#include "mk_text.h"
 
 #include "mk_model.h"
 
@@ -109,6 +110,8 @@ CheckResult checkMod(const std::string& mod_dir, const std::string& mods_dir)
     for (const std::string& e : mc2mod::validateMod(mod_dir))
         if (std::find(r.errors.begin(), r.errors.end(), e) == r.errors.end())
             r.errors.push_back(e);
+    for (const std::string& e : checkModText(mod_dir))
+        r.errors.push_back(e);
     for (const std::string& w : checkModelFiles(joinPath(mod_dir, "content")))
         r.warnings.push_back(w);
     std::error_code ec;

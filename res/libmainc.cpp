@@ -27,3 +27,12 @@ DLL_EXPORT const char* CDECL getEnglishStringById(unsigned int id)
 }
 
 
+DLL_EXPORT int CDECL getStringIdByName(const char* name, unsigned int* id)
+{
+    return getStringIdByName__(name, id);
+}
+
+DLL_EXPORT void CDECL setStringOverride(unsigned int id, const char* text, int layer)
+{
+    setStringOverride__(id, text, layer);
+}

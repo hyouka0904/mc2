@@ -217,6 +217,7 @@ public:
         std::string real_path;               // file to open
         std::string mod_id;                  // mod providing it
         std::vector<std::string> overridden; // earlier mods with the same file
+        std::vector<std::string> layers;     // every mod's file, load order (last = real_path)
     };
 
     void build(const LoadOrder& order);

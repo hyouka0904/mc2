@@ -13,8 +13,13 @@ translated to anything but another ASCII file name: game files are named
 in ASCII, so the translated game would not find it.
 Runs in ctest (translations); build_language_pack.py uses the result.
 
+Mods change game text with the same lines and the same checks
+(GameOS/gameos/mods/mod_strings.cpp); tests/fixtures/string_checks.tsv holds
+the cases both must agree on.
+
     check_translations.py [CODE...]    (default: every language pack)
     check_translations.py --list       print the codes, one per line
+    check_translations.py --self-test  the shared cases, then every pack
 """
 
 from pathlib import Path
@@ -24,6 +29,35 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 FILE_NAME = re.compile(r"^[A-Za-z0-9_./\\-]+\.[A-Za-z0-9]{2,4}$")
 PRINTF_TOKEN = re.compile(r"%%|%[-+#0 ]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|ll|[hljztL])?[diouxXfFeEgGaAcspn]")
+
+
+def check_text(original, text):
+    """None when `text` may replace the English `original`, else why not (the
+    same checks and words as mod_strings.cpp checkStringText)."""
+    if not text.strip():
+        return "the text is empty"
+    want, got = PRINTF_TOKEN.findall(original), PRINTF_TOKEN.findall(text)
+    if want != got:
+        return f"placeholders [{', '.join(got)}] differ from the English [{', '.join(want)}]"
+    if FILE_NAME.fullmatch(original) and not FILE_NAME.fullmatch(text):
+        return (f"the English text names the file \"{original}\"; it can only become another "
+                "file name (game files are named in ASCII)")
+    return None
+
+
+def self_test(root=ROOT):
+    """Runs tests/fixtures/string_checks.tsv; returns the failures."""
+    failures = []
+    for line in (root / "tests/fixtures/string_checks.tsv").read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        expect, original, text = line.split("\t", 2)
+        why = check_text(original, text)
+        got = ("ok" if why is None else "empty" if "empty" in why
+               else "placeholders" if "placeholders" in why else "filename")
+        if got != expect:
+            failures.append(f"string_checks.tsv: {original!r} -> {text!r}: expected {expect}, got {got} ({why})")
+    return failures
 
 
 def languages(root=ROOT):
@@ -82,16 +116,9 @@ def load_translations(code, root=ROOT):
         if symbol in names or number in entries:
             errors.append(f"{where}: {symbol} ({number}) is translated twice")
             continue
-        if not translation.strip():
-            errors.append(f"{where}: {symbol} has an empty translation")
-            continue
-        if PRINTF_TOKEN.findall(originals[symbol]) != PRINTF_TOKEN.findall(translation):
-            errors.append(f"{where}: {symbol} placeholders {PRINTF_TOKEN.findall(translation)} "
-                          f"differ from the English {PRINTF_TOKEN.findall(originals[symbol])}")
-            continue
-        if FILE_NAME.match(originals[symbol]) and not FILE_NAME.match(translation):
-            errors.append(f"{where}: {symbol} names the file {originals[symbol]!r}; its translation "
-                          f"{translation!r} is not a file name (game files are named in ASCII)")
+        why = check_text(originals[symbol], translation)
+        if why:
+            errors.append(f"{where}: {symbol}: {why}")
             continue
         names.add(symbol)
         entries[number] = translation
@@ -104,8 +131,14 @@ def main():
     if sys.argv[1:] == ["--list"]:
         print("\n".join(languages()))
         return 0
-    codes = sys.argv[1:] or languages()
     failed = False
+    args = sys.argv[1:]
+    if args[:1] == ["--self-test"]:
+        args = args[1:]
+        for failure in self_test():
+            print(failure, file=sys.stderr)
+            failed = True
+    codes = args or languages()
     for code in codes:
         try:
             entries = load_translations(code)

@@ -116,7 +116,9 @@ mc2_add_unit_test(unit_l10n_mark
 
 mc2_add_unit_test(unit_language
     SOURCES unit/test_language.cpp ${MC2_GAMEOS_DIR}/gos_language.cpp
-    INCLUDES ${CMAKE_SOURCE_DIR}/GameOS/include)
+    INCLUDES ${CMAKE_SOURCE_DIR}/GameOS/include
+    LIBS mc2mods)
+set_target_properties(unit_language PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 
 mc2_add_unit_test(unit_dice
     SOURCES unit/test_dice.cpp ${CMAKE_SOURCE_DIR}/mclib/routines.cpp
@@ -179,8 +181,9 @@ mc2_add_unit_test(unit_modifiers
 
 mc2_add_unit_test(unit_mods
     SOURCES unit/test_mods.cpp
-    LIBS mc2mods)
+    LIBS mc2mods mc2strings)
 set_target_properties(unit_mods PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+target_compile_definitions(unit_mods PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 if(NOT WIN32)
     add_test(NAME tool_mc2mod
@@ -195,7 +198,7 @@ endif()
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_FOUND)
     add_test(NAME translations
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_translations.py)
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_translations.py --self-test)
     add_test(NAME shader_validation
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/validate_shaders.py ${CMAKE_SOURCE_DIR}/shaders)
     set_tests_properties(shader_validation PROPERTIES SKIP_RETURN_CODE 77)

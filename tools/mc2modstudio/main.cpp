@@ -4,6 +4,7 @@
 //   mc2modstudio [--game <dir>] [--mods <dir>] [--open <mod id>]
 //                [--lang zh|en] [--no-update-check]
 //                [--select <game path>] [--screenshot <out.png>]
+//                [--text <language> [--text-search <words>] [--set-text IDS_NAME=text]]
 //
 // --screenshot renders the interface a few frames, saves it and exits (used
 // by the tests with SDL_VIDEO_DRIVER=offscreen).
@@ -26,7 +27,8 @@ static void usage()
 {
     printf("MechCommander 2 mod studio %s\n"
            "usage: mc2modstudio [--game <dir>] [--mods <dir>] [--open <mod id>] [--lang zh|en]\n"
-           "                    [--no-update-check] [--select <game path>] [--screenshot <out.png>]\n",
+           "                    [--no-update-check] [--select <game path>] [--screenshot <out.png>]\n"
+           "                    [--text <language> [--text-search <words>] [--set-text IDS_NAME=text]]\n",
            MC2_VERSION);
 }
 
@@ -58,6 +60,12 @@ int main(int argc, char** argv)
             opts.screenshot = next();
         else if (a == "--lang")
             opts.lang = next();
+        else if (a == "--text")
+            opts.text_lang = next();
+        else if (a == "--text-search")
+            opts.text_search = next();
+        else if (a == "--set-text")
+            opts.set_text = next();
         else if (a == "--no-update-check")
             opts.update_check = false;
         else if (a == "--version" || a == "-version") {

@@ -17,6 +17,8 @@
 #include "mk_pak.h"
 #include "mk_project.h"
 #include "mk_shader.h"
+#include "mk_text.h"
+#include "string_table.h"
 #include "update/gos_update.h"
 
 #include <imgui.h>
@@ -124,6 +126,12 @@ private:
     void drawSoundPanel();
     void drawShaderPanel();
     void drawPakPanel();
+    // game text (F7)
+    void drawGameText();
+    void loadTextLayer();
+    bool saveModText(std::string* error);
+    bool setModText(const std::string& name, const std::string& text);
+    std::string modTextPath() const;
     // actions
     void log(int level, const std::string& text);
     void openDialog(DialogPurpose p, bool save, bool folder, const char* filter_name, const char* patterns,
@@ -171,6 +179,13 @@ private:
     float img_zoom_ = 1.0f;
     int bake_size_ = 14;
     std::string extra_chars_;
+    // game text: the language being changed, the game's own text in it and
+    // the mod's entries (name -> text)
+    bool text_tab_ = false;
+    std::vector<std::string> text_langs_;
+    std::string text_lang_ = "en", text_loaded_for_, text_filter_, text_sel_, text_edit_;
+    std::map<std::string, std::string> game_text_, mod_text_;
+    std::vector<std::string> text_file_problems_;
     // log
     std::vector<LogLine> log_;
     // dialogs (results arrive from SDL, possibly on another thread)
@@ -306,6 +321,17 @@ App::App(SDL_Window* w, SDL_Renderer* r, const Options& o) : window_(w), rendere
         openMod(mod_id_);
     if (!opts_.select.empty())
         select(opts_.select);
+    if (!opts_.text_lang.empty()) {
+        text_tab_ = true;
+        text_lang_ = opts_.text_lang;
+        text_filter_ = opts_.text_search;
+        loadTextLayer();
+        if (!opts_.set_text.empty()) {
+            const size_t eq = opts_.set_text.find('=');
+            if (eq != std::string::npos)
+                setModText(opts_.set_text.substr(0, eq), opts_.set_text.substr(eq + 1));
+        }
+    }
 
     if (opts_.update_check && !gos_update::disabledByEnvironment()) {
         gos_update::Config cfg;
@@ -1139,7 +1165,23 @@ static const char* kindLabel(int k)
 
 void App::drawBrowser()
 {
-    ImGui::SeparatorText(L("Game files", "遊戲檔案"));
+    bool show_text = false;
+    if (ImGui::BeginTabBar("browser")) {
+        if (ImGui::BeginTabItem(L("Game files", "遊戲檔案"))) {
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem(L("Game text", "遊戲文字"), nullptr,
+                                text_tab_ ? ImGuiTabItemFlags_SetSelected : 0)) {
+            ImGui::EndTabItem();
+            show_text = true;
+            text_tab_ = false; // a request (--text) is used once
+        }
+        ImGui::EndTabBar();
+    }
+    if (show_text) {
+        drawGameText();
+        return;
+    }
     if (!game_ok_) {
         ImGui::TextWrapped("%s", L("No game folder yet: File > Game folder.", "還沒有遊戲資料夾：檔案 > 遊戲資料夾。"));
         if (ImGui::Button(L("Choose the game folder", "選擇遊戲資料夾")))
@@ -1207,6 +1249,215 @@ void App::drawBrowser()
             }
         ImGui::EndTable();
     }
+}
+
+// ------------------------------------------------------------- game text
+
+std::string App::modTextPath() const
+{
+    return (fs::u8path(mod_dir_) / "content" / "localization" / fs::u8path(text_lang_) / "strings.txt").u8string();
+}
+
+// The game's own text in the language (its pack's strings.tsv, by number)
+// and the mod's entries
+void App::loadTextLayer()
+{
+    text_loaded_for_ = text_lang_ + "|" + mod_dir_;
+    text_langs_ = textLanguages(game_dir_, mod_dir_);
+    if (std::find(text_langs_.begin(), text_langs_.end(), text_lang_) == text_langs_.end())
+        text_langs_.push_back(text_lang_);
+    game_text_.clear();
+    mod_text_.clear();
+    text_file_problems_.clear();
+    Bytes data;
+    if (text_lang_ != "en" &&
+        readFile((fs::u8path(game_dir_) / "localization" / fs::u8path(text_lang_) / "strings.tsv").u8string(), &data)) {
+        for (const std::string& line : split(std::string(data.begin(), data.end()), '\n')) {
+            const size_t tab = line.find('\t');
+            if (tab == std::string::npos)
+                continue;
+            const mc2strings::Record* r = mc2strings::findId(unsigned(std::strtoul(line.c_str(), nullptr, 10)));
+            std::string text = line.substr(tab + 1);
+            if (!text.empty() && text.back() == '\r')
+                text.pop_back();
+            for (size_t pos = 0; (pos = text.find("\\n", pos)) != std::string::npos; ++pos)
+                text.replace(pos, 2, 1, '\n');
+            if (r)
+                game_text_[r->name] = text;
+        }
+    }
+    if (!mod_dir_.empty() && readFile(modTextPath(), &data)) {
+        // entries that fail the checks stay in the list (marked) so they can be fixed
+        for (const std::string& line : split(std::string(data.begin(), data.end()), '\n')) {
+            const size_t tab = line.find('\t');
+            if (tab == std::string::npos || line[0] == '#')
+                continue;
+            std::string text = line.substr(tab + 1);
+            if (!text.empty() && text.back() == '\r')
+                text.pop_back();
+            for (size_t pos = 0; (pos = text.find("\\n", pos)) != std::string::npos; ++pos)
+                text.replace(pos, 2, 1, '\n');
+            mod_text_[line.substr(0, tab)] = text;
+        }
+        mc2mod::parseStrings(std::string(data.begin(), data.end()), gameStrings(), "strings.txt", &text_file_problems_);
+    }
+    text_edit_ = mod_text_.count(text_sel_) ? mod_text_[text_sel_]
+                 : game_text_.count(text_sel_) ? game_text_[text_sel_] : std::string();
+}
+
+bool App::saveModText(std::string* error)
+{
+    std::string out = "# " + manifest_.id + ": game text in " + text_lang_ +
+                      " (IDS_NAME<TAB>text, only the entries the mod changes)\n";
+    for (const auto& kv : mod_text_)
+        out += mc2mod::formatStringLine(kv.first, kv.second);
+    std::error_code ec;
+    fs::create_directories(fs::u8path(modTextPath()).parent_path(), ec);
+    if (mod_text_.empty()) {
+        fs::remove(fs::u8path(modTextPath()), ec);
+        return true;
+    }
+    return writeText(modTextPath(), out, error);
+}
+
+// Sets (or with an empty text removes) the mod's entry and saves the file.
+// Refused when the check fails: the game would skip the entry.
+bool App::setModText(const std::string& name, const std::string& text)
+{
+    if (!requireMod())
+        return false;
+    const mc2strings::Record* r = mc2strings::findName(name.c_str());
+    if (!r || !r->english) {
+        log(2, name + LS(": not a game text", "：不是遊戲文字"));
+        return false;
+    }
+    if (!text.empty()) {
+        const std::string why = mc2mod::checkStringText(r->english, text);
+        if (!why.empty()) {
+            log(2, name + ": " + why);
+            return false;
+        }
+        mod_text_[name] = text;
+    } else {
+        mod_text_.erase(name);
+    }
+    std::string err;
+    if (!saveModText(&err)) {
+        log(2, err);
+        return false;
+    }
+    log(0, LS("Saved ", "已儲存 ") + name + " (" + text_lang_ + ")");
+    refreshModFiles();
+    check_done_ = false;
+    loadTextLayer();
+    return true;
+}
+
+void App::drawGameText()
+{
+    if (text_loaded_for_ != text_lang_ + "|" + mod_dir_)
+        loadTextLayer();
+    ImGui::SetNextItemWidth(110);
+    if (ImGui::BeginCombo("##textlang", text_lang_.c_str())) {
+        for (const std::string& c : text_langs_)
+            if (ImGui::Selectable(c.c_str(), c == text_lang_)) {
+                text_lang_ = c;
+                loadTextLayer();
+            }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputTextWithHint("##textfilter", L("Search names and texts", "搜尋名稱和文字"), &text_filter_);
+    for (const std::string& p : text_file_problems_)
+        ImGui::TextColored(ImVec4(1, 0.45f, 0.45f, 1), "%s", p.c_str());
+
+    const std::string f = lower(text_filter_);
+    auto hit = [&](const std::string& s) { return lower(s).find(f) != std::string::npos; };
+    size_t count = 0;
+    const mc2strings::Record* all = mc2strings::records(&count);
+    std::vector<const mc2strings::Record*> rows;
+    for (size_t i = 0; i < count; ++i) {
+        const mc2strings::Record& r = all[i];
+        if (!r.english)
+            continue;
+        auto g = game_text_.find(r.name);
+        auto m = mod_text_.find(r.name);
+        if (!f.empty() && !hit(r.name) && !hit(r.english) && (g == game_text_.end() || !hit(g->second)) &&
+            (m == mod_text_.end() || !hit(m->second)))
+            continue;
+        rows.push_back(&r);
+    }
+    ImGui::TextDisabled("%zu %s, %zu %s", rows.size(), L("texts", "條文字"), mod_text_.size(),
+                        L("changed by the mod", "條由 Mod 修改"));
+    const float editor_h = ImGui::GetTextLineHeightWithSpacing() * 7;
+    const bool translated = text_lang_ != "en";
+    if (ImGui::BeginTable("texts", translated ? 4 : 3,
+                          ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV |
+                              ImGuiTableFlags_Resizable,
+                          ImVec2(0, -editor_h))) {
+        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableSetupColumn(L("Name", "名稱"), ImGuiTableColumnFlags_WidthFixed, 170);
+        ImGui::TableSetupColumn(L("English", "英文原文"), ImGuiTableColumnFlags_WidthStretch);
+        if (translated)
+            ImGui::TableSetupColumn(L("Game", "遊戲譯文"), ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn(L("Mod", "Mod"), ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableHeadersRow();
+        ImGuiListClipper clip;
+        clip.Begin(int(rows.size()));
+        while (clip.Step())
+            for (int i = clip.DisplayStart; i < clip.DisplayEnd; ++i) {
+                const mc2strings::Record& r = *rows[size_t(i)];
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                auto m = mod_text_.find(r.name);
+                if (m != mod_text_.end())
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.55f, 0.9f, 0.55f, 1));
+                if (ImGui::Selectable(r.name, text_sel_ == r.name, ImGuiSelectableFlags_SpanAllColumns)) {
+                    text_sel_ = r.name;
+                    text_edit_ = m != mod_text_.end() ? m->second
+                                 : game_text_.count(r.name) ? game_text_[r.name] : std::string(r.english);
+                }
+                if (m != mod_text_.end())
+                    ImGui::PopStyleColor();
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted(r.english);
+                if (translated) {
+                    ImGui::TableNextColumn();
+                    auto g = game_text_.find(r.name);
+                    if (g != game_text_.end())
+                        ImGui::TextUnformatted(g->second.c_str());
+                }
+                ImGui::TableNextColumn();
+                if (m != mod_text_.end())
+                    ImGui::TextUnformatted(m->second.c_str());
+            }
+        ImGui::EndTable();
+    }
+    const mc2strings::Record* r = text_sel_.empty() ? nullptr : mc2strings::findName(text_sel_.c_str());
+    if (!r || !r->english) {
+        ImGui::TextWrapped("%s", L("Pick a text to change it in the mod. Only the texts you change are stored "
+                                   "(content/localization/<language>/strings.txt).",
+                                   "選一條文字在 Mod 裡修改。只會存下改過的文字"
+                                   "（content/localization/<語言>/strings.txt）。"));
+        return;
+    }
+    ImGui::Text("%s (%s)", r->name, text_lang_.c_str());
+    ImGui::InputTextMultiline("##textedit", &text_edit_, ImVec2(-1, ImGui::GetTextLineHeightWithSpacing() * 3));
+    const std::string why = mc2mod::checkStringText(r->english, text_edit_);
+    if (why.empty())
+        ImGui::TextColored(ImVec4(0.55f, 0.9f, 0.55f, 1), "%s", L("OK for the game", "可以使用"));
+    else
+        ImGui::TextColored(ImVec4(1, 0.45f, 0.45f, 1), "%s", why.c_str());
+    ImGui::BeginDisabled(!why.empty() || mod_dir_.empty());
+    if (ImGui::Button(L("Save into the mod", "存入 Mod")))
+        setModText(r->name, text_edit_);
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!mod_text_.count(r->name));
+    if (ImGui::Button(L("Use the game's text", "改回遊戲原文")))
+        setModText(r->name, std::string());
+    ImGui::EndDisabled();
 }
 
 void App::drawImage(const char* title, SDL_Texture* tex, const Image& img, float max_w)

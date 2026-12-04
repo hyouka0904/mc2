@@ -4,7 +4,8 @@
 //   mc2mod new <mods_dir> <id> [name...]        scaffold a new mod
 //   mc2mod new-pack <modpack.ini> <id> <mod[=req]>...
 //                                               write a modpack manifest
-//   mc2mod validate <mod_dir|package.mc2mod>... check mods (exit 1 on errors)
+//   mc2mod validate <mod_dir|package.mc2mod>... check mods (exit 1 on errors),
+//                                               game text included
 //   mc2mod install <package.mc2mod> <mods_dir>  check a package and copy it in
 //   mc2mod list <mods_dir>                      installed mods (folders, packages)
 //   mc2mod resolve <mods_dir> [--pack <modpack.ini>]
@@ -20,6 +21,7 @@
 // Exit status: 0 ok, 1 problems found, 2 usage error.
 
 #include "convert.h"
+#include "mk_text.h"
 #include "mod_system.h"
 
 #include <cstdio>
@@ -133,6 +135,11 @@ int main(int argc, char** argv)
                 }
             }
             errors = validateMod(dir);
+            std::vector<std::string> counts;
+            for (const std::string& e : mc2mk::checkModText(dir, &counts))
+                errors.push_back(e);
+            for (const std::string& c : counts)
+                printf("text: %s\n", c.c_str());
             if (errors.empty()) {
                 ModManifest m;
                 std::vector<std::string> ignore;

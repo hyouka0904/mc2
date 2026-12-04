@@ -267,3 +267,23 @@ const char* gos_ModResolvePath(const char* game_path)
     const mc2mod::Overlay::Entry* e = g_mods->overlay.find(game_path);
     return e ? e->real_path.c_str() : nullptr;
 }
+
+std::vector<std::string> gos_ModFilesFor(const char* game_path)
+{
+    if (!g_mods || !game_path)
+        return {};
+    const mc2mod::Overlay::Entry* e = g_mods->overlay.find(game_path);
+    return e ? e->layers : std::vector<std::string>();
+}
+
+std::vector<std::string> gos_ModPathsUnder(const char* prefix)
+{
+    std::vector<std::string> out;
+    if (!g_mods || !prefix)
+        return out;
+    const std::string p = mc2mod::normalizePath(prefix);
+    for (auto it = g_mods->overlay.files().lower_bound(p);
+         it != g_mods->overlay.files().end() && it->first.compare(0, p.size(), p) == 0; ++it)
+        out.push_back(it->first);
+    return out;
+}

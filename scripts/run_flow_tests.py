@@ -399,6 +399,35 @@ FLOWS["mods_tab"] = {
     "expect_text": {"mods.cfg": "blue_main_menu = off"},
 }
 
+# Mod text (F7): tests/fixtures/mods/menu_text changes the main menu EXIT button
+# in English and Traditional Chinese; each language shows its own version,
+# and the mod's bad entry is skipped with a report. Without the mod the
+# original text is back.
+MENU_TEXT_MOD = os.path.join(REPO, "tests", "fixtures", "mods")
+FLOWS["mod_text"] = {
+    "args": ["-mods", MENU_TEXT_MOD],
+    "script": [],
+    "frames": 800,
+    "expect": ["[mods] text skipped: ", "IDS_MM_LOAD: placeholders [%d] differ from the English []"],
+    "by_language": {
+        "en": {"env": {"MC2_TEST_SHOW_TEXT": "LEAVE BASE"},
+               "expect": ["[text] shown: LEAVE BASE"]},
+        "zh-TW": {"env": {"MC2_TEST_SHOW_TEXT": "\u96e2\u958b\u57fa\u5730"},
+                  "expect": ["[text] shown: \u96e2\u958b\u57fa\u5730"]},
+    },
+}
+FLOWS["mod_text_off"] = {
+    "args": [],
+    "script": [],
+    "frames": 800,
+    "by_language": {
+        "en": {"env": {"MC2_TEST_SHOW_TEXT": "EXIT"}, "expect": ["[text] shown: EXIT"]},
+        "zh-TW": {"env": {"MC2_TEST_SHOW_TEXT": "\u96e2\u958b"},
+                  "expect": ["[text] shown: \u96e2\u958b"]},
+    },
+    "forbid": ["LEAVE BASE", "\u96e2\u958b\u57fa\u5730"],
+}
+
 FLOWS["mods_after_restart"] = {
     "args": [],
     "user_files": MODS_PACKAGES,
@@ -522,9 +551,11 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     frames = flow["frames"]
     # a capture every 100 frames shows where a flow went wrong
     captures = list(range(100, frames + 1, 100))
+    per_language = flow.get("by_language", {}).get(language or "en", {})
     env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
                MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir, **flow.get("env", {}))
-    expect = list(flow.get("expect", []))
+    env.update(per_language.get("env", {}))
+    expect = list(flow.get("expect", [])) + list(per_language.get("expect", []))
     if language:
         if not os.path.exists(os.path.join(game_dir, "localization", language, "strings.tsv")):
             return ["no %s language pack in the game directory (scripts/build_language_pack.py)" % language]

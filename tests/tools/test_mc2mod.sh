@@ -77,5 +77,17 @@ for m in blue_main_menu red_main_menu; do
         fail "tests/golden/mods/$m.mc2mod is out of date: mc2mod package examples/mods/$m tests/golden/mods/$m.mc2mod"
 done
 
+# game text (F7): the test mod's bad entry is reported, the good ones counted
+out=$("$tool" validate "$repo/tests/fixtures/mods/menu_text")
+[ $? -eq 1 ] || fail "validate must report the bad text entry"
+echo "$out" | grep -q "error: localization/en/strings.txt:3: IDS_MM_LOAD: placeholders \[%d\] differ" ||
+    fail "bad text entry not reported: $out"
+echo "$out" | grep -q "text: localization/zh-TW/strings.txt: 1 entries" || fail "text entries not counted: $out"
+cp -r "$repo/tests/fixtures/mods/menu_text" "$work/menu_text"
+printf 'IDS_MM_EXIT\tLEAVE BASE\nIDS_NO_SUCH_TEXT\tx\n' > "$work/menu_text/content/localization/en/strings.txt"
+"$tool" check "$work/menu_text" | grep -q "IDS_NO_SUCH_TEXT is not a game text" || fail "check: unknown name"
+printf 'IDS_MM_EXIT\tLEAVE BASE\n' > "$work/menu_text/content/localization/en/strings.txt"
+"$tool" check "$work/menu_text" | grep -q "^ok:" || fail "check: good text refused"
+
 "$tool" bogus >/dev/null 2>&1; [ $? -eq 2 ] || fail "unknown command must exit 2"
 echo "PASS: mc2mod"

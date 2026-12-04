@@ -6,6 +6,7 @@
 #include "mc2test.h"
 
 #include "gos_language.h"
+#include "mods/gos_mods.h"
 
 #include <filesystem>
 #include <fstream>
@@ -96,4 +97,36 @@ TEST(current_language_files_and_settings)
     CHECK(gos_LanguageIsDefault());
     CHECK_EQ(gos_LanguageFile("fonts/a"), std::string());
     CHECK_EQ(gos_LanguageSetting("main_menu_help_font"), std::string());
+}
+
+TEST(mods_add_and_change_languages)
+{
+    // the running game (no root) also sees mod files under localization/
+    TempDir game, mods;
+    pack(game, "aa", "[language]\ncode = aa\nname = Aa\n");
+    write(mods.path / "m" / "mod.ini", "[mod]\nid = m\nversion = 1.0.0\n");
+    write(mods.path / "m" / "content" / "localization" / "Xx-Y" / "language.ini",
+          "[language]\ncode = Xx-Y\nname = Mod language\n");
+    write(mods.path / "m" / "content" / "localization" / "Xx-Y" / "strings.txt", "IDS_MM_EXIT\tX\n");
+    // a language.ini alone is no language
+    write(mods.path / "m" / "content" / "localization" / "zz" / "language.ini", "[language]\ncode = zz\n");
+    write(mods.path / "m" / "content" / "localization" / "aa" / "language.ini",
+          "[language]\ncode = aa\nname = Aa by the mod\n");
+
+    const fs::path before = fs::current_path();
+    fs::current_path(game.path);
+    std::string report;
+    REQUIRE(gos_ModsInit(mods.str().c_str(), nullptr, nullptr, &report));
+    const auto list = gos_ListLanguages();
+    REQUIRE(list.size() == 3);
+    CHECK(list[1].code == "Xx-Y" && list[1].name == "Mod language");
+    CHECK(list[2].code == "aa" && list[2].name == "Aa by the mod");
+    CHECK(gos_LanguageInstalled("Xx-Y"));
+    CHECK(!gos_LanguageInstalled("zz"));
+    gos_SetLanguage("Xx-Y");
+    CHECK(std::string(gos_LanguageCode()) == "Xx-Y");
+    gos_SetLanguage(nullptr);
+    gos_ModsShutdown();
+    CHECK(!gos_LanguageInstalled("Xx-Y"));
+    fs::current_path(before);
 }

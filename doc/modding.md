@@ -22,6 +22,8 @@ Almost all of MechCommander 2's content is data files, so mods can change or add
 | Fonts (`.glyph` metrics + `.bmp` glyph image, replace both) | `assets/graphics/`; Traditional Chinese fonts in `localization/zh-TW/fonts/` |
 | Shaders (default GPU renderer) | `shaders/compiled/`: edit the GLSL in `shaders/`, compile with `scripts/build_shaders.py <source dir> <out dir>` and put its `shaders.txt`, `spirv/` (Windows, Linux) and `msl/` (macOS) here; leave out `dxil/` (releases do not use D3D12) |
 | Shaders (`-renderer gl`) | `shaders/*.vert`, `*.frag`, `shaders/include/` (compiled at run time, ship the source) |
+| Game text: buttons, briefings, unit names (see [Game text](#game-text)) | `localization/<language>/strings.txt` |
+| A new language | `localization/<code>/language.ini`, `strings.txt`, `fonts/` |
 
 File names are case-insensitive (the game lower-cases names before opening), and `\` and `/` are treated the same.
 
@@ -57,6 +59,23 @@ old_lasers = *
 
 Version requirements: `*`, `1.2.3` (exactly), `>=1.0`, `>1.0`, `<=2`, `<2`, `^1.2` (≥1.2.0 and <2.0.0),
 `~1.2` (≥1.2.0 and <1.3.0); join several with commas for "and": `>=1.0, <1.5`.
+
+## Game text
+
+A mod changes any text of the game with `content/localization/<language>/strings.txt`, one line per text it changes:
+
+```
+IDS_MM_EXIT	LEAVE BASE
+IDS_MM_LOAD_HELP	Load a saved mission.\nOr keep fighting.
+```
+
+- The name (`IDS_...`) and the text are separated by one tab; `\n` is a line break. Lines starting with `#` are comments. Only list the texts the mod changes.
+- `<language>` is `en` for English or the code of a language pack (`zh-TW`). Each language is changed on its own: a mod's English text is shown in another language only where that language has no text of its own.
+- With several mods the one that loads later wins, text by text (see [Load order](#load-order)); two mods can change different texts of the same language.
+- The game checks every line against the original English text and skips (and writes to the log, `[mods] text skipped:`) a line that would break the game: an unknown name, printf placeholders (`%d`, `%s`, ...) other than the original's, in the same order, or a font file name (`AgencyFB11.d3f`) changed into anything but another file name. Text never names a file: the game names files in English.
+- The names and English texts are in `res/strings/strings.res.cpp` of the source, or in Mod Studio's "Game text" tab. `mc2mod check` and `mc2mod validate` make the same checks.
+
+A whole new language: put `localization/<code>/language.ini` (`[language]` `code`, `name`, `english_name`; see `GameOS/include/gos_language.h`), `strings.txt` with every text, and `fonts/` with the game's fonts holding the language's characters (`scripts/build_language_pack.py` makes them) into the mod. The language then appears in Options; texts it does not translate stay English.
 
 ## Load order
 
@@ -157,6 +176,7 @@ The window has four parts:
 
 - **Left: mods.** Create or pick a mod and edit `mod.ini` in a form (name, version, required mods, conflicts). Before saving it checks the id, the version syntax, and whether required mods are installed in a matching version. Below are the mod's files; "Start the game with this mod" runs the game with only this mod (and the mods it needs).
 - **Middle: game files.** Every file of the game folder and its `.fst` archives, with search and a type filter. Green files are replaced or added by the mod.
+- **Middle, "Game text" tab.** Every text of the game with its English original, the game's translation and the mod's version, in the language chosen at the top (English, the installed language packs and the languages the mod adds). Search finds names and texts. Pick a text, change it, and "Save into the mod" writes it to `localization/<language>/strings.txt`; the check under the box says at once whether the game can use it (placeholders, font names) and saving is refused when it cannot. "Use the game's text" removes the mod's version.
 - **Right: the selected file.** "Add to mod" copies it to the right place under `content/`; then, by type:
 
 | Type | What you can do |

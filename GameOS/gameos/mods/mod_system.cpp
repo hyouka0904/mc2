@@ -679,6 +679,7 @@ void Overlay::build(const LoadOrder& order)
                 e.overridden.push_back(e.mod_id);
             e.mod_id = m->id;
             e.real_path = it->path().string();
+            e.layers.push_back(e.real_path);
         }
     }
 }
