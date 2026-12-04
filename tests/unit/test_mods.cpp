@@ -676,7 +676,8 @@ TEST(game_hook_player_mods_folder_and_choices)
     std::string report;
     REQUIRE(gos_ModsInit(nullptr, nullptr, user.string().c_str(), &report));
     CHECK(!gos_ModsFromCommandLine());
-    CHECK(gos_ModsUserFolder() == (user / "mods").string());
+    // the game joins with "/", Windows paths use backslashes: compare as paths
+    CHECK(fs::path(gos_ModsUserFolder()).lexically_normal() == (user / "mods").lexically_normal());
     REQUIRE(gos_ModsActive());
     REQUIRE(gos_ModResolvePath("data/art/menu.tga") != nullptr);
     CHECK(readAll(gos_ModResolvePath("data/art/menu.tga")) == "blue");
