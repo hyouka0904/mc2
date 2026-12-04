@@ -181,8 +181,10 @@ void SoundEngine::destroy()
 
 gosAudio* SoundEngine::createFromFile(const char* path)
 {
-    // Streamed music and voice files: a mod may replace them
-    MIX_Audio* audio = MIX_LoadAudio(mixer_, gos_ModPathOr(path), true /* decode now */);
+    // Streamed music and voice files: a mod may replace them. Decoded while
+    // playing (on the mixer's thread): decoding a whole music track here
+    // stalled the game for 50-400 ms whenever the mission changed tunes.
+    MIX_Audio* audio = MIX_LoadAudio(mixer_, gos_ModPathOr(path), false);
     if (!audio) {
         SPEW(("AUDIO", "gosAudio_CreateResource: failed to load %s: %s\n", path, SDL_GetError()));
         return nullptr;
