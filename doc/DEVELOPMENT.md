@@ -506,7 +506,8 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `old_campaign_save` | Load Game with the campaign save of every release in `tests/saves`; the log must show the format, 3 'mechs and 80000 C-Bills and nothing left out |
 | `old_quick_save` | Quick Load of the 0.1.0 quick save; must print `Loaded game` |
 | `foreign_quick_save` | Quick Load of a quick save with another build's stamp; must be refused with a message, no `Loaded game`, the mission goes on |
-| `<flow>_zh` | `options`, `encyclopedia`, `campaign`, `mech_designs`, `mp_connection_back` and `pause_menu` with `MC2_LANGUAGE=zh-TW`; the log must say `language: zh-TW` |
+| `update_notice` | A newer release (9.9.9) on a local server (`MC2_UPDATE_URL`): the main menu shows the notice, clicking it opens the update dialog, Later closes it (log `[update] dialog 1 ...`) |
+| `<flow>_zh` | `options`, `encyclopedia`, `campaign`, `mech_designs`, `mp_connection_back`, `pause_menu` and `update_notice` with `MC2_LANGUAGE=zh-TW`; the log must say `language: zh-TW` |
 
 `load_game` and `solo_mission` use the save left by `campaign`, so run them together with it or after it.
 

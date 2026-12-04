@@ -687,6 +687,7 @@ void MainMenu::update()
 			const bool yes = YES == LogisticsOKDialog::instance()->getStatus();
 			const long kind = bUpdateDlg;
 			bUpdateDlg = 0;
+			fprintf( stderr, "[update] dialog %ld: %s\n", kind, yes ? "yes" : "no" );
 			if ( kind == UPDATE_DLG_AVAILABLE )
 			{
 				if ( !yes )
@@ -998,6 +999,7 @@ void MainMenu::showUpdateDialog( long kind )
 	char fmt[512];
 	char text[1024];
 	LogisticsOKDialog* dlg = LogisticsOKDialog::instance();
+	fprintf( stderr, "[update] dialog %ld for %s\n", kind, rel.version.c_str() );
 	if ( kind == UPDATE_DLG_AVAILABLE )
 	{
 		const bool install = gos_update::canInstall();

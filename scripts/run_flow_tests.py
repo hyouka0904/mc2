@@ -28,11 +28,14 @@ STOP, assertion or crash in the log:
   mech_swap      'Mech lab: drag a weapon onto one of the same shape to swap
   mp_connection_back  Multiplayer connection type: Back, and System -> Back to
                  main menu without the leave-room question
+  update_notice  a newer release on a local server: the main menu notice
+                 opens the update dialog, Later closes it
   pause_menu     after a box selection: pause menu Quick Save, Quick Load,
                  Options -> Accept, Exit -> Yes
 
   <flow>_zh      options, encyclopedia, campaign, mech_designs,
-                 mp_connection_back and pause_menu in Traditional Chinese
+                 mp_connection_back, pause_menu and update_notice in
+                 Traditional Chinese
 
   old_campaign_save  Load Game with the campaign save of every release in
                  tests/saves (the oldest format must keep loading)
@@ -57,6 +60,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 
@@ -203,6 +207,19 @@ FLOWS["mp_connection_back"] = {
     "expect": ["mp: connection type: back to the main menu",
                "menu: back to the main menu (nothing to leave)"],
 }
+# A newer release on a local server (MC2_UPDATE_URL): the main menu shows
+# the notice; clicking it opens the update dialog, Later closes it
+UPDATE_NOTICE = (117, 500)
+DIALOG_NO = (326, 394)
+FLOWS["update_notice"] = {
+    "args": [],
+    "update_release": "9.9.9",
+    "script": click(1200, *UPDATE_NOTICE) + click(1400, *DIALOG_NO),
+    "frames": 1600,
+    "expect": ["update check: version 9.9.9 is available", "[update] dialog 1 for 9.9.9",
+               "[update] dialog 1: no"],
+}
+
 # Saves written by released versions (tests/saves/<version>/) must keep
 # loading. The quick save is a Linux x86_64 one: its layout is per platform.
 SAVES = os.path.join(REPO, "tests", "saves")
@@ -260,7 +277,7 @@ FLOWS["pause_menu"] = {
 # game directory (scripts/build_zh_tw_patch.py).
 ZH_TW = {"MC2_LANGUAGE": "zh-TW"}
 for _base in ("options", "encyclopedia", "campaign", "mech_designs", "mp_connection_back",
-              "pause_menu"):
+              "pause_menu", "update_notice"):
     FLOWS[_base + "_zh"] = dict(FLOWS[_base], env=ZH_TW,
                                 expect=FLOWS[_base].get("expect", []) + ["language: zh-TW"])
 
@@ -292,6 +309,28 @@ def check_cfg(path, expected):
                 values[parts[0].split()[1]] = parts[1].strip().strip('"')
     return ["options.cfg has %s = %s, not %s" % (k, values.get(k), v)
             for k, v in expected.items() if values.get(k) != v]
+
+
+def release_server(version):
+    """A local stand-in for GitHub's latest-release answer."""
+    body = ('{"tag_name": "v%s", "name": "MechCommander 2 %s", "draft": false, '
+            '"prerelease": false, "html_url": "https://example.invalid/v%s", '
+            '"assets": [], "body": "test"}' % (version, version, version)).encode()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
 
 
 def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=FAST_ARGS):
@@ -337,6 +376,11 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     cmd = ([os.path.join(game_dir, "mc2")] + flow["args"] + fixed_args +
            ["-renderer", renderer, "-input-script", script, "-exit-after", str(frames),
             "-capture-frames", ",".join(map(str, captures)), "-capture-dir", work])
+    server = None
+    if "update_release" in flow:
+        server = release_server(flow["update_release"])
+        env.pop("MC2_NO_UPDATE_CHECK", None)
+        env["MC2_UPDATE_URL"] = "http://127.0.0.1:%d/latest" % server.server_address[1]
     log_path = os.path.join(work, "game.log")
     with open(log_path, "w") as log:
         try:
@@ -344,6 +388,8 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
                                      stderr=subprocess.STDOUT, timeout=timeout)
         except subprocess.TimeoutExpired:
             status = "timeout (the game hung)"
+    if server:
+        server.shutdown()
     text = open(log_path, errors="replace").read()
     problems = []
     if status != 0:
