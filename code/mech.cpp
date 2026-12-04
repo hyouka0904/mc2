@@ -8923,8 +8923,9 @@ void BattleMech::Load (MechData *data)
 																												 
 	pivotTurnRate                                         = data->pivotTurnRate;                                       
 																												 
-	playedJumpSFX 				                          = data->playedJumpSFX;                                       
-	playedCriticalHit 			                          = data->playedCriticalHit;                                   
+	// frame flags: saves of older releases left them uninitialised (255)
+	playedJumpSFX 				                          = SavedFlag(data->playedJumpSFX);                                       
+	playedCriticalHit 			                          = SavedFlag(data->playedCriticalHit);                                   
 																												 
 	maxWeaponDamage 			                          = data->maxWeaponDamage;                                     
 																													 

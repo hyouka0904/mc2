@@ -269,7 +269,8 @@ void	EString::ChecEBufferDoRealloc()
 
 		Alloc( Cur_Length );
 
-		memcpy( m_pBuffer + 1, p_Data, Cur_Length * sizeof( EChar ) );
+		if ( Cur_Length > 0 )	// an empty string may have no data at all
+			memcpy( m_pBuffer + 1, p_Data, Cur_Length * sizeof( EChar ) );
 		m_pBuffer->m_Data_Length = Cur_Length;
 
 	}
@@ -470,10 +471,13 @@ void EString::Insert( int Start_Index, const EChar* p_String )
 			Alloc( Length + p_Tmp->m_Data_Length + 1 );
 		}
 		
-		// use memmove in case we are recycling a buffer.
-		memmove( m_pBuffer->Data(), p_Tmp->Data(), Start_Index * sizeof ( EChar ) );
-		memmove( m_pBuffer->Data() + (Start_Index + Length), p_Tmp->Data() + (Start_Index),
-					(p_Tmp->m_Data_Length - Start_Index) * sizeof (EChar) );
+		// use memmove in case we are recycling a buffer. An empty string
+		// may have no data at all: copy only what there is.
+		if ( Start_Index > 0 )
+			memmove( m_pBuffer->Data(), p_Tmp->Data(), Start_Index * sizeof ( EChar ) );
+		if ( p_Tmp->m_Data_Length > Start_Index )
+			memmove( m_pBuffer->Data() + (Start_Index + Length), p_Tmp->Data() + (Start_Index),
+						(p_Tmp->m_Data_Length - Start_Index) * sizeof (EChar) );
 		// write the string last in case we are writing over an old buffer
 		memcpy( m_pBuffer->Data() + Start_Index, p_String, Length * sizeof( EChar ) );
 	

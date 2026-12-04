@@ -233,7 +233,8 @@ void execAssignmentStatement (SymTableNodePtr idPtr) {
 	if ((targetTypePtr == RealTypePtr) && (expressionTypePtr == IntegerTypePtr)) {
 		//-------------------------
 		// integer assigned to real
-		targetPtr->real = (float)(tos->integer);
+		const float real = (float)(tos->integer);
+		memcpy(targetPtr, &real, sizeof(real));
 		}
 	else if (targetTypePtr->form == FRM_ARRAY) {
 		//-------------------------
@@ -252,14 +253,16 @@ void execAssignmentStatement (SymTableNodePtr idPtr) {
 	else if ((targetTypePtr == IntegerTypePtr) || (targetTypePtr->form == FRM_ENUM)) {
 		//------------------------------------------------------
 		// Range check assignment to integer or enum subrange...
-		targetPtr->integer = tos->integer;
+		// (array elements are 4 bytes apart: a StackItem* there is not
+		// aligned for the union, so store the value itself)
+		memcpy(targetPtr, &tos->integer, sizeof(tos->integer));
 		}
 	else if (targetTypePtr == CharTypePtr)
-		targetPtr->byte = tos->byte;
+		memcpy(targetPtr, &tos->byte, sizeof(tos->byte));
 	else {
 		//-----------------------
 		// Assign real to real...
-		targetPtr->real = tos->real;
+		memcpy(targetPtr, &tos->real, sizeof(tos->real));
 	}
 
 	//-----------------------------

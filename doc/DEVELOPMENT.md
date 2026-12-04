@@ -717,7 +717,7 @@ Writing rules (`shaders/include/gos_common.hglsl`):
 ### Memory and undefined behaviour checks
 
 ```bash
-cmake -S . -B build-asan -DMC2_ENABLE_ASAN=ON -DCMAKE_CXX_FLAGS="-fsanitize=undefined -fno-sanitize=alignment,vptr" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=undefined"
+cmake -S . -B build-asan -DMC2_ENABLE_ASAN=ON -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=undefined -fno-sanitize=vptr -fno-sanitize-recover=undefined" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=undefined"
 ```
 
 ```bash
@@ -725,8 +725,10 @@ cmake --build build-asan -j
 ```
 
 - Run with `ASAN_OPTIONS=detect_leaks=0`. The original code has static memory pools that are never freed, so `unit_stuff` leak reports are noise.
-- Add `-DCMAKE_BUILD_TYPE=Debug` to get asserts too. Debug builds stop at PAUSE unless `MC2_NO_DIALOGS` is set.
-- Missions, all flow tests and the LAN scenarios have been run this way and come out clean. The fixes are listed by `git log -i --grep=asan`.
+- The Debug build also checks asserts; it stops at PAUSE unless `MC2_NO_DIALOGS` is set. `-fno-sanitize-recover` makes the first undefined behaviour end the game with exit status 1, so a test fails on it.
+- Alignment is checked too: `MCMSG_*` messages are packed, so copy their struct members (`MC2Player`, `MissionSettings`, `CompressedMech`) with `memcpy`.
+- If a game exits with status 1 and no report in its log, run it under `gdb -batch -ex 'catch syscall exit_group' -ex run -ex bt` (a wrapper script named `mc2` in the game directory works for the test runners).
+- Missions, all flow tests and every LAN scenario have been run this way and come out clean (2026-12). The fixes are listed by `git log -i --grep='asan\|ubsan'`.
 - ASan's allocator needs the sized delete and nothrow new overloads that the game provides.
 
 ### Other open items

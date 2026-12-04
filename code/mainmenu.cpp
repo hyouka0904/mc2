@@ -1082,7 +1082,8 @@ void MainMenu::setHostLeftDlg( const char* playerName )
 					IDS_DIALOG_OK, IDS_DIALOG_OK );
 	LogisticsOneButtonDialog::instance()->setText( formatStr );
 
-	if ( MPlayer && MPlayer->playerInfo[MPlayer->commanderID].booted )
+	if ( MPlayer && (MPlayer->commanderID >= 0) && (MPlayer->commanderID < MAX_MC_PLAYERS)
+		&& MPlayer->playerInfo[MPlayer->commanderID].booted )
 	{
 		LogisticsOneButtonDialog::instance()->setText( IDS_MP_PLAYER_KICKED,
 					IDS_DIALOG_OK, IDS_DIALOG_OK );

@@ -32,6 +32,17 @@
 
 #include"platform_str.h" 
 #include <ctype.h> // toupper
+#include <stdint.h>
+
+// Return address of the function that called the heap function, for the heap
+// report ("Made by"). The old code read it off the stack at esp+4, which is
+// only right for 32-bit x86 (64-bit read garbage, misaligned).
+#if defined(_MSC_VER)
+#include <intrin.h>
+#define CallerAddress() ((unsigned long)(uintptr_t)_ReturnAddress())
+#else
+#define CallerAddress() ((unsigned long)(uintptr_t)__builtin_return_address(0))
+#endif
 
 //---------------------------------------------------------------------------
 // Static Globals
@@ -218,31 +229,7 @@ long HeapManager::commitHeap (unsigned long commitSize)
 		// If this was a UserHeap,
 		// the UserHeap class will
 		// do its own unwind.
-		unsigned long currentEbp = 0;
-		unsigned long prevEbp = 0;
-		unsigned long retAddr = 0;
-
-#ifdef PLATFORM_WINDOWS
-#ifndef _WIN64
-		__asm { mov currentEbp,esp }
-#else	
-		return NO_ERR;
-#endif
-#else
-		// only correct for 64bit?
-#if defined(__x86_64__)
-        asm("mov %%rsp, %0;"
-            : "=r"(currentEbp)
-            :
-            :
-        );
-#else
-        currentEbp = (decltype(currentEbp))__builtin_frame_address(0);
-#endif
-#endif
-		prevEbp = *((unsigned long *)currentEbp);
-		retAddr = *((unsigned long *)(currentEbp+4));
-		whoMadeMe = retAddr;
+		whoMadeMe = CallerAddress();
 
 		return NO_ERR;
 	}
@@ -323,18 +310,7 @@ long UserHeap::init (unsigned long memSize, const char *heapId, bool useGOS)
 		// If this was a UserHeap,
 		// the UserHeap class will
 		// do its own unwind.
-		unsigned long currentEbp;
-		unsigned long prevEbp;
-		unsigned long retAddr;
-		
-		__asm
-		{
-			mov currentEbp,esp
-		}
-		
-		prevEbp = *((unsigned long *)currentEbp);
-		retAddr = *((unsigned long *)(currentEbp+4));
-		whoMadeMe = retAddr;
+		whoMadeMe = CallerAddress();
 		
 		//------------------------------------------------------------------------
 		// Now that we have a pointer to the memory, setup the HEAP.

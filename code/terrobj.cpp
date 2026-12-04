@@ -1239,7 +1239,8 @@ void TerrainObject::CopyTo (TerrainObjectData *data)
 	if (numCellsCovered >= 162)
 		STOP(("Object %d covers too many cells in Save/Load!!",getObjectType()->getObjTypeNum()));
 
-	memcpy(data->cellsCovered,cellsCovered, sizeof(short) * numCellsCovered * 2);
+	if (numCellsCovered > 0)	// no cells: cellsCovered is NULL
+		memcpy(data->cellsCovered,cellsCovered, sizeof(short) * numCellsCovered * 2);
 
 	GameObject::CopyTo(data);
 }

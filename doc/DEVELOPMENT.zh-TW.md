@@ -664,7 +664,7 @@ GameOS 是即時模式 API，SDL3 GPU 則要求上傳不能在 render pass 裡�
 ### 記憶體與未定義行為檢查
 
 ```bash
-cmake -S . -B build-asan -DMC2_ENABLE_ASAN=ON -DCMAKE_CXX_FLAGS="-fsanitize=undefined -fno-sanitize=alignment,vptr" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=undefined"
+cmake -S . -B build-asan -DMC2_ENABLE_ASAN=ON -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=undefined -fno-sanitize=vptr -fno-sanitize-recover=undefined" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=undefined"
 ```
 
 ```bash
@@ -672,8 +672,10 @@ cmake --build build-asan -j
 ```
 
 - 執行時加 `ASAN_OPTIONS=detect_leaks=0`。原版有刻意不釋放的靜態記憶體池，所以 `unit_stuff` 的洩漏報告可以忽略。
-- 加上 `-DCMAKE_BUILD_TYPE=Debug` 也會檢查 assert。Debug 版遇到 PAUSE 會中斷，除非設定了 `MC2_NO_DIALOGS`。
-- 關卡、全部流程測試和聯機情境都這樣跑過，沒有錯誤。修正清單用 `git log -i --grep=asan` 查。
+- Debug 版也會檢查 assert，遇到 PAUSE 會中斷，除非設定了 `MC2_NO_DIALOGS`。`-fno-sanitize-recover` 讓第一個未定義行為就以結束碼 1 結束遊戲，測試會因此失敗。
+- 對齊也會檢查：`MCMSG_*` 訊息是 packed，裡面的結構成員（`MC2Player`、`MissionSettings`、`CompressedMech`）要用 `memcpy` 複製。
+- 遊戲以結束碼 1 結束但 log 裡沒有報告時，用 `gdb -batch -ex 'catch syscall exit_group' -ex run -ex bt` 執行（在遊戲目錄放一個叫 `mc2` 的包裝腳本，測試腳本就會用它）。
+- 關卡、全部流程測試和每個聯機情境都這樣跑過，沒有錯誤（2026-12）。修正清單用 `git log -i --grep='asan\|ubsan'` 查。
 - ASan 的配置器需要 sized delete 和 nothrow new 的多載，遊戲已經提供。
 
 ### 其他尚未完成的項目

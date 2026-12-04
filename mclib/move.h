@@ -1514,6 +1514,10 @@ class MoveMap {
 			calcTime = 0.0;
 			travelOffMap = false;
 			cannotEnterOffMap = true;
+			moverWID = 0;
+			moverTeamID = 0;
+			moverLayingMines = false;
+			moverWithdrawing = false;
 			overlayWeightTable = NULL;
 			blockedDoorCallback = NULL;
 			placeStationaryMoversCallback = NULL;

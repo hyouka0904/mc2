@@ -12,6 +12,7 @@
 #define MOVER_H
 
 #ifndef MCLIB_H
+#include <string.h>
 #include"mclib.h"
 #endif
 
@@ -591,6 +592,16 @@ class StatusChunk {
 #define	MAX_ATTACK_CELLRANGE		30
 #define	MAX_ATTACK_INCREMENTS		32
 #define	RANGED_CELLS_DIM			(MAX_ATTACK_CELLRANGE * 2 + 1) * (MAX_ATTACK_CELLRANGE * 2 + 1)
+
+// A bool read from a save: any byte other than 0 is true. Saves of older
+// releases left some flags uninitialised (255), and reading such a byte as a
+// bool is undefined behaviour.
+inline bool SavedFlag (const bool& flag) {
+
+	unsigned char byte;
+	memcpy(&byte, &flag, 1);
+	return(byte != 0);
+}
 
 typedef struct _MoverData : public GameObjectData
 {

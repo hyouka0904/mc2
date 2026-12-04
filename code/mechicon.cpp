@@ -363,12 +363,15 @@ void MechIcon::setDrawBack( bool bSet)
 		pSrcData = pSrcRow;
 		for ( int i = 0; i < unitIconX; ++i ) // do four icons per row
 		{	
+			// the pixels follow the 18-byte TGA header: not DWORD aligned
+			DWORD src;
+			memcpy( &src, pSrcData, sizeof(src) );
 			bool bDraw = 0;
 			// compare colors, only draw back ones which are 4, 5, 6, and 7
 			for ( int i = 0; i < 3; i++ )
 			{
 				long compColor =  damageColors[0][i];
-				long srcColor = *pSrcData;
+				long srcColor = src;
 
 				long compMin = compColor >> 16;
 				compMin += 4;
@@ -379,11 +382,11 @@ void MechIcon::setDrawBack( bool bSet)
 					bDraw = 1;
 				}
 			}
-			if (  *pSrcData == 0xff505050 )
+			if (  src == 0xff505050 )
 				bDraw = 1;
 
 			if ( bDraw )
-				*pDestData++ = *pSrcData;
+				*pDestData++ = src;
 			else
 				*pDestData++ = 0;
 
@@ -520,7 +523,7 @@ bool MechIcon::init( long whichIndex )
 	TEXTUREPTR textureData;
 	gos_LockTexture( s_textureHandle[textureIndex], 0, 0, &textureData );
 
-	DWORD* pDestData, *pDestRow = textureData.pTexture + offsetY * textureData.Width + offsetX;
+	DWORD* pDestRow = textureData.pTexture + offsetY * textureData.Width + offsetX;
 	char* pTmp = (char*)s_MechTextures + sizeof ( TGAFileHeader );
 	DWORD* pSrcRow = (DWORD*)pTmp;
 
@@ -532,16 +535,10 @@ bool MechIcon::init( long whichIndex )
 
 	pSrcRow += tmpOffset;
 
-	DWORD* pSrcData = pSrcRow;
-
 	for( int j = 0; j < unitIconY; ++j )
 	{
-		pDestData = pDestRow;
-		pSrcData = pSrcRow;
-		for ( int i = 0; i < unitIconX; ++i ) // do four icons per row
-		{	
-			*pDestData++ = *pSrcData++;
-		}
+		// the pixels follow the 18-byte TGA header: not DWORD aligned
+		memcpy( pDestRow, pSrcRow, unitIconX * sizeof(DWORD) );
 		pSrcRow += s_MechTextures->width;
 		pDestRow += textureData.Width;
 	}
@@ -1182,7 +1179,7 @@ bool VehicleIcon::init( Mover* pMover )
 	gos_LockTexture( s_textureHandle[texIndex], 0, 0, &textureData );
 
 	
-	DWORD* pDestData, *pDestRow = textureData.pTexture + offsetY * textureData.Width + offsetX;
+	DWORD* pDestRow = textureData.pTexture + offsetY * textureData.Width + offsetX;
 	char* pTmp = (char*)s_VehicleTextures + sizeof ( TGAFileHeader );
 	DWORD* pSrcRow = (DWORD*)pTmp;
 
@@ -1195,16 +1192,10 @@ bool VehicleIcon::init( Mover* pMover )
 
 	pSrcRow += tmpOffset;
 
-	DWORD* pSrcData = pSrcRow;
-
 	for( int j = 0; j < unitIconY; ++j )
 	{
-		pDestData = pDestRow;
-		pSrcData = pSrcRow;
-		for ( int i = 0; i < unitIconX; ++i ) // do four icons per row
-		{	
-			*pDestData++ = *pSrcData++;
-		}
+		// the pixels follow the 18-byte TGA header: not DWORD aligned
+		memcpy( pDestRow, pSrcRow, unitIconX * sizeof(DWORD) );
 		pSrcRow += s_VehicleTextures->width;
 		pDestRow += textureData.Width;
 	}

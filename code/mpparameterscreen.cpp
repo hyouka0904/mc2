@@ -1411,7 +1411,7 @@ void MPParameterScreen::update()
 			{
 				checkVersionClientOnly( MPlayer->missionSettings.map );
 			}
-			if ( MPlayer->playerInfo[MPlayer->commanderID].leftSession ) // I've been booted!
+			if ( (MPlayer->commanderID >= 0) && MPlayer->playerInfo[MPlayer->commanderID].leftSession ) // I've been booted!
 			{
 				if ( status != GOTOSPLASH )
 				{

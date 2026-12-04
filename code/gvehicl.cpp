@@ -5258,21 +5258,21 @@ void GroundVehicle::Load (GroundVehicleData *data)
 	turretRotation 			 = data->turretRotation;      		
 	turretBlownThisFrame     = data->turretBlownThisFrame;
 													 
-	captureable              = data->captureable;         
-	deadByCrushed 			 = data->deadByCrushed;       		
+	captureable              = SavedFlag(data->captureable);         
+	deadByCrushed 			 = SavedFlag(data->deadByCrushed);       		
 													 
-	canRefit 				 = data->canRefit;            	
-	canRecover               = data->canRecover;          
-	refitting 				 = data->refitting;           		
-	recovering               = data->recovering;          
-	mineSweeper              = data->mineSweeper;         
+	canRefit 				 = SavedFlag(data->canRefit);            	
+	canRecover               = SavedFlag(data->canRecover);          
+	refitting 				 = SavedFlag(data->refitting);           		
+	recovering               = SavedFlag(data->recovering);          
+	mineSweeper              = SavedFlag(data->mineSweeper);         
 	sweepTime 				 = data->sweepTime;           		
-	mineLayer                = data->mineLayer;           
-	aerospaceSpotter         = data->aerospaceSpotter;    
+	mineLayer                = SavedFlag(data->mineLayer);           
+	aerospaceSpotter         = SavedFlag(data->aerospaceSpotter);    
 	cellColToMine            = data->cellColToMine;       
 	cellRowToMine            = data->cellRowToMine;       
 													 
-	notMineYet               = data->notMineYet;          
+	notMineYet               = SavedFlag(data->notMineYet);          
 													 
 	battleRating 			 = data->battleRating;        	
 													 
@@ -5287,7 +5287,7 @@ void GroundVehicle::Load (GroundVehicleData *data)
 	dRacc                    = data->dRacc;               
 	dTime                    = data->dTime;               
 
-	isVehiclePilot			 = data->isVehiclePilot;
+	isVehiclePilot			 = SavedFlag(data->isVehiclePilot);
 
 	if (data->sensorOK)
 	{

@@ -7033,11 +7033,12 @@ void Mover::removeFromUnitGroup( int id )
 }
 void Mover::addToUnitGroup( int id )
 {
-	unitGroup = (1 << id); // now you only get to be in one at a time
+	// now you only get to be in one at a time; a negative id (a dead unit) leaves them all
+	unitGroup = (id < 0) ? -1 : (1 << id);
 }
 bool Mover::isInUnitGroup( int id )
 {
-	if ( unitGroup == -1 )
+	if ( (unitGroup == -1) || (id < 0) )
 		return false;
 	return unitGroup & ( 1 << id ) ? true : false;
 }

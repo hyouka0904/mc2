@@ -427,7 +427,7 @@ long MultiPlayer::numActivePlayers (void) {
 
 	long n = 0;
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player && !playerInfo[i].leftSession)
+		if (IsPresentPlayer(playerInfo[i]))
 			n++;
 	return(n);
 }
@@ -1017,7 +1017,7 @@ bool MultiPlayer::startLoadingReady (void) {
 bool MultiPlayer::allMechDataReceived (void) {
 
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player && !playerInfo[i].leftSession
+		if (IsPresentPlayer(playerInfo[i])
 			&& !mechDataReceived[i])
 			return(false);
 	return(true);
@@ -1026,7 +1026,7 @@ bool MultiPlayer::allMechDataReceived (void) {
 bool MultiPlayer::allMissionDataLoaded (void) {
 
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player && !playerInfo[i].leftSession
+		if (IsPresentPlayer(playerInfo[i])
 			&& !missionDataLoaded[i])
 			return(false);
 	return(true);
@@ -1035,7 +1035,7 @@ bool MultiPlayer::allMissionDataLoaded (void) {
 bool MultiPlayer::allMissionFullySetup (void) {
 
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player && !playerInfo[i].leftSession
+		if (IsPresentPlayer(playerInfo[i])
 			&& !missionFullySetup[i])
 			return(false);
 	return(true);
@@ -1227,7 +1227,7 @@ const MC2Player* MultiPlayer::getPlayers (long& playerCount) {
 
 	playerCount = 0;
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player)
+		if (IsHumanPlayer(playerInfo[i]))
 			GetPlayersList[playerCount++] = playerInfo[i];
 	return(GetPlayersList);
 }
@@ -1402,7 +1402,7 @@ void MultiPlayer::applyNewModeRules (void) {
 	missionSettings.dropWeight = cfg.modes[mode].dropTonnage;
 	missionSettings.unlimitedAmmo = cfg.modes[mode].unlimitedAmmo;	// S3: FALSE in every new mode
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player)
+		if (IsHumanPlayer(playerInfo[i]))
 			playerInfo[i].cBills = budget;
 }
 
@@ -1418,7 +1418,9 @@ void MultiPlayer::handlePeerConnected (int peer) {
 	msg.stage = 0;
 	CopyString(msg.versionStamp, NetProtocolStamp(), sizeof(msg.versionStamp));
 	msg.dataHash = dataHash;
-	FillPlayerInfoFromPrefs(msg.info, playerName);
+	MC2Player info;	// msg.info is packed: no reference to it
+	FillPlayerInfoFromPrefs(info, playerName);
+	memcpy(&msg.info, &info, sizeof(info));
 	sendMessage(MCGROUP_SERVER, &msg, sizeof(msg), true);
 	net->flush();
 }
@@ -1487,7 +1489,7 @@ void MultiPlayer::hostHandleJoinRequest (NETPLAYER sender, MCMSG_PlayerUpdate* m
 	long cid = freeCID;
 	availableCIDs[cid] = false;
 	MC2Player& info = playerInfo[cid];
-	info = msg->info;
+	memcpy(&info, &msg->info, sizeof(info));
 	info.name[MAXLEN_PLAYER_NAME - 1] = '\0';
 	info.unitName[MAXLEN_UNIT_NAME - 1] = '\0';
 	info.insigniaFile[MAXLEN_INSIGNIA_FILE - 1] = '\0';
@@ -1510,7 +1512,7 @@ void MultiPlayer::hostHandleJoinRequest (NETPLAYER sender, MCMSG_PlayerUpdate* m
 	for (; team < MAX_TEAMS - 1; team++) {
 		bool used = false;
 		for (long i = 0; i < MAX_MC_PLAYERS; i++)
-			if ((i != cid) && (playerInfo[i].commanderID > -1) && playerInfo[i].player && (playerInfo[i].team == team))
+			if ((i != cid) && IsHumanPlayer(playerInfo[i]) && (playerInfo[i].team == team))
 				used = true;
 		if (!used)
 			break;
@@ -1524,13 +1526,13 @@ void MultiPlayer::hostHandleJoinRequest (NETPLAYER sender, MCMSG_PlayerUpdate* m
 	reply.commanderID = (char)cid;
 	sendMessage(sender, &reply, sizeof(reply), true);
 	MCMSG_MissionSettingsUpdate settings;
-	settings.missionSettings = missionSettings;
+	memcpy(&settings.missionSettings, &missionSettings, sizeof(missionSettings));
 	sendMessage(sender, &settings, sizeof(settings), true);
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player) {
+		if (IsHumanPlayer(playerInfo[i])) {
 			MCMSG_PlayerUpdate update;
 			update.stage = 1;
-			update.info = playerInfo[i];
+			memcpy(&update.info, &playerInfo[i], sizeof(update.info));
 			sendMessage(sender, &update, sizeof(update), true);
 		}
 	// Everybody else learns about the new player from syncLobbyState().
@@ -1798,7 +1800,7 @@ void MultiPlayer::sendPlayerUpdate (NETPLAYER receiver, long stage, long newComm
 	msg.senderTime = scenarioTime;
 	CopyString(msg.versionStamp, NetProtocolStamp(), sizeof(msg.versionStamp));
 	msg.dataHash = dataHash;
-	msg.info = playerInfo[cid];
+	memcpy(&msg.info, &playerInfo[cid], sizeof(msg.info));
 	sendMessage(iAmHost ? receiver : MCGROUP_SERVER, &msg, sizeof(msg), true);
 	NETLOG(2, "send player update commander %ld ready %d team %d", cid, (int)msg.info.ready, (int)msg.info.team);
 	lastSentPlayerInfo[cid] = playerInfo[cid];
@@ -1818,7 +1820,8 @@ void MultiPlayer::handlePlayerUpdate (NETPLAYER sender, MCMSG_PlayerUpdate* msg)
 			return;
 		// A client changed its own entry; take the fields players may edit.
 		MC2Player& info = playerInfo[cid];
-		const MC2Player& in = msg->info;
+		MC2Player in;
+		memcpy(&in, &msg->info, sizeof(in));
 		NETLOG(2, "player update from commander %ld: ready %d away %d team %d cbills %d", cid, (int)in.ready, (int)in.away, (int)in.team, in.cBills);
 		CopyString(info.name, in.name, MAXLEN_PLAYER_NAME);
 		CopyString(info.unitName, in.unitName, MAXLEN_UNIT_NAME);
@@ -1844,7 +1847,7 @@ void MultiPlayer::handlePlayerUpdate (NETPLAYER sender, MCMSG_PlayerUpdate* msg)
 	long cid = msg->info.commanderID;
 	if ((cid < 0) || (cid >= MAX_MC_PLAYERS))
 		return;
-	playerInfo[cid] = msg->info;
+	memcpy(&playerInfo[cid], &msg->info, sizeof(playerInfo[cid]));
 	availableCIDs[cid] = false;
 	if (cid == commanderID) {
 		lastSentPlayerInfo[cid] = playerInfo[cid];
@@ -1881,7 +1884,7 @@ void MultiPlayer::sendMissionSettingsUpdate (NETPLAYER receiver) {
 	if (!iAmHost)
 		return;
 	MCMSG_MissionSettingsUpdate msg;
-	msg.missionSettings = missionSettings;
+	memcpy(&msg.missionSettings, &missionSettings, sizeof(missionSettings));
 	sendMessage(receiver, &msg, sizeof(msg), true);
 	lastSentMissionSettings = missionSettings;
 }
@@ -1892,7 +1895,7 @@ void MultiPlayer::handleMissionSettingsUpdate (NETPLAYER sender, MCMSG_MissionSe
 
 	if (iAmHost)
 		return;
-	missionSettings = msg->missionSettings;
+	memcpy(&missionSettings, &msg->missionSettings, sizeof(missionSettings));
 	missionSettings.map[MAXLEN_MAP_NAME - 1] = '\0';
 	missionSettings.name[MAXLEN_MAP_DESC - 1] = '\0';
 	missionSettings.url[sizeof(missionSettings.url) - 1] = '\0';
@@ -1970,10 +1973,12 @@ static void ApplyMissionSetup (MultiPlayer* mp, long cid, const MCMSG_MissionSet
 		case 1: {
 			if ((cid < 0) || (cid >= MAX_MC_PLAYERS))
 				return;
-			if (msg.mechData.objNumber > -1) {
+			CompressedMech mech;
+			memcpy(&mech, &msg.mechData, sizeof(mech));
+			if (mech.objNumber > -1) {
 				for (long j = 0; j < 12; j++)
 					if (mp->mechData[cid][j].objNumber < 0) {
-						mp->mechData[cid][j] = msg.mechData;
+						mp->mechData[cid][j] = mech;
 						mp->mechData[cid][j].commanderID = (char)cid;
 						if (mp->mechData[cid][j].numComponents > 50)
 							mp->mechData[cid][j].numComponents = 50;
@@ -1982,7 +1987,7 @@ static void ApplyMissionSetup (MultiPlayer* mp, long cid, const MCMSG_MissionSet
 						break;
 					}
 			}
-			if (msg.mechData.lastMech)
+			if (mech.lastMech)
 				mp->mechDataReceived[cid] = true;
 			break;
 		}
@@ -2005,11 +2010,13 @@ void MultiPlayer::sendMissionSetup (NETPLAYER receiver, long subType, Compressed
 
 	MCMSG_MissionSetup msg;
 	msg.subType = (char)subType;
+	CompressedMech mech;
 	if (mechData)
-		msg.mechData = *mechData;
+		mech = *mechData;
 	else
-		memset(&msg.mechData, 0, sizeof(msg.mechData));
-	msg.mechData.commanderID = (char)commanderID;
+		memset(&mech, 0, sizeof(mech));
+	mech.commanderID = (char)commanderID;
+	memcpy(&msg.mechData, &mech, sizeof(mech));
 
 	if ((subType == 0) || (subType == 6)) {
 		if (!iAmHost)
@@ -2045,7 +2052,7 @@ void MultiPlayer::handleMissionSetup (NETPLAYER sender, MCMSG_MissionSetup* msg)
 		ApplyMissionSetup(this, cid, *msg);
 		// forward to the other clients
 		for (long i = 0; i < MAX_MC_PLAYERS; i++)
-			if ((playerInfo[i].commanderID > -1) && playerInfo[i].player
+			if (IsHumanPlayer(playerInfo[i])
 				&& (playerInfo[i].player != sender) && (playerInfo[i].player != HOST_NETPLAYER))
 				sendMessage(playerInfo[i].player, msg, sizeof(MCMSG_MissionSetup), true);
 		return;
@@ -2243,7 +2250,7 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 void MultiPlayer::redistributeRP( )
 {
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player)
+		if (IsHumanPlayer(playerInfo[i]))
 			playerInfo[i].cBills = missionSettings.defaultCBills;
 }
 
@@ -2260,7 +2267,7 @@ void MultiPlayer::calcDropZones (char dropZonesCID[MAX_MC_PLAYERS], char hqs[MAX
 		dropZonesCID[i] = -1;
 	for (long team = 0; team < MAX_TEAMS; team++)
 		for (long i = 0; i < MAX_MC_PLAYERS; i++)
-			if ((playerInfo[i].commanderID > -1) && playerInfo[i].player && (playerInfo[i].team == team))
+			if (IsHumanPlayer(playerInfo[i]) && (playerInfo[i].team == team))
 				players[n++] = (char)i;
 	// The battle net test (MC2_NET_TEST_CHARGE) needs the first zones, which
 	// lie close together, to see a fight within its time
@@ -2308,7 +2315,7 @@ bool MultiPlayer::allPlayersCheckedIn (void) {
 bool MultiPlayer::gameModsMatch (void) {
 
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player && !playerInfo[i].leftSession
+		if (IsPresentPlayer(playerInfo[i])
 			&& (playerInfo[i].modsHash != gos_ModsGameHash()))
 			return(false);
 	return(true);
@@ -2319,7 +2326,7 @@ bool MultiPlayer::gameModsMatch (void) {
 bool MultiPlayer::allPlayersReady (void) {
 
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player && !playerInfo[i].leftSession
+		if (IsPresentPlayer(playerInfo[i])
             && (!playerInfo[i].ready || playerInfo[i].away || playerInfo[i].preparedRevision != missionSettings.preparationRevision
                 || playerInfo[i].loadoutCost < 0 || playerInfo[i].loadoutCost > playerInfo[i].cBills))
 			return(false);

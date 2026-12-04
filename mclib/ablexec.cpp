@@ -31,6 +31,19 @@
 #include"abldbug.h"
 #endif
 
+// The code buffer packs bytes, ints and pointers with no padding: read and
+// write them with memcpy (an unaligned access through a cast is undefined
+// behaviour; memcpy compiles to the same single load or store).
+template <class T> static inline void putCode (char* at, const T& value) {
+	memcpy(at, &value, sizeof(T));
+}
+
+template <class T> static inline T getCode (const char* at) {
+	T value;
+	memcpy(&value, at, sizeof(T));
+	return(value);
+}
+
 //***************************************************************************
 
 //--------
@@ -130,8 +143,7 @@ void crunchSymTableNodePtr (SymTableNodePtr nodePtr) {
 	if (codeBufferPtr >= (codeBuffer + MaxCodeBufferSize - 100))
 		syntaxError(ABL_ERR_SYNTAX_CODE_SEGMENT_OVERFLOW);
 	else {
-		SymTableNodePtr* nodePtrPtr = (SymTableNodePtr*)codeBufferPtr;
-		*nodePtrPtr = nodePtr;
+		putCode(codeBufferPtr, nodePtr);
 		codeBufferPtr += sizeof(SymTableNodePtr);
 	}
 }
@@ -152,7 +164,7 @@ void crunchStatementMarker (void) {
 		if (IncludeDebugInfo) {
 			*((unsigned char*)codeBufferPtr) = (unsigned char)FileNumber;
 			codeBufferPtr += sizeof(unsigned char);
-			*((int*)codeBufferPtr) = lineNumber;
+			putCode(codeBufferPtr, (int)lineNumber);
 			codeBufferPtr += sizeof(int);
 		}
 		*codeBufferPtr = saveCode;
@@ -192,7 +204,7 @@ char* crunchAddressMarker (Address address) {
 		*codeBufferPtr = (char)TKN_ADDRESS_MARKER;
 		codeBufferPtr++;
 		saveCodeBufferPtr = codeBufferPtr;
-		*((Address*)codeBufferPtr) = address;
+		putCode(codeBufferPtr, address);
 		codeBufferPtr += sizeof(Address);
 		*codeBufferPtr = saveCode;
 		codeBufferPtr++;
@@ -208,9 +220,9 @@ char* fixupAddressMarker (Address address) {
 	if (!Crunch)
 		return(NULL);
 
-	char* oldAddress = *((Address*)address);
+	char* oldAddress = getCode<Address>(address);
 
-	*((size_t*)address) = codeBufferPtr - address;
+	putCode(address, (size_t)(codeBufferPtr - address));
 	return(oldAddress);
 }
 
@@ -224,7 +236,7 @@ void crunchInteger (int value) {
 	if (codeBufferPtr >= (codeBuffer + MaxCodeBufferSize - 100))
 		syntaxError(ABL_ERR_SYNTAX_CODE_SEGMENT_OVERFLOW);
 	else {
-		*((int*)codeBufferPtr) = value;
+		putCode(codeBufferPtr, value);
 		codeBufferPtr += sizeof(int);
 	}
 }
@@ -254,7 +266,7 @@ void crunchOffset (Address address) {
 	if (codeBufferPtr >= (codeBuffer + MaxCodeBufferSize - 100))
 		syntaxError(ABL_ERR_SYNTAX_CODE_SEGMENT_OVERFLOW);
 	else {
-		*((size_t*)codeBufferPtr) = address - codeBufferPtr;
+		putCode(codeBufferPtr, (size_t)(address - codeBufferPtr));
 		codeBufferPtr += sizeof(size_t);
 	}
 }
@@ -284,9 +296,7 @@ char* createCodeSegment (long& codeSegmentSize) {
 
 SymTableNodePtr getCodeSymTableNodePtr (void) {
 
-	SymTableNodePtr* nodePtrPtr = (SymTableNodePtr*)codeSegmentPtr;
-
-	SymTableNodePtr nodePtr = *nodePtrPtr;
+	SymTableNodePtr nodePtr = getCode<SymTableNodePtr>(codeSegmentPtr);
 	codeSegmentPtr += sizeof(SymTableNodePtr);
 	return(nodePtr);
 }
@@ -303,7 +313,7 @@ int getCodeStatementMarker (void) {
 		if (IncludeDebugInfo) {
 			FileNumber = *((unsigned char*)codeSegmentPtr);
 			codeSegmentPtr += sizeof(unsigned char);
-			lineNum = *((int*)codeSegmentPtr);
+			lineNum = getCode<int>(codeSegmentPtr);
 			codeSegmentPtr += sizeof(int);
 		}
 	}
@@ -317,7 +327,7 @@ char* getCodeAddressMarker (void) {
 	Address address = NULL;
 
 	if (codeToken == TKN_ADDRESS_MARKER) {
-		address = *((size_t*)codeSegmentPtr) + codeSegmentPtr - 1;
+		address = getCode<size_t>(codeSegmentPtr) + codeSegmentPtr - 1;
 		codeSegmentPtr += sizeof(Address);
 	}
 	return(address);
@@ -327,7 +337,7 @@ char* getCodeAddressMarker (void) {
 
 int getCodeInteger (void) {
 
-	int value = *((int*)codeSegmentPtr);
+	int value = getCode<int>(codeSegmentPtr);
 	codeSegmentPtr += sizeof(int);
 	return(value);
 }
@@ -345,7 +355,7 @@ unsigned char getCodeByte (void) {
 
 char* getCodeAddress (void) {
 
-	Address address = *((size_t*)codeSegmentPtr) + codeSegmentPtr - 1;
+	Address address = getCode<size_t>(codeSegmentPtr) + codeSegmentPtr - 1;
 	codeSegmentPtr += sizeof(size_t);
 	return(address);
 }

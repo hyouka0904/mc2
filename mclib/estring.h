@@ -403,6 +403,13 @@ inline EChar& EString::operator[]( int Index )
 
 	gosASSERT( Index < m_pBuffer->m_Data_Length + 1 ); // we'll give you the null
 
+	// an empty string has no buffer: give its terminator from a static
+	static EChar s_Terminator;
+	if ( !m_pBuffer->Data() )
+	{
+		s_Terminator = 0;
+		return s_Terminator;
+	}
 	return *(m_pBuffer->Data() + Index);
 }
 
@@ -411,6 +418,9 @@ inline const EChar& EString::operator[](int Index) const
 {
 	gosASSERT( Index < m_pBuffer->m_Data_Length );
 	
+	static const EChar s_Terminator = 0;
+	if ( !m_pBuffer->Data() )
+		return s_Terminator;	// an empty string has no buffer
 	return *(m_pBuffer->Data() + Index);
 }
 

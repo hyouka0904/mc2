@@ -1033,7 +1033,7 @@ bool MultiPlayer::calcMissionStatus (void) {
 		teamPlaying[t] = false;
 	}
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player
+		if (IsHumanPlayer(playerInfo[i])
 			&& (playerInfo[i].team >= 0) && (playerInfo[i].team < MAX_TEAMS))
 			teamPlaying[(int)playerInfo[i].team] = true;
 	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {

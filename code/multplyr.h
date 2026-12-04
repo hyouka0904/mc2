@@ -303,6 +303,16 @@ typedef struct _MC2Player {
 	uint32_t		modsHash;		// gos_ModsGameHash of this player's game (F9); must match the host's
 } MC2Player;
 
+// A roster slot that holds a connected player (not an empty slot).
+inline bool IsHumanPlayer (const MC2Player& p) {
+	return((p.commanderID > -1) && p.player);
+}
+
+// ...who has not left the session.
+inline bool IsPresentPlayer (const MC2Player& p) {
+	return(IsHumanPlayer(p) && !p.leftSession);
+}
+
 typedef struct _MissionSettings {
 	char			map[MAXLEN_MAP_NAME];	// file name
 	char			name[MAXLEN_MAP_DESC];	// displayNmae
@@ -356,6 +366,9 @@ typedef struct _CompressedMech {
 	unsigned char	components[50];
 } CompressedMech;
 
+// Messages are packed: a struct member such as MC2Player or MissionSettings
+// sits at an odd offset, so copy it with memcpy (an assignment binds a
+// reference to the misaligned member, which is undefined behaviour).
 #pragma pack(1)
 
 #pragma warning (disable : 4200)
