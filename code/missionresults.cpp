@@ -119,10 +119,10 @@ void MissionResults::end()
 	if ( pMissionName && !LogisticsData::instance->isSingleMission() && !LogisticsData::instance->campaignOver() && !MPlayer )
 	{
 		FitIniFile file;
-		char name[256];
-		cLoadString( IDS_AUTOSAVE_NAME, name, 255 );
+		// the file name comes from the English text: a translated one would
+		// name the save in the player's language (not ASCII) and change with it
 		char fullName[256];
-		sprintf( fullName, name, pMissionName );
+		snprintf( fullName, sizeof(fullName), gos_GetEnglishResourceString( gosResourceHandle, IDS_AUTOSAVE_NAME ), pMissionName );
 		FullPathFileName path;
 		path.init( savePath, fullName, ".fit" );
 		if ( NO_ERR == file.create( path ) )
