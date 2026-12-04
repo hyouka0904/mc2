@@ -2416,6 +2416,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 	long numDropZonePositions = 0;
 	std::vector<unsigned char> coopEnemyPart(numParts + 1, 0);	// M3: parts loaded as the enemy force
+	long coopEnemyParts = 0;
 	if (numParts)
 	{
 		//-----------------------------------------------------
@@ -2624,7 +2625,10 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 				long tier = 1;
 				if (missionFile->readIdLong("CoopTier", tier) != NO_ERR)
 					tier = 1;
-				if (!playerPart && coop::EnemyPartLoads(tier, coopPlayers)) {
+				// a team holds at most MAX_MOVERS_PER_TEAM units (Team::roster)
+				if (!playerPart && coop::EnemyPartLoads(tier, coopPlayers)
+					&& (coopEnemyParts < MAX_MOVERS_PER_TEAM)) {
+					coopEnemyParts++;
 					coopEnemyPart[i] = 1;
 					parts[i].commanderID = coop::kEnemyCommander;
 					parts[i].teamId = coop::kEnemyTeam;

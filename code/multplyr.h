@@ -105,7 +105,7 @@ public:
 #define	MAX_MC_PLAYERS					8
 #define	MAX_TEAMS						8
 #define	MAX_LOCAL_MOVERS				MAX_MOVERGROUP_COUNT	// 16
-#define	MAX_MULTIPLAYER_MOVERS			96
+#define	MAX_MULTIPLAYER_MOVERS			255	// net roster index 0..254 (8 bits in chunks); 255 = none
 #define	MAX_MULTIPLAYER_MECHS_IN_LOGISTICS		36
 
 #define	MAX_MULTIPLAYER_TURRETS			128
@@ -1808,6 +1808,7 @@ class MultiPlayer {
 		bool sendWhisper(long recipient, const char* text);
 		void recalcTeamColors (void);
 		void logState (void);
+		void logTraffic (void);
 		void clearRosters (void);
 		void requestPause (bool pause);
 		void handlePause (NETPLAYER sender, const unsigned char* data, int size);
