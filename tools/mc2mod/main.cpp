@@ -6,9 +6,13 @@
 //   mc2mod new-pack <modpack.ini> <id> <mod[=req]>...
 //                                               write a modpack manifest
 //   mc2mod validate <mod_dir|package.mc2mod>... check mods (exit 1 on errors),
-//                                               game text included
+//                                               game text included; lists
+//                                               each file's part (client:
+//                                               display only, game: must
+//                                               match in LAN games)
 //   mc2mod install <package.mc2mod> <mods_dir>  check a package and copy it in
-//   mc2mod list <mods_dir>                      installed mods (folders, packages)
+//   mc2mod list <mods_dir>                      installed mods (folders, packages),
+//                                               client / game file counts
 //   mc2mod resolve <mods_dir> [--pack <modpack.ini>]
 //                                               load order, file overrides,
 //                                               problems (exit 1 on errors)
@@ -54,6 +58,30 @@ static void printErrors(const std::vector<std::string>& errors)
 {
     for (const std::string& e : errors)
         printf("error: %s\n", e.c_str());
+}
+
+static const char* partName(ModPart p)
+{
+    return p == ModPart::Client ? "client" : "game";
+}
+
+static void partCounts(const ModManifest& m, size_t* client, size_t* game)
+{
+    *client = *game = 0;
+    for (const ModFileInfo& f : classifyMod(m))
+        ++(f.info.part == ModPart::Client ? *client : *game);
+}
+
+// Which files must match in LAN games (game part) and why
+static void printParts(const ModManifest& m)
+{
+    size_t client = 0, game = 0;
+    for (const ModFileInfo& f : classifyMod(m)) {
+        printf("part: %-6s %s (%s)\n", partName(f.info.part), f.path.c_str(), f.info.reason.c_str());
+        ++(f.info.part == ModPart::Client ? client : game);
+    }
+    printf("parts: %zu client, %zu game%s\n", client, game,
+           game ? " (the game files must match in LAN games)" : " (only changes what the player sees and hears)");
 }
 
 // Builds registry + load order for resolve / which. Returns false on errors.
@@ -161,6 +189,7 @@ int main(int argc, char** argv)
                 ModManifest m;
                 std::vector<std::string> ignore;
                 ModManifest::load(dir, &m, &ignore);
+                printParts(m);
                 printf("ok: %s (%s %s)\n", argv[i], m.id.c_str(), m.version.toString().c_str());
             } else {
                 printErrors(errors);
@@ -194,9 +223,13 @@ int main(int argc, char** argv)
     if (cmd == "list" && argc == 3) {
         ModRegistry reg;
         reg.scan(argv[2]);
-        for (const ModManifest* m : reg.all())
-            printf("%-24s %-10s %s%s%s\n", m->id.c_str(), m->version.toString().c_str(), m->name.c_str(),
-                   m->enabled ? "" : "  [disabled]", m->package.empty() ? "" : "  [package]");
+        for (const ModManifest* m : reg.all()) {
+            size_t client = 0, game = 0;
+            partCounts(*m, &client, &game);
+            printf("%-24s %-10s %s  [client %zu, game %zu]%s%s\n", m->id.c_str(), m->version.toString().c_str(),
+                   m->name.c_str(), client, game, m->enabled ? "" : "  [disabled]",
+                   m->package.empty() ? "" : "  [package]");
+        }
         for (const std::string& n : reg.notes())
             printf("note: %s\n", n.c_str());
         printErrors(reg.errors());
@@ -215,7 +248,9 @@ int main(int argc, char** argv)
             if (!e) {
                 printf("%s: not provided by any mod (game file)\n", argv[3]);
             } else {
-                printf("%s: %s (%s)", argv[3], e->mod_id.c_str(), e->real_path.c_str());
+                const PartInfo part = classifyModFile(argv[3], e->real_path);
+                printf("%s: %s (%s), %s part: %s", argv[3], e->mod_id.c_str(), e->real_path.c_str(),
+                       partName(part.part), part.reason.c_str());
                 for (const std::string& o : e->overridden)
                     printf(", overrides %s", o.c_str());
                 printf("\n");

@@ -8,6 +8,7 @@
 #include <cctype>
 #include <cerrno>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -714,6 +715,8 @@ std::string describe(const LoadOrder& order, const Overlay& overlay)
         o << "  " << i++ << ". " << m->id << " " << m->version.toString() << "  (" << m->name
           << ", priority " << m->priority << ", " << n << " files)\n";
     }
+    const std::string game = gamePartSummary(order, overlay);
+    o << "Game part (must match in LAN games): " << (game.empty() ? "none" : game) << "\n";
     size_t overrides = 0;
     for (auto& kv : overlay.files())
         if (!kv.second.overridden.empty()) {
@@ -730,6 +733,173 @@ std::string describe(const LoadOrder& order, const Overlay& overlay)
             o << "  " << e << "\n";
     }
     return o.str();
+}
+
+// ------------------------------------------------- client part, game part
+
+static bool startsWith(const std::string& s, const char* prefix)
+{
+    return s.compare(0, strlen(prefix), prefix) == 0;
+}
+
+static std::string extensionOf(const std::string& path)
+{
+    const size_t slash = path.rfind('/');
+    const size_t dot = path.rfind('.');
+    if (dot == std::string::npos || (slash != std::string::npos && dot < slash))
+        return std::string();
+    return path.substr(dot + 1);
+}
+
+PartInfo classifyGamePath(const std::string& game_path)
+{
+    const std::string p = normalizePath(game_path);
+    const std::string ext = extensionOf(p);
+    auto client = [](const char* why) { return PartInfo{ModPart::Client, why}; };
+    auto game = [](const char* why) { return PartInfo{ModPart::Game, why}; };
+    static const std::set<std::string> images = {"tga", "txm", "bmp", "png", "jpg", "jpeg", "dds"};
+    static const std::set<std::string> models = {"tgl", "ase", "agl", "glb", "gltf"};
+
+    // scripts decide what units do wherever they are
+    if (ext == "abl" || ext == "abi" || ext == "abx")
+        return game("ABL script (AI and mission logic)");
+    if (startsWith(p, "localization/"))
+        return client("localization text");
+    if (startsWith(p, "shaders/"))
+        return client("shader");
+    if (startsWith(p, "assets/"))
+        return client("font or interface graphic (assets/)");
+    if (startsWith(p, "data/sound/"))
+        return client("sound or music (data/sound)");
+    if (startsWith(p, "data/movies/"))
+        return client("movie (data/movies)");
+    if (startsWith(p, "data/fonts/"))
+        return client("font (data/fonts)");
+    if (startsWith(p, "data/effects/"))
+        return client("visual effect (data/effects)");
+    if (startsWith(p, "data/cameras/"))
+        return client("camera settings (data/cameras)");
+    if (startsWith(p, "data/multiplayer/insignia/"))
+        return client("insignia picture");
+    if (startsWith(p, "data/textures/"))
+        return client("texture (data/textures)");
+    if (startsWith(p, "data/art/")) {
+        if (images.count(ext))
+            return client("interface picture (data/art)");
+        if (ext == "fit")
+            return client("interface layout (data/art)");
+        return game("data table in data/art (buildings.csv: mech variants)");
+    }
+    if (startsWith(p, "data/tgl/")) {
+        if (images.count(ext))
+            return client("model texture (data/tgl)");
+        if (models.count(ext))
+            return client("model or animation (data/tgl)");
+        return game("model settings (data/tgl: bounds, paint schemes)");
+    }
+    if (startsWith(p, "data/objects/"))
+        return game("unit, weapon or object data (data/objects)");
+    if (startsWith(p, "data/missions/"))
+        return game("mission (data/missions)");
+    if (startsWith(p, "data/terrain/"))
+        return game("map or terrain (data/terrain)");
+    if (startsWith(p, "data/campaign/"))
+        return game("campaign (data/campaign)");
+    return game("not a known display file (counted as game logic)");
+}
+
+// Entry names of a .fst archive: u32 version, u32 count, then count entries
+// of {u32 offset, u32 packed, u32 size, u32 hash, char name[250]}.
+static bool fstEntryNames(const std::string& path, std::vector<std::string>* names)
+{
+    std::ifstream f(path.c_str(), std::ios::binary);
+    unsigned char head[8];
+    if (!f.read((char*)head, 8))
+        return false;
+    const uint32_t version = head[0] | head[1] << 8 | head[2] << 16 | (uint32_t)head[3] << 24;
+    const uint32_t count = head[4] | head[5] << 8 | head[6] << 16 | (uint32_t)head[7] << 24;
+    if ((version != 0xCADDECAFu && version != 0xFADDECAFu) || count > 1000000)
+        return false;
+    char entry[16 + 250];
+    for (uint32_t i = 0; i < count; ++i) {
+        if (!f.read(entry, sizeof(entry)))
+            return false;
+        names->push_back(std::string(entry + 16, strnlen(entry + 16, 250)));
+    }
+    return true;
+}
+
+PartInfo classifyModFile(const std::string& game_path, const std::string& real_path)
+{
+    if (extensionOf(normalizePath(game_path)) != "fst")
+        return classifyGamePath(game_path);
+    std::vector<std::string> names;
+    if (!fstEntryNames(real_path, &names))
+        return PartInfo{ModPart::Game, "unreadable .fst archive"};
+    for (const std::string& n : names) {
+        const PartInfo e = classifyGamePath(n);
+        if (e.part == ModPart::Game)
+            return PartInfo{ModPart::Game, ".fst entry " + normalizePath(n) + ": " + e.reason};
+    }
+    return PartInfo{ModPart::Client, ".fst archive of display files only"};
+}
+
+std::vector<ModFileInfo> classifyMod(const ModManifest& m)
+{
+    std::vector<ModFileInfo> out;
+    std::error_code ec;
+    if (!fs::is_directory(m.content_dir, ec))
+        return out;
+    for (fs::recursive_directory_iterator it(m.content_dir, ec), end; !ec && it != end; it.increment(ec)) {
+        if (!it->is_regular_file(ec))
+            continue;
+        ModFileInfo f;
+        f.path = normalizePath(fs::relative(it->path(), m.content_dir, ec).generic_string());
+        f.real_path = it->path().string();
+        f.info = classifyModFile(f.path, f.real_path);
+        out.push_back(std::move(f));
+    }
+    std::sort(out.begin(), out.end(),
+              [](const ModFileInfo& a, const ModFileInfo& b) { return a.path < b.path; });
+    return out;
+}
+
+uint32_t gamePartHash(const Overlay& overlay)
+{
+    uint32_t h = 2166136261u;
+    bool any = false;
+    auto mix = [&h](const void* data, size_t n) {
+        for (size_t i = 0; i < n; ++i) {
+            h ^= ((const unsigned char*)data)[i];
+            h *= 16777619u;
+        }
+    };
+    for (const auto& kv : overlay.files()) { // sorted by path: the same on every machine
+        if (classifyModFile(kv.first, kv.second.real_path).part != ModPart::Game)
+            continue;
+        any = true;
+        mix(kv.first.c_str(), kv.first.size() + 1);
+        std::ifstream f(kv.second.real_path.c_str(), std::ios::binary);
+        char buf[65536];
+        while (f.read(buf, sizeof(buf)) || f.gcount() > 0)
+            mix(buf, (size_t)f.gcount());
+    }
+    if (!any)
+        return 0;
+    return h ? h : 1;
+}
+
+std::string gamePartSummary(const LoadOrder& order, const Overlay& overlay)
+{
+    std::set<std::string> serving;
+    for (const auto& kv : overlay.files())
+        if (classifyModFile(kv.first, kv.second.real_path).part == ModPart::Game)
+            serving.insert(kv.second.mod_id);
+    std::string s;
+    for (const ModManifest* m : order.mods)
+        if (serving.count(m->id))
+            s += (s.empty() ? "" : ", ") + m->id + " " + m->version.toString();
+    return s;
 }
 
 // --------------------------------------------------------------- scaffolding

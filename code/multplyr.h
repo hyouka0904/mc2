@@ -232,8 +232,8 @@ typedef struct _MC2Session {
 	char			address[16];	// host IPv4 address (LAN scan / direct IP)
 	char			gameVersion[24];	// host's game version ("" from hosts before 0.2)
 	bool			compatible;		// same network protocol and game data as ours
-	bool			modsDiffer;		// the host uses other mods than we do
-	char			mods[96];		// the host's mods ("" = none)
+	bool			modsDiffer;		// the host's mods change the game differently than ours (game part)
+	char			mods[96];		// the host's mods with a game part ("" = none)
 } MC2Session;
 
 // Why a room cannot be joined, for the error dialog: false when it can.
@@ -243,7 +243,8 @@ typedef struct _MC2Session {
 bool MPDescribeIncompatibleSession (const MC2Session* session, char* text, int textLen, bool* offerDownload);
 // Short text for the room list's map column ("VERSION 0.3.0"); false when compatible.
 bool MPIncompatibleSessionLabel (const MC2Session* session, char* text, int textLen);
-// Map column of a room whose host uses other mods: false when they match.
+// Map column of a room whose host's mods change the game differently than
+// ours (their game part): false when they match.
 bool MPOtherModsSessionLabel (const MC2Session* session, char* text, int textLen);
 
 #pragma pack(1)
@@ -299,6 +300,7 @@ typedef struct _MC2Player {
 	bool			winner;
 	bool			leftSession;
 	bool			booted;
+	uint32_t		modsHash;		// gos_ModsGameHash of this player's game (F9); must match the host's
 } MC2Player;
 
 typedef struct _MissionSettings {
@@ -1959,6 +1961,8 @@ class MultiPlayer {
 		bool allPlayersCheckedIn (void);
 
 		bool allPlayersReady (void);
+		// every player's mods change the game like the host's (their game part, F9)
+		bool gameModsMatch (void);
 
 		void switchServers (void);
 

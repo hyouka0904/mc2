@@ -82,7 +82,7 @@
 ## 重要決策
 
 - 名稱：原版的多人模式叫「原版連機對戰」（中文介面），和之後的新聯機模式區分（使用者指定）。
-- 聯機：主機權威星狀拓撲，協定 stamp 目前是 `MC2NET-11`，搜房共用 UDP 27015。
+- 聯機：主機權威星狀拓撲，協定 stamp 目前是 `MC2NET-12`，搜房共用 UDP 27015。
 - M2 起（使用者指定）：
   - 新規則只套用在新模式（房間 `gameMode` ≠ 0，`IsNewGameMode()`）；原版連機對戰的開始條件、勝負、彈藥一律不動。
   - 新模式房間上限先維持 8 人，實測不穩再調降。
@@ -117,6 +117,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-04）
 
+- F9 Mod 客端／權威部分：Mod 檔案依遊戲路徑自動分類（貼圖、音效、字型、影片、shader、文字等算客端；`data/objects`、任務、地圖、ABL、認不出的檔案算權威，`.fst` 依內容）。聯機只比對權威部分的檔案雜湊（`MC2NET-12`）：只差客端部分照常加入開始、不提示；權威部分不同可加入，聊天欄說明主機和自己的遊戲 Mod、所有人看到誰不同，主機不能開始（按了會說明）。`mc2mod validate/list/which` 和 Mod Studio 顯示分類。新聯機情境 `gamemods`，`away` 改成檢查不提示。ctest 33/33，`gamemods`、`away` 通過。
 - F8 Mod 入門範本（Mod Starter Kit，`starter_kit`）：隨遊戲附在 `<遊戲>/mods/starter_kit.mc2mod`，預設不啟用；六個例子（主選單貼圖字樣、百科全書按鈕文字英／繁中、ER Laser 傷害 2.5→9.9 和說明文字、主選單音樂、`support.pak` 嗶聲、粗體按鈕字型），`guide/` 逐項說明。原始檔 `examples/mods/starter_kit/`，`scripts/make_starter_kit.py` 從原版檔重做。複製成新 Mod：`mc2mod new-from`、Mod Studio「新增 Mod」→「複製『Mod 入門範本』」。`mod.ini` 新增 `name.<代碼>`／`description.<代碼>`，選項的 Mod 分頁顯示「Mod 入門範本」。新流程 `starter_kit`、`starter_kit_stats`、`starter_kit_off`（英文、繁中；`MC2_TEST_MOD_FILES` 確認六個檔都被開啟，`MC2_TEST_SHOW_TEXT` 改成可用 `|` 分多段、`=` 整段相同）。CI 的 Linux 建置產物加上 `mc2mod`（`prepare_game_dir.sh` 用它打包）。ctest 33/33，全套 22 項 455 秒全過。
 - F7 Mod 改遊戲文字：Mod 放 `localization/<語言>/strings.txt`（`IDS_名稱<TAB>文字`，只列要改的），依載入順序逐條覆蓋；`en` 改英文，其他語言沒譯文時才用 Mod 的英文。壞條目（不存在的名稱、佔位符不同、字型檔名被改）略過並記錄。Mod 也能新增整種語言（`language.ini`＋`strings.txt`）。`mc2mod check`／`validate` 和 Mod Studio 的新「遊戲文字」分頁（搜尋、編輯、即時檢查）用同一套檢查；`check_translations.py --self-test` 和 `unit_mods` 共用 `tests/fixtures/string_checks.tsv`。新流程 `mod_text`、`mod_text_off`，英文、繁中都確認主選單按鈕顯示 Mod 的字、關掉後恢復。ctest 33/33（`unit_mods`、`unit_language`、`tool_mc2mod`、`tool_modstudio`、`translations` 都加了測試），全套 22 項 447 秒全過。測試用 `MC2_TEST_SHOW_TEXT` 讓遊戲記錄畫面上出現的文字。
 - F6 選項的 Mod 分頁：五個分頁（原本四個按鈕縮窄）；清單、勾選、依賴自動帶入或一起取消、「套用」→ 確認重啟（否：保留勾選）、勾選和已存設定不同時離開選項會詢問（返回／放棄變更）；命令列指定或任務中不能改。聯機：房間廣播帶主機的 Mod 清單（`MC2NET-11`），Mod 不同的房間在列表標示「（Mod 不同）」，加入後聊天欄提示，仍可加入。新流程 `mods_tab`、`mods_after_restart`（英文、繁中都過），聯機 `away` 的主機改帶 Mod 並檢查客端收到提示。ctest 33/33，全套 22 項通過（GPU 截圖的教學兩張曾因和 GL 組同時用預設埠開房失敗，已改用各自的埠）。測試用 `MC2_TEST_NO_RELAUNCH` 只記錄重啟不真的重開。

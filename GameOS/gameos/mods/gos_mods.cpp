@@ -19,6 +19,8 @@ namespace {
 struct ActiveMods {
     mc2mod::LoadOrder order;
     mc2mod::Overlay overlay;
+    uint32_t game_hash = 0;    // mc2mod::gamePartHash
+    std::string game_summary;  // mc2mod::gamePartSummary
 };
 
 // What Options > Mods shows and changes
@@ -31,6 +33,14 @@ struct ModState {
 };
 
 std::unique_ptr<ActiveMods> g_mods;
+
+void activate(std::unique_ptr<ActiveMods> a)
+{
+    a->game_hash = mc2mod::gamePartHash(a->overlay);
+    a->game_summary = mc2mod::gamePartSummary(a->order, a->overlay);
+    g_mods = std::move(a);
+}
+
 ModState g_state;
 
 std::string joinPath(const std::string& dir, const char* name)
@@ -133,7 +143,7 @@ bool gos_ModsInit(const char* mods_dir, const char* modpack_file, const char* us
         if (report)
             *report = text.empty() ? "no mods\n" : text;
         if (!a->order.mods.empty())
-            g_mods = std::move(a);
+            activate(std::move(a));
         listInstalled();
         return true;
     }
@@ -168,7 +178,7 @@ bool gos_ModsInit(const char* mods_dir, const char* modpack_file, const char* us
     }
     const bool ok = a->order.ok();
     if (ok && !a->order.mods.empty())
-        g_mods = std::move(a);
+        activate(std::move(a));
     listInstalled();
     return ok;
 }
@@ -205,6 +215,16 @@ std::string gos_ModsSummary()
         for (const mc2mod::ModManifest* m : g_mods->order.mods)
             s += (s.empty() ? "" : ", ") + m->id + " " + m->version.toString();
     return s;
+}
+
+std::string gos_ModsGameSummary()
+{
+    return g_mods ? g_mods->game_summary : std::string();
+}
+
+uint32_t gos_ModsGameHash()
+{
+    return g_mods ? g_mods->game_hash : 0;
 }
 
 std::vector<std::string> gos_ModsCheckChoice(const std::map<std::string, bool>& on)

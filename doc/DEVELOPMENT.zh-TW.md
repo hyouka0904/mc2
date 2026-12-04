@@ -243,6 +243,7 @@ cd game && ./mc2
 - `unit_net`（CTest）：本機開主機與客端，互傳 1000 個可靠封包（順序與內容）、64 KB 分片、廣播、房間探索（廣播與直接 IP）、本機網卡列舉（每個位址都能被直接 IP 查到）、連不上時的逾時。
 - `scripts/run_net_test.py game`：在同一台機器開兩個遊戲實例，用腳本操作主選單 → 開房／加入 → 任務整備 → 開始遊戲，進入 WetWork 作戰；比對兩邊的擊毀與失能狀態、擊殺數及位置。
 - `scripts/run_net_test.py game --scenario version`：主機假裝成 9.9.9 版、協定也不同；客端的房間列表要顯示「VERSION 9.9.9」，按 Join 要跳出版本對話框，而且不能連上。
+- `scripts/run_net_test.py game --scenario gamemods`：主機開啟 Mod 入門範本，它的武器資料表屬於權威部分（F9）；客端沒有 Mod。客端可以加入並看到遊戲 Mod 不同的提示，主機看到誰不同，主機按「開始」都不能開始任務。（`--scenario away` 測另一邊：主機的貼圖 Mod 只有客端部分，不提示、照常開始。）
 - `scripts/run_net_test.py game --scenario rejoin`：客端進入整備後，從簡報的 System 選單離開房間，再加入一次並整備；兩邊都要載入兩台整備好的機甲（不能沿用舊的整備）。
 - `scripts/run_net_test.py game --scenario abort`：開戰後房主從暫停選單結束任務（Abort → Yes），兩邊看到結算畫面後回到房間，客端不能再載入一次任務。
 - `scripts/run_net_test.py game --scenario hostlost`：開戰後直接結束房主的遊戲；客端要自己離開任務，回到主選單並跳出「與房主的連線已中斷」。
@@ -260,7 +261,7 @@ cd game && ./mc2
 
 - 房間廣播的最後是主機的遊戲版本。0.2 以前的主機送的是較短的廣播，仍然收得到，版本顯示成「< 0.2」。客端在協定 stamp 和遊戲資料雜湊都和自己相同時，才把房間標成可加入。
 - 不能加入的房間，地圖欄改顯示 `VERSION x.y.z`（版本相同但資料不同時顯示 `DIFFERENT GAME DATA`）。按 Join 不會連線，直接顯示雙方的版本。主機比較新時，房間列表的對話框有 **Download**（打開 Release 頁面）；直接輸入 IP 的面板則寫出下載位置。主機比較舊時，提示主機要更新。
-- 能不能一起玩仍然由協定 stamp（`code/multplyr_wire.h` 的 `MC2NET-11`）決定，版本字串只用來顯示。網路訊息有任何改動時，都要更新 stamp。`unit_netlayout` 會對所有訊息與封包結構的大小算出雜湊，大小變了而 stamp 沒變就失敗：先更新 stamp，再改 `tests/unit/test_netlayout.cpp` 的 `kStamp` 和 `kCurrent`（所有平台同一個值：大小在不同系統上不一樣，跨平台就無法連線）。大小不變的改動（例如 chunk 內的位元配置）仍要手動更新 stamp。
+- 能不能一起玩仍然由協定 stamp（`code/multplyr_wire.h` 的 `MC2NET-12`）決定，版本字串只用來顯示。網路訊息有任何改動時，都要更新 stamp。`unit_netlayout` 會對所有訊息與封包結構的大小算出雜湊，大小變了而 stamp 沒變就失敗：先更新 stamp，再改 `tests/unit/test_netlayout.cpp` 的 `kStamp` 和 `kCurrent`（所有平台同一個值：大小在不同系統上不一樣，跨平台就無法連線）。大小不變的改動（例如 chunk 內的位元配置）仍要手動更新 stamp。
 
 ---
 

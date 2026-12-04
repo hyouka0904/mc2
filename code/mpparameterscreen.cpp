@@ -679,7 +679,7 @@ void MPParameterScreen::toggleAway()
 
 bool MPParameterScreen::canStartGame()
 {
-    if (!MPlayer->isHost() || !MPlayer->allPlayersReady() ||
+    if (!MPlayer->isHost() || !MPlayer->allPlayersReady() || !MPlayer->gameModsMatch() ||
         !MPlayer->missionSettings.map[0] || MPlayer->missionSettings.dropWeight < 30)
         return false;
 
@@ -1185,6 +1185,16 @@ void MPParameterScreen::update()
     start->setText(IDS_MP_START_GAME);
     start->showGUIWindow(MPlayer->isHost());
     start->disable(delayTime > 0.0f || !canStartGame());
+    if (MPlayer->isHost() && !MPlayer->gameModsMatch() && userInput->isLeftClick() &&
+        start->pointInside(userInput->getMouseX(), userInput->getMouseY()))
+    {
+        // F9: a disabled Start says nothing, so tell the host why (the joins
+        // said who differs)
+        char text[256];
+        cLoadString(IDS_MODS_MP_START_BLOCKED, text, 255);
+        MPlayer->addLocalChat(-1, text, true, false);
+        fprintf(stderr, "mp: start blocked: game mods differ\n");
+    }
     prepareButton.disable(MPlayer->missionSettings.inProgress || !canReadyForMap());
 
 	char str[256];

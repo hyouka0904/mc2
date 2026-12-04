@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <memory>
 #include <sstream>
 #include <set>
 #include <random>
@@ -450,6 +451,139 @@ TEST(overlay_last_mod_wins_and_records_overrides)
     const std::string report = describe(o, ov);
     CHECK(report.find("1. a 1.0.0") != std::string::npos);
     CHECK(report.find("data/objects/pilots.csv: b (over a)") != std::string::npos);
+}
+
+// ------------------------------------------------- client part, game part
+
+TEST(classify_mod_files_by_game_path)
+{
+    struct Row { const char* path; ModPart part; };
+    const Row rows[] = {
+        {"data/art/mcl_mm_1.tga", ModPart::Client},       // interface picture
+        {"DATA\\ART\\MCL_MM.FIT", ModPart::Client},       // interface layout, any case
+        {"data/art/buildings.csv", ModPart::Game},        // mech variants table
+        {"data/sound/music27.wav", ModPart::Client},
+        {"data/sound/support.pak", ModPart::Client},      // a .pak by its own path
+        {"data/movies/bubba1.mp4", ModPart::Client},
+        {"data/textures/218235394.00065535.txm", ModPart::Client},
+        {"data/tgl/atlas.tgl", ModPart::Client},          // model
+        {"data/tgl/atlas.agl", ModPart::Client},          // animation
+        {"data/tgl/atlas.ini", ModPart::Game},            // model settings
+        {"data/effects/mc2.fx", ModPart::Client},
+        {"data/cameras/cameras.fit", ModPart::Client},
+        {"data/multiplayer/insignia/wolf.tga", ModPart::Client},
+        {"assets/graphics/agencyfb17.bmp", ModPart::Client},
+        {"shaders/gos_tex_vertex.frag", ModPart::Client},
+        {"localization/zh-TW/strings.txt", ModPart::Client},
+        {"data/objects/compbas.csv", ModPart::Game},
+        {"data/objects/object2.pak", ModPart::Game},
+        {"data/missions/mc2_01.fit", ModPart::Game},
+        {"data/terrain/mc2_01.pak", ModPart::Game},
+        {"data/campaign/campaign.fit", ModPart::Game},
+        {"data/missions/warriors/brain.abl", ModPart::Game},
+        {"data/art/hud.abl", ModPart::Game},              // a script wherever it is
+        {"data/whatever.dat", ModPart::Game},             // unknown: strict
+        {"readme.txt", ModPart::Game},
+    };
+    for (const Row& r : rows) {
+        const PartInfo info = classifyGamePath(r.path);
+        if (info.part != r.part)
+            fprintf(stderr, "  %s: %s\n", r.path, info.reason.c_str());
+        CHECK(info.part == r.part);
+        CHECK(!info.reason.empty());
+    }
+}
+
+// a .fst archive of `names` (entries without data)
+static void writeFst(const fs::path& p, const std::vector<std::string>& names)
+{
+    std::string b;
+    put32(b, 0xCADDECAFu);
+    put32(b, (uint32_t)names.size());
+    for (const std::string& n : names) {
+        for (int i = 0; i < 4; ++i)
+            put32(b, 0);
+        std::string name = n;
+        name.resize(250, '\0');
+        b += name;
+    }
+    fs::create_directories(p.parent_path());
+    std::ofstream(p.string(), std::ios::binary) << b;
+}
+
+TEST(classify_fst_archives_by_their_entries)
+{
+    TempDir t;
+    writeFst(t.path / "art.fst", {"data\\art\\a.tga", "data\\sound\\b.wav"});
+    writeFst(t.path / "mixed.fst", {"data\\art\\a.tga", "data\\objects\\compbas.csv"});
+    writeFile(t.path / "broken.fst", "not an archive");
+    CHECK(classifyModFile("art.fst", (t.path / "art.fst").string()).part == ModPart::Client);
+    const PartInfo mixed = classifyModFile("mixed.fst", (t.path / "mixed.fst").string());
+    CHECK(mixed.part == ModPart::Game);
+    CHECK(mixed.reason.find("data/objects/compbas.csv") != std::string::npos);
+    CHECK(classifyModFile("broken.fst", (t.path / "broken.fst").string()).part == ModPart::Game);
+    // other files only by their path
+    CHECK(classifyModFile("data/art/x.tga", (t.path / "missing").string()).part == ModPart::Client);
+}
+
+TEST(game_part_hash_ignores_client_files)
+{
+    TempDir t;
+    auto load = [](const fs::path& dir, LoadOrder* o, Overlay* ov) {
+        static std::vector<std::unique_ptr<ModRegistry> > keep; // the order points into it
+        keep.push_back(std::make_unique<ModRegistry>());
+        keep.back()->scan(dir.string());
+        *o = resolveLoadOrder(*keep.back(), selectEnabled(*keep.back()));
+        ov->build(*o);
+    };
+    // only display files: nothing to match
+    makeMod(t.path / "a", "art", "1.0.0", "", {"data/art/mcl_mm_1.tga", "data/sound/music27.wav"});
+    LoadOrder o;
+    Overlay ov;
+    load(t.path / "a", &o, &ov);
+    CHECK_EQ(gamePartHash(ov), 0u);
+    CHECK(gamePartSummary(o, ov).empty());
+    CHECK(describe(o, ov).find("Game part (must match in LAN games): none") != std::string::npos);
+
+    // the same game file, different art: same hash
+    makeMod(t.path / "b", "stats", "1.0.0", "", {"data/objects/compbas.csv", "data/art/mcl_mm_1.tga"});
+    makeMod(t.path / "c", "stats", "1.0.0", "", {"data/objects/compbas.csv"});
+    writeFile(t.path / "b" / "stats" / "content" / "data" / "art" / "mcl_mm_1.tga", "red");
+    LoadOrder ob, oc;
+    Overlay vb, vc;
+    load(t.path / "b", &ob, &vb);
+    load(t.path / "c", &oc, &vc);
+    CHECK(gamePartHash(vb) != 0u);
+    CHECK_EQ(gamePartHash(vb), gamePartHash(vc));
+    CHECK(gamePartSummary(ob, vb) == "stats 1.0.0");
+
+    // other numbers: another hash
+    writeFile(t.path / "c" / "stats" / "content" / "data" / "objects" / "compbas.csv", "9.9");
+    CHECK(gamePartHash(vb) != gamePartHash(vc));
+
+    // per mod: every file with its part
+    const std::vector<ModFileInfo> files = classifyMod(*ob.mods[0]);
+    REQUIRE(files.size() == 2);
+    CHECK(files[0].path == "data/art/mcl_mm_1.tga" && files[0].info.part == ModPart::Client);
+    CHECK(files[1].path == "data/objects/compbas.csv" && files[1].info.part == ModPart::Game);
+}
+
+TEST(game_hook_reports_only_the_game_part)
+{
+    TempDir t;
+    makeMod(t.path, "art", "1.0.0", "", {"data/art/mcl_mm_1.tga"});
+    std::string report;
+    REQUIRE(gos_ModsInit(t.str().c_str(), nullptr, nullptr, &report));
+    CHECK(gos_ModsGameSummary().empty());
+    CHECK_EQ(gos_ModsGameHash(), 0u);
+    CHECK(gos_ModsSummary() == "art 1.0.0");
+    gos_ModsShutdown();
+    makeMod(t.path, "stats", "2.0.0", "", {"data/objects/compbas.csv"});
+    REQUIRE(gos_ModsInit(t.str().c_str(), nullptr, nullptr, &report));
+    CHECK(gos_ModsGameSummary() == "stats 2.0.0");
+    CHECK(gos_ModsGameHash() != 0u);
+    gos_ModsShutdown();
+    CHECK_EQ(gos_ModsGameHash(), 0u);
 }
 
 // --------------------------------------------------------------- scaffolding

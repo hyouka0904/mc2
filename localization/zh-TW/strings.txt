@@ -2238,5 +2238,8 @@ IDS_MODS_GO_BACK	返回
 IDS_MODS_DISCARD	放棄變更
 IDS_MODS_SAVE_FAILED	無法儲存 Mod 設定。
 IDS_MODS_FOLDER	Mod 資料夾：%s
-IDS_MODS_MP_DIFFERENT	%s 用的 Mod 和你不同（%s），遊戲可能不同步。
-IDS_MP_ROOM_OTHER_MODS	%s（Mod 不同）
+IDS_MODS_MP_DIFFERENT	%s 的遊戲 Mod 和你不同（%s），一致前不能開始遊戲。
+IDS_MP_ROOM_OTHER_MODS	%s（遊戲 Mod 不同）
+IDS_MODS_MP_YOURS	你的遊戲 Mod：%s。可在「選項 > Mod」更改。
+IDS_MODS_MP_PLAYER_DIFFERENT	%s 的遊戲 Mod 和主機不同，不能開始遊戲。
+IDS_MODS_MP_START_BLOCKED	不能開始：大家的遊戲 Mod 不一樣。

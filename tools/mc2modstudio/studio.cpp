@@ -166,6 +166,8 @@ private:
     std::string mod_id_, mod_dir_;
     mc2mod::ModManifest manifest_;
     std::set<std::string> mod_files_;
+    // client / game part of each mod file (mc2mod::classifyModFile)
+    std::map<std::string, mc2mod::PartInfo> mod_parts_;
     CheckResult check_;
     bool check_done_ = false;
     std::string new_id_, new_name_;
@@ -416,9 +418,12 @@ void App::openMod(const std::string& id)
 void App::refreshModFiles()
 {
     mod_files_.clear();
+    mod_parts_.clear();
     if (!mod_dir_.empty())
-        for (const std::string& p : modFiles(mod_dir_))
+        for (const std::string& p : modFiles(mod_dir_)) {
             mod_files_.insert(p);
+            mod_parts_[p] = mc2mod::classifyModFile(p, joinPath(joinPath(mod_dir_, "content"), p));
+        }
     std::set<std::string> all;
     for (const auto& kv : game_.files())
         all.insert(kv.first);
@@ -1177,11 +1182,25 @@ void App::drawModPanel()
         checkModNow();
     ImGui::EndChild();
     ImGui::SeparatorText(L("Files in the mod", "Mod 裡的檔案"));
+    // client files: each player may use their own; game files: everyone in a
+    // LAN game must have the same (mc2mod::classifyGamePath)
+    size_t game_files = 0;
+    for (const auto& kv : mod_parts_)
+        game_files += kv.second.part == mc2mod::ModPart::Game;
+    ImGui::TextDisabled(L("%zu client (display only), %zu game (must match in LAN games)",
+                          "客端（只影響畫面和聲音）%zu 個，權威（聯機時大家要一樣）%zu 個"),
+                        mod_parts_.size() - game_files, game_files);
     ImGui::BeginChild("modfiles", ImVec2(0, -ImGui::GetFrameHeightWithSpacing()), ImGuiChildFlags_Borders);
     for (const std::string& p : mod_files_) {
         const bool replaces = game_ok_ && game_.find(p);
-        if (ImGui::Selectable((p + (replaces ? "" : L("  (new)", "  （新增）"))).c_str(), p == sel_.path))
+        const auto part = mod_parts_.find(p);
+        const bool game = part != mod_parts_.end() && part->second.part == mc2mod::ModPart::Game;
+        const std::string label = std::string(game ? L("[game] ", "[權威] ") : L("[client] ", "[客端] ")) + p +
+                                  (replaces ? "" : L("  (new)", "  （新增）"));
+        if (ImGui::Selectable(label.c_str(), p == sel_.path))
             select(p);
+        if (part != mod_parts_.end() && ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", part->second.reason.c_str());
     }
     ImGui::EndChild();
     ImGui::BeginDisabled(game_version_.empty());

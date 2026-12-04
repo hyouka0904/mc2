@@ -100,6 +100,14 @@ for f in data/art/mcl_mm_1.tga data/objects/compbas.csv data/sound/music27.wav d
 done
 grep -q "^143,.*,ER Laser,.*,9.90," "$kit/content/data/objects/compbas.csv" || fail "starter kit: ER Laser damage"
 grep -q "^enabled = false" "$kit/mod.ini" || fail "the starter kit source must stay off (examples/mods tests)"
+# client part / game part (F9): only the stats table must match in LAN games
+for want in "part: client data/art/mcl_mm_1.tga" "part: client data/sound/support.pak" \
+            "part: client data/sound/music27.wav" "part: client assets/graphics/agencyfb17.bmp" \
+            "part: client localization/zh-tw/strings.txt" "part: game   data/objects/compbas.csv" \
+            "parts: 7 client, 1 game"; do
+    echo "$out" | grep -qF "$want" || fail "starter kit parts lack '$want': $out"
+done
+"$tool" validate "$repo/examples/mods/blue_main_menu" | grep -q "parts: 1 client, 0 game" || fail "texture mod parts"
 "$tool" package "$kit" "$work/starter_kit.mc2mod" >/dev/null || fail "package starter kit"
 "$tool" new-from "$work/kit_copies" "$work/starter_kit.mc2mod" my_kit "My Kit" >/dev/null || fail "new-from package"
 "$tool" new-from "$work/kit_copies" "$kit" my_kit2 >/dev/null || fail "new-from folder"
@@ -113,6 +121,8 @@ cmp -s "$kit/content/data/sound/support.pak" "$work/kit_copies/my_kit/content/da
     fail "new-from: content differs"
 "$tool" validate "$work/kit_copies/my_kit" | grep -q "ok: .*my_kit 0.1.0" || fail "new-from: copy invalid"
 "$tool" list "$work/kit_copies" | grep -q "^my_kit2" || fail "new-from: copy not listed"
+"$tool" list "$work/kit_copies" | grep -q "^my_kit2 .*\[client 7, game 1\]" || fail "list: part counts"
+"$tool" which "$work/kit_copies" data/objects/compbas.csv | grep -q "game part: unit, weapon" || fail "which: part"
 
 "$tool" bogus >/dev/null 2>&1; [ $? -eq 2 ] || fail "unknown command must exit 2"
 echo "PASS: mc2mod"

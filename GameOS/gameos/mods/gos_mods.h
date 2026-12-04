@@ -16,6 +16,7 @@
 // gos_ModPathOr().
 
 #include <map>
+#include <stdint.h>
 #include <string>
 #include <vector>
 
@@ -55,6 +56,13 @@ std::vector<std::string> gos_ModsCheckChoice(const std::map<std::string, bool>& 
 // The mods in use, "id version, id version" in load order ("" = none);
 // LAN rooms announce it so players see when theirs differ.
 std::string gos_ModsSummary();
+
+// Only the mods' game part (mod_system.h, "client part, game part") must
+// match in a LAN game: "id version" of the mods that change how the game
+// plays ("" = none) and a hash of those files (0 = none). Mods that only
+// change what a player sees or hears are left out.
+std::string gos_ModsGameSummary();
+uint32_t gos_ModsGameHash();
 
 // Writes mods.cfg; used at the next start.
 bool gos_ModsSaveChoice(const std::map<std::string, bool>& on, std::string* error);

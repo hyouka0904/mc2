@@ -235,6 +235,46 @@ private:
     std::vector<std::string> mod_ids_;
 };
 
+// ------------------------------------------------- client part, game part
+// In a LAN game only some mod files must be the same on every machine. The
+// files of a mod fall into two parts, from the game path alone (authors set
+// nothing):
+//   Client  only changes what this player sees or hears: textures, UI art
+//           and layouts, sounds and music, movies, fonts, shaders, models,
+//           effects, cameras, localization/ texts. Each player may use their
+//           own.
+//   Game    changes how the game plays (the host decides, everyone must
+//           match): data/objects (unit and weapon tables), missions, maps,
+//           terrain, campaign, ABL scripts, data tables in data/art, model
+//           settings, and every file the rules do not know (strict).
+// A .fst archive is judged by its entries; a .pak by its own path (its
+// packets have no names).
+enum class ModPart { Client, Game };
+struct PartInfo {
+    ModPart part = ModPart::Game;
+    std::string reason; // English, for tools and logs
+};
+PartInfo classifyGamePath(const std::string& game_path);
+// classifyGamePath, and for a .fst file the archive's entries (`real_path`
+// is the file to read; an unreadable archive counts as Game).
+PartInfo classifyModFile(const std::string& game_path, const std::string& real_path);
+
+struct ModFileInfo {
+    std::string path;      // normalised game path
+    std::string real_path; // file in the mod
+    PartInfo info;
+};
+// Every content file of a mod with its part, by path.
+std::vector<ModFileInfo> classifyMod(const ModManifest& m);
+
+// Hash of the game part of what the overlay serves: the path and bytes of
+// every file it serves whose part is Game. 0 when there is none, so players
+// without mods and players with only client files agree.
+uint32_t gamePartHash(const Overlay& overlay);
+// "id version" of the mods that serve game-part files, in load order ("" =
+// none). LAN rooms announce it.
+std::string gamePartSummary(const LoadOrder& order, const Overlay& overlay);
+
 // Human readable summary: load order, files per mod, overridden files, errors.
 std::string describe(const LoadOrder& order, const Overlay& overlay);
 

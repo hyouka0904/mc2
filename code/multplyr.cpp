@@ -304,18 +304,6 @@ static unsigned int HostSessionId = 0;
 // hashes). Two machines with different game data would desync, so the host
 // refuses players whose hash differs.
 
-// 0 for no mods, so builds without mods and old hosts agree
-static unsigned int NetModsHash (const std::string& mods) {
-	if (mods.empty())
-		return(0);
-	unsigned int h = 2166136261u;
-	for (unsigned char c : mods) {
-		h ^= c;
-		h *= 16777619u;
-	}
-	return(h ? h : 1);
-}
-
 static unsigned int ComputeDataHash (void) {
 	unsigned int h = 2166136261u;
 	auto mix = [&h](unsigned int v) {
@@ -625,16 +613,18 @@ void MultiPlayer::updateSessionScan (void) {
 			CopyString(version, beacon.gameVersion, sizeof(version));
 			CopyString(s.gameVersion, version, sizeof(s.gameVersion));
 		}
-		// The host's mods (0.3+): only a hint, rooms stay joinable
-		static const std::string localMods = gos_ModsSummary();
+		// The game part of the host's mods (F9): rooms stay joinable, the
+		// game cannot start until it matches; client-only mods never count
 		if (room.payload.size() >= sizeof(NetBeacon)) {
 			char mods[sizeof(beacon.mods) + 1];
 			CopyString(mods, beacon.mods, sizeof(mods));
 			CopyString(s.mods, mods, sizeof(s.mods));
-			s.modsDiffer = beacon.modsHash != NetModsHash(localMods);
-			if (s.modsDiffer && newRoom)
-				NETLOG(1, "room \"%s\" uses other mods (%s; ours: %s)", beacon.name,
-					s.mods[0] ? s.mods : "none", localMods.empty() ? "none" : localMods.c_str());
+			s.modsDiffer = beacon.modsHash != gos_ModsGameHash();
+			if (s.modsDiffer && newRoom) {
+				const std::string ours = gos_ModsGameSummary();
+				NETLOG(1, "room \"%s\" uses other game mods (%s; ours: %s)", beacon.name,
+					s.mods[0] ? s.mods : "none", ours.empty() ? "none" : ours.c_str());
+			}
 		}
 		// The data hash only depends on the installed data, so once is enough.
 		static unsigned int localDataHash = ComputeDataHash();
@@ -755,9 +745,8 @@ void MultiPlayer::refreshDiscoveryInfo (void) {
 	beacon.dataHash = dataHash;
 	beacon.sessionId = HostSessionId;
 	CopyString(beacon.gameVersion, NetGameVersion(), sizeof(beacon.gameVersion));
-	static const std::string localMods = gos_ModsSummary();
-	CopyString(beacon.mods, localMods.c_str(), sizeof(beacon.mods));
-	beacon.modsHash = NetModsHash(localMods);
+	CopyString(beacon.mods, gos_ModsGameSummary().c_str(), sizeof(beacon.mods));
+	beacon.modsHash = gos_ModsGameHash();
 	net->setDiscoveryPayload(&beacon, sizeof(beacon));
 }
 
@@ -787,6 +776,7 @@ static void FillPlayerInfoFromPrefs (MC2Player& info, const char* playerName) {
 	info.stripeColor = (char)ColorIndexOf(prefs.highlightColor);
 	info.faction = (char)((prefs.faction >= 0 && prefs.faction < 4) ? prefs.faction : 0);
 	info.checkedIn = true;
+	info.modsHash = gos_ModsGameHash();
 }
 
 //---------------------------------------------------------------------------
@@ -905,12 +895,17 @@ long MultiPlayer::joinSession (MC2Session* session, char* playerName) {
 		CopyString(sessionIPAddress, session->address, sizeof(sessionIPAddress));
 		CopyString(sessionName, session->name, sizeof(sessionName));
 		if (session->modsDiffer) {
-			// only a hint: the game may still work (art mods), or desync
+			// the game part differs: we may stay, the host cannot start
+			const std::string ours = gos_ModsGameSummary();
 			char format[256], text[MAX_CHAT_LENGTH];
 			cLoadString(IDS_MODS_MP_DIFFERENT, format, 255);
 			snprintf(text, sizeof(text), format, session->name, session->mods[0] ? session->mods : "-");
 			addLocalChat(-1, text, true, false);
-			fprintf(stderr, "mp: the host uses other mods (%s)\n", session->mods[0] ? session->mods : "none");
+			cLoadString(IDS_MODS_MP_YOURS, format, 255);
+			snprintf(text, sizeof(text), format, ours.empty() ? "-" : ours.c_str());
+			addLocalChat(-1, text, true, false);
+			fprintf(stderr, "mp: the host's game mods differ (host: %s; ours: %s)\n",
+				session->mods[0] ? session->mods : "none", ours.empty() ? "none" : ours.c_str());
 		}
 		return(MPLAYER_NO_ERR);
 	}
@@ -1545,6 +1540,11 @@ void MultiPlayer::hostHandleJoinRequest (NETPLAYER sender, MCMSG_PlayerUpdate* m
 	cLoadString(IDS_MULTIPLAYER_PLAYERJOINED, format, 255);
 	sprintf(text, format, info.name);
 	addLocalChat(cid, text, true, false);
+	if (info.modsHash != gos_ModsGameHash()) {
+		// F9: everyone reads why the game cannot start, in their language
+		fprintf(stderr, "mp: commander %ld has other game mods\n", cid);
+		sendPlayerActionChat(0, info.name, IDS_MODS_MP_PLAYER_DIFFERENT);
+	}
 }
 
 //---------------------------------------------------------------------------
@@ -2300,6 +2300,17 @@ void MultiPlayer::resetForNewGame (void) {
 
 bool MultiPlayer::allPlayersCheckedIn (void) {
 
+	return(true);
+}
+
+//---------------------------------------------------------------------------
+
+bool MultiPlayer::gameModsMatch (void) {
+
+	for (long i = 0; i < MAX_MC_PLAYERS; i++)
+		if ((playerInfo[i].commanderID > -1) && playerInfo[i].player && !playerInfo[i].leftSession
+			&& (playerInfo[i].modsHash != gos_ModsGameHash()))
+			return(false);
 	return(true);
 }
 

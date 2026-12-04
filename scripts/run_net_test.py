@@ -38,7 +38,14 @@ visible behind it, capture 3500), steps away (Away), comes back
 (I'm back), opens the System menu and closes it. The host tries to start
 while the client is away. The host must see ready, away, ready, unready,
 ready, and the game must only start after that. The host uses a mod (the
-blue main menu package): the client must be told that its mods differ.
+blue main menu package, a texture: client part only): the client must not
+be told about other mods (F9).
+
+--scenario gamemods: the host turns on the Mod Starter Kit (mods.cfg), whose
+weapon table is game part (F9); the client has no mods. The client joins and
+is told the host's game mods differ, the host is told the client's do, both
+prepare, and the host's two Start clicks must do nothing (a message says
+why): no mission may start.
 
 --scenario rejoin: the client opens preparation, leaves the room from the
 briefing's System menu, joins again and prepares (this used to reuse the
@@ -136,7 +143,8 @@ RUN = {"port": 27015, "args": FAST_ARGS, "language": None, "language_games": ()}
 
 # Every scenario; scripts/run_e2e.py runs them all
 SCENARIOS = ("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo",
-             "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission", "genmap", "stress")
+             "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission", "genmap", "stress",
+             "gamemods")
 # the maps scripts/genmap_poc.py writes (--stress 120)
 NEEDS_GENERATED_MAPS = ("genmap", "stress")
 
@@ -165,11 +173,12 @@ def prepare_mech(frame):
 
 
 def start(name, script, frames, game_dir, out, renderer, display, extra_env, captures=None,
-          tutorials=False, user_from=None, mods=()):
+          tutorials=False, user_from=None, mods=(), user_text=None):
     """tutorials: keep the new modes' tutorial question (off for the other
     scenarios, it would cover the room); user_from: start with the user data
     of an earlier run (a restart); mods: packages (tests/golden/mods) put in
-    the player's mods folder."""
+    the player's mods folder; user_text: {relative path: text} written into
+    the user folder (mods.cfg)."""
     work = os.path.join(out, name)
     shutil.rmtree(work, ignore_errors=True)
     user_dir = os.path.join(work, "User Data", "MechCommander2")
@@ -190,6 +199,9 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
     for m in mods:
         os.makedirs(os.path.join(user_dir, "mods"), exist_ok=True)
         shutil.copy(os.path.join(REPO, "tests", "golden", "mods", m), os.path.join(user_dir, "mods"))
+    for rel, text in (user_text or {}).items():
+        with open(os.path.join(user_dir, rel), "w", newline="") as f:
+            f.write(text)
     script_path = os.path.join(work, "input.txt")
     with open(script_path, "w") as f:
         f.write("\n".join(script) + "\n")
@@ -277,14 +289,14 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
     # zones so that the two sides meet in time)
     if (logistics or away or rejoin or abort) and "[mp] spawn zones" not in host_log:
         problems.append("host log lacks the spawn zone choice")
-    # away: the host plays with a mod, the client without (only a hint)
+    # away: the host plays with a texture mod, the client without: only the
+    # client part differs, so nobody is told and the game starts (F9)
     if away:
-        for what, text, line in (("host", host_log, "1. blue_main_menu 1.0.0"),
-                                 ("client", client_log, "mp: the host uses other mods (blue_main_menu 1.0.0)")):
-            if line not in text:
-                problems.append("%s log lacks %r" % (what, line))
-    elif "mp: the host uses other mods" in client_log:
-        problems.append("client was told about other mods without any")
+        for line in ("1. blue_main_menu 1.0.0", "Game part (must match in LAN games): none"):
+            if line not in host_log:
+                problems.append("host log lacks %r" % line)
+    if "mp: the host's game mods differ" in client_log:
+        problems.append("client was told about other game mods without any")
 
     h_units, h_kills, h_seen = load_state(os.path.join(host_dir, "state.txt"))
     c_units, c_kills, c_seen = load_state(os.path.join(client_dir, "state.txt"))
@@ -368,6 +380,29 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
                         (k_common[-1], h_kills[k_common[-1]], c_kills[k_common[-1]]))
     print("  %d seconds compared, %d units knocked out, max distance %.0f, kills %s" %
           (len(common), knocked_out, worst[0], " ".join(h_kills.get(last, [])[:2])))
+    return problems
+
+
+def check_gamemods(host_dir, client_dir, host_status, client_status):
+    """The game part of the host's mods differs: join yes, start no (F9)."""
+    problems = []
+    host_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
+    client_log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
+    for what, status in (("host", host_status), ("client", client_status)):
+        if status != 0:
+            problems.append("%s exit status %s" % (what, status))
+    for what, text in (("host", host_log), ("client", client_log)):
+        problems += ["%s log has %r" % (what, b) for b in FORBIDDEN if b in text]
+        if "[net] mission setup" in text:
+            problems.append("%s started a mission with other game mods" % what)
+    for what, text, line in (
+            ("host", host_log, "Game part (must match in LAN games): starter_kit"),
+            ("host", host_log, "mp: commander 1 has other game mods"),
+            ("host", host_log, "mp: start blocked: game mods differ"),
+            ("client", client_log, "[net] joined as commander 1"),
+            ("client", client_log, "mp: the host's game mods differ (host: starter_kit")):
+        if line not in text:
+            problems.append("%s log lacks %r" % (what, line))
     return problems
 
 
@@ -822,6 +857,7 @@ def main():
         solo = args.scenario == "solo"
         effects = args.scenario == "effects"
         genmap = args.scenario == "genmap"
+        gamemods = args.scenario == "gamemods"
         # Try starting before preparation, then give both players time to finish.
         start_frame = 7900 if logistics else 6700
         # co-op: the budget shrinks when the client joins (about frame 2400
@@ -854,6 +890,12 @@ def main():
                       click(9900, *NEXT))
             host, host_dir = start("host", script, 11000, game_dir, out, args.renderer, display,
                                    {"MC2_GAME_MODE": "coop"}, captures="3300,6000,8750,9800,10900")
+        elif gamemods:
+            # both Start clicks fall after both players prepared
+            script = host_room_script() + prepare_mech(1700) + click(4600, *START_GAME) + click(5200, *START_GAME)
+            host, host_dir = start("host", script, 6500, game_dir, out, args.renderer, display,
+                                   {"MC2_NET_LOG": "2"}, captures="5300",
+                                   user_text={"mods.cfg": "[mods]\nstarter_kit = on\n"})
         elif away:
             # the first Start falls while the client is away and must do nothing
             script = (host_room_script() + prepare_mech(1700) + click(5600, *START_GAME) +
@@ -915,6 +957,9 @@ def main():
         elif version_test:
             client, client_dir = start("client", join_room_script(), 1600, game_dir, out,
                                        args.renderer, display, {}, captures="1380,1560")
+        elif gamemods:
+            client, client_dir = start("client", join_room_script() + prepare_mech(2200), 6000, game_dir, out,
+                                       args.renderer, display, {}, captures="2100,5500")
         elif away:
             # Map Info keeps the players visible behind it (capture 3500)
             script = (join_room_script() + prepare_mech(2200) +
@@ -1003,6 +1048,8 @@ def main():
             problems.append("an original-game room started with one player")
         if "[tutorial]" in classic_log:
             problems.append("an original-game room offered a tutorial")
+    elif gamemods:
+        problems = check_gamemods(host_dir, client_dir, statuses["host"], statuses["client"])
     elif version_test:
         problems = check_version(host_dir, client_dir, statuses["host"], statuses["client"])
     elif hostlost:
