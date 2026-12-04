@@ -37,7 +37,8 @@ Both games must load the two prepared mechs.
 visible behind it, capture 3500), steps away (Away), comes back
 (I'm back), opens the System menu and closes it. The host tries to start
 while the client is away. The host must see ready, away, ready, unready,
-ready, and the game must only start after that.
+ready, and the game must only start after that. The host uses a mod (the
+blue main menu package): the client must be told that its mods differ.
 
 --scenario rejoin: the client opens preparation, leaves the room from the
 briefing's System menu, joins again and prepares (this used to reuse the
@@ -164,10 +165,11 @@ def prepare_mech(frame):
 
 
 def start(name, script, frames, game_dir, out, renderer, display, extra_env, captures=None,
-          tutorials=False, user_from=None):
+          tutorials=False, user_from=None, mods=()):
     """tutorials: keep the new modes' tutorial question (off for the other
     scenarios, it would cover the room); user_from: start with the user data
-    of an earlier run (a restart)."""
+    of an earlier run (a restart); mods: packages (tests/golden/mods) put in
+    the player's mods folder."""
     work = os.path.join(out, name)
     shutil.rmtree(work, ignore_errors=True)
     user_dir = os.path.join(work, "User Data", "MechCommander2")
@@ -185,6 +187,9 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
         for cfg in ("options.cfg", "orgprefs.cfg"):
             with open(os.path.join(user_dir, cfg), "w", newline="") as f:
                 f.write(prefs)
+    for m in mods:
+        os.makedirs(os.path.join(user_dir, "mods"), exist_ok=True)
+        shutil.copy(os.path.join(REPO, "tests", "golden", "mods", m), os.path.join(user_dir, "mods"))
     script_path = os.path.join(work, "input.txt")
     with open(script_path, "w") as f:
         f.write("\n".join(script) + "\n")
@@ -272,6 +277,14 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
     # zones so that the two sides meet in time)
     if (logistics or away or rejoin or abort) and "[mp] spawn zones" not in host_log:
         problems.append("host log lacks the spawn zone choice")
+    # away: the host plays with a mod, the client without (only a hint)
+    if away:
+        for what, text, line in (("host", host_log, "1. blue_main_menu 1.0.0"),
+                                 ("client", client_log, "mp: the host uses other mods (blue_main_menu 1.0.0)")):
+            if line not in text:
+                problems.append("%s log lacks %r" % (what, line))
+    elif "mp: the host uses other mods" in client_log:
+        problems.append("client was told about other mods without any")
 
     h_units, h_kills, h_seen = load_state(os.path.join(host_dir, "state.txt"))
     c_units, c_kills, c_seen = load_state(os.path.join(client_dir, "state.txt"))
@@ -846,7 +859,8 @@ def main():
             script = (host_room_script() + prepare_mech(1700) + click(5600, *START_GAME) +
                       click(9000, *START_GAME))
             host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display,
-                                   {"MC2_NET_LOG": "2"}, captures="5500,8000")
+                                   {"MC2_NET_LOG": "2"}, captures="5500,8000",
+                                   mods=("blue_main_menu.mc2mod",))
         elif logistics:
             env = {"MC2_NET_LOG": "2"}
             if coop:

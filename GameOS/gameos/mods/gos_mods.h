@@ -37,6 +37,7 @@ struct gos_ModInfo {
     bool on = false;         // chosen (or enabled by default)
     bool active = false;     // in use in this run
     std::string problem;     // why it cannot be used ("" = fine)
+    std::vector<std::string> needs; // required mods (ids)
 };
 
 // Mods were chosen on the command line (-mods / -modpack): Options cannot
@@ -49,6 +50,10 @@ std::string gos_ModsUserFolder();
 // Problems the mods turned on in `on` (id -> on) would have: missing or
 // wrong dependencies, conflicts. Empty = they can be used together.
 std::vector<std::string> gos_ModsCheckChoice(const std::map<std::string, bool>& on);
+// The mods in use, "id version, id version" in load order ("" = none);
+// LAN rooms announce it so players see when theirs differ.
+std::string gos_ModsSummary();
+
 // Writes mods.cfg; used at the next start.
 bool gos_ModsSaveChoice(const std::map<std::string, bool>& on, std::string* error);
 

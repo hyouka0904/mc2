@@ -41,6 +41,12 @@ language pack (zh-TW, ...):
                  opens the update dialog, Later closes it
   pause_menu     after a box selection: pause menu Quick Save, Quick Load,
                  Options -> Accept, Exit -> Yes
+  mods_tab       Options > Mods with two packages in the player's mods
+                 folder: untick, Accept asks (Go back keeps the ticks),
+                 Apply -> No keeps them, Cancel -> Discard, ticking back
+                 leaves without asking, Apply -> Yes saves mods.cfg and
+                 restarts
+  mods_after_restart  the next start uses the saved choice
 
   old_campaign_save  Load Game with the campaign save of every release in
                  tests/saves (the oldest format must keep loading)
@@ -49,7 +55,7 @@ language pack (zh-TW, ...):
                  message, the mission goes on
 
 Flows run in parallel (--jobs, default: the number of CPUs); a flow that
-uses another's saves (seed_from) starts once that one is done. Only the
+uses another's saves or files (seed_from) starts once that one is done. Only the
 captured frames are drawn (-draw-captures-only) unless --draw-every-frame.
 
 load_game and solo_mission use the save the campaign flow leaves. A
@@ -98,6 +104,11 @@ NEXT = (730, 564)            # logistics screens: Next / Launch
 PAUSE = {"quick_save": (728, 156), "quick_load": (728, 182), "options": (728, 208),
          "abort": (728, 234), "exit": (728, 262)}
 OPTIONS_ACCEPT = (570, 544)
+OPTIONS_CANCEL = (230, 544)
+OPTIONS_TABS = {"mods": (643, 144)}
+MODS_ROW_BOX = [(114, 197), (114, 215)]  # check boxes of the first rows
+MODS_APPLY = (632, 432)
+OK_DIALOG = {"cancel": (300, 398), "ok": (498, 398)}  # LogisticsOKDialog
 SYSTEM_BUTTON = (702, 28)    # logistics screens: top right System button
 SYSTEM_MENU = {"options": (402, 211), "encyclopedia": (402, 253), "designs": (402, 295),
                "main": (402, 337), "close": (402, 379)}
@@ -352,6 +363,52 @@ FLOWS["pause_menu"] = {
     "quits": True,
 }
 
+# Options > Mods (F6): the player's mods folder holds the example mods as
+# packages (both on by default, blue wins)
+MODS_PACKAGES = {"mods/" + n: os.path.join(REPO, "tests", "golden", "mods", n)
+                 for n in ("blue_main_menu.mc2mod", "red_main_menu.mc2mod")}
+
+
+def mods_tab_checks(text):
+    asked = text.count("[mods] unapplied changes: asking before leaving")
+    return [] if asked == 2 else ["asked %d times before leaving (expected 2)" % asked]
+
+
+FLOWS["mods_tab"] = {
+    "args": [],
+    "user_files": MODS_PACKAGES,
+    "env": {"MC2_TEST_NO_RELAUNCH": "1"},
+    "script": menu(600, "options") + click(700, *OPTIONS_TABS["mods"]) +
+              click(800, *MODS_ROW_BOX[0]) + click(900, *OPTIONS_ACCEPT) +   # asks
+              click(1000, *OK_DIALOG["cancel"]) +                           # go back
+              click(1100, *MODS_APPLY) + click(1200, *OK_DIALOG["cancel"]) +  # not now
+              click(1300, *OPTIONS_CANCEL) + click(1400, *OK_DIALOG["ok"]) +  # discard
+              menu(1500, "options") + click(1600, *OPTIONS_TABS["mods"]) +
+              click(1700, *MODS_ROW_BOX[0]) + click(1800, *MODS_ROW_BOX[0]) +  # off, on again
+              click(1900, *OPTIONS_ACCEPT) +                                # no question
+              menu(2000, "options") + click(2100, *OPTIONS_TABS["mods"]) +
+              click(2200, *MODS_ROW_BOX[0]) + click(2300, *MODS_APPLY) +
+              click(2400, *OK_DIALOG["ok"]),                                 # restart
+    "frames": 2600,
+    "quits": True,
+    "expect": ["[mods] back to the mods (pending: blue_main_menu=off red_main_menu=on)",
+               "[mods] apply: not now (pending: blue_main_menu=off red_main_menu=on)",
+               "[mods] changes discarded", "options: cancelled", "options: saved",
+               "[mods] saved: blue_main_menu=off red_main_menu=on", "restart: would start"],
+    "check": mods_tab_checks,
+    "expect_text": {"mods.cfg": "blue_main_menu = off"},
+}
+
+FLOWS["mods_after_restart"] = {
+    "args": [],
+    "user_files": MODS_PACKAGES,
+    "seed_from": "mods_tab",
+    "seed_files": ["mods.cfg"],
+    "script": [],
+    "frames": 300,
+    "expect": ["MODS: Load order (1 mods, last wins)", "1. red_main_menu 1.0.0"],
+}
+
 # --language <code> plays every flow in that language pack (other fonts,
 # wider text, the localized resource strings): run_e2e.py does that with
 # one renderer, so each flow runs once in English and once translated.
@@ -428,7 +485,16 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
         lines = [l.split("=")[0] + "= " + value if l.split("=")[0].split()[-1:] == [key] else l
                  for l in lines]
         open(path, "w").write("\n".join(lines) + "\n")
-    if "seed_from" in flow:
+    for rel, src in flow.get("user_files", {}).items():
+        dest = os.path.join(user_dir, rel)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        shutil.copy(src, dest)
+    for rel in flow.get("seed_files", []):
+        src = os.path.join(out, flow["seed_from"], "User Data", "MechCommander2", rel)
+        if not os.path.exists(src):
+            return ["needs %s of flow %r (run it first)" % (rel, flow["seed_from"])]
+        shutil.copy(src, os.path.join(user_dir, rel))
+    if "seed_from" in flow and "seed_files" not in flow:
         saves = os.path.join(out, flow["seed_from"], "User Data", "MechCommander2", "savegame")
         if not os.path.isdir(saves):
             return ["needs the saves of flow %r (run it first)" % flow["seed_from"]]
@@ -515,6 +581,11 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
         print_thumbnails(work)
     if "expect_cfg" in flow:
         problems += check_cfg(os.path.join(user_dir, "options.cfg"), flow["expect_cfg"])
+    for rel, want in flow.get("expect_text", {}).items():
+        path = os.path.join(user_dir, rel)
+        got = open(path, errors="replace").read() if os.path.exists(path) else None
+        if got is None or want not in got:
+            problems.append("%s lacks %r (%s)" % (rel, want, "missing" if got is None else got.strip()))
     return problems
 
 

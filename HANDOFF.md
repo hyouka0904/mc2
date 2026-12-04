@@ -82,7 +82,7 @@
 ## 重要決策
 
 - 名稱：原版的多人模式叫「原版連機對戰」（中文介面），和之後的新聯機模式區分（使用者指定）。
-- 聯機：主機權威星狀拓撲，協定 stamp 目前是 `MC2NET-10`，搜房共用 UDP 27015。
+- 聯機：主機權威星狀拓撲，協定 stamp 目前是 `MC2NET-11`，搜房共用 UDP 27015。
 - M2 起（使用者指定）：
   - 新規則只套用在新模式（房間 `gameMode` ≠ 0，`IsNewGameMode()`）；原版連機對戰的開始條件、勝負、彈藥一律不動。
   - 新模式房間上限先維持 8 人，實測不穩再調降。
@@ -117,6 +117,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-04）
 
+- F6 選項的 Mod 分頁：五個分頁（原本四個按鈕縮窄）；清單、勾選、依賴自動帶入或一起取消、「套用」→ 確認重啟（否：保留勾選）、勾選和已存設定不同時離開選項會詢問（返回／放棄變更）；命令列指定或任務中不能改。聯機：房間廣播帶主機的 Mod 清單（`MC2NET-11`），Mod 不同的房間在列表標示「（Mod 不同）」，加入後聊天欄提示，仍可加入。新流程 `mods_tab`、`mods_after_restart`（英文、繁中都過），聯機 `away` 的主機改帶 Mod 並檢查客端收到提示。ctest 33/33，全套 22 項通過（GPU 截圖的教學兩張曾因和 GL 組同時用預設埠開房失敗，已改用各自的埠）。測試用 `MC2_TEST_NO_RELAUNCH` 只記錄重啟不真的重開。
 - F5 Mod 打包檔：`.mc2mod`（zip）放進使用者資料夾的 `mods/` 就能用，遊戲檢查後解到 `mods-cache/`（檔案有變才重解）；開關記在 `mods.cfg`；預設模式下壞掉或不能用的 Mod 只列出原因並略過，遊戲照常啟動（`-mods`、`-modpack` 仍然一有問題就停止）。`mc2mod package` 和 Mod Studio 改輸出 `.mc2mod`，新增 `mc2mod install`。截圖 `main_menu_mods` 改用打包檔，畫面不變。ctest 33/33（`unit_mods` 加打包檔、惡意路徑、zip bomb、選擇與預設模式），gl 流程全過。
 - 語言解耦：語言改成資料，`localization/<code>/` 放 `language.ini`（名稱、`[ui]` 版面設定、建包用字型）＋`strings.tsv`＋`fonts/`，程式不再寫死任何語言（`gos_language.h`）；選項的語言按鈕在已安裝語言間輪換；`build_language_pack.py --all`、`check_translations.py`、CI、run_e2e 都改成逐包處理，加新語言只要加資料夾。重建的繁中字型與舊的逐位元組相同。ctest 33/33（新增 `unit_language`），全套 22 項 433 秒全過。
 - 翻譯不准動到路徑：所有讀遊戲檔的路徑都經過 `gos_ModResolvePath`，相對路徑裡有非 ASCII 字元就記 `[l10n] non-ASCII game file path`，各套測試看到這行或 `[pilot] no picture` 就失敗（`scripts/log_checks.py`）。gpu 煙霧測試和流程、每個聯機情境的 client（沒有 client 時是 host）用繁中跑，並設 `MC2_L10N_MARK=1`（還沒翻譯的文字也加「」）和 `PilotVideos`。取代原本 7 個 `_zh` 流程，全套 22 項 431 秒全過（之前 497 秒）；ctest 32/32（新增 `unit_l10n_mark`，`zh_tw_translations` 多查「原文是檔名的字串只能譯成 ASCII 檔名」）。反向驗證：把駕駛員檔名改回用顯示名稱，`mission_commands` 失敗（`data/movies/「hacks.tga`）。新抓到並修好：輸入框以位元組移動游標、Backspace 會把中文刪成亂碼（改成 UTF-8）；戰役自動存檔檔名用了會被翻譯的文字（改用英文原文）。

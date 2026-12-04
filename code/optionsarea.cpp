@@ -28,6 +28,8 @@ CPrefs originalSettings;
 #include"mission.h"
 #include "update/gos_update.h"
 #include "mc2_version.h"
+#include "gos_mods.h"
+#include <algorithm>
 
 extern SoundSystem *sndSystem;
 
@@ -35,6 +37,7 @@ extern SoundSystem *sndSystem;
 #define MSB_TAB1 201
 #define MSB_TAB2 202
 #define MSB_TAB3 203
+#define MSB_TAB4 204 // Mods (made in code)
 
 #define MSG_NEAR 101
 #define MSG_FAR	102
@@ -86,9 +89,22 @@ OptionsXScreen::OptionsXScreen()
 
 OptionsXScreen::~OptionsXScreen()
 {
-	for ( int i = 0; i < 4; i++ )
+	for ( int i = 0; i < 5; i++ )
 		delete tabAreas[i];
 }
+
+void OptionsXScreen::selectTab( int tab )
+{
+	for ( int i = MSB_TAB0; i < MSB_TAB3+1; i++ )
+		getButton( i )->press( 0 );
+	modsTab.press( 0 );
+	if ( tab == 4 )
+		modsTab.press( true );
+	else
+		getButton( MSB_TAB0 + tab )->press( true );
+	curTab = tab;
+}
+
 
 int OptionsXScreen::indexOfButtonWithID(int id)
 {
@@ -124,6 +140,8 @@ void OptionsXScreen::init(FitIniFile* file)
 	tabAreas[2] = pPlay;
 	OptionsHotKeys* pKeys = new OptionsHotKeys;
 	tabAreas[3] = pKeys;
+	OptionsMods* pMods = new OptionsMods;
+	tabAreas[4] = pMods;
 
 	FullPathFileName path;
 	for ( int i = 0; i < 4;i++ )
@@ -186,18 +204,45 @@ void OptionsXScreen::init(FitIniFile* file)
 	pPlay->init(xOffset, yOffset);
 	pKeys->init(xOffset, yOffset);
 
+	// Five tabs where the layout has four: the same row, narrower buttons
+	{
+		aButton* first = getButton( MSB_TAB0 );
+		aButton* last = getButton( MSB_TAB3 );
+		aAnimButton* proto = dynamic_cast<aAnimButton*>( last );
+		if ( proto )
+		{
+			modsTab = *proto;
+			modsTab.setID( MSB_TAB4 );
+			modsTab.setText( IDS_OPTIONS_TAB_MODS );
+			modsTab.setHelpID( 0 );
+			const long left = (long)first->globalX(), right = (long)last->globalRight();
+			const long gap = 8, w = ( right - left - 4 * gap ) / 5;
+			aButton* tabs[5] = { getButton( MSB_TAB0 ), getButton( MSB_TAB1 ), getButton( MSB_TAB2 ),
+								 getButton( MSB_TAB3 ), &modsTab };
+			for ( int i = 0; i < 5; i++ )
+			{
+				tabs[i]->setWidth( w );
+				tabs[i]->move( (float)( left + i * ( w + gap ) - (long)tabs[i]->globalX() ), 0.f );
+			}
+		}
+		GUI_RECT area = { (long)rects[2].globalX(), (long)rects[2].globalY(),
+						  (long)rects[2].globalRight(), (long)rects[2].globalBottom() };
+		pMods->init( area );
+	}
+
 	//Needs to be 8.3 or it won't go on the CD!!
 	originalSettings.load( gOrgPrefsCfgPath );
 
 	prefs.load();
 
 
-	for (int i = 0; i < 4; i++ )
+	for (int i = 0; i < 5; i++ )
 		tabAreas[i]->begin();
 
 	if ( mission && strlen( mission->getMissionFileName() ) )
 	{
 		getButton( MSB_TAB2 )->disable( true );
+		modsTab.disable( true ); // a restart would end the mission
 	}
 
 	for (int i = 0; i < buttonCount; i++ )
@@ -206,10 +251,13 @@ void OptionsXScreen::init(FitIniFile* file)
 			buttons[i].setMessageOnRelease( );
 	}
 
-	getButton( MSB_TAB0 )->press( true );
+	selectTab( 0 );
 
 	bShowWarning = false;
 	bOfferRestart = false;
+	bModsLeaveDialog = false;
+	bModsApplyDialog = false;
+	bModsWarning = false;
 }
 
 void OptionsXScreen::render()
@@ -224,14 +272,18 @@ void OptionsXScreen::render()
 	LogisticsScreen::render();
 
 
-	getButton( MSB_TAB0 + curTab )->render();
+	modsTab.render();
+	if ( curTab == 4 )
+		modsTab.render();
+	else
+		getButton( MSB_TAB0 + curTab )->render();
 
 	if ( curTab >= 2 )
 		tabAreas[curTab]->render();
 
-    if (bOfferRestart)
+    if (bOfferRestart || bModsLeaveDialog || bModsApplyDialog)
         LogisticsOKDialog::instance()->render();
-    else if ( bShowWarning )
+    else if ( bShowWarning || bModsWarning )
     {
         LogisticsOneButtonDialog::instance()->render();
 	}
@@ -268,96 +320,114 @@ static void logPrefChanges( const CPrefs& a, const CPrefs& b )
 	fprintf( stderr, "options: saved (%d setting%s changed)\n", n, n == 1 ? "" : "s" );
 }
 
+// Accept without its warnings: the settings of every tab, and the language
+void OptionsXScreen::saveSettings()
+{
+	auto* gameplay = static_cast<OptionsGamePlay*>(tabAreas[2]);
+	const CPrefs before = prefs;
+	for ( int i = 0; i < 5; i++ )
+		tabAreas[i]->end();
+	logPrefChanges( before, prefs );
+	prefs.save();
+	if ( gameplay->languagePreferenceChanged() )
+		savePreferredLanguage( gameplay->selectedLanguage() );
+}
+
 int	OptionsXScreen::handleMessage( unsigned long message, unsigned long who)
 {
-	if ( aMSG_LEFTMOUSEDOWN == message )
+	if ( aMSG_LEFTMOUSEDOWN != message )
+		return 0;
+
+	switch ( who )
 	{
-		switch ( who )
+	case MSB_TAB0:
+	case MSB_TAB1:
+	case MSB_TAB2:
+	case MSB_TAB3:
+	case MSB_TAB4:
+		selectTab( who - MSB_TAB0 );
+		return 0;
+
+	case YES:
+	case NO:
+		if ( static_cast<OptionsMods*>(tabAreas[4])->dirty() )
 		{
-
-		case MSB_TAB0:
-		case MSB_TAB1:
-		case MSB_TAB2:
-		case MSB_TAB3:
-		{
-			for ( int i = MSB_TAB0; i < MSB_TAB3+1; i++ )
-				getButton( i )->press( 0 );
-			getButton( who )->press( true );
-			curTab = who - MSB_TAB0;
+			// leaving with mod changes that were not applied
+			fprintf( stderr, "[mods] unapplied changes: asking before leaving\n" );
+			auto* dialog = LogisticsOKDialog::instance();
+			dialog->setText( IDS_MODS_UNSAVED, IDS_MODS_GO_BACK, IDS_MODS_DISCARD );
+			dialog->begin();
+			bModsLeaveDialog = true;
+			modsLeaveAction = who;
+			return 1;
 		}
-			break;
+		break;
 
-		case YES:
-			{
-				int oldResX = prefs.resolutionX;
-				int oldResY = prefs.resolutionY;
-				int oldDepth = prefs.bitDepth;
-				auto* gameplay = static_cast<OptionsGamePlay*>(tabAreas[2]);
-				const CPrefs before = prefs;
-				for ( int i = 0; i < 4; i++ )
-					tabAreas[i]->end();
-				logPrefChanges( before, prefs );
-
-				prefs.save();
-				prefs.applyPrefs(0);
-				LoadScreenWrapper::changeRes();
-
-				int newResX = prefs.resolutionX;
-				int newResY = prefs.resolutionY;
-				int newDepth = prefs.bitDepth;
-
-				const bool resolutionChanged = newResX != oldResX || newResY != oldResY || newDepth != oldDepth;
-				const bool languageChanged = gameplay->languagePreferenceChanged();
-				const bool languageSaved = !languageChanged || savePreferredLanguage(gameplay->selectedLanguage());
-				if ( languageChanged )
-					fprintf( stderr, "options: language -> %s%s\n", gameplay->selectedLanguage().c_str(),
-							 languageSaved ? "" : " (could not be saved)" );
-				const bool restartRequired = languageChanged && languageSaved &&
-					gameplay->selectedLanguage() != gos_LanguageCode();
-				if ( resolutionChanged || restartRequired || !languageSaved )
-				{
-					int warning = IDS_SWAP_RESOLUTION_WARNING;
-					if ( !languageSaved )
-						warning = IDS_LANGUAGE_SAVE_FAILED;
-					else if ( restartRequired )
-						warning = resolutionChanged ? IDS_LANGUAGE_AND_RESOLUTION_WARNING : IDS_LANGUAGE_RESTART_WARNING;
-                    if (restartRequired)
-                    {
-                        auto* dialog = LogisticsOKDialog::instance();
-                        dialog->setText(warning, IDS_LANGUAGE_RESTART_LATER, IDS_LANGUAGE_RESTART_NOW);
-                        dialog->begin();
-                        bOfferRestart = true;
-                    }
-                    else
-                    {
-                        auto* dialog = LogisticsOneButtonDialog::instance();
-                        dialog->setText(warning, IDS_DIALOG_OK, IDS_DIALOG_OK);
-                        dialog->begin();
-                        bShowWarning = true;
-                    }
-				}
-				else
-					bDone = true;
-
-				return 1;
-			}
-			break;
-		case NO:
-			{
-				fprintf( stderr, "options: cancelled\n" );
-				(dynamic_cast<OptionsGamePlay *>(tabAreas[2]))->resetCamera();
-				prefs.load();
-				prefs.applyPrefs(0);
-				bDone = true;
-				return 1;
-			}
-			break;
-
-		}
+	default:
+		return 0;
 	}
 
-	return 0;
+	if ( who == NO )
+	{
+		fprintf( stderr, "options: cancelled\n" );
+		(dynamic_cast<OptionsGamePlay *>(tabAreas[2]))->resetCamera();
+		prefs.load();
+		prefs.applyPrefs(0);
+		bDone = true;
+		return 1;
+	}
 
+	int oldResX = prefs.resolutionX;
+	int oldResY = prefs.resolutionY;
+	int oldDepth = prefs.bitDepth;
+	auto* gameplay = static_cast<OptionsGamePlay*>(tabAreas[2]);
+	const CPrefs before = prefs;
+	for ( int i = 0; i < 5; i++ )
+		tabAreas[i]->end();
+	logPrefChanges( before, prefs );
+
+	prefs.save();
+	prefs.applyPrefs(0);
+	LoadScreenWrapper::changeRes();
+
+	int newResX = prefs.resolutionX;
+	int newResY = prefs.resolutionY;
+	int newDepth = prefs.bitDepth;
+
+	const bool resolutionChanged = newResX != oldResX || newResY != oldResY || newDepth != oldDepth;
+	const bool languageChanged = gameplay->languagePreferenceChanged();
+	const bool languageSaved = !languageChanged || savePreferredLanguage(gameplay->selectedLanguage());
+	if ( languageChanged )
+		fprintf( stderr, "options: language -> %s%s\n", gameplay->selectedLanguage().c_str(),
+				 languageSaved ? "" : " (could not be saved)" );
+	const bool restartRequired = languageChanged && languageSaved &&
+		gameplay->selectedLanguage() != gos_LanguageCode();
+	if ( resolutionChanged || restartRequired || !languageSaved )
+	{
+		int warning = IDS_SWAP_RESOLUTION_WARNING;
+		if ( !languageSaved )
+			warning = IDS_LANGUAGE_SAVE_FAILED;
+		else if ( restartRequired )
+			warning = resolutionChanged ? IDS_LANGUAGE_AND_RESOLUTION_WARNING : IDS_LANGUAGE_RESTART_WARNING;
+		if (restartRequired)
+		{
+			auto* dialog = LogisticsOKDialog::instance();
+			dialog->setText(warning, IDS_LANGUAGE_RESTART_LATER, IDS_LANGUAGE_RESTART_NOW);
+			dialog->begin();
+			bOfferRestart = true;
+		}
+		else
+		{
+			auto* dialog = LogisticsOneButtonDialog::instance();
+			dialog->setText(warning, IDS_DIALOG_OK, IDS_DIALOG_OK);
+			dialog->begin();
+			bShowWarning = true;
+		}
+	}
+	else
+		bDone = true;
+
+	return 1;
 }
 
 bool OptionsXScreen::isDone()
@@ -383,6 +453,73 @@ void OptionsXScreen::update()
         return;
     }
 
+	if ( bModsLeaveDialog )
+	{
+		auto* dialog = LogisticsOKDialog::instance();
+		dialog->update();
+		if ( dialog->isDone() )
+		{
+			const bool discard = dialog->getStatus() == YES;
+			dialog->end();
+			bModsLeaveDialog = false;
+			auto* mods = static_cast<OptionsMods*>(tabAreas[4]);
+			if ( discard )
+			{
+				fprintf( stderr, "[mods] changes discarded\n" );
+				mods->discard();
+				handleMessage( aMSG_LEFTMOUSEDOWN, modsLeaveAction );
+			}
+			else
+			{
+				fprintf( stderr, "[mods] back to the mods (pending: %s)\n", mods->pendingText().c_str() );
+				selectTab( 4 );
+			}
+		}
+		return;
+	}
+
+	if ( bModsApplyDialog )
+	{
+		auto* dialog = LogisticsOKDialog::instance();
+		dialog->update();
+		if ( dialog->isDone() )
+		{
+			const bool restart = dialog->getStatus() == YES;
+			dialog->end();
+			bModsApplyDialog = false;
+			auto* mods = static_cast<OptionsMods*>(tabAreas[4]);
+			if ( !restart )
+				fprintf( stderr, "[mods] apply: not now (pending: %s)\n", mods->pendingText().c_str() );
+			else if ( mods->save() )
+			{
+				// the other tabs are kept as Accept would keep them
+				saveSettings();
+				if ( gos_update::queueGameRestart() )
+					gos_TerminateApplication();
+				bDone = true;
+			}
+			else
+			{
+				bModsWarning = true;
+				auto* warning = LogisticsOneButtonDialog::instance();
+				warning->setText( IDS_MODS_SAVE_FAILED, IDS_DIALOG_OK, IDS_DIALOG_OK );
+				warning->begin();
+			}
+		}
+		return;
+	}
+
+	if ( bModsWarning )
+	{
+		LogisticsOneButtonDialog::instance()->update();
+		if ( LogisticsOneButtonDialog::instance()->isDone() )
+		{
+			LogisticsOneButtonDialog::instance()->end();
+			bModsWarning = false;
+		}
+		return;
+	}
+
 	if ( bShowWarning )
 	{
 		LogisticsOneButtonDialog::instance()->update();
@@ -391,12 +528,22 @@ void OptionsXScreen::update()
 
 		return;
 	}
-		
-	else
-	{
-		LogisticsScreen::update();
 
-		tabAreas[curTab]->update();
+	LogisticsScreen::update();
+	// the copied button has no parent to tell: it only presses itself
+	modsTab.update();
+	if ( modsTab.isPressed() && curTab != 4 )
+		selectTab( 4 );
+	tabAreas[curTab]->update();
+
+	auto* mods = static_cast<OptionsMods*>(tabAreas[4]);
+	if ( curTab == 4 && mods->applyRequested() )
+	{
+		fprintf( stderr, "[mods] apply: asking to restart (pending: %s)\n", mods->pendingText().c_str() );
+		auto* dialog = LogisticsOKDialog::instance();
+		dialog->setText( IDS_MODS_RESTART_CONFIRM, IDS_DIALOG_NO, IDS_DIALOG_YES );
+		dialog->begin();
+		bModsApplyDialog = true;
 	}
 	
 
@@ -1400,6 +1547,369 @@ void OptionsGamePlay::renderTextButton( const GUI_RECT& r, const char* text, boo
 	const long left = r.left + 6;
 	const long top = r.top + ( r.bottom - r.top - (long)height ) / 2;
 	updateFont.render( text, left, top, r.right - left + 16, r.bottom - top, foreground, false, 0 );
+}
+
+//*************************************************************************************************
+// Options > Mods
+
+static bool pointIn( const GUI_RECT& r )
+{
+	const long mx = userInput->getMouseX(), my = userInput->getMouseY();
+	return mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
+}
+
+void OptionsMods::init( const GUI_RECT& r )
+{
+	area = r;
+	font.init( IDS_CHAT_FONT );
+	helpTextArrayID = 0;
+}
+
+void OptionsMods::begin()
+{
+	pending.clear();
+	for ( const gos_ModInfo& m : gos_ModsInstalled() )
+		if ( !m.id.empty() )
+			pending[m.id] = m.on;
+	selected = gos_ModsInstalled().empty() ? -1 : 0;
+	firstRow = 0;
+	applyClicked = false;
+	message.clear();
+	refreshProblems();
+}
+
+bool OptionsMods::canChange() const
+{
+	return !gos_ModsFromCommandLine() && !gos_ModsUserFolder().empty();
+}
+
+bool OptionsMods::isOn( const std::string& id ) const
+{
+	auto it = pending.find( id );
+	return it != pending.end() && it->second;
+}
+
+bool OptionsMods::dirty() const
+{
+	for ( const gos_ModInfo& m : gos_ModsInstalled() )
+		if ( !m.id.empty() && isOn( m.id ) != m.on )
+			return true;
+	return false;
+}
+
+void OptionsMods::discard()
+{
+	begin();
+}
+
+std::string OptionsMods::pendingText() const
+{
+	std::string s;
+	for ( const auto& kv : pending )
+		s += ( s.empty() ? "" : " " ) + kv.first + ( kv.second ? "=on" : "=off" );
+	return s;
+}
+
+// Turning a mod on turns on the mods it needs; turning one off turns off the
+// mods that need it. The message line says what changed by itself.
+void OptionsMods::setOn( const std::string& id, bool on )
+{
+	const std::vector<gos_ModInfo>& mods = gos_ModsInstalled();
+	auto nameOf = [&]( const std::string& mid ) {
+		for ( const gos_ModInfo& m : mods )
+			if ( m.id == mid )
+				return m.name;
+		return mid;
+	};
+	message.clear();
+	std::vector<std::string> queue( 1, id );
+	pending[id] = on;
+	for ( size_t i = 0; i < queue.size(); i++ )
+	{
+		for ( const gos_ModInfo& m : mods )
+		{
+			if ( m.id.empty() )
+				continue;
+			std::string other, needer, needed;
+			if ( on && m.id == queue[i] )
+			{
+				for ( const std::string& n : m.needs )
+					if ( pending.count( n ) && !pending[n] )
+					{
+						pending[n] = true;
+						queue.push_back( n );
+						other = n; needer = m.id;
+					}
+			}
+			else if ( !on && pending[m.id] &&
+					  std::find( m.needs.begin(), m.needs.end(), queue[i] ) != m.needs.end() )
+			{
+				pending[m.id] = false;
+				queue.push_back( m.id );
+				other = m.id; needed = queue[i];
+			}
+			if ( !other.empty() )
+			{
+				char fmt[256], line[512];
+				cLoadString( on ? IDS_MODS_ALSO_ON : IDS_MODS_ALSO_OFF, fmt, 255 );
+				snprintf( line, sizeof( line ), fmt, nameOf( other ).c_str(),
+						  nameOf( on ? needer : needed ).c_str() );
+				message = line;
+			}
+		}
+	}
+	refreshProblems();
+	fprintf( stderr, "[mods] %s %s (pending: %s)\n", id.c_str(), on ? "on" : "off", pendingText().c_str() );
+}
+
+void OptionsMods::refreshProblems()
+{
+	problems = canChange() ? gos_ModsCheckChoice( pending ) : std::vector<std::string>();
+}
+
+bool OptionsMods::canApply() const
+{
+	return canChange() && dirty() && problems.empty();
+}
+
+bool OptionsMods::applyRequested()
+{
+	const bool r = applyClicked;
+	applyClicked = false;
+	return r;
+}
+
+bool OptionsMods::save()
+{
+	std::string error;
+	if ( !gos_ModsSaveChoice( pending, &error ) )
+	{
+		fprintf( stderr, "[mods] cannot save the choice: %s\n", error.c_str() );
+		return false;
+	}
+	fprintf( stderr, "[mods] saved: %s\n", pendingText().c_str() );
+	return true;
+}
+
+GUI_RECT OptionsMods::rowRect( int row ) const
+{
+	GUI_RECT r = { area.left + 12, area.top + 34 + ( row - firstRow ) * ROW_HEIGHT, area.right - 34, 0 };
+	r.bottom = r.top + ROW_HEIGHT - 2;
+	return r;
+}
+
+GUI_RECT OptionsMods::upRect() const
+{
+	GUI_RECT r = { area.right - 28, area.top + 34, area.right - 12, area.top + 50 };
+	return r;
+}
+
+GUI_RECT OptionsMods::downRect() const
+{
+	GUI_RECT r = { area.right - 28, area.top + 34 + VISIBLE_ROWS * ROW_HEIGHT - 18, area.right - 12,
+				   area.top + 34 + VISIBLE_ROWS * ROW_HEIGHT - 2 };
+	return r;
+}
+
+GUI_RECT OptionsMods::folderRect() const
+{
+	GUI_RECT r = { area.right - 192, area.top + 8, area.right - 12, area.top + 26 };
+	return r;
+}
+
+GUI_RECT OptionsMods::applyRect() const
+{
+	GUI_RECT r = { area.right - 132, area.bottom - 30, area.right - 12, area.bottom - 10 };
+	return r;
+}
+
+void OptionsMods::text( const char* s, long x, long y, long w, long h, DWORD color )
+{
+	font.render( s, x, y, w, h, color, false, 0 );
+}
+
+// Same look as the gameplay tab's text buttons
+void OptionsMods::button( const GUI_RECT& r, const char* s, bool clickable )
+{
+	const bool hovered = clickable && pointIn( r );
+	const DWORD foreground = hovered ? 0xffffb14a : clickable ? 0xffff941e : 0xff858585;
+	const DWORD border = hovered ? 0xff4ab1ff : clickable ? 0xff1e94ff : 0xff858585;
+	drawEmptyRect( r, border, border );
+	DWORD width, height;
+	font.getSize( width, height, s );
+	const long left = r.left + ( r.right - r.left - (long)width ) / 2;
+	const long top = r.top + ( r.bottom - r.top - (long)height ) / 2;
+	text( s, left, top, (long)width + 16, r.bottom - top, foreground );
+}
+
+void OptionsMods::render()
+{
+	const DWORD orange = 0xffff941e, grey = 0xff858585, red = 0xffff4040, white = 0xffffffff;
+	char buf[512], fmt[256];
+	const std::vector<gos_ModInfo>& mods = gos_ModsInstalled();
+
+	cLoadString( IDS_MODS_TITLE, buf, 255 );
+	text( buf, area.left + 12, area.top + 10, 300, 18, orange );
+	cLoadString( IDS_MODS_OPEN_FOLDER, buf, 255 );
+	button( folderRect(), buf, !gos_ModsUserFolder().empty() );
+
+	// the list
+	GUI_RECT list = { area.left + 8, area.top + 31, area.right - 8, area.top + 34 + VISIBLE_ROWS * ROW_HEIGHT };
+	drawEmptyRect( list, 0xff1e94ff, 0xff1e94ff );
+	for ( int i = firstRow; i < (int)mods.size() && i < firstRow + VISIBLE_ROWS; i++ )
+	{
+		const gos_ModInfo& m = mods[i];
+		const GUI_RECT r = rowRect( i );
+		if ( i == selected )
+			drawRect( r, 0xff082a4a );
+		const bool usable = m.problem.empty() && canChange();
+		const bool on = m.id.empty() ? false : isOn( m.id );
+		GUI_RECT box = { r.left + 2, r.top + 2, r.left + 14, r.top + 14 };
+		drawEmptyRect( box, usable ? 0xff1e94ff : 0xff858585, usable ? 0xff1e94ff : 0xff858585 );
+		if ( on )
+		{
+			GUI_RECT tick = { box.left + 3, box.top + 3, box.right - 2, box.bottom - 2 };
+			drawRect( tick, usable ? 0xff1e94ff : 0xff858585 );
+		}
+		text( m.name.c_str(), r.left + 22, r.top + 2, 300, 14, m.problem.empty() ? white : grey );
+		text( m.version.c_str(), r.left + 330, r.top + 2, 70, 14, grey );
+		int state = 0;
+		DWORD stateColor = orange;
+		if ( !m.problem.empty() )
+			state = IDS_MODS_STATE_BROKEN, stateColor = red;
+		else if ( on != m.on )
+			state = on ? IDS_MODS_STATE_ON_NEXT : IDS_MODS_STATE_OFF_NEXT;
+		else if ( m.active )
+			state = IDS_MODS_STATE_ACTIVE;
+		else if ( on )
+			state = IDS_MODS_STATE_NOT_LOADED, stateColor = red;
+		if ( state )
+		{
+			cLoadString( state, buf, 255 );
+			text( buf, r.left + 400, r.top + 2, r.right - r.left - 400, 14, stateColor );
+		}
+	}
+	if ( (int)mods.size() > VISIBLE_ROWS )
+	{
+		button( upRect(), "^", firstRow > 0 );
+		button( downRect(), "v", firstRow + VISIBLE_ROWS < (int)mods.size() );
+	}
+
+	// details of the selected mod, or the folder
+	const long detailTop = list.bottom + 6;
+	const long width = area.right - area.left - 24;
+	if ( selected >= 0 && selected < (int)mods.size() )
+	{
+		const gos_ModInfo& m = mods[selected];
+		if ( !m.id.empty() )
+		{
+			cLoadString( IDS_MODS_DETAILS, fmt, 255 );
+			snprintf( buf, sizeof( buf ), fmt, m.version.c_str(), m.author.empty() ? "-" : m.author.c_str() );
+			text( buf, area.left + 12, detailTop, width, 14, grey );
+		}
+		const std::string& more = m.problem.empty() ? m.description : m.problem;
+		text( more.c_str(), area.left + 12, detailTop + 16, width, 32, m.problem.empty() ? white : red );
+	}
+	else
+	{
+		cLoadString( mods.empty() ? IDS_MODS_NONE : IDS_MODS_FOLDER, fmt, 255 );
+		snprintf( buf, sizeof( buf ), fmt, gos_ModsUserFolder().c_str() );
+		text( buf, area.left + 12, detailTop, width, 48, grey );
+	}
+
+	// state of the choice
+	std::string line;
+	DWORD lineColor = orange;
+	if ( !canChange() )
+	{
+		cLoadString( IDS_MODS_COMMAND_LINE, buf, 255 );
+		line = buf;
+	}
+	else if ( !problems.empty() )
+	{
+		cLoadString( IDS_MODS_CANNOT_APPLY, fmt, 255 );
+		snprintf( buf, sizeof( buf ), fmt, problems[0].c_str() );
+		line = buf;
+		lineColor = red;
+	}
+	else if ( !message.empty() )
+		line = message;
+	else if ( dirty() )
+	{
+		cLoadString( IDS_MODS_APPLY_HINT, buf, 255 );
+		line = buf;
+	}
+	else if ( mods.empty() )
+	{
+		cLoadString( IDS_MODS_FOLDER, fmt, 255 );
+		snprintf( buf, sizeof( buf ), fmt, gos_ModsUserFolder().c_str() );
+		line = buf;
+		lineColor = grey;
+	}
+	text( line.c_str(), area.left + 12, area.bottom - 34, applyRect().left - area.left - 20, 30, lineColor );
+	cLoadString( IDS_MODS_APPLY, buf, 255 );
+	button( applyRect(), buf, canApply() );
+}
+
+void OptionsMods::update()
+{
+	const std::vector<gos_ModInfo>& mods = gos_ModsInstalled();
+	const int rows = (int)mods.size();
+	const long wheel = userInput->getMouseWheelDelta();
+	if ( wheel && rows > VISIBLE_ROWS )
+		firstRow = std::max( 0, std::min( rows - VISIBLE_ROWS, firstRow + ( wheel > 0 ? -1 : 1 ) ) );
+	if ( !userInput->isLeftClick() )
+		return;
+
+	if ( rows > VISIBLE_ROWS && pointIn( upRect() ) && firstRow > 0 )
+	{
+		firstRow--;
+		return;
+	}
+	if ( rows > VISIBLE_ROWS && pointIn( downRect() ) && firstRow + VISIBLE_ROWS < rows )
+	{
+		firstRow++;
+		return;
+	}
+	if ( pointIn( folderRect() ) && !gos_ModsUserFolder().empty() )
+	{
+		soundSystem->playDigitalSample( LOG_SELECT );
+		const std::string url = "file://" + gos_ModsUserFolder();
+		fprintf( stderr, "[mods] open folder %s\n", gos_ModsUserFolder().c_str() );
+		gos_OpenURL( url.c_str() );
+		return;
+	}
+	if ( pointIn( applyRect() ) )
+	{
+		if ( canApply() )
+		{
+			soundSystem->playDigitalSample( LOG_SELECT );
+			applyClicked = true;
+		}
+		else
+			soundSystem->playDigitalSample( LOG_WRONGBUTTON );
+		return;
+	}
+	for ( int i = firstRow; i < rows && i < firstRow + VISIBLE_ROWS; i++ )
+	{
+		const GUI_RECT r = rowRect( i );
+		if ( !pointIn( r ) )
+			continue;
+		selected = i;
+		const gos_ModInfo& m = mods[i];
+		const GUI_RECT box = { r.left, r.top, r.left + 18, r.bottom };
+		if ( pointIn( box ) )
+		{
+			if ( m.id.empty() || !m.problem.empty() || !canChange() )
+				soundSystem->playDigitalSample( LOG_WRONGBUTTON );
+			else
+			{
+				soundSystem->playDigitalSample( LOG_SELECT );
+				setOn( m.id, !isOn( m.id ) );
+			}
+		}
+		return;
+	}
 }
 
 //*************************************************************************************************

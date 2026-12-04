@@ -2216,3 +2216,27 @@ IDS_COOP_RESULT_WIN	結果：任務成功
 IDS_COOP_RESULT_LOSS	結果：任務失敗
 IDS_COOP_RESULT_LINE	目標 %d/%d  次要 %d/%d  評等 %c
 IDS_COOP_DAMAGE	承受傷害
+IDS_OPTIONS_TAB_MODS	Mod 管理
+IDS_MODS_TITLE	已安裝的 Mod
+IDS_MODS_OPEN_FOLDER	開啟 Mod 資料夾
+IDS_MODS_APPLY	套用
+IDS_MODS_STATE_ACTIVE	使用中
+IDS_MODS_STATE_ON_NEXT	重啟後開啟
+IDS_MODS_STATE_OFF_NEXT	重啟後關閉
+IDS_MODS_STATE_BROKEN	無法使用
+IDS_MODS_STATE_NOT_LOADED	未載入
+IDS_MODS_DETAILS	版本 %s   作者 %s
+IDS_MODS_NONE	還沒有安裝 Mod。把 .mc2mod 檔放進 Mod 資料夾，再重新啟動遊戲。
+IDS_MODS_COMMAND_LINE	Mod 由命令列指定（-mods / -modpack），這裡不能修改。
+IDS_MODS_CANNOT_APPLY	這些 Mod 不能一起使用：%s
+IDS_MODS_APPLY_HINT	按「套用」以這些 Mod 重新啟動遊戲。
+IDS_MODS_ALSO_ON	已一併開啟 %s：%s 需要它。
+IDS_MODS_ALSO_OFF	已一併關閉 %s：它需要 %s。
+IDS_MODS_RESTART_CONFIRM	套用 Mod 需要重新啟動遊戲，確定嗎？
+IDS_MODS_UNSAVED	Mod 的變更還沒套用，現在離開將不會儲存這次的變更。
+IDS_MODS_GO_BACK	返回
+IDS_MODS_DISCARD	放棄變更
+IDS_MODS_SAVE_FAILED	無法儲存 Mod 設定。
+IDS_MODS_FOLDER	Mod 資料夾：%s
+IDS_MODS_MP_DIFFERENT	%s 用的 Mod 和你不同（%s），遊戲可能不同步。
+IDS_MP_ROOM_OTHER_MODS	%s（Mod 不同）

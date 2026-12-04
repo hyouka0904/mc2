@@ -2084,6 +2084,11 @@ void launchPendingRestart()
     if (!in.restart || in.relaunch.empty())
         return;
     in.restart = false;
+    if (getenv("MC2_TEST_NO_RELAUNCH")) {
+        // test scripts check that the game would restart, without a second game
+        fprintf(stderr, "restart: would start %s\n", in.relaunch.c_str());
+        return;
+    }
     fprintf(stderr, "restart: starting %s\n", in.relaunch.c_str());
     // The new game must not inherit the log file's pipes
     log_file::stop();

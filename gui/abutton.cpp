@@ -799,6 +799,17 @@ void aButton::resizeIcon(long w, long h)
     aObject::resize(w, h);
 }
 
+void aButton::setWidth(long w)
+{
+    const long left = globalLeft(), oldW = globalRight() - left;
+    if (oldW > 0)
+    {
+        data.textRect.left = left + (data.textRect.left - left) * w / oldW;
+        data.textRect.right = left + (data.textRect.right - left) * w / oldW;
+    }
+    aObject::resize(w, globalBottom() - globalTop());
+}
+
 void aButton::move( float offsetX, float offsetY )
 {
 	aObject::move( offsetX, offsetY );

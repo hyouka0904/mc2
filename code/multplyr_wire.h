@@ -12,7 +12,7 @@
 
 #include <cstddef>
 
-#define MC2_NET_PROTOCOL_STAMP	"MC2NET-10"		// bump when the wire format changes
+#define MC2_NET_PROTOCOL_STAMP	"MC2NET-11"		// bump when the wire format changes
 
 #pragma pack(1)
 // Discovery answer payload (see GosNetSession::setDiscoveryPayload).
@@ -29,6 +29,10 @@ typedef struct _NetBeacon {
 	unsigned int	sessionId;				// random per hosted session
 	// Added in 0.2; hosts before that send the beacon without it.
 	char			gameVersion[24];
+	// Added in 0.3 (MC2NET-11): the host's mods (gos_ModsSummary, cut to
+	// fit) and a hash of the whole list; 0 = no mods.
+	char			mods[96];
+	unsigned int	modsHash;
 } NetBeacon;
 #define NET_BEACON_MIN_SIZE		offsetof(NetBeacon, gameVersion)
 

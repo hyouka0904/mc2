@@ -109,6 +109,8 @@
 
 #include"mpparameterscreen.h"
 #include "net/gos_net.h"
+#include "gos_mods.h"
+#include <string>
 #include "update/gos_update.h"
 #include "mc2_version.h"
 
@@ -301,6 +303,18 @@ static unsigned int HostSessionId = 0;
 // Hash of the loaded data packs (file table of every .fst: sizes and name
 // hashes). Two machines with different game data would desync, so the host
 // refuses players whose hash differs.
+
+// 0 for no mods, so builds without mods and old hosts agree
+static unsigned int NetModsHash (const std::string& mods) {
+	if (mods.empty())
+		return(0);
+	unsigned int h = 2166136261u;
+	for (unsigned char c : mods) {
+		h ^= c;
+		h *= 16777619u;
+	}
+	return(h ? h : 1);
+}
 
 static unsigned int ComputeDataHash (void) {
 	unsigned int h = 2166136261u;
@@ -611,6 +625,17 @@ void MultiPlayer::updateSessionScan (void) {
 			CopyString(version, beacon.gameVersion, sizeof(version));
 			CopyString(s.gameVersion, version, sizeof(s.gameVersion));
 		}
+		// The host's mods (0.3+): only a hint, rooms stay joinable
+		static const std::string localMods = gos_ModsSummary();
+		if (room.payload.size() >= sizeof(NetBeacon)) {
+			char mods[sizeof(beacon.mods) + 1];
+			CopyString(mods, beacon.mods, sizeof(mods));
+			CopyString(s.mods, mods, sizeof(s.mods));
+			s.modsDiffer = beacon.modsHash != NetModsHash(localMods);
+			if (s.modsDiffer && newRoom)
+				NETLOG(1, "room \"%s\" uses other mods (%s; ours: %s)", beacon.name,
+					s.mods[0] ? s.mods : "none", localMods.empty() ? "none" : localMods.c_str());
+		}
 		// The data hash only depends on the installed data, so once is enough.
 		static unsigned int localDataHash = ComputeDataHash();
 		s.compatible = (strncmp(beacon.protocol, NetProtocolStamp(), sizeof(beacon.protocol)) == 0)
@@ -636,6 +661,16 @@ void MultiPlayer::updateSessionScan (void) {
 }
 
 //---------------------------------------------------------------------------
+
+bool MPOtherModsSessionLabel (const MC2Session* session, char* text, int textLen) {
+
+	if (!session || !session->compatible || !session->modsDiffer)
+		return(false);
+	char format[256];
+	cLoadString(IDS_MP_ROOM_OTHER_MODS, format, 255);
+	snprintf(text, textLen, format, session->map);
+	return(true);
+}
 
 bool MPIncompatibleSessionLabel (const MC2Session* session, char* text, int textLen) {
 
@@ -720,6 +755,9 @@ void MultiPlayer::refreshDiscoveryInfo (void) {
 	beacon.dataHash = dataHash;
 	beacon.sessionId = HostSessionId;
 	CopyString(beacon.gameVersion, NetGameVersion(), sizeof(beacon.gameVersion));
+	static const std::string localMods = gos_ModsSummary();
+	CopyString(beacon.mods, localMods.c_str(), sizeof(beacon.mods));
+	beacon.modsHash = NetModsHash(localMods);
 	net->setDiscoveryPayload(&beacon, sizeof(beacon));
 }
 
@@ -866,6 +904,14 @@ long MultiPlayer::joinSession (MC2Session* session, char* playerName) {
 		serverPlayer = HOST_NETPLAYER;
 		CopyString(sessionIPAddress, session->address, sizeof(sessionIPAddress));
 		CopyString(sessionName, session->name, sizeof(sessionName));
+		if (session->modsDiffer) {
+			// only a hint: the game may still work (art mods), or desync
+			char format[256], text[MAX_CHAT_LENGTH];
+			cLoadString(IDS_MODS_MP_DIFFERENT, format, 255);
+			snprintf(text, sizeof(text), format, session->name, session->mods[0] ? session->mods : "-");
+			addLocalChat(-1, text, true, false);
+			fprintf(stderr, "mp: the host uses other mods (%s)\n", session->mods[0] ? session->mods : "none");
+		}
 		return(MPLAYER_NO_ERR);
 	}
 

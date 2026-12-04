@@ -19,6 +19,7 @@ OptionsArea.h			: Interface for the OptionsArea component.
 #include"alistbox.h"
 #include"attributemeter.h"
 #include "gos_language.h"
+#include <map>
 #include <string>
 #include <vector>
 
@@ -48,11 +49,19 @@ public:
 private:
 
 	int indexOfButtonWithID(int id);
+	void selectTab(int tab);
+	void saveSettings(); // what Accept stores, without its dialogs
 
-	LogisticsScreen*		tabAreas[4];
+	LogisticsScreen*		tabAreas[5];
 	int						curTab;
 	bool			bShowWarning;
 	bool			bOfferRestart;
+	// Mods tab: a copy of the last tab button (the layout has four)
+	aAnimButton		modsTab;
+	bool			bModsLeaveDialog = false; // unapplied mod changes: go back or discard
+	unsigned long	modsLeaveAction = 0;      // YES (Accept) or NO (Cancel) waiting for it
+	bool			bModsApplyDialog = false; // apply: restart now?
+	bool			bModsWarning = false;     // the choice could not be saved
 
 
 };
@@ -220,6 +229,48 @@ public:
 	void			stableButtonRect( GUI_RECT& rect );
 	bool			stableDownloadPending = false;
 	void			renderTextButton( const GUI_RECT& r, const char* text, bool clickable );
+};
+
+// Options > Mods: the installed mods with a check box each; Apply saves the
+// choice (mods.cfg) and restarts the game. See GameOS/gameos/mods/gos_mods.h.
+class OptionsMods : public LogisticsScreen
+{
+public:
+	void init(const GUI_RECT& area);
+	virtual void render();
+	virtual void update();
+	virtual void begin();
+	virtual void end() {}
+
+	bool dirty() const;              // the checks differ from the saved choice
+	void discard();                  // back to the saved choice
+	bool applyRequested();           // Apply was clicked (once per click)
+	bool save();                     // writes mods.cfg
+	std::string pendingText() const; // "id=on id2=off" for the log
+
+private:
+	enum { ROW_HEIGHT = 18, VISIBLE_ROWS = 9 };
+	GUI_RECT		area;
+	aFont			font;
+	std::map<std::string, bool> pending;
+	int				selected = -1;
+	int				firstRow = 0;
+	bool			applyClicked = false;
+	std::string		message;          // the last automatic change
+	std::vector<std::string> problems; // of the pending choice
+
+	bool canChange() const;
+	bool isOn(const std::string& id) const;
+	void setOn(const std::string& id, bool on);
+	void refreshProblems();
+	GUI_RECT rowRect(int row) const;
+	GUI_RECT applyRect() const;
+	GUI_RECT folderRect() const;
+	GUI_RECT upRect() const;
+	GUI_RECT downRect() const;
+	bool canApply() const;
+	void text(const char* s, long x, long y, long w, long h, DWORD color);
+	void button(const GUI_RECT& r, const char* s, bool clickable);
 };
 
 class HotKeyListItem : public aListItem

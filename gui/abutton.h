@@ -30,6 +30,8 @@ public:
 
 	virtual void move( float offsetX, float offsetY );
 	void resizeIcon(long w, long h);
+	// New width; the text rectangle keeps its place relative to the artwork
+	void setWidth(long w);
 	// Every state that shows the normal art shows the pressed art, and back.
 	void swapNormalAndPressedArt();
 

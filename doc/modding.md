@@ -94,6 +94,8 @@ If the modpack folder has a `mods/` subfolder, the mods in it take precedence ov
 
 The user folder is where saves are: `%APPDATA%\MechCommander2` on Windows, `~/.local/share/MechCommander2` on Linux, `~/Library/Application Support/MechCommander2` on macOS. The game creates `mods/` there at start.
 
+**Options > Mods** lists the installed mods with a check box each (name, version, author, description, and why a mod cannot be used). Ticking a mod that needs another ticks that one too; unticking a mod unticks the mods that need it. Apply asks to restart the game: Yes saves the choice and restarts, No goes back to the tab and keeps the ticks. Leaving Options (Accept or Cancel) with ticks that differ from the saved choice asks first: Go back, or Discard the changes. The tab cannot change mods chosen with `-mods` / `-modpack`, and is not available during a mission. In the LAN room list a room whose host uses other mods says "(OTHER MODS)", and joining it adds a chat line naming the host's mods; it is only a hint, the room can still be joined.
+
 Which mods are on is kept in `mods.cfg` next to it (`id = on` / `off`); a mod not listed there uses `enabled` of its `mod.ini`. A mod that cannot be used (a damaged or unsafe package, a missing dependency, a conflict) is reported and skipped, and the game still starts. With `-mods` or `-modpack` the game uses exactly what you asked for and stops when something is wrong.
 
 With mods active, the game prints the load order and the list of overridden files on stderr, in lines starting with `MODS:`.

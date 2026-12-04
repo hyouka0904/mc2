@@ -735,6 +735,8 @@ void aGameListItem::setSessionInfo( MC2Session* pSession )
 	// A room we cannot join shows the host's version instead of its map
 	if ( MPIncompatibleSessionLabel( pSession, label, sizeof(label) ) )
 		mapName.setText( label );
+	else if ( MPOtherModsSessionLabel( pSession, label, sizeof(label) ) )
+		mapName.setText( label );
 	else
 		mapName.setText( pSession->map );
 	

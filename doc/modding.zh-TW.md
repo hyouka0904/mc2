@@ -94,6 +94,8 @@ Modpack 資料夾中若有 `mods/` 子資料夾，裡面的 Mod 會優先於全�
 
 使用者資料夾就是存檔所在的資料夾：Windows 是 `%APPDATA%\MechCommander2`，Linux 是 `~/.local/share/MechCommander2`，macOS 是 `~/Library/Application Support/MechCommander2`。遊戲啟動時會在裡面建立 `mods/`。
 
+**選項 > Mod 管理**列出已安裝的 Mod，每個都有勾選框（名稱、版本、作者、說明，不能用的會寫出原因）。勾選需要其他 Mod 的 Mod 時，會一起勾選它需要的；取消勾選時，需要它的 Mod 也會一起取消。按「套用」會詢問是否重新啟動遊戲：選「是」就儲存並重啟，選「否」回到分頁，勾選保持不變。勾選和已儲存的設定不同時離開選項（「接受」或「取消」），會先詢問：「返回」，或「放棄變更」。用 `-mods`／`-modpack` 指定的 Mod 不能在這裡修改；任務中也不能使用這個分頁。聯機房間列表裡，主機用的 Mod 和你不同的房間會標示「（Mod 不同）」，加入後聊天欄會列出主機的 Mod；這只是提示，仍然可以加入。
+
 哪些 Mod 開啟記在同一處的 `mods.cfg`（`id = on` / `off`）；沒有記錄的 Mod 依它 `mod.ini` 的 `enabled`。不能使用的 Mod（打包檔損壞或不安全、缺少依賴、互相衝突）會列出原因並略過，遊戲照常啟動。用 `-mods` 或 `-modpack` 時完全照指定的使用，有問題就停止。
 
 啟用時，遊戲啟動會在 stderr 印出 `MODS:` 開頭的載入順序與檔案覆蓋清單。

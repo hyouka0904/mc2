@@ -52,6 +52,9 @@ void listInstalled()
         i.source = m->package.empty() ? m->dir : m->package;
         i.on = g_state.command_line ? active.count(m->id) != 0 : g_state.choices.isOn(*m);
         i.active = active.count(m->id) != 0;
+        for (const mc2mod::Dependency& d : m->dependencies)
+            if (!d.optional)
+                i.needs.push_back(d.id);
         mods.push_back(i);
     }
     std::stable_sort(mods.begin(), mods.end(), [](const gos_ModInfo& a, const gos_ModInfo& b) {
@@ -188,6 +191,15 @@ const std::vector<gos_ModInfo>& gos_ModsInstalled()
 std::string gos_ModsUserFolder()
 {
     return g_state.user_dir.empty() ? std::string() : joinPath(g_state.user_dir, "mods");
+}
+
+std::string gos_ModsSummary()
+{
+    std::string s;
+    if (g_mods)
+        for (const mc2mod::ModManifest* m : g_mods->order.mods)
+            s += (s.empty() ? "" : ", ") + m->id + " " + m->version.toString();
+    return s;
 }
 
 std::vector<std::string> gos_ModsCheckChoice(const std::map<std::string, bool>& on)
