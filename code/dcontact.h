@@ -11,7 +11,7 @@
 #ifndef DCONTACT_H
 #define DCONTACT_H
 
-#define	MAX_SENSORS						150	// # sensor systems allowed per mission
+#define	MAX_SENSORS						400	// sensor systems per mission: 255 movers plus sensor buildings and artillery spotters
 #define	MAX_ECMS						50
 #define	MAX_CONTACTS_PER_SENSOR			200
 

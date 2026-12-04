@@ -1,7 +1,7 @@
 # 交接資訊（HANDOFF）
 
 > 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/code-map.md)，計畫看 [ROADMAP](doc/ROADMAP_MULTIPLAYER_ZH.md)。
-> 最後更新：2026-12-01
+> 最後更新：2026-12-04
 
 ## 任務目標
 
@@ -22,6 +22,7 @@
 - **M2 完成**（框架＋自動測試）：S1、S5、S4、S2、S3、S6。
 - **M3 完成，等實機測試**（已併 dev）：C0 敵軍、C1 地圖 coop01、C2 目標與階段、C3 商店、C4 結算畫面、從地圖清單選合作模式、教學 7 張卡、說明書。
 - **M4 G0（PoC）通過**（使用者同意在等 M3 實測時先做 G0；G1 起等 M3 回報）：`scripts/genmap_poc.py` 寫出地圖 `gen_poc`，遊戲載入時建移動資料（`code/gen/genmap.*`），敵方機甲會繞過山脊走到目標。已併 dev（test.66）。
+- **聯機單位上限 96 → 255**（使用者要求，分支版本，還沒進 dev）：chunk 的單位編號改 8 位元（`MC2NET-10`）；駕駛員池 256、ABL 實例 400；合作敵軍最多 120（一個隊伍的上限）。另外：音樂改成播放時解碼（換曲卡頓 60／393 ms → 3／5 ms）、彈藥更新只送有變的單位。量測工具 `MC2_NET_TRAFFIC`、`MC2_PROFILE_SIM`，聯機 `stress` 情境。
 
 ## 待使用者實機確認
 
@@ -106,13 +107,15 @@ cmake -S . -B build && cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure
 scripts/run_screenshot_tests.py game shots [--renderer gpu]
 scripts/run_flow_tests.py game --renderer gl
-timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap]
+timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress]
 ```
 
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan：`-DCMAKE_BUILD_TYPE=Debug -DMC2_ENABLE_ASAN=ON`。`unit_stuff` 的洩漏報告來自原版記憶體池，可以忽略。
 
-## 最近一次結果（2026-12-01）
+## 最近一次結果（2026-12-04）
+
+- 單位上限 255：聯機 stress 通過（敵軍 120＋玩家 2，編號 130–251，雙方名單、位置一致）。主機一個客端：流量平均 4.0 KB/s、最高 6.3 KB/s（以遊戲時間計；本機兩個實例加軟體繪圖，遊戲只跑到約一半速度），其中 MOVER_UPDATE 3.4、AMMO_UPDATE 0.2（改前 1.6）。模擬每幀平均約 1.4 ms（尋路 0.73、單位 0.47、碰撞 0.11、偵測 0.02），最慢一幀尋路 4.4 ms；perf：主執行緒的遊戲程式只佔 15%，大部分是軟體繪圖。ctest 31/31。駕駛員超過 125 人時命令佇列池不夠（快速存檔讀回當掉），改成每人一份；感測器池 150 → 400。
 
 - M4 G0：聯機 genmap 通過（敵方機甲 110 秒到目標，實走 6314、直線 3000，最北到 y=-490，沒有穿過山脊）；mission 通過且開場敵軍 30/30（修正前 28）。修了三個問題：玩家機甲覆蓋地圖 Part 產生的敵方機甲（`Logistics::beginMission` 把 `numMechs` 歸零）；產生器把玩家 Part 的 `TeamID` 都寫成 0（空降點對不到，單位全落在原點）；整數型大腦格子寫成 `f Value`，讀檔提早結束，靜態變數（目的地）沒讀到。
 - M3 C4 後全套：截圖 20/20、流程測試全過；聯機 battle、logistics、version、away、rejoin、abort、hostlost、solo、effects、coop、ammo、classic_ammo、tutorial、mission（含雙方結算「success, 5/5, 0/2, B」）全部通過；ctest 31/31。修掉繁中結算行用了字型沒有的全形空白（會讓繁中補丁建不出來）。CI 的 mission 曾失敗：`prepare_game_dir.sh` 沒複製 `coop01purchase.fit`，遊戲停在 PAUSE；改成複製整個 `data/missions`，地圖的商店檔不存在時改用陣營清單（本機拿掉商店檔跑 mission 通過）。
