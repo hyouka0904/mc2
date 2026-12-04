@@ -850,8 +850,9 @@ void App::packageMod(const std::string& zip)
     std::string err;
     if (packageZip(mod_dir_, zip, findEula(game_dir_), &err))
         log(0, LS("Package written: ", "已打包：") + zip +
-                   LS(". It includes EULA.txt: art from the original game may only be shared non-commercially.",
-                      "。內含 EULA.txt：原版遊戲的美術素材只能用於非商業用途。"));
+                   LS(". Players put it into the mods folder of their user folder. It includes EULA.txt: art "
+                      "from the original game may only be shared non-commercially.",
+                      "。玩家把它放進使用者資料夾的 mods 資料夾即可。內含 EULA.txt：原版遊戲的美術素材只能用於非商業用途。"));
     else
         log(2, err);
 }
@@ -896,8 +897,8 @@ void App::drawMenu()
             checkModNow();
         if (ImGui::MenuItem(L("Build shaders", "編譯著色器"), nullptr, false, shaderCompilerAvailable()))
             buildShadersNow();
-        if (ImGui::MenuItem(L("Package as zip...", "打包成 zip...")))
-            openDialog(DialogPurpose::PackageZip, true, false, "zip", "zip", mod_id_ + ".zip");
+        if (ImGui::MenuItem(L("Package (.mc2mod)...", "打包（.mc2mod）...")))
+            openDialog(DialogPurpose::PackageZip, true, false, "mc2mod", "mc2mod", mod_id_ + MC2MOD_PACKAGE_EXT);
         if (ImGui::MenuItem(L("Open the mod folder", "開啟 Mod 資料夾")))
             SDL_OpenURL(("file://" + mod_dir_).c_str());
         ImGui::Separator();

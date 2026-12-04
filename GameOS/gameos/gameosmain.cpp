@@ -326,9 +326,12 @@ int main(int argc, char** argv)
     // Mods must be active before the game opens its first data file
     {
         std::string report;
+        char user_dir[1024];
+        const bool have_user_dir = gos_GetUserDataDirectory(user_dir, sizeof(user_dir));
         const bool ok = gos_ModsInit(run_opts.mods_dir.empty() ? NULL : run_opts.mods_dir.c_str(),
-                                     run_opts.modpack.empty() ? NULL : run_opts.modpack.c_str(), &report);
-        if (gos_ModsActive() || !ok)
+                                     run_opts.modpack.empty() ? NULL : run_opts.modpack.c_str(),
+                                     have_user_dir ? user_dir : NULL, &report);
+        if (gos_ModsActive() || !ok || report != "no mods\n")
             fprintf(stderr, "MODS: %s", report.c_str());
         if (!ok) {
             fprintf(stderr, "error: the requested mods cannot be loaded (see above)\n");

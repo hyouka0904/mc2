@@ -4,21 +4,53 @@
 
 // Mods inside the running game (see mods/mod_system.h for the model).
 //
-// GameOS main calls gos_ModsInit() before the game starts, from the command
-// line options -mods <dir> and -modpack <modpack.ini>; without options a
-// ./mods directory next to the game is used when it exists (all enabled
-// mods). The file layer (mclib/file.cpp) then asks gos_ModResolvePath() for
+// GameOS main calls gos_ModsInit() before the game starts. With the command
+// line options -mods <dir> and -modpack <modpack.ini> exactly those mods are
+// used and any problem stops the game. Without them the game uses the mods
+// folder next to the game (if any) and the player's mods folder
+// <user dir>/mods (folders and *.mc2mod packages; created if missing), with
+// the choices of <user dir>/mods.cfg (Options > Mods); a mod without a choice
+// uses `enabled` of its mod.ini. Problems there are reported and the game
+// starts without the mods that cannot be used. The file layer (mclib/file.cpp) then asks gos_ModResolvePath() for
 // every file it opens; fonts, shaders, gos textures and streamed audio use
 // gos_ModPathOr().
 
+#include <map>
 #include <string>
+#include <vector>
 
-// Returns false if mods were requested but cannot be used (missing
-// dependency, conflict, bad manifest...). *report describes the result
-// either way. Mods are inactive after a failure.
-bool gos_ModsInit(const char* mods_dir, const char* modpack_file, std::string* report);
+// Returns false if mods were requested on the command line but cannot be
+// used (missing dependency, conflict, bad manifest...). *report describes
+// the result either way. Mods are inactive after a failure. `user_dir` may be
+// NULL (no player mods folder).
+bool gos_ModsInit(const char* mods_dir, const char* modpack_file, const char* user_dir,
+                  std::string* report);
 void gos_ModsShutdown();
 bool gos_ModsActive();
+
+// ------------------------------------------------- choosing mods (Options)
+
+struct gos_ModInfo {
+    std::string id;          // "" for a folder or package that cannot be read
+    std::string name, version, author, description;
+    std::string source;      // folder or .mc2mod file
+    bool on = false;         // chosen (or enabled by default)
+    bool active = false;     // in use in this run
+    std::string problem;     // why it cannot be used ("" = fine)
+};
+
+// Mods were chosen on the command line (-mods / -modpack): Options cannot
+// change them.
+bool gos_ModsFromCommandLine();
+// Installed mods by name, then folders and packages that cannot be used.
+const std::vector<gos_ModInfo>& gos_ModsInstalled();
+// The player's mods folder ("" without a user folder).
+std::string gos_ModsUserFolder();
+// Problems the mods turned on in `on` (id -> on) would have: missing or
+// wrong dependencies, conflicts. Empty = they can be used together.
+std::vector<std::string> gos_ModsCheckChoice(const std::map<std::string, bool>& on);
+// Writes mods.cfg; used at the next start.
+bool gos_ModsSaveChoice(const std::map<std::string, bool>& on, std::string* error);
 
 // Path of the mod file that replaces / adds `game_path`, or NULL when no
 // active mod provides it. The pointer stays valid until gos_ModsShutdown().

@@ -10,7 +10,9 @@
 
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <random>
+#include <zlib.h>
 
 namespace fs = std::filesystem;
 using namespace mc2mod;
@@ -57,6 +59,91 @@ std::string readAll(const std::string& path)
 {
     std::ifstream f(path);
     return std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+}
+
+void put16(std::string& b, uint32_t v)
+{
+    b += char(v & 0xFF);
+    b += char((v >> 8) & 0xFF);
+}
+
+void put32(std::string& b, uint32_t v)
+{
+    put16(b, v & 0xFFFF);
+    put16(b, v >> 16);
+}
+
+struct ZipFile {
+    std::string name, data;
+    bool deflate = true;
+    int64_t lie_size = -1; // stored size different from the real one
+};
+
+// A zip file written the plain way (no data descriptors, no zip64)
+void writeZip(const fs::path& path, const std::vector<ZipFile>& files)
+{
+    std::string out, cd;
+    for (const ZipFile& f : files) {
+        std::string body = f.data;
+        if (f.deflate) {
+            z_stream s{};
+            deflateInit2(&s, 9, Z_DEFLATED, -15, 8, Z_DEFAULT_STRATEGY);
+            std::string packed(deflateBound(&s, (uLong)f.data.size()) + 16, '\0');
+            s.next_in = (Bytef*)f.data.data();
+            s.avail_in = (uInt)f.data.size();
+            s.next_out = (Bytef*)&packed[0];
+            s.avail_out = (uInt)packed.size();
+            deflate(&s, Z_FINISH);
+            packed.resize(s.total_out);
+            deflateEnd(&s);
+            body = packed;
+        }
+        const uint32_t crc = (uint32_t)crc32(0, (const Bytef*)f.data.data(), (uInt)f.data.size());
+        const uint32_t size = f.lie_size >= 0 ? (uint32_t)f.lie_size : (uint32_t)f.data.size();
+        const uint32_t offset = (uint32_t)out.size();
+        for (std::string* b : {&out, &cd}) {
+            const bool central = b == &cd;
+            put32(*b, central ? 0x02014b50 : 0x04034b50);
+            if (central)
+                put16(*b, 20);
+            put16(*b, 20);
+            put16(*b, 0);
+            put16(*b, f.deflate ? 8 : 0);
+            put16(*b, 0);
+            put16(*b, 0x21);
+            put32(*b, crc);
+            put32(*b, (uint32_t)body.size());
+            put32(*b, size);
+            put16(*b, (uint32_t)f.name.size());
+            put16(*b, 0);
+            if (central) {
+                put16(*b, 0);
+                put16(*b, 0);
+                put16(*b, 0);
+                put32(*b, 0);
+                put32(*b, offset);
+            }
+            *b += f.name;
+        }
+        out += body;
+    }
+    const uint32_t cd_offset = (uint32_t)out.size();
+    out += cd;
+    put32(out, 0x06054b50);
+    put16(out, 0);
+    put16(out, 0);
+    put16(out, (uint32_t)files.size());
+    put16(out, (uint32_t)files.size());
+    put32(out, (uint32_t)cd.size());
+    put32(out, cd_offset);
+    put16(out, 0);
+    fs::create_directories(path.parent_path());
+    std::ofstream(path.string(), std::ios::binary) << out;
+}
+
+std::string modIni(const std::string& id, const std::string& extra = "")
+{
+    return "[mod]\nid = " + id + "\nversion = 1.0.0\nname = " + id + "\n" + extra;
 }
 
 bool contains(const std::vector<std::string>& errors, const std::string& needle)
@@ -414,7 +501,7 @@ TEST(game_hook_resolves_paths_while_active)
     TempDir t;
     makeMod(t.path, "m", "1.0.0", "", {"data/art/mcl_mm_1.tga"});
     std::string report;
-    REQUIRE(gos_ModsInit(t.str().c_str(), nullptr, &report));
+    REQUIRE(gos_ModsInit(t.str().c_str(), nullptr, nullptr, &report));
     CHECK(gos_ModsActive());
     const char* p = gos_ModResolvePath("data/art/MCL_MM_1.TGA");
     REQUIRE(p != nullptr);
@@ -435,11 +522,190 @@ TEST(game_hook_refuses_broken_setups)
     TempDir t;
     makeMod(t.path, "m", "1.0.0", "[dependencies]\nghost = *\n", {"data/x"});
     std::string report;
-    CHECK(!gos_ModsInit(t.str().c_str(), nullptr, &report));
+    CHECK(!gos_ModsInit(t.str().c_str(), nullptr, nullptr, &report));
     CHECK(!gos_ModsActive());
     CHECK(report.find("needs 'ghost'") != std::string::npos);
-    CHECK(!gos_ModsInit(nullptr, (t.path / "no_such_pack.ini").string().c_str(), &report));
+    CHECK(!gos_ModsInit(nullptr, (t.path / "no_such_pack.ini").string().c_str(), nullptr, &report));
     CHECK(report.find("cannot read") != std::string::npos);
+}
+
+// ---------------------------------------------------------------- packages
+
+TEST(package_unpacks_into_cache_and_loads)
+{
+    TempDir t;
+    writeZip(t.path / "mods" / "pkg.mc2mod",
+             {{"pkg/mod.ini", modIni("pkg")}, {"pkg/content/data/art/menu.tga", "pkg menu", true},
+              {"pkg/EULA.txt", "terms", false}, {"__MACOSX/pkg/._mod.ini", "junk"}});
+    ModRegistry reg;
+    reg.setPackageCache((t.path / "cache").string());
+    reg.scan((t.path / "mods").string());
+    CHECK(reg.errors().empty());
+    const ModManifest* m = reg.find("pkg");
+    REQUIRE(m != nullptr);
+    CHECK(m->package == (t.path / "mods" / "pkg.mc2mod").string());
+    CHECK(fs::path(m->dir).parent_path() == t.path / "cache");
+    LoadOrder o = resolveLoadOrder(reg, selectEnabled(reg));
+    REQUIRE(o.ok());
+    Overlay ov;
+    ov.build(o);
+    const Overlay::Entry* e = ov.find("DATA/ART/MENU.TGA");
+    REQUIRE(e != nullptr);
+    CHECK(readAll(e->real_path) == "pkg menu");
+    CHECK(!fs::exists(fs::path(m->dir) / "__MACOSX"));
+
+    // unchanged package: the cache is reused (a marker file survives)
+    writeFile(fs::path(m->dir) / "marker", "x");
+    ModRegistry again;
+    again.setPackageCache((t.path / "cache").string());
+    again.scan((t.path / "mods").string());
+    CHECK(fs::exists(fs::path(m->dir) / "marker"));
+}
+
+TEST(package_without_folder_and_folder_wins)
+{
+    TempDir t;
+    writeZip(t.path / "mods" / "flat.mc2mod", {{"mod.ini", modIni("flat")}, {"content/data/x.csv", "zip"}});
+    makeMod(t.path / "mods", "flat", "2.0.0", "", {"data/x.csv"});
+    ModRegistry reg;
+    reg.setPackageCache((t.path / "cache").string());
+    reg.scan((t.path / "mods").string());
+    CHECK(reg.errors().empty());
+    REQUIRE(reg.find("flat") != nullptr);
+    CHECK(reg.find("flat")->version.toString() == "2.0.0"); // the folder
+    CHECK(reg.find("flat")->package.empty());
+    REQUIRE(reg.notes().size() == 1);
+    CHECK(reg.notes()[0].find("a folder wins") != std::string::npos);
+
+    // without the folder the flat package is used
+    fs::remove_all(t.path / "mods" / "flat");
+    ModRegistry reg2;
+    reg2.setPackageCache((t.path / "cache").string());
+    reg2.scan((t.path / "mods").string());
+    REQUIRE(reg2.find("flat") != nullptr);
+    CHECK(readAll((fs::path(reg2.find("flat")->content_dir) / "data" / "x.csv").string()) == "zip");
+}
+
+TEST(package_refuses_unsafe_and_broken_files)
+{
+    TempDir t;
+    const fs::path mods = t.path / "mods";
+    writeZip(mods / "a_escape.mc2mod", {{"mod.ini", modIni("a")}, {"../../evil.txt", "x"}});
+    writeZip(mods / "b_abs.mc2mod", {{"mod.ini", modIni("b")}, {"/etc/evil", "x"}});
+    writeZip(mods / "c_drive.mc2mod", {{"mod.ini", modIni("c")}, {"C:/evil", "x"}});
+    writeZip(mods / "d_backslash.mc2mod", {{"mod.ini", modIni("d")}, {"content\\..\\..\\evil", "x"}});
+    writeZip(mods / "e_case.mc2mod",
+             {{"mod.ini", modIni("e")}, {"content/data/A.csv", "1"}, {"content/data/a.csv", "2"}});
+    writeZip(mods / "f_none.mc2mod", {{"content/data/a.csv", "1"}});
+    writeZip(mods / "g_two.mc2mod", {{"x/mod.ini", modIni("g")}, {"y/mod.ini", modIni("g2")}});
+    // a "zip bomb": 4 MB of zeros claiming to be 10 bytes
+    writeZip(mods / "h_bomb.mc2mod", {{"mod.ini", modIni("h")}, {"content/z", std::string(4 << 20, '\0'), true, 10}});
+    writeZip(mods / "i_badini.mc2mod", {{"mod.ini", "[mod]\nid = Bad Id\n"}});
+    writeFile(mods / "j_garbage.mc2mod", "this is not a zip file at all, just text");
+    writeZip(mods / "ok.mc2mod", {{"mod.ini", modIni("ok")}, {"content/data/a.csv", "1"}});
+
+    ModRegistry reg;
+    reg.setPackageCache((t.path / "cache").string());
+    reg.scan(mods.string());
+    CHECK(reg.find("ok") != nullptr);
+    for (const char* id : {"a", "b", "c", "d", "e", "g", "h"})
+        CHECK(reg.find(id) == nullptr);
+    std::set<std::string> bad;
+    for (const ModRegistry::Problem& p : reg.problems())
+        bad.insert(fs::path(p.source).filename().string());
+    for (const char* f : {"a_escape.mc2mod", "b_abs.mc2mod", "c_drive.mc2mod", "d_backslash.mc2mod",
+                          "e_case.mc2mod", "f_none.mc2mod", "g_two.mc2mod", "h_bomb.mc2mod",
+                          "i_badini.mc2mod", "j_garbage.mc2mod"}) {
+        if (!bad.count(f))
+            fprintf(stderr, "  not refused: %s\n", f);
+        CHECK(bad.count(f) == 1);
+    }
+    CHECK(!fs::exists(t.path / "evil.txt"));
+    CHECK(!fs::exists(t.path.parent_path() / "evil.txt"));
+
+    // size limit
+    std::vector<std::string> errors;
+    PackageLimits small;
+    small.max_total_size = 4;
+    writeZip(mods / "big.mc2mod", {{"mod.ini", modIni("big")}, {"content/a", "123456789"}});
+    CHECK(!checkPackage((mods / "big.mc2mod").string(), nullptr, nullptr, &errors, small));
+}
+
+TEST(choices_override_defaults)
+{
+    ModChoices c;
+    std::string err;
+    REQUIRE(ModChoices::parse("; comment\n[mods]\nA_mod = on\nb = off\nc = maybe\nbad id = on\n", &c, &err));
+    CHECK(c.on.size() == 2);
+    CHECK(c.on.at("a_mod"));
+    CHECK(!c.on.at("b"));
+    ModManifest m;
+    m.id = "z";
+    m.enabled = true;
+    CHECK(c.isOn(m));
+    m.id = "b";
+    CHECK(!c.isOn(m));
+
+    TempDir t;
+    const std::string path = (t.path / "mods.cfg").string();
+    REQUIRE(c.save(path, &err));
+    ModChoices back;
+    REQUIRE(ModChoices::load(path, &back, &err));
+    CHECK(back.on == c.on);
+    CHECK(!fs::exists(path + ".tmp"));
+}
+
+TEST(game_hook_player_mods_folder_and_choices)
+{
+    TempDir t;
+    const fs::path user = t.path / "user";
+    writeZip(user / "mods" / "blue.mc2mod",
+             {{"blue/mod.ini", modIni("blue", "priority = 5\n")}, {"blue/content/data/art/menu.tga", "blue"}});
+    makeMod(user / "mods", "red", "1.0.0", "", {"data/art/menu.tga"});
+    makeMod(user / "mods", "needy", "1.0.0", "[dependencies]\nghost = *\n", {"data/n"}, "enabled = false\n");
+    writeZip(user / "mods" / "broken.mc2mod", {{"../x", "1"}});
+
+    // no mods.cfg: mod.ini defaults (blue and red on, needy off); blue wins
+    std::string report;
+    REQUIRE(gos_ModsInit(nullptr, nullptr, user.string().c_str(), &report));
+    CHECK(!gos_ModsFromCommandLine());
+    CHECK(gos_ModsUserFolder() == (user / "mods").string());
+    REQUIRE(gos_ModsActive());
+    REQUIRE(gos_ModResolvePath("data/art/menu.tga") != nullptr);
+    CHECK(readAll(gos_ModResolvePath("data/art/menu.tga")) == "blue");
+    CHECK(report.find("broken.mc2mod") != std::string::npos);
+    const std::vector<gos_ModInfo>& list = gos_ModsInstalled();
+    REQUIRE(list.size() == 4);
+    CHECK(list[0].id == "blue" && list[0].on && list[0].active);
+    CHECK(list[1].id == "needy" && !list[1].on && !list[1].active);
+    CHECK(list[2].id == "red" && list[2].on && list[2].active);
+    CHECK(list[3].id.empty() && list[3].name == "broken.mc2mod" && !list[3].problem.empty());
+
+    // choices: needy cannot be used (missing dependency)
+    CHECK(gos_ModsCheckChoice({{"blue", false}}).empty());
+    std::vector<std::string> problems = gos_ModsCheckChoice({{"needy", true}});
+    REQUIRE(!problems.empty());
+    CHECK(problems[0].find("ghost") != std::string::npos);
+
+    std::string err;
+    REQUIRE(gos_ModsSaveChoice({{"blue", false}}, &err));
+    CHECK(readAll((user / "mods.cfg").string()).find("blue = off") != std::string::npos);
+    REQUIRE(gos_ModsInit(nullptr, nullptr, user.string().c_str(), &report));
+    CHECK(readAll(gos_ModResolvePath("data/art/menu.tga")) == "red:data/art/menu.tga");
+
+    // a choice that cannot work never stops the game: it starts without mods
+    REQUIRE(gos_ModsSaveChoice({{"needy", true}}, &err));
+    CHECK(gos_ModsInit(nullptr, nullptr, user.string().c_str(), &report));
+    CHECK(!gos_ModsActive());
+    CHECK(report.find("starting without mods") != std::string::npos);
+    gos_ModsShutdown();
+
+    // the mods folder is created for the player
+    const fs::path fresh = t.path / "fresh";
+    fs::create_directories(fresh);
+    CHECK(gos_ModsInit(nullptr, nullptr, fresh.string().c_str(), &report));
+    CHECK(fs::is_directory(fresh / "mods"));
+    CHECK(gos_ModsInstalled().empty());
 }
 
 TEST(game_hook_flags_translated_file_names)

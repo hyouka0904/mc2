@@ -35,9 +35,10 @@ std::string contentPath(const std::string& mod_dir, const std::string& game_path
 // Copies a game file (loose or from an archive) into the mod.
 bool addGameFile(const GameFiles& game, const std::string& mod_dir, const std::string& game_path, std::string* error);
 
-// A zip of the mod folder (<id>/mod.ini, <id>/content/...). The game's
-// EULA.txt is added as <id>/EULA.txt when `eula_path` exists: the original
-// art may only be shared under its terms (non-commercial).
+// A mod package (.mc2mod, a zip: <id>/mod.ini, <id>/content/...). The
+// game's EULA.txt is added as <id>/EULA.txt when `eula_path` exists: the
+// original art may only be shared under its terms (non-commercial). The
+// written file is checked as the game checks it (mc2mod::checkPackage).
 bool packageZip(const std::string& mod_dir, const std::string& zip_path, const std::string& eula_path,
                 std::string* error);
 

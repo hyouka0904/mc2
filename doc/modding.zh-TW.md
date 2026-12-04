@@ -87,11 +87,20 @@ Modpack 資料夾中若有 `mods/` 子資料夾，裡面的 Mod 會優先於全�
 
 | 方式 | 效果 |
 |---|---|
-| 遊戲目錄下有 `mods/` 資料夾 | 自動啟用其中 `enabled = true` 的所有 Mod |
-| `./mc2 -mods <資料夾>` | 使用指定資料夾中啟用的 Mod |
+| 把 Mod 放進使用者資料夾的 `mods/` | 下次啟動時，開啟的 Mod 就會使用：下載來的 `.mc2mod` 打包檔直接放進去即可，也可以放 Mod 資料夾 |
+| 遊戲目錄下的 `mods/` 資料夾 | 也會讀；和使用者資料夾的 Mod 同 id 時，以使用者資料夾的為準 |
+| `./mc2 -mods <資料夾>` | 只使用指定資料夾中啟用的 Mod（資料夾和打包檔都可以） |
 | `./mc2 -mods <資料夾> -modpack <modpack.ini>` | 只啟用 Modpack 列出的 Mod |
 
+使用者資料夾就是存檔所在的資料夾：Windows 是 `%APPDATA%\MechCommander2`，Linux 是 `~/.local/share/MechCommander2`，macOS 是 `~/Library/Application Support/MechCommander2`。遊戲啟動時會在裡面建立 `mods/`。
+
+哪些 Mod 開啟記在同一處的 `mods.cfg`（`id = on` / `off`）；沒有記錄的 Mod 依它 `mod.ini` 的 `enabled`。不能使用的 Mod（打包檔損壞或不安全、缺少依賴、互相衝突）會列出原因並略過，遊戲照常啟動。用 `-mods` 或 `-modpack` 時完全照指定的使用，有問題就停止。
+
 啟用時，遊戲啟動會在 stderr 印出 `MODS:` 開頭的載入順序與檔案覆蓋清單。
+
+### Mod 打包檔（.mc2mod）
+
+打包檔是只裝一個 Mod 的 zip：`<id>/mod.ini` 和 `<id>/content/...`（`mc2mod package` 和 Mod Studio 都這樣打包），或 `mod.ini`、`content/` 直接放在最上層。遊戲不會把它解壓到 mods 資料夾：先檢查，再解到使用者資料夾的 `mods-cache/`，檔案有變才重解。下列情況會拒絕使用並列出原因：不是能讀的 zip、有加密的檔案、檔名會跑出 Mod 資料夾（`..`、絕對路徑、磁碟代號、反斜線）、檔名只差大小寫、有多個 `mod.ini`、解出來比標示的大小還大、總大小超過 2 GB。同一個資料夾裡，Mod 資料夾和打包檔同 id 時用資料夾的，方便製作者在已安裝打包檔的情況下測試自己的資料夾。
 
 ## 製作工具 mc2mod
 
@@ -160,7 +169,7 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 
 - **下方：訊息**。檢查結果、錯誤和警告。
 
-選單「Mod」有：檢查、編譯著色器、打包成 zip、開啟 Mod 資料夾、啟動遊戲。設定（遊戲資料夾、Mod 資料夾、語言）存在使用者資料夾的 `modstudio.json`；預設 Mod 資料夾是使用者資料夾的 `mods/`。介面有繁中和英文（「檢視」選單），中文需要系統有中文字型（Windows 的微軟正黑體、macOS 的蘋方、Linux 的 Noto Sans CJK）。
+選單「Mod」有：檢查、編譯著色器、打包（.mc2mod）、開啟 Mod 資料夾、啟動遊戲。設定（遊戲資料夾、Mod 資料夾、語言）存在使用者資料夾的 `modstudio.json`；預設 Mod 資料夾是使用者資料夾的 `mods/`。介面有繁中和英文（「檢視」選單），中文需要系統有中文字型（Windows 的微軟正黑體、macOS 的蘋方、Linux 的 Noto Sans CJK）。
 
 ### 版本和更新
 
@@ -172,7 +181,7 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 
 ### 授權
 
-原版遊戲的資料使用 Microsoft 的共享原始碼授權（`EULA.txt`）：可以修改和散布衍生作品，但美術素材只能用於非商業用途，也不包含商標權。打包成 zip 時，工具會自動附上遊戲的 `EULA.txt`。分享含原版素材（或由原版素材修改而來）的 Mod 時，請保留這份授權，不要用於商業用途。
+原版遊戲的資料使用 Microsoft 的共享原始碼授權（`EULA.txt`）：可以修改和散布衍生作品，但美術素材只能用於非商業用途，也不包含商標權。打包時，工具會自動附上遊戲的 `EULA.txt`。分享含原版素材（或由原版素材修改而來）的 Mod 時，請保留這份授權，不要用於商業用途。
 
 ## 格式轉換指令
 
@@ -182,7 +191,8 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 |---|---|
 | `mc2mod check <mod> [mods]` | 檢查 manifest、檔案和需要的 Mod |
 | `mc2mod add <遊戲> <mod> <遊戲路徑>...` | 把遊戲檔案（包括封存檔裡的）複製進 Mod |
-| `mc2mod package <mod> <out.zip> --game <遊戲>` | 打包成 zip，附上 EULA |
+| `mc2mod package <mod> <out.mc2mod> --game <遊戲>` | 打包成 Mod 打包檔，附上 EULA |
+| `mc2mod install <檔案.mc2mod> <mods>` | 檢查打包檔並複製到 mods 資料夾 |
 | `mc2mod fst list\|extract` | 列出或取出遊戲檔案 |
 | `mc2mod texture export\|import` | `.tga`、`.txm`、`.bmp` 和 PNG 互轉；`--like <原檔>` 沿用原檔格式並檢查尺寸 |
 | `mc2mod texture export-dir\|import-dir` | 整個資料夾一次轉換 |

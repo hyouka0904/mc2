@@ -418,6 +418,11 @@ bool ModpackManifest::load(const std::string& path, ModpackManifest* out, std::v
 
 // ----------------------------------------------------------------- registry
 
+void ModRegistry::problem(const std::string& source, const std::string& reason)
+{
+    problems_.push_back(Problem{source, reason});
+}
+
 void ModRegistry::scan(const std::string& mods_dir)
 {
     std::error_code ec;
@@ -425,23 +430,73 @@ void ModRegistry::scan(const std::string& mods_dir)
         errors_.push_back(mods_dir + ": not a directory");
         return;
     }
-    std::vector<std::string> dirs;
-    for (fs::directory_iterator it(mods_dir, ec), end; !ec && it != end; it.increment(ec))
+    std::vector<std::string> dirs, packages;
+    for (fs::directory_iterator it(mods_dir, ec), end; !ec && it != end; it.increment(ec)) {
         if (it->is_directory(ec) && fs::exists(it->path() / "mod.ini", ec))
             dirs.push_back(it->path().string());
+        else if (it->is_regular_file(ec) && isPackageFile(it->path().filename().string()))
+            packages.push_back(it->path().string());
+    }
     std::sort(dirs.begin(), dirs.end());
+    std::sort(packages.begin(), packages.end());
 
-    std::set<std::string> seen; // duplicate ids within this directory
+    std::map<std::string, std::string> seen; // id -> source, within this directory
     for (const std::string& d : dirs) {
         ModManifest m;
-        if (!ModManifest::load(d, &m, &errors_))
-            continue;
-        if (seen.count(m.id)) {
-            errors_.push_back(d + ": duplicate mod id '" + m.id + "' in " + mods_dir);
+        std::vector<std::string> errs;
+        if (!ModManifest::load(d, &m, &errs)) {
+            for (const std::string& e : errs) {
+                errors_.push_back(e);
+                problem(d, e);
+            }
             continue;
         }
-        seen.insert(m.id);
+        if (seen.count(m.id)) {
+            const std::string e = d + ": duplicate mod id '" + m.id + "' in " + mods_dir;
+            errors_.push_back(e);
+            problem(d, e);
+            continue;
+        }
+        seen[m.id] = d;
         mods_[m.id] = m; // replaces a mod of an earlier scan
+    }
+
+    const std::string cache =
+        package_cache_.empty() ? (fs::temp_directory_path(ec) / "mc2mod-packages").string() : package_cache_;
+    for (const std::string& p : packages) {
+        std::vector<std::string> errs;
+        ModManifest inside;
+        if (!checkPackage(p, &inside, nullptr, &errs)) {
+            for (const std::string& e : errs) {
+                errors_.push_back(e);
+                problem(p, e);
+            }
+            continue;
+        }
+        auto prev = seen.find(inside.id);
+        if (prev != seen.end()) {
+            if (isPackageFile(prev->second)) {
+                const std::string e = p + ": duplicate mod id '" + inside.id + "' in " + mods_dir;
+                errors_.push_back(e);
+                problem(p, e);
+            } else {
+                notes_.push_back(p + ": not used, the folder " + prev->second + " has the same mod id '" +
+                                 inside.id + "' (a folder wins)");
+            }
+            continue;
+        }
+        std::string dir;
+        ModManifest m;
+        if (!unpackPackage(p, cache, &dir, &errs) || !ModManifest::load(dir, &m, &errs)) {
+            for (const std::string& e : errs) {
+                errors_.push_back(e);
+                problem(p, e);
+            }
+            continue;
+        }
+        m.package = p;
+        seen[m.id] = p;
+        mods_[m.id] = m;
     }
 }
 

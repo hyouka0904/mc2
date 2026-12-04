@@ -457,7 +457,7 @@ const char* convertUsage()
     return "  mc2mod check <mod_dir> [mods_dir]          manifest, files and dependencies\n"
            "  mc2mod add <game_dir> <mod_dir> <game_path>...\n"
            "                                              copy game files into a mod\n"
-           "  mc2mod package <mod_dir> <out.zip> [--game <dir>]\n"
+           "  mc2mod package <mod_dir> <out.mc2mod> [--game <dir>]\n"
            "  mc2mod fst list <game_dir> [filter]\n"
            "  mc2mod fst extract <game_dir> <game_path> <out_file>\n"
            "  mc2mod texture export <in.tga|.txm|.bmp> <out.png>   (--game <dir>: game path)\n"

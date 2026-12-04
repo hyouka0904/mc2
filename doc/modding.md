@@ -87,11 +87,20 @@ If the modpack folder has a `mods/` subfolder, the mods in it take precedence ov
 
 | How | Effect |
 |---|---|
-| A `mods/` folder in the game directory | Every mod in it with `enabled = true` is used |
-| `./mc2 -mods <folder>` | Use the enabled mods in that folder |
+| Put a mod into `mods/` in the user folder | Used at the next start when it is on: a `.mc2mod` package as downloaded, or a mod folder |
+| A `mods/` folder in the game directory | Also scanned; a mod in the user folder with the same id wins |
+| `./mc2 -mods <folder>` | Use only the enabled mods in that folder (folders and packages) |
 | `./mc2 -mods <folder> -modpack <modpack.ini>` | Use only the mods listed in the modpack |
 
+The user folder is where saves are: `%APPDATA%\MechCommander2` on Windows, `~/.local/share/MechCommander2` on Linux, `~/Library/Application Support/MechCommander2` on macOS. The game creates `mods/` there at start.
+
+Which mods are on is kept in `mods.cfg` next to it (`id = on` / `off`); a mod not listed there uses `enabled` of its `mod.ini`. A mod that cannot be used (a damaged or unsafe package, a missing dependency, a conflict) is reported and skipped, and the game still starts. With `-mods` or `-modpack` the game uses exactly what you asked for and stops when something is wrong.
+
 With mods active, the game prints the load order and the list of overridden files on stderr, in lines starting with `MODS:`.
+
+### Mod packages (.mc2mod)
+
+A package is a zip with one mod: `<id>/mod.ini` and `<id>/content/...` (`mc2mod package` and Mod Studio write this), or `mod.ini` and `content/` at the top. The game does not unpack it into the mods folder: it checks the package and unpacks it into `mods-cache/` in the user folder, again only when the file changes. A package is refused (and listed with the reason) when it is not a readable zip, has encrypted entries, names that leave the mod folder (`..`, absolute paths, drive letters, backslashes), names that differ only in case, more than one `mod.ini`, data that unpacks to more than its stated size, or more than 2 GB in total. In one folder, a mod folder wins over a package with the same id, so authors can test their folder while the package is installed.
 
 ## The mc2mod tool
 
@@ -160,7 +169,7 @@ The window has four parts:
 
 - **Bottom: messages.** Check results, errors and warnings.
 
-The "Mod" menu has: Check, Build shaders, Package as zip, Open the mod folder, Start the game. Settings (game folder, mods folder, language) are kept in `modstudio.json` in the user folder; the default mods folder is `mods/` there. The interface is in English and Traditional Chinese ("View" menu); Chinese needs a Chinese system font (Microsoft JhengHei on Windows, PingFang on macOS, Noto Sans CJK on Linux).
+The "Mod" menu has: Check, Build shaders, Package (.mc2mod), Open the mod folder, Start the game. Settings (game folder, mods folder, language) are kept in `modstudio.json` in the user folder; the default mods folder is `mods/` there. The interface is in English and Traditional Chinese ("View" menu); Chinese needs a Chinese system font (Microsoft JhengHei on Windows, PingFang on macOS, Noto Sans CJK on Linux).
 
 ### Versions and updates
 
@@ -172,7 +181,7 @@ The studio is built from the same source as the game and has the same version. W
 
 ### License
 
-The original game data is under Microsoft's Shared Source license (`EULA.txt`): you may change it and distribute derived works, but the art only non-commercially, and no trademark rights are granted. "Package as zip" adds the game's `EULA.txt` to the zip. When you share a mod with original art (or art derived from it), keep that license with it and do not use it commercially.
+The original game data is under Microsoft's Shared Source license (`EULA.txt`): you may change it and distribute derived works, but the art only non-commercially, and no trademark rights are granted. "Package" adds the game's `EULA.txt` to the package. When you share a mod with original art (or art derived from it), keep that license with it and do not use it commercially.
 
 ## Conversion commands
 
@@ -182,7 +191,8 @@ The original game data is under Microsoft's Shared Source license (`EULA.txt`): 
 |---|---|
 | `mc2mod check <mod> [mods]` | manifest, files and required mods |
 | `mc2mod add <game> <mod> <game path>...` | copy game files (also from archives) into a mod |
-| `mc2mod package <mod> <out.zip> --game <game>` | zip with the EULA |
+| `mc2mod package <mod> <out.mc2mod> --game <game>` | mod package with the EULA |
+| `mc2mod install <file.mc2mod> <mods>` | check a package and copy it into a mods folder |
 | `mc2mod fst list\|extract` | list or extract game files |
 | `mc2mod texture export\|import` | `.tga`, `.txm`, `.bmp` to and from PNG; `--like <original>` keeps its layout and checks sizes |
 | `mc2mod texture export-dir\|import-dir` | whole folders |

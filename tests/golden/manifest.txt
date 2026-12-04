@@ -23,7 +23,9 @@ mc2_01_paused         1000     -mission mc2_01 -input-script @scripts/pause.txt
 
 # Mods (examples/mods): blue_main_menu wins by priority; the modpack makes
 # red_main_menu win. Both replace data/art/mcl_mm_1.tga from art.fst.
-main_menu_mods        600      -mods @../../examples/mods
+# main_menu_mods uses the same mods as .mc2mod packages (golden/mods, made
+# with mc2mod package; tool_mc2mod checks they are up to date).
+main_menu_mods        600      -mods @mods
 main_menu_modpack     600      -mods @../../examples/mods -modpack @../../examples/modpacks/red_menu_pack/modpack.ini
 
 # New LAN modes (M2 S6): hosting a co-op room asks about its tutorial (the

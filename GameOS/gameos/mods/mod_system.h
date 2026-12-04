@@ -94,6 +94,7 @@ struct ModManifest {
     std::vector<Dependency> conflicts; // req says which versions conflict
     std::string dir;           // mod directory
     std::string content_dir;   // dir + "/content"
+    std::string package;       // the .mc2mod file when dir is its unpacked copy
 
     // Parses mod.ini text; `dir` becomes the mod directory.
     static bool parse(const std::string& ini_text, const std::string& dir, ModManifest* out,
@@ -130,10 +131,24 @@ struct ModpackManifest {
 
 class ModRegistry {
 public:
-    // Adds every subdirectory of `mods_dir` that has a mod.ini. A later scan
-    // replaces mods with the same id (a modpack's own mods override the
-    // global ones). Problems are appended to errors(); valid mods still load.
+    // Adds every subdirectory of `mods_dir` that has a mod.ini and every mod
+    // package (*.mc2mod, see below) in it. A later scan replaces mods with the
+    // same id (a modpack's own mods override the global ones). Within one
+    // directory a folder wins over a package with the same id (authors test
+    // their folder while the package is installed). Problems are appended to
+    // errors() and problems(); valid mods still load.
     void scan(const std::string& mods_dir);
+    // Where packages are unpacked (default: <temp>/mc2mod-packages).
+    void setPackageCache(const std::string& dir) { package_cache_ = dir; }
+
+    // A mod folder or package that could not be used, and why.
+    struct Problem {
+        std::string source; // folder or package path
+        std::string reason;
+    };
+    const std::vector<Problem>& problems() const { return problems_; }
+    // Informational lines (a folder hiding a package...).
+    const std::vector<std::string>& notes() const { return notes_; }
     bool add(const ModManifest& m); // false on duplicate id within one scan
 
     const ModManifest* find(const std::string& id) const;
@@ -141,8 +156,13 @@ public:
     const std::vector<std::string>& errors() const { return errors_; }
 
 private:
+    void problem(const std::string& source, const std::string& reason);
+
     std::map<std::string, ModManifest> mods_;
     std::vector<std::string> errors_;
+    std::vector<Problem> problems_;
+    std::vector<std::string> notes_;
+    std::string package_cache_;
 };
 
 struct Selection {
@@ -153,6 +173,23 @@ struct Selection {
 
 // Every enabled mod of the registry.
 Selection selectEnabled(const ModRegistry& reg);
+
+// The player's choices (mods.cfg in the user folder): which mods are on.
+// A mod without a choice uses `enabled` of its mod.ini.
+//   [mods]
+//   blue_main_menu = on
+//   red_main_menu = off
+struct ModChoices {
+    std::map<std::string, bool> on;
+
+    static bool parse(const std::string& text, ModChoices* out, std::string* error);
+    static bool load(const std::string& path, ModChoices* out, std::string* error);
+    std::string toText() const;
+    bool save(const std::string& path, std::string* error) const; // replaces atomically
+    // The choice for a mod, or its default
+    bool isOn(const ModManifest& m) const;
+};
+Selection selectChosen(const ModRegistry& reg, const ModChoices& choices);
 // The mods a modpack lists (the registry must already contain them).
 Selection selectModpack(const ModpackManifest& pack);
 
@@ -196,6 +233,56 @@ private:
 
 // Human readable summary: load order, files per mod, overridden files, errors.
 std::string describe(const LoadOrder& order, const Overlay& overlay);
+
+// ----------------------------------------------------------------- packages
+
+// A mod package (*.mc2mod) is a zip of one mod: mod.ini and content/ either
+// at the top or inside one folder (<id>/mod.ini, as `mc2mod package` writes).
+// Players download it and drop it into the mods folder; the game unpacks it
+// into a cache once (and again when the file changes), never into the mods
+// folder itself.
+
+struct ZipEntry {
+    std::string name; // as stored ('/' separators)
+    uint32_t method = 0, packed = 0, size = 0, crc = 0;
+    uint64_t data_offset = 0;
+};
+
+// Reads the directory of a zip file. Entries are checked against the file
+// size; reading an entry checks its size and CRC.
+class ZipReader {
+public:
+    bool open(const std::string& path, std::string* error);
+    const std::vector<ZipEntry>& entries() const { return entries_; }
+    bool read(const ZipEntry& e, std::vector<uint8_t>* out, std::string* error) const;
+
+private:
+    std::string path_;
+    std::vector<uint8_t> data_;
+    std::vector<ZipEntry> entries_;
+};
+
+struct PackageLimits {
+    uint64_t max_total_size = 2ull << 30; // unpacked bytes
+    size_t max_files = 50000;
+};
+
+// Checks a package without unpacking it: a readable zip, safe names (no
+// absolute paths, "..", drive letters or backslashes leaving the folder), no
+// names that differ only in case, sizes within `limits`, exactly one mod.ini
+// that parses. Fills `manifest` (dir = "") and the prefix of the mod folder
+// inside the zip ("" or "<folder>/").
+bool checkPackage(const std::string& path, ModManifest* manifest, std::string* prefix,
+                  std::vector<std::string>* errors, const PackageLimits& limits = PackageLimits());
+
+// Unpacks a checked package into <cache_dir>/<name>-<hash of path>/ unless
+// that folder already holds this version of the file. Returns the mod
+// folder (with mod.ini) in *mod_dir.
+bool unpackPackage(const std::string& path, const std::string& cache_dir, std::string* mod_dir,
+                   std::vector<std::string>* errors, const PackageLimits& limits = PackageLimits());
+
+bool isPackageFile(const std::string& path); // *.mc2mod (any case)
+#define MC2MOD_PACKAGE_EXT ".mc2mod"
 
 // --------------------------------------------------------------- scaffolding
 

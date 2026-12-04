@@ -355,7 +355,15 @@ bool packageZip(const std::string& mod_dir, const std::string& zip_path, const s
     Bytes eula;
     if (!eula_path.empty() && readFile(eula_path, &eula))
         files.push_back(std::make_pair(m.id + "/EULA.txt", eula));
-    return writeZip(zip_path, files, error);
+    if (!writeZip(zip_path, files, error))
+        return false;
+    std::vector<std::string> problems;
+    if (!mc2mod::checkPackage(zip_path, nullptr, nullptr, &problems)) {
+        if (error)
+            *error = problems.empty() ? zip_path + ": the package does not pass the game's checks" : problems[0];
+        return false;
+    }
+    return true;
 }
 
 // ----------------------------------------------------------- processes

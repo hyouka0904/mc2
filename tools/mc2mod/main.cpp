@@ -4,8 +4,9 @@
 //   mc2mod new <mods_dir> <id> [name...]        scaffold a new mod
 //   mc2mod new-pack <modpack.ini> <id> <mod[=req]>...
 //                                               write a modpack manifest
-//   mc2mod validate <mod_dir>...                check mods (exit 1 on errors)
-//   mc2mod list <mods_dir>                      installed mods
+//   mc2mod validate <mod_dir|package.mc2mod>... check mods (exit 1 on errors)
+//   mc2mod install <package.mc2mod> <mods_dir>  check a package and copy it in
+//   mc2mod list <mods_dir>                      installed mods (folders, packages)
 //   mc2mod resolve <mods_dir> [--pack <modpack.ini>]
 //                                               load order, file overrides,
 //                                               problems (exit 1 on errors)
@@ -35,7 +36,8 @@ static int usage()
             "usage:\n"
             "  mc2mod new <mods_dir> <id> [name...]\n"
             "  mc2mod new-pack <modpack.ini> <id> <mod[=requirement]>...\n"
-            "  mc2mod validate <mod_dir>...\n"
+            "  mc2mod validate <mod_dir|package.mc2mod>...\n"
+            "  mc2mod install <package.mc2mod> <mods_dir>\n"
             "  mc2mod list <mods_dir>\n"
             "  mc2mod resolve <mods_dir> [--pack <modpack.ini>]\n"
             "  mc2mod which <mods_dir> <game_path> [--pack <modpack.ini>]\n"
@@ -119,11 +121,22 @@ int main(int argc, char** argv)
     if (cmd == "validate" && argc >= 3) {
         int bad = 0;
         for (int i = 2; i < argc; ++i) {
-            std::vector<std::string> errors = validateMod(argv[i]);
+            std::string dir = argv[i];
+            std::vector<std::string> errors;
+            if (isPackageFile(dir)) {
+                // unpacked into a scratch cache, then checked like a folder
+                const std::string cache = (std::filesystem::temp_directory_path() / "mc2mod-validate").string();
+                if (!unpackPackage(argv[i], cache, &dir, &errors)) {
+                    printErrors(errors);
+                    ++bad;
+                    continue;
+                }
+            }
+            errors = validateMod(dir);
             if (errors.empty()) {
                 ModManifest m;
                 std::vector<std::string> ignore;
-                ModManifest::load(argv[i], &m, &ignore);
+                ModManifest::load(dir, &m, &ignore);
                 printf("ok: %s (%s %s)\n", argv[i], m.id.c_str(), m.version.toString().c_str());
             } else {
                 printErrors(errors);
@@ -133,12 +146,35 @@ int main(int argc, char** argv)
         return bad ? 1 : 0;
     }
 
+    if (cmd == "install" && argc == 4) {
+        std::vector<std::string> errors;
+        ModManifest m;
+        if (!isPackageFile(argv[2]) || !checkPackage(argv[2], &m, nullptr, &errors)) {
+            if (errors.empty())
+                errors.push_back(std::string(argv[2]) + ": not a " MC2MOD_PACKAGE_EXT " file");
+            printErrors(errors);
+            return 1;
+        }
+        std::error_code ec;
+        std::filesystem::create_directories(argv[3], ec);
+        const std::filesystem::path to = std::filesystem::path(argv[3]) / (m.id + MC2MOD_PACKAGE_EXT);
+        std::filesystem::copy_file(argv[2], to, std::filesystem::copy_options::overwrite_existing, ec);
+        if (ec) {
+            printf("error: cannot copy to %s: %s\n", to.string().c_str(), ec.message().c_str());
+            return 1;
+        }
+        printf("installed %s %s as %s\n", m.id.c_str(), m.version.toString().c_str(), to.string().c_str());
+        return 0;
+    }
+
     if (cmd == "list" && argc == 3) {
         ModRegistry reg;
         reg.scan(argv[2]);
         for (const ModManifest* m : reg.all())
-            printf("%-24s %-10s %s%s\n", m->id.c_str(), m->version.toString().c_str(), m->name.c_str(),
-                   m->enabled ? "" : "  [disabled]");
+            printf("%-24s %-10s %s%s%s\n", m->id.c_str(), m->version.toString().c_str(), m->name.c_str(),
+                   m->enabled ? "" : "  [disabled]", m->package.empty() ? "" : "  [package]");
+        for (const std::string& n : reg.notes())
+            printf("note: %s\n", n.c_str());
         printErrors(reg.errors());
         return reg.errors().empty() ? 0 : 1;
     }

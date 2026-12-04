@@ -57,8 +57,25 @@ cp "$tga" "$work/game/data/art/menu.tga"
 [ -f "$work/mods/my_mod/content/data/art/menu.tga" ] || fail "add did not copy"
 "$tool" check "$work/mods/my_mod" | grep -q "^ok:" || fail "check"
 echo "terms" > "$work/game/EULA.txt"
-"$tool" package "$work/mods/my_mod" "$work/my_mod.zip" --game "$work/game" | grep -q "EULA" || fail "package"
-[ -s "$work/my_mod.zip" ] || fail "package wrote nothing"
+"$tool" package "$work/mods/my_mod" "$work/my_mod.mc2mod" --game "$work/game" | grep -q "EULA" || fail "package"
+[ -s "$work/my_mod.mc2mod" ] || fail "package wrote nothing"
+
+# packages (F5): package -> install -> list / resolve like a folder
+"$tool" validate "$work/my_mod.mc2mod" | grep -q "ok: .*my_mod 0.1.0" || fail "validate package"
+"$tool" install "$work/my_mod.mc2mod" "$work/player_mods" | grep -q "installed my_mod" || fail "install"
+[ -f "$work/player_mods/my_mod.mc2mod" ] || fail "install did not copy"
+"$tool" list "$work/player_mods" | grep -q "^my_mod .*\[package\]" || fail "list package"
+"$tool" which "$work/player_mods" data/art/menu.tga | grep -q ": my_mod" || fail "which package"
+echo "not a zip" > "$work/bad.mc2mod"
+"$tool" install "$work/bad.mc2mod" "$work/player_mods" >/dev/null && fail "install must refuse a bad package"
+cp "$work/bad.mc2mod" "$work/player_mods/"
+"$tool" list "$work/player_mods" | grep -q "error: .*bad.mc2mod: not a zip file" || fail "bad package not listed"
+# the screenshot tests' packages are the example mods, packaged
+for m in blue_main_menu red_main_menu; do
+    "$tool" package "$repo/examples/mods/$m" "$work/$m.mc2mod" >/dev/null || fail "package $m"
+    cmp -s "$work/$m.mc2mod" "$repo/tests/golden/mods/$m.mc2mod" ||
+        fail "tests/golden/mods/$m.mc2mod is out of date: mc2mod package examples/mods/$m tests/golden/mods/$m.mc2mod"
+done
 
 "$tool" bogus >/dev/null 2>&1; [ $? -eq 2 ] || fail "unknown command must exit 2"
 echo "PASS: mc2mod"
