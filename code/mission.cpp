@@ -329,6 +329,65 @@ static bool MissionSimPaused (MissionInterfaceManagerPtr iface) {
 	return(iface && iface->isPaused());
 }
 
+#include <chrono>
+
+//---------------------------------------------------------------------------
+// MC2_PROFILE_SIM=<seconds>: time the simulation's parts each frame and log
+// the mean and worst milliseconds per frame every <seconds> of mission.
+namespace {
+enum SimPart { SimPath, SimUnits, SimSensors, SimCollisions, SimScript, SimParts };
+const char* const SimPartNames[SimParts] = { "path", "units", "sensors", "collisions", "script" };
+struct SimProfile {
+	long every = -1;
+	double sum[SimParts] = {}, worst[SimParts] = {};
+	long frames = 0;
+	float start = -1.0f;
+	bool on (void) {
+		if (every < 0) {
+			const char* s = getenv("MC2_PROFILE_SIM");
+			every = s ? atol(s) : 0;
+		}
+		return every > 0;
+	}
+	void add (int part, double ms) {
+		sum[part] += ms;
+		if (ms > worst[part])
+			worst[part] = ms;
+	}
+	void endFrame (float now, long units) {
+		frames++;
+		if ((start < 0.0f) || (now < start))
+			start = now;
+		if (now - start < (float)every)
+			return;
+		fprintf(stderr, "[sim] %.0f %ld frames %ld units", now, frames, units);
+		for (int i = 0; i < SimParts; i++)
+			fprintf(stderr, " %s %.3f/%.2f", SimPartNames[i], sum[i] / frames, worst[i]);
+		fprintf(stderr, "\n");
+		for (int i = 0; i < SimParts; i++)
+			sum[i] = worst[i] = 0.0;
+		frames = 0;
+		start = now;
+	}
+} simProfile;
+
+struct SimTimer {
+	int part;
+	bool on;
+	std::chrono::steady_clock::time_point t0;
+	explicit SimTimer (int p) : part(p), on(simProfile.on()) {
+		if (on)
+			t0 = std::chrono::steady_clock::now();
+	}
+	~SimTimer (void) {
+		if (on)
+			simProfile.add(part, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count());
+	}
+};
+}
+
+//---------------------------------------------------------------------------
+
 long Mission::update (void)
 {
 	if (active)
@@ -483,7 +542,10 @@ long Mission::update (void)
 #ifdef USE_PATH_COST_TABLE
 		GlobalMoveMap[0]->resetPathCostTable();
 #endif
-		ProfileTime(MCTimePathManagerUpdate,PathManager->update());
+		{
+			SimTimer t(SimPath);
+			ProfileTime(MCTimePathManagerUpdate,PathManager->update());
+		}
 
 		if (KillAmbientLight) {
 	//		ambientRed<<16)+(ambientGreen<<8)+ambientBlue;
@@ -504,7 +566,10 @@ long Mission::update (void)
 			ObjectManager->updateAppearancesOnly( true, true, true );
 		else
 		{
-			ObjectManager->update(true, true, true);
+			{
+				SimTimer t(SimUnits);
+				ObjectManager->update(true, true, true);
+			}
 			coop::UpdateUnitEffects(frameLength);	// new LAN modes (M2 S4)
 			coop::UpdateCoopMission();				// co-op maps (M3)
 			gen::TrackUnits();						// test aid (M4)
@@ -520,16 +585,28 @@ long Mission::update (void)
 		//--------------------------------------
 		// update sensor and contact managers...
 		if (useSensors && ( !MissionSimPaused(missionInterface) ) )
+		{
+			SimTimer t(SimSensors);
 			ProfileTime(MCTimeSensorUpdate, SensorManager->update());
+		}
 
 		if (useCollisions && ( !MissionSimPaused(missionInterface) ) )
+		{
+			SimTimer t(SimCollisions);
 			ProfileTime(MCTimeCollisionUpdate,ObjectManager->updateCollisions());
+		}
+
+		if (simProfile.on() && !MissionSimPaused(missionInterface))
+			simProfile.endFrame(scenarioTime, ObjectManager->getNumMovers());
 
 		if (missionBrain)
 		{
 			if ( !MissionSimPaused(missionInterface) )
 			{
-				ProfileTime(MCTimeMissionScript,missionBrain->execute());
+				{
+					SimTimer t(SimScript);
+					ProfileTime(MCTimeMissionScript,missionBrain->execute());
+				}
 				long missionResult = missionBrain->getInteger();
 				if (missionResult == 9999)
 					return(terminationResult = 9999);

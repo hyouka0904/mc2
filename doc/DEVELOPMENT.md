@@ -207,7 +207,8 @@ on the `GoTarget` brain (`data/missions/warriors/gotarget.abl`), and an empty mo
 `[MissionSettings] b GeneratedMap = TRUE`, so the game builds the movement data when the map loads
 (`code/gen/genmap.*`: a cell is blocked at the map edge or where the slope is over 33 degrees, the value the original
 maps fit). Not part of `prepare_game_dir.sh`; run it before the `genmap` net test. `MC2_TRACK_UNITS=<seconds>` logs
-every unit's position (`[track]`).
+every unit's position (`[track]`). `--stress N` also writes `gen_stress`, the same ground with N enemy mechs (at most
+120, a team's limit) that head for the players' drop zones; the `stress` net test uses it.
 
 Without the LFS movies you can use 1-second test patterns instead (the game runs normally; the cutscenes are just test patterns):
 
@@ -261,6 +262,9 @@ For playing, see the [LAN skirmish manual](manual/lan-skirmish.md).
 | `MC2_NET_STATEFILE=<file>` | Every second in a mission, write every unit's position and state plus kills / losses (clients use the host's mission clock), to compare two machines |
 | `MC2_NET_TEST_CHARGE=1` | Test only: at 10 seconds the host orders its units to attack the nearest enemy |
 | `MC2_NET_TEST_VERSION=<v>`, `MC2_NET_TEST_PROTOCOL=<stamp>` | Test only: pretend to be another release (game version in the room beacon, network protocol stamp) |
+| `MC2_NET_TEST_ROSTER_START=<n>` | Test only, the same value on every machine: hand out net roster indices from n, so a small game uses the high ones |
+| `MC2_NET_TRAFFIC=<seconds>` | In a mission, log what this machine sends every <seconds>: `[traffic] time span peers live-units wire-B/s payload-B/s type:B/s:messages/s ...` (payload counts each recipient; wire is ENet's total with headers and resends) |
+| `MC2_PROFILE_SIM=<seconds>` | In a mission, log the mean and worst milliseconds per frame of pathfinding, unit updates, sensors, collisions and the mission script (`[sim]`) |
 
 ### Tests
 
@@ -278,6 +282,7 @@ For playing, see the [LAN skirmish manual](manual/lan-skirmish.md).
 - `scripts/run_net_test.py game --scenario tutorial`: the co-op room's tutorial (`code/mptutorial.h`, `data/tutorial/coop.fit`), alone in three runs: the question on entering the room, Yes, cards moved on by Enter and a click, Esc skips, the room's Tutorial button starts it again; then "Don't ask again", which must be in `options.cfg` (`ModeTutorialsOff`) and keep the question away after a restart. The other scenarios start with the question off (`ModeTutorialsOff = 30`), since it would cover the room.
 - `scripts/run_net_test.py game --scenario mission`: the co-op map `coop01` (built by `scripts/build_coop_maps.py`, see "Co-op maps") with two players. The map's enemy force loads on both machines (scaled for two players), the host's units charge it (`MC2_NET_TEST_CHARGE`), and both must agree on the live enemy units. `MC2_COOP_TEST_OBJECTIVES=12` makes the host complete the next primary objective every 12 seconds: the phases must follow in order (0, 1, 2, then 4 and 5 after the hidden phase 3 trigger), the first reinforcements must leave their staging point, and both machines must see the players win. The whole enemy force must be there at the start (the players' mechs once took the slots of the first enemy mechs). The M2 scenarios above run on WetWork (`MC2_NET_TEST_MAP=mc2_m01`) so their checks do not meet an enemy force.
 - `scripts/run_net_test.py game --scenario genmap`: the generated map `gen_poc` (run `scripts/genmap_poc.py` first, see "Generated maps"), alone in a co-op room. The movement data must be built at load, and the enemy mech must walk from west of the ridge round its north end to its target on the east side, never crossing it.
+- `scripts/run_net_test.py game --scenario stress`: the map `gen_stress` (`scripts/genmap_poc.py --stress 120`) with two players: 120 enemy mechs, a team's limit, against the players' two. The roster starts at index 130 on both machines, so units use net indices above 127 (8 bits in the chunks); both must agree on the roster, every enemy must move on the client, and the usual position and destroyed-unit checks apply. It prints each machine's traffic and the simulation's cost per frame.
 
 ### Versions in the lobby
 

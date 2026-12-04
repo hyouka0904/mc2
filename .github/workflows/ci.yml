@@ -182,8 +182,11 @@ jobs:
 
       - name: Generated map (M4 G0), movement data from the heights, enemy walks round the ridge
         run: |
-          python3 scripts/genmap_poc.py mc2srcdata game
+          python3 scripts/genmap_poc.py mc2srcdata game --stress 120
           python3 scripts/run_net_test.py game --scenario genmap --out net_genmap --timeout 900
+
+      - name: Stress, 120 enemy mechs with net indices above 127, traffic and simulation cost
+        run: python3 scripts/run_net_test.py game --scenario stress --out net_stress --timeout 1200
 
       - name: Upload screenshot and log
         if: always()
@@ -211,6 +214,7 @@ jobs:
             net_tutorial/
             net_mission/
             net_genmap/
+            net_stress/
 
   build-macos:
     # Apple Silicon, Metal through SDL3 GPU. No GPU on the runner for the

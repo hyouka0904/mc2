@@ -517,7 +517,8 @@ def check_ammo(host_dir, client_dir):
 # machines, so the units use net indices above 127 (8 bits in the chunks)
 STRESS_ENEMIES = 120
 STRESS_ROSTER_START = 130
-STRESS_ENV = {"MC2_NET_TEST_ROSTER_START": str(STRESS_ROSTER_START), "MC2_NET_TRAFFIC": "10"}
+STRESS_ENV = {"MC2_NET_TEST_ROSTER_START": str(STRESS_ROSTER_START), "MC2_NET_TRAFFIC": "10",
+              "MC2_PROFILE_SIM": "10"}
 STRESS_HOST_FRAMES = 16000
 STRESS_CLIENT_FRAMES = 15400
 
@@ -585,6 +586,20 @@ def check_stress(host_dir, client_dir):
                 total[t] += b / len(rows)
         top = sorted(total.items(), key=lambda kv: -kv[1])[:5]
         print("    payload by message: " + ", ".join("%s %.1f KB/s" % (names.get(t, t), b / 1024) for t, b in top))
+    # the simulation's cost per frame (MC2_PROFILE_SIM): mean and worst ms
+    for what in ("host", "client"):
+        rows = [l.split()[1:] for l in logs[what].splitlines() if l.startswith("[sim] ")]
+        if not rows:
+            continue
+        parts = {}
+        for r in rows:
+            for k in range(5, len(r) - 1, 2):
+                mean, worst = (float(v) for v in r[k + 1].split("/"))
+                p = parts.setdefault(r[k], [0.0, 0.0])
+                p[0] += mean / len(rows)
+                p[1] = max(p[1], worst)
+        print("  %s simulation per frame (mean/worst ms): " % what +
+              ", ".join("%s %.2f/%.1f" % (k, v[0], v[1]) for k, v in parts.items()))
     return problems
 
 

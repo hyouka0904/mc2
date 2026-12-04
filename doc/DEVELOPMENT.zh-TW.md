@@ -180,7 +180,7 @@ scripts/prepare_game_dir.sh build mc2srcdata game
 
 #### 產生地圖（M4 G0）
 
-`scripts/genmap_poc.py <mc2srcdata> <game> [--seed N]` 從零寫出測試地圖 `gen_poc`：地形高度（從南邊伸出的山脊加隨機小丘）、地表色圖、合作模式 `.fit`（四個出生點、一台用 `GoTarget` 腳本的敵方機甲，`data/missions/warriors/gotarget.abl`）和空的移動資料。`.fit` 寫了 `[MissionSettings] b GeneratedMap = TRUE`，遊戲載入時才建移動資料（`code/gen/genmap.*`：地圖邊緣或坡度超過 33 度的格子不可通行，這個值和原版地圖吻合）。`prepare_game_dir.sh` 不會產生它，跑聯機 `genmap` 前要先執行。`MC2_TRACK_UNITS=<秒>` 會定時記下每個單位的位置（`[track]`）。
+`scripts/genmap_poc.py <mc2srcdata> <game> [--seed N]` 從零寫出測試地圖 `gen_poc`：地形高度（從南邊伸出的山脊加隨機小丘）、地表色圖、合作模式 `.fit`（四個出生點、一台用 `GoTarget` 腳本的敵方機甲，`data/missions/warriors/gotarget.abl`）和空的移動資料。`.fit` 寫了 `[MissionSettings] b GeneratedMap = TRUE`，遊戲載入時才建移動資料（`code/gen/genmap.*`：地圖邊緣或坡度超過 33 度的格子不可通行，這個值和原版地圖吻合）。`prepare_game_dir.sh` 不會產生它，跑聯機 `genmap` 前要先執行。`MC2_TRACK_UNITS=<秒>` 會定時記下每個單位的位置（`[track]`）。`--stress N` 另外寫出 `gen_stress`：同一塊地形，N 台敵方機甲（最多 120，一個隊伍的上限）朝玩家出生點前進，聯機 `stress` 用它。
 
 若無法取得 LFS 動畫檔，可以用 1 秒的測試畫面代替（遊戲可正常執行，只是過場動畫是測試畫面）：
 
@@ -232,6 +232,9 @@ cd game && ./mc2
 |---|---|
 | `MC2_NET_LOG=2` | 標準輸出列出每一則網路訊息（預設 `1` 只列連線、加入、載入步驟等事件，`0` 關閉） |
 | `MC2_NET_STATEFILE=<檔案>` | 任務中每秒寫下所有單位的位置與狀態、擊殺／損失（客端用主機的任務時鐘），用來比對兩台電腦是否一致 |
+| `MC2_NET_TEST_ROSTER_START=<n>` | 僅測試用，每台電腦設同一個值：聯機編號從 n 開始發，少量單位也會用到高編號 |
+| `MC2_NET_TRAFFIC=<秒>` | 任務中每隔這麼多秒記下本機送出的流量：`[traffic] 時間 區間 連線數 存活單位 線上B/s 內容B/s 類型:B/s:則/s ...`（內容乘上收件人數；線上是 ENet 的總量，含標頭與重送） |
+| `MC2_PROFILE_SIM=<秒>` | 任務中記下尋路、單位更新、偵測、碰撞、任務腳本每幀的平均與最慢毫秒數（`[sim]`） |
 | `MC2_NET_TEST_CHARGE=1` | 只給自動測試用：主機在第 10 秒命令自己的單位攻擊最近的敵人 |
 | `MC2_NET_TEST_VERSION=<版本>`、`MC2_NET_TEST_PROTOCOL=<stamp>` | 只給自動測試用：假裝成另一個版本（房間廣播裡的遊戲版本、網路協定 stamp） |
 
@@ -251,6 +254,7 @@ cd game && ./mc2
 - `scripts/run_net_test.py game --scenario tutorial`：coop 房間的教學（`code/mptutorial.h`、`data/tutorial/coop.fit`），一個人分三次執行：進房間時的詢問、按「是」、用 Enter 和點擊翻頁、Esc 跳過、房間的「教學」按鈕重新開始；接著按「不再提示」，`options.cfg` 要記下 `ModeTutorialsOff`，重開遊戲後不再詢問。其他情境一開始就關掉詢問（`ModeTutorialsOff = 30`），以免擋住房間。
 - `scripts/run_net_test.py game --scenario mission`：兩人玩合作地圖 `coop01`（由 `scripts/build_coop_maps.py` 產生，見「合作地圖」）。雙方都要載入地圖上的敵軍（兩人份），主機的部隊衝向敵軍（`MC2_NET_TEST_CHARGE`），雙方看到的存活敵軍要一致。`MC2_COOP_TEST_OBJECTIVES=12` 讓主機每 12 秒完成下一個主要目標：各階段要依序完成（0、1、2，隱藏的第三階段觸發後是 4、5），第一波增援要離開集結點，雙方都要看到玩家勝利。開場時敵軍要一台不少（以前玩家機甲會佔掉最前面幾台敵方機甲的位置）。上面的 M2 情境都在 WetWork 上跑（`MC2_NET_TEST_MAP=mc2_m01`），以免碰到敵軍。
 - `scripts/run_net_test.py game --scenario genmap`：一個人在合作房間玩產生的地圖 `gen_poc`（先跑 `scripts/genmap_poc.py`，見「產生地圖」）。載入時要建好移動資料，敵方機甲要從山脊西側繞過北端走到東側的目標，不能穿過山脊。
+- `scripts/run_net_test.py game --scenario stress`：兩個玩家玩 `gen_stress`（`scripts/genmap_poc.py --stress 120`）：120 台敵方機甲（一個隊伍的上限）對玩家兩台。兩台電腦的聯機編號都從 130 開始，所以單位會用到 127 以上的編號（chunk 裡 8 位元）；兩邊的名單要一致、客端上每台敵機都要移動，另外照常比對位置和毀損。會印出兩台電腦的流量和每幀模擬成本。
 
 ### 房間裡的版本
 
