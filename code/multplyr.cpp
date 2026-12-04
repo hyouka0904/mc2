@@ -492,6 +492,7 @@ long MultiPlayer::update (void) {
 		if (isServer() && (mode == MULTIPLAYER_MODE_MISSION))
 			updateServer();
 		logState();
+		logTraffic();
 		if (net)
 			net->flush();
 	}
@@ -1188,6 +1189,66 @@ void MultiPlayer::logMessage (NETMESSAGE* message, bool sent) {
 // host, which forwards what others need. Messages are never delivered to the
 // sender itself (toSelf is ignored): callers apply their own changes.
 
+// MC2_NET_TRAFFIC=<seconds>: count what this machine sends per message type
+// (payload bytes times recipients) and log it every <seconds> of mission.
+static double trafficBytes[256];
+static long trafficCount[256];
+static long trafficEvery = -1;
+
+static void noteTraffic (const void* data, int dataSize, int recipients) {
+
+	if (trafficEvery < 0) {
+		const char* s = getenv("MC2_NET_TRAFFIC");
+		trafficEvery = s ? atol(s) : 0;
+	}
+	if (trafficEvery <= 0 || recipients <= 0)
+		return;
+	unsigned char type = *(const unsigned char*)data;
+	trafficBytes[type] += (double)dataSize * recipients;
+	trafficCount[type] += recipients;
+}
+
+void MultiPlayer::logTraffic (void) {
+
+	static float lastTime = -1.0f;
+	static uint32_t lastWire = 0;
+	if (trafficEvery <= 0 || !net || (mode != MULTIPLAYER_MODE_MISSION))
+		return;
+	float now = scenarioTime;
+	if (lastTime < 0.0f || now < lastTime) {
+		lastTime = now;
+		lastWire = net->totalSentBytes();
+		memset(trafficBytes, 0, sizeof(trafficBytes));
+		memset(trafficCount, 0, sizeof(trafficCount));
+		return;
+	}
+	float span = now - lastTime;
+	if (span < (float)trafficEvery)
+		return;
+	uint32_t wire = net->totalSentBytes();
+	double payload = 0.0;
+	for (long i = 0; i < 256; i++)
+		payload += trafficBytes[i];
+	long live = 0;
+	for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++)
+		if (moverRoster[i] && !moverRoster[i]->isDestroyed())
+			live++;
+	// one line: time, span, peers, live movers, wire and payload bytes/s,
+	// then type:bytes/s:messages/s for each type sent
+	fprintf(stderr, "[traffic] %.0f %.1f %d %ld %.0f %.0f", now, span, net->connectedCount(), live,
+		(double)(uint32_t)(wire - lastWire) / span, payload / span);
+	for (long i = 0; i < 256; i++)
+		if (trafficCount[i])
+			fprintf(stderr, " %ld:%.0f:%.1f", i, trafficBytes[i] / span, trafficCount[i] / span);
+	fprintf(stderr, "\n");
+	lastTime = now;
+	lastWire = wire;
+	memset(trafficBytes, 0, sizeof(trafficBytes));
+	memset(trafficCount, 0, sizeof(trafficCount));
+}
+
+//---------------------------------------------------------------------------
+
 void MultiPlayer::sendMessage (NETPLAYER player,
 							   void* data,
 							   int dataSize,
@@ -1198,13 +1259,18 @@ void MultiPlayer::sendMessage (NETPLAYER player,
 		return;
 	gosNetChannel channel = guaranteed ? gosNet_Reliable : gosNet_Unreliable;
 	if (!iAmHost) {
-		net->send(0, data, (size_t)dataSize, channel);
+		if (net->send(0, data, (size_t)dataSize, channel))
+			noteTraffic(data, dataSize, 1);
 		return;
 	}
-	if ((player == 0) || (player == MCGROUP_ALLPLAYERS) || (player == MCGROUP_INNERSPHERE) || (player == MCGROUP_CLAN))
+	if ((player == 0) || (player == MCGROUP_ALLPLAYERS) || (player == MCGROUP_INNERSPHERE) || (player == MCGROUP_CLAN)) {
 		net->broadcast(data, (size_t)dataSize, channel);
-	else if ((player != MCGROUP_SERVER) && (player != HOST_NETPLAYER))
-		net->send(NetPlayerToPeer(player), data, (size_t)dataSize, channel);
+		noteTraffic(data, dataSize, net->connectedCount());
+	}
+	else if ((player != MCGROUP_SERVER) && (player != HOST_NETPLAYER)) {
+		if (net->send(NetPlayerToPeer(player), data, (size_t)dataSize, channel))
+			noteTraffic(data, dataSize, 1);
+	}
 }
 
 //---------------------------------------------------------------------------

@@ -277,7 +277,17 @@ void MultiPlayer::addToMoverRoster (MoverPtr mover) {
 	for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++)
 		if (moverRoster[i] == mover)
 			return;
-	for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++)
+	// MC2_NET_TEST_ROSTER_START (tests, same value on every machine): hand
+	// out indices from there, so a small game uses the high ones
+	static long first = -1;
+	if (first < 0) {
+		const char* s = getenv("MC2_NET_TEST_ROSTER_START");
+		first = s ? atol(s) : 0;
+		if ((first < 0) || (first >= MAX_MULTIPLAYER_MOVERS))
+			first = 0;
+	}
+	for (long n = 0; n < MAX_MULTIPLAYER_MOVERS; n++) {
+		long i = (first + n) % MAX_MULTIPLAYER_MOVERS;
 		if (!moverRoster[i]) {
 			moverRoster[i] = mover;
 			mover->setNetRosterIndex(i);
@@ -287,6 +297,7 @@ void MultiPlayer::addToMoverRoster (MoverPtr mover) {
 				numMovers = i + 1;
 			return;
 		}
+	}
 	STOP(("MultiPlayer.addToMoverRoster: too many movers"));
 }
 

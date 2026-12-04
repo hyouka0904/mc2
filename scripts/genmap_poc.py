@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """M4 G0 (ROADMAP section 6): a map made by a program instead of the editor.
 
-    genmap_poc.py <mc2srcdata_dir> <game_dir> [--seed N]
+    genmap_poc.py <mc2srcdata_dir> <game_dir> [--seed N] [--stress N]
 
 Writes <game_dir>/data/missions/gen_poc.fit and .pak and the colour map
 <game_dir>/data/textures/gen_poc.burnin.tga. The map is flat ground with
@@ -15,6 +15,11 @@ The .pak carries no movement data: [MissionSettings] b GeneratedMap = TRUE
 makes the game build it from the heights when the mission loads
 (code/gen/genmap.cpp). Run the mission with MC2_TRACK_UNITS=<seconds> to
 log where the units are.
+
+--stress N also writes the map gen_stress: the same ground with N enemy
+mechs (at most 120, a team's limit) that start in a block west of the
+ridge and head for the players' drop zones, fighting what they meet. The
+net test's stress scenario uses it for many units at once.
 """
 import math
 import os
@@ -132,7 +137,20 @@ def tac_map(heights):
     return tga(128, 128, px, 32)
 
 
-def mission_fit(srcdata):
+STRESS_NAME = "gen_stress"
+STRESS_MAX = 120                # MAX_MOVERS_PER_TEAM (code/dteam.h)
+STRESS_SPACING = 160.0
+
+
+def stress_positions(count):
+    """count enemy start points in a block of rows of 12 around START."""
+    cols = 12
+    rows = (count + cols - 1) // cols
+    return [(START[0] + (i % cols - (cols - 1) / 2.0) * STRESS_SPACING,
+             START[1] + (i // cols - (rows - 1) / 2.0) * STRESS_SPACING) for i in range(count)]
+
+
+def mission_fit(srcdata, map_name=NAME, stress=0):
     """A co-op map ([MissionSettings] GameMode coop) on mc2_m01's settings:
     the players' four drop zones in the south-west, one enemy mech (the
     co-op enemy force, commander 7, run by the host) west of the ridge."""
@@ -153,9 +171,10 @@ def mission_fit(srcdata):
     set_key(get("Terrain"), "TerrainMinX", "f", "%f" % -HALF)
     set_key(get("Terrain"), "TerrainMinY", "f", "%f" % HALF)
     settings = get("MissionSettings")
-    set_key(settings, "MissionName", "st", '"%s"' % NAME)
+    set_key(settings, "MissionName", "st", '"%s"' % map_name)
     set_key(settings, "MissionNameUseResourceString", "b", "FALSE")
-    set_key(settings, "Blurb", "st", '"Generated map (M4 G0)"')
+    set_key(settings, "Blurb", "st", '"Generated map (M4 G0)"' if not stress else
+            '"Generated map, %d enemy mechs (stress test)"' % stress)
     set_key(settings, "BlurbUseResourceString", "b", "FALSE")
     set_key(settings, "MaximumNumberOfTeams", "ul", "1")
     set_key(settings, "MaximumNumberOfPlayers", "ul", "4")
@@ -169,7 +188,7 @@ def mission_fit(srcdata):
         if name.startswith("Player"):
             set_key(lines, "DefaultTeam", "ul", "0")
     set_key(get("NavMarkers"), "NumNavMarkers", "ul", "0")
-    blocks.append(["ColorMap", ['st ColorMapName = "%s"' % NAME]])
+    blocks.append(["ColorMap", ['st ColorMapName = "%s"' % map_name]])
 
     def part(commander, team, player, x, y, rotation, colour):
         return [("ul", "ObjectNumber", 45), ("ul", "ControlType", 2),
@@ -185,10 +204,17 @@ def mission_fit(srcdata):
     for i in range(4):          # the players' drop zones
         units.append(dict(profile="pmp_chopper", brain="PBrain", cells=[], statics=[],
                           part=part(i, i, True, PLAYER[0] + 256.0 * i, PLAYER[1], 0.0, -16711936)))
-    units.append(dict(profile="PMWRegular", brain="gotarget",
-                      cells=[(2, 1, 10.0), (9, 0, 1.0), (28, 0, 0.0)],
-                      statics=[(1, "TargetX", TARGET[0]), (1, "TargetY", TARGET[1])],
-                      part=part(ENEMY, ENEMY, False, START[0], START[1], 90.0, -65536)))
+    if not stress:
+        units.append(dict(profile="PMWRegular", brain="gotarget",
+                          cells=[(2, 1, 10.0), (9, 0, 1.0), (28, 0, 0.0)],
+                          statics=[(1, "TargetX", TARGET[0]), (1, "TargetY", TARGET[1])],
+                          part=part(ENEMY, ENEMY, False, START[0], START[1], 90.0, -65536)))
+    for x, y in stress_positions(stress):
+        # engage radius 500: they fight the players' mechs they meet
+        units.append(dict(profile="PMWRegular", brain="gotarget",
+                          cells=[(2, 1, 500.0), (9, 0, 1.0), (28, 0, 0.0)],
+                          statics=[(1, "TargetX", PLAYER[0] + 384.0), (1, "TargetY", PLAYER[1] + 300.0)],
+                          part=part(ENEMY, ENEMY, False, x, y, 225.0, -65536)))
     set_key(get("Warriors"), "NumWarriors", "ul", str(len(units)))
     set_key(get("Parts"), "NumParts", "ul", str(len(units)))
 
@@ -216,19 +242,28 @@ def mission_fit(srcdata):
     for i in range(4):
         out += ["[Commander%dGroup:0]" % i,
                 "l[12] Mates = %d,0,0,0,0,0,0,0,0,0,0,0," % (i + 1), ""]
-    out += ["[Commander%dGroup:0]" % ENEMY, "l[12] Mates = 5,0,0,0,0,0,0,0,0,0,0,0,", "",
-            "FITend", ""]
+    enemies = list(range(5, len(units) + 1))
+    for n, k in enumerate(range(0, len(enemies), 12)):
+        mates = enemies[k:k + 12]
+        out += ["[Commander%dGroup:%d]" % (ENEMY, n),
+                "l[12] Mates = " + "".join("%d," % m for m in mates + [0] * (12 - len(mates))), ""]
+    out += ["FITend", ""]
     return "\r\n".join(out)
 
 
 def main():
     args = sys.argv[1:]
-    seed = 1
-    if "--seed" in args:
-        i = args.index("--seed")
-        seed = int(args[i + 1])
-        del args[i:i + 2]
-    if len(args) != 2:
+    seed, stress = 1, 0
+    for flag in ("--seed", "--stress"):
+        if flag in args:
+            i = args.index(flag)
+            value = int(args[i + 1])
+            del args[i:i + 2]
+            if flag == "--seed":
+                seed = value
+            else:
+                stress = value
+    if len(args) != 2 or not 0 <= stress <= STRESS_MAX:
         raise SystemExit(__doc__)
     srcdata, game = args
     heights = heightfield(seed)
@@ -236,22 +271,24 @@ def main():
     textures = os.path.join(game, "data", "textures")
     os.makedirs(missions, exist_ok=True)
     os.makedirs(textures, exist_ok=True)
-    guid = random.Random(seed).getrandbits(128).to_bytes(16, "little")
-    packets = [
-        zlib_packet(terrain_packet(heights)),       # 0 terrain
-        zlib_packet(struct.pack("<I", 0)),          # 1 objects: none
-        (STORAGE_RAW, struct.pack("<I", 0)),        # 2 tactical map buildings: none
-        zlib_packet(tac_map(heights)),              # 3 tactical map
-        (STORAGE_NUL, b""),                         # 4 movement data: built at load
-        (STORAGE_RAW, guid),                        # last: the map's GUID
-    ]
-    write_pak(os.path.join(missions, NAME + ".pak"), packets)
-    with open(os.path.join(missions, NAME + ".fit"), "w", encoding="latin-1", newline="") as f:
-        f.write(mission_fit(srcdata))
-    with open(os.path.join(textures, NAME + ".burnin.tga"), "wb") as f:
-        f.write(colour_map(heights))
-    print("%s: %dx%d vertices, seed %d, ridge to y=%.0f" % (NAME, SIDE, SIDE, seed, RIDGE_END))
-
+    maps = [(NAME, 0)] + ([(STRESS_NAME, stress)] if stress else [])
+    for k, (name, enemies) in enumerate(maps):
+        guid = random.Random(seed if k == 0 else (seed << 8) + k).getrandbits(128).to_bytes(16, "little")
+        packets = [
+            zlib_packet(terrain_packet(heights)),       # 0 terrain
+            zlib_packet(struct.pack("<I", 0)),          # 1 objects: none
+            (STORAGE_RAW, struct.pack("<I", 0)),        # 2 tactical map buildings: none
+            zlib_packet(tac_map(heights)),              # 3 tactical map
+            (STORAGE_NUL, b""),                         # 4 movement data: built at load
+            (STORAGE_RAW, guid),                        # last: the map's GUID
+        ]
+        write_pak(os.path.join(missions, name + ".pak"), packets)
+        with open(os.path.join(missions, name + ".fit"), "w", encoding="latin-1", newline="") as f:
+            f.write(mission_fit(srcdata, name, enemies))
+        with open(os.path.join(textures, name + ".burnin.tga"), "wb") as f:
+            f.write(colour_map(heights))
+        print("%s: %dx%d vertices, seed %d, ridge to y=%.0f, %d enemy mechs" %
+              (name, SIDE, SIDE, seed, RIDGE_END, enemies or 1))
 
 if __name__ == "__main__":
     main()

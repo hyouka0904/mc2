@@ -322,6 +322,11 @@ void GosNetSession::broadcast(const void* data, size_t len, gosNetChannel ch, in
             send(i, data, len, ch);
 }
 
+uint32_t GosNetSession::totalSentBytes() const
+{
+    return host_ ? H(host_)->totalSentData : 0;
+}
+
 void GosNetSession::flush()
 {
     if (host_)

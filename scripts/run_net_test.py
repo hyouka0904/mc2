@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission]
+                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
 keys), each with its own user data directory, and talk over 127.0.0.1:
@@ -512,6 +512,82 @@ def check_ammo(host_dir, client_dir):
     return problems
 
 
+# stress: the generated map gen_stress (scripts/genmap_poc.py --stress 120)
+# with a team's limit of enemy mechs; the roster starts at index 130 on both
+# machines, so the units use net indices above 127 (8 bits in the chunks)
+STRESS_ENEMIES = 120
+STRESS_ROSTER_START = 130
+STRESS_ENV = {"MC2_NET_TEST_ROSTER_START": str(STRESS_ROSTER_START), "MC2_NET_TRAFFIC": "10"}
+STRESS_HOST_FRAMES = 16000
+STRESS_CLIENT_FRAMES = 15400
+
+
+def message_names():
+    """MCMSG_* names by number, from the enum in code/multplyr.h."""
+    text = open(os.path.join(REPO, "code", "multplyr.h"), errors="replace").read()
+    body = text[text.index("MCMSG_GENERIC"):]
+    body = body[:body.index("}")]
+    names = re.findall(r"\b(MCMSG_[A-Z0-9_]+)\b", body)
+    return {i: n[len("MCMSG_"):] for i, n in enumerate(names)}
+
+
+def traffic(log):
+    """[traffic] lines: (time, span, peers, live movers, wire B/s, payload
+    B/s, {type: (B/s, messages/s)})."""
+    rows = []
+    for line in log.splitlines():
+        if line.startswith("[traffic] "):
+            f = line.split()[1:]
+            types = {int(a): (float(b), float(c)) for a, b, c in (t.split(":") for t in f[6:])}
+            rows.append((float(f[0]), float(f[1]), int(f[2]), int(f[3]), float(f[4]), float(f[5]), types))
+    return rows
+
+
+def check_stress(host_dir, client_dir):
+    problems = []
+    logs = {}
+    for what, d in (("host", host_dir), ("client", client_dir)):
+        logs[what] = open(os.path.join(d, "game.log"), errors="replace").read()
+        got = re.findall(r"\[coop\] enemy force: (\d+) mechs", logs[what])
+        if not got or int(got[-1]) != STRESS_ENEMIES:
+            problems.append("%s loaded %s enemy mechs, not %d" % (what, got[-1] if got else "no", STRESS_ENEMIES))
+    h_units = load_state(os.path.join(host_dir, "state.txt"))[0]
+    c_units = load_state(os.path.join(client_dir, "state.txt"))[0]
+    common = sorted(set(h_units) & set(c_units))
+    if not common:
+        return problems + ["no common seconds in the state files"]
+    indices = sorted(h_units[common[0]])
+    if not indices or indices[0] < 128 or len(indices) < STRESS_ENEMIES + 2:
+        problems.append("roster indices %s..%s for %d units (expected %d.. for %d)" %
+                        (indices[0] if indices else "-", indices[-1] if indices else "-", len(indices),
+                         STRESS_ROSTER_START, STRESS_ENEMIES + 2))
+    if set(c_units[common[0]]) != set(indices):
+        problems.append("the client's roster differs from the host's")
+    # every enemy moved: their orders and positions reach the client
+    moved = [i for i in indices if h_units[common[0]][i][4] == ENEMY_TEAM and i in c_units[common[-1]]
+             and math.hypot(c_units[common[-1]][i][0] - c_units[common[0]][i][0],
+                            c_units[common[-1]][i][1] - c_units[common[0]][i][1]) > 200]
+    enemies = [i for i in indices if h_units[common[0]][i][4] == ENEMY_TEAM]
+    if len(moved) < len(enemies) * 0.9:
+        problems.append("only %d of %d enemy mechs moved on the client" % (len(moved), len(enemies)))
+    names = message_names()
+    for what in ("host", "client"):
+        rows = traffic(logs[what])
+        if not rows:
+            problems.append("%s logged no traffic" % what)
+            continue
+        wire = [r[4] for r in rows]
+        print("  %s sends %.1f KB/s on average, %.1f KB/s at most (%d peers, %d live units at the start)" %
+              (what, sum(wire) / len(wire) / 1024, max(wire) / 1024, rows[0][2], rows[0][3]))
+        total = defaultdict(float)
+        for r in rows:
+            for t, (b, _) in r[6].items():
+                total[t] += b / len(rows)
+        top = sorted(total.items(), key=lambda kv: -kv[1])[:5]
+        print("    payload by message: " + ", ".join("%s %.1f KB/s" % (names.get(t, t), b / 1024) for t, b in top))
+    return problems
+
+
 def check_mission(host_dir, client_dir):
     problems = []
     for what, d in (("host", host_dir), ("client", client_dir)):
@@ -637,7 +713,7 @@ def main():
     ap.add_argument("--renderer", default="gl")
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
-    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission", "genmap"), default="battle")
+    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission", "genmap", "stress"), default="battle")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
@@ -673,7 +749,7 @@ def main():
         # co-op: the budget shrinks when the client joins (about frame 2400
         # here, past 3000 on CI), which unreadies a drop prepared before
         host_preparation = (host_room_script() + click(1500, *START_GAME) +
-                            prepare_mech(4800 if args.scenario in ("coop", "ammo", "mission") else 1700) +
+                            prepare_mech(4800 if args.scenario in ("coop", "ammo", "mission", "stress") else 1700) +
                             click(start_frame, *START_GAME))
         if effects:
             # alone with burning units: the mission ends by itself, then Next
@@ -732,11 +808,16 @@ def main():
             if args.scenario == "mission":
                 env.update({"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "coop01",
                             "MC2_COOP_TEST_OBJECTIVES": "12"})
+            frames = HOST_FRAMES
+            if args.scenario == "stress":
+                env.update({"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "gen_stress"})
+                env.update(STRESS_ENV)
+                frames = STRESS_HOST_FRAMES
             script = host_preparation
             if args.scenario == "classic_ammo":
                 script = host_room_script() + click(1300, *UNLIMITED_AMMO) + host_preparation[len(host_room_script()):]
-            host, host_dir = start("host", script, HOST_FRAMES, game_dir, out, args.renderer,
-                                   display, env, captures="1350,%d" % (HOST_FRAMES - 10))
+            host, host_dir = start("host", script, frames, game_dir, out, args.renderer,
+                                   display, env, captures="1350,%d" % (frames - 10))
         host_log = os.path.join(host_dir, "game.log")
         while time.time() < deadline and host.poll() is None:
             if "[net] hosting" in open(host_log, errors="replace").read():
@@ -790,6 +871,9 @@ def main():
             # another ~2500 frames
             client, client_dir = start("client", script, 10500, game_dir, out, args.renderer, display, {},
                                        captures="2180,3650,4490,5500,5900,7700")
+        elif args.scenario == "stress":
+            client, client_dir = start("client", join_room_script() + prepare_mech(2200), STRESS_CLIENT_FRAMES,
+                                       game_dir, out, args.renderer, display, dict(STRESS_ENV))
         else:
             client, client_dir = start("client", join_room_script() + prepare_mech(2200), CLIENT_FRAMES, game_dir, out,
                                        args.renderer, display, {})
@@ -846,7 +930,7 @@ def main():
         problems = check_hostlost(client_dir, statuses["client"])
     else:
         problems = check(host_dir, client_dir, statuses["host"], statuses["client"], logistics, away, rejoin,
-                         abort, args.scenario == "mission")
+                         abort, args.scenario in ("mission", "stress"))
         if coop:
             problems += check_coop(host_dir, client_dir)
         if args.scenario == "ammo":
@@ -855,6 +939,8 @@ def main():
             problems += check_classic_ammo(host_dir, client_dir)
         if args.scenario == "mission":
             problems += check_mission(host_dir, client_dir)
+        if args.scenario == "stress":
+            problems += check_stress(host_dir, client_dir)
     for p in problems:
         print("  FAIL: " + p)
     if problems:

@@ -95,6 +95,9 @@ public:
     int connectedCount() const;
     std::string peerAddress(int peer) const;
     uint32_t peerRoundTripMs(int peer) const;
+    // Bytes this machine put on the wire (ENet headers and resends
+    // included); a 32-bit counter that wraps, so use differences.
+    uint32_t totalSentBytes() const;
     // Seconds without traffic before a peer counts as gone (default 10).
     void setTimeout(uint32_t ms);
 
