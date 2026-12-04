@@ -113,7 +113,8 @@ class aEdit: public aObject
 		void	handleMouse();
 		void	handleKeyboard();
 
-		int charLength( int index );
+		int charLength( int index );		// bytes of the UTF-8 character at index
+		int prevCharStart( int index );		// start of the character before index
 		
 
 		long cursorColor;

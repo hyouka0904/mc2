@@ -333,12 +333,6 @@ void aEdit::render()
 		if ( nMax > text.Length() )
 			nMax = text.Length();
 
-		if ( nMax > 1 )
-		{
-			if (isleadbyte( nMax -2 ) )
-				nMax -= 2;
-		}
-
 		int nXSelStart = (int)(globalX() + charXPos(nMin) - nLeftOffset + ENTRY_MARGIN);
 		int nXSelEnd = (int)(globalX() + charXPos(nMax) - nLeftOffset + ENTRY_MARGIN);
 		if (nXSelStart < globalX())
@@ -517,10 +511,7 @@ void aEdit:: backSpace(int nPosition)
 	nCharCount = 1;
 
 	if ( nPosition > 1 )
-	{
-		unsigned char* pPrev = _mbsdec( (const unsigned char*)(const char*)text, (const unsigned char*)(const char*)text + nPosition );		
-		nCharCount = (const unsigned char*)(const char*)text + nPosition - pPrev;
-	}
+		nCharCount = nPosition - prevCharStart( nPosition );
 
 	text.Remove( nPosition-nCharCount, nPosition-1 );
 	nInsertion2 = nInsertion1 = nPosition-nCharCount;
@@ -608,13 +599,7 @@ bool aEdit::handleFormattingKeys(int keycode)
 			{
 				if (nInsertion2)
 				{
-					int decrementCount = 1;
-					if ( nInsertion2 > 1  )
-					{
-						unsigned char* pPrev = _mbsdec( (const unsigned char*)(const char*)text, (const unsigned char*)(const char*)text + nInsertion2 );
-						decrementCount = (const unsigned char*)(const char*)text + nInsertion2 - pPrev;
-					}
-					nInsertion2-= decrementCount;
+					nInsertion2 = prevCharStart( nInsertion2 );
 				}
 			}
 			else
@@ -623,13 +608,7 @@ bool aEdit::handleFormattingKeys(int keycode)
 					nInsertion1 = nInsertion1<nInsertion2?nInsertion1:nInsertion2;
 				else if (nInsertion1)
 				{
-					int decrementCount = 1;
-					if ( nInsertion1 > 1 )
-					{
-						unsigned char* pPrev = _mbsdec( (const unsigned char*)(const char*)text, (const unsigned char*)(const char*)text + nInsertion2 );
-						decrementCount = (const unsigned char*)(const char*)text + nInsertion2 - pPrev;	
-					}
-					nInsertion1 -= decrementCount;
+					nInsertion1 = prevCharStart( nInsertion1 );
 				}
 				nInsertion2 = nInsertion1;
 			}
@@ -656,7 +635,7 @@ bool aEdit::handleFormattingKeys(int keycode)
 		case KEY_DELETE:
 			if (bExtendedKey) // must check this, the period key will get mixed up with this 
 			{
-				if (!clearSelection())
+				if (!clearSelection() && nInsertion1 < text.Length())
 					backSpace(nInsertion1+charLength(nInsertion1));
 				makeCursorVisible();
 				bCursorVisible=TRUE;
@@ -736,7 +715,7 @@ int		aEdit::findChar(int nXPos)
 	{
 		do
 		{	
-			pNext = _mbsinc( pCur );
+			pNext = pCur + charLength( (int)(pCur - pBegin) );
 			unsigned char tmp = *pNext;
 			*pNext = '\0';
 			nLastPos = nNextPos;
@@ -801,11 +780,31 @@ int aEdit::charLength( int index )
 	if ( index > text.Length() )
 		return 0;
 
-	char tmp = text[index];
-	if ( isleadbyte( tmp ) )
-		return 2;
+	// The text is UTF-8 (translated text, a name with accents): one
+	// character is one to four bytes. The original stepped by the system
+	// code page's double-byte characters, so Backspace removed one byte
+	// of a Chinese character at a time and left broken text.
+	const unsigned char* s = (const unsigned char*)(const char*)text;
+	int length = text.Length();
+	if ( index >= length )
+		return 0;
+	int count = 1;
+	while ( index + count < length && (s[index + count] & 0xC0) == 0x80 )
+		count++;
+	return count;
+}
 
-	return 1;
+int aEdit::prevCharStart( int index )
+{
+	const unsigned char* s = (const unsigned char*)(const char*)text;
+	if ( index > text.Length() )
+		index = text.Length();
+	if ( index <= 0 )
+		return 0;
+	index--;
+	while ( index > 0 && (s[index] & 0xC0) == 0x80 )
+		index--;
+	return index;
 }
 
 void aEdit::setFont( long resID )
