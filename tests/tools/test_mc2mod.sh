@@ -89,5 +89,30 @@ printf 'IDS_MM_EXIT\tLEAVE BASE\nIDS_NO_SUCH_TEXT\tx\n' > "$work/menu_text/conte
 printf 'IDS_MM_EXIT\tLEAVE BASE\n' > "$work/menu_text/content/localization/en/strings.txt"
 "$tool" check "$work/menu_text" | grep -q "^ok:" || fail "check: good text refused"
 
+# the sample mod "Mod Starter Kit" (F8): valid, one example of each kind,
+# and a copy of it is a new mod that is turned on
+kit="$repo/examples/mods/starter_kit"
+out=$("$tool" validate "$kit") || fail "starter kit invalid: $out"
+echo "$out" | grep -q "text: localization/zh-TW/strings.txt: 2 entries" || fail "starter kit text: $out"
+for f in data/art/mcl_mm_1.tga data/objects/compbas.csv data/sound/music27.wav data/sound/support.pak \
+         assets/graphics/agencyfb17.bmp assets/graphics/agencyfb17.glyph; do
+    [ -f "$kit/content/$f" ] || fail "starter kit lacks $f"
+done
+grep -q "^143,.*,ER Laser,.*,9.90," "$kit/content/data/objects/compbas.csv" || fail "starter kit: ER Laser damage"
+grep -q "^enabled = false" "$kit/mod.ini" || fail "the starter kit source must stay off (examples/mods tests)"
+"$tool" package "$kit" "$work/starter_kit.mc2mod" >/dev/null || fail "package starter kit"
+"$tool" new-from "$work/kit_copies" "$work/starter_kit.mc2mod" my_kit "My Kit" >/dev/null || fail "new-from package"
+"$tool" new-from "$work/kit_copies" "$kit" my_kit2 >/dev/null || fail "new-from folder"
+"$tool" new-from "$work/kit_copies" "$kit" my_kit2 >/dev/null && fail "new-from must refuse an existing mod"
+grep -q "^id = my_kit$" "$work/kit_copies/my_kit/mod.ini" || fail "new-from: id"
+grep -q "^name = My Kit$" "$work/kit_copies/my_kit/mod.ini" || fail "new-from: name"
+grep -q "^name\." "$work/kit_copies/my_kit/mod.ini" && fail "new-from: the kit's names in other languages stay"
+grep -q "^enabled = true$" "$work/kit_copies/my_kit/mod.ini" || fail "new-from: enabled"
+[ -f "$work/kit_copies/my_kit/guide/README.md" ] || fail "new-from: guide not copied"
+cmp -s "$kit/content/data/sound/support.pak" "$work/kit_copies/my_kit/content/data/sound/support.pak" ||
+    fail "new-from: content differs"
+"$tool" validate "$work/kit_copies/my_kit" | grep -q "ok: .*my_kit 0.1.0" || fail "new-from: copy invalid"
+"$tool" list "$work/kit_copies" | grep -q "^my_kit2" || fail "new-from: copy not listed"
+
 "$tool" bogus >/dev/null 2>&1; [ $? -eq 2 ] || fail "unknown command must exit 2"
 echo "PASS: mc2mod"

@@ -169,6 +169,9 @@ private:
     CheckResult check_;
     bool check_done_ = false;
     std::string new_id_, new_name_;
+    bool new_from_kit_ = false;
+    std::string starterKit() const;
+    bool createMod(const std::string& id, const std::string& name, bool from_kit);
     bool open_new_popup_ = false;
     // browser
     std::string filter_;
@@ -315,6 +318,8 @@ App::App(SDL_Window* w, SDL_Renderer* r, const Options& o) : window_(w), rendere
     else
         log(1, LS("Choose the game folder (File > Game folder).", "請選擇遊戲資料夾（檔案 > 遊戲資料夾）。"));
     scanMods();
+    if (!opts_.new_from_kit.empty())
+        createMod(opts_.new_from_kit, "", true);
     if (!opts_.open_mod.empty())
         mod_id_ = opts_.open_mod;
     if (!mod_id_.empty())
@@ -1002,6 +1007,44 @@ void App::drawNotices()
     }
 }
 
+// The sample mod shipped with the game (<game>/mods/starter_kit.mc2mod), or
+// its source folder in a source tree; "" when neither is there.
+std::string App::starterKit() const
+{
+    if (game_dir_.empty())
+        return std::string();
+    std::error_code ec;
+    for (const char* rel : {"mods/starter_kit.mc2mod", "mods/starter_kit", "../examples/mods/starter_kit"}) {
+        const std::string p = joinPath(game_dir_, rel);
+        if (fs::exists(p, ec))
+            return p;
+    }
+    return std::string();
+}
+
+bool App::createMod(const std::string& id, const std::string& name, bool from_kit)
+{
+    std::string err;
+    const std::string kit = from_kit ? starterKit() : std::string();
+    if (from_kit && kit.empty()) {
+        log(2, LS("The Mod Starter Kit is not in the game folder (mods/starter_kit.mc2mod).",
+                  "遊戲資料夾裡沒有「Mod 入門範本」（mods/starter_kit.mc2mod）。"));
+        return false;
+    }
+    const bool ok = from_kit ? mc2mod::createModFromTemplate(mods_dir_, kit, id, name,
+                                                             joinPath(user_dir_, "mods-cache"), &err)
+                             : mc2mod::createModSkeleton(mods_dir_, id, name, &err);
+    if (!ok) {
+        log(2, err);
+        return false;
+    }
+    scanMods();
+    openMod(id);
+    log(0, LS("Created ", "已建立 ") + mod_dir_ +
+               (from_kit ? LS(" (see guide/README.md)", "（說明在 guide/README.md）") : std::string()));
+    return true;
+}
+
 void App::drawNewModPopup()
 {
     if (open_new_popup_) {
@@ -1018,16 +1061,18 @@ void App::drawNewModPopup()
         if (!new_id_.empty() && !valid)
             ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "%s",
                                L("Use lowercase letters, digits, '_', '-' or '.'.", "只能用小寫英文字母、數字、_、- 或 .。"));
+        const bool has_kit = !starterKit().empty();
+        if (has_kit) {
+            if (ImGui::RadioButton(L("Empty mod", "空白 Mod"), !new_from_kit_))
+                new_from_kit_ = false;
+            if (ImGui::RadioButton(L("Copy of the Mod Starter Kit (one example of each kind of change, with a guide)",
+                                     "複製「Mod 入門範本」（每種修改各一個範例，附說明）"),
+                                   new_from_kit_))
+                new_from_kit_ = true;
+        }
         ImGui::BeginDisabled(!valid);
         if (ImGui::Button(L("Create", "建立"))) {
-            std::string err;
-            if (mc2mod::createModSkeleton(mods_dir_, new_id_, new_name_, &err)) {
-                scanMods();
-                openMod(new_id_);
-                log(0, LS("Created ", "已建立 ") + mod_dir_);
-            } else {
-                log(2, err);
-            }
+            createMod(new_id_, new_name_, has_kit && new_from_kit_);
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndDisabled();

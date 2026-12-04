@@ -2805,12 +2805,27 @@ void __stdcall gos_TextDraw( const char *Message, ... )
 
     va_end(ap);
 
-    // MC2_TEST_SHOW_TEXT=<part> (tests): reports the first drawn text that
-    // contains <part>, so a test sees which text is on the screen
-    static const char* show = getenv("MC2_TEST_SHOW_TEXT");
-    if (show && *show && strstr(text, show)) {
-        fprintf(stderr, "[text] shown: %s\n", text);
-        show = nullptr;
+    // MC2_TEST_SHOW_TEXT=<part>[|<part>...] (tests): reports the first drawn
+    // text that contains each part ("=<text>": that is the whole text), so a
+    // test sees which text is on the screen
+    static std::vector<std::string> show = [] {
+        std::vector<std::string> parts;
+        const char* v = getenv("MC2_TEST_SHOW_TEXT");
+        for (std::string rest = v ? v : ""; !rest.empty();) {
+            const size_t bar = rest.find('|');
+            if (bar)
+                parts.push_back(rest.substr(0, bar));
+            rest = bar == std::string::npos ? std::string() : rest.substr(bar + 1);
+        }
+        return parts;
+    }();
+    for (size_t i = 0; i < show.size(); ++i) {
+        const std::string& part = show[i];
+        if (part[0] == '=' ? part.compare(1, std::string::npos, text) == 0 : strstr(text, part.c_str()) != nullptr) {
+            fprintf(stderr, "[text] shown: %s\n", text);
+            show.erase(show.begin() + i);
+            break;
+        }
     }
 
     gosASSERT(g_gos_renderer);

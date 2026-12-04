@@ -41,6 +41,7 @@ mods/
 [mod]
 id = laser_rebalance          ; lower-case letters, digits, _ . -; must be unique
 name = Laser Rebalance
+name.zh-TW = 雷射平衡          ; optional: the name (and description.<code>) shown in that language
 version = 1.2.0
 author = Your Name
 description = Rebalances laser weapons
@@ -154,6 +155,7 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 | Command | Description |
 |---|---|
 | `new` | Create a mod skeleton (`mod.ini`, `content/data/...`, README) |
+| `new-from` | Copy a mod (folder or `.mc2mod`) as a new one with its own id, such as the [Mod Starter Kit](#mod-starter-kit): `mc2mod new-from mods <game>/mods/starter_kit.mc2mod my_mod "My Mod"` |
 | `validate` | Check the manifest, that `content/` is not empty, and for file names that differ only in case |
 | `list` | List installed mods |
 | `resolve` | Show the load order, files provided by several mods, and all errors (exit code 1 on errors) |
@@ -174,7 +176,7 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 
 The window has four parts:
 
-- **Left: mods.** Create or pick a mod and edit `mod.ini` in a form (name, version, required mods, conflicts). Before saving it checks the id, the version syntax, and whether required mods are installed in a matching version. Below are the mod's files; "Start the game with this mod" runs the game with only this mod (and the mods it needs).
+- **Left: mods.** Create (empty, or a copy of the [Mod Starter Kit](#mod-starter-kit)) or pick a mod and edit `mod.ini` in a form (name, version, required mods, conflicts). Before saving it checks the id, the version syntax, and whether required mods are installed in a matching version. Below are the mod's files; "Start the game with this mod" runs the game with only this mod (and the mods it needs).
 - **Middle: game files.** Every file of the game folder and its `.fst` archives, with search and a type filter. Green files are replaced or added by the mod.
 - **Middle, "Game text" tab.** Every text of the game with its English original, the game's translation and the mod's version, in the language chosen at the top (English, the installed language packs and the languages the mod adds). Search finds names and texts. Pick a text, change it, and "Save into the mod" writes it to `localization/<language>/strings.txt`; the check under the box says at once whether the game can use it (placeholders, font names) and saving is refused when it cannot. "Use the game's text" removes the mod's version.
 - **Right: the selected file.** "Add to mod" copies it to the right place under `content/`; then, by type:
@@ -263,10 +265,27 @@ mc2mod model import out/atlas.glb mods/my_atlas --game ~/MechCommander2 --as dat
 ./mc2 -mods ../examples/mods -modpack ../examples/modpacks/red_menu_pack/modpack.ini
 ```
 
+## Mod Starter Kit
+
+The game ships a sample mod, **Mod Starter Kit** (`mods/starter_kit.mc2mod` in the game folder, id `starter_kit`, off by default). It has one small, visible example of each kind of change, and its `guide/` folder says for each one which file changed, how to make the change and how to see it:
+
+| Example | File | What you see |
+|---|---|---|
+| Texture | `data/art/mcl_mm_1.tga` | "MOD STARTER KIT" stamp at the bottom of the main menu |
+| Text | `localization/en`, `zh-TW/strings.txt` | ENCYCLOPEDIA button reads "ENCYCLOPEDIA (MOD)" / 「百科全書（Mod）」 |
+| Unit stats | `data/objects/compbas.csv` | ER Laser damage 2.5 → 9.9 in the 'Mech lab (and its help line, a text) |
+| Music | `data/sound/music27.wav` | The main menu music is a short tune |
+| Packet file | `data/sound/support.pak` | Packet 0 (a support sound) is a beep |
+| Font | `assets/graphics/agencyfb17.*` | Main menu buttons in bold (English; Traditional Chinese uses the language pack's fonts) |
+
+To try it: Options, Mods tab, tick "Mod Starter Kit", Apply and restart. To learn from it: in Mod Studio choose New mod, "Copy of the Mod Starter Kit"; the copy is your own mod (new id, on) to change. Its source is `examples/mods/starter_kit/`; `scripts/make_starter_kit.py <game folder>` makes its changed files again from the original game files, and `scripts/prepare_game_dir.sh` packages it into the game folder. The stats change makes it an authoritative mod: in a LAN game every player needs it.
+
 ## Tests
 
 | Test | What it covers |
 |---|---|
 | `unit_mods` | 18 cases: versions and requirements, INI parsing, manifest error reporting, modpacks, dependency ordering, automatically added dependencies, missing dependency / version mismatch / cycle / conflict, optional dependencies, overlay and case handling, skeleton and validation, game-side hooks |
 | `tool_mc2mod` | Runs the whole workflow through `mc2mod` (create → add content → validate → add dependency → resolve → which → broken modpack) and checks the examples |
+| `tool_mc2mod`, `tool_modstudio` (starter kit) | The kit is valid and has every example; `new-from` and Mod Studio's `--new-from-kit` make a working copy |
+| Flows `starter_kit`, `starter_kit_stats`, `starter_kit_off` | With the kit on (`mods.cfg`), all six files are opened (`MC2_TEST_MOD_FILES`), its text shows in both languages and the 'Mech lab shows 9.9; installed but off, nothing of it is used |
 | Screenshot tests `main_menu_mods` / `main_menu_modpack` | Start the game with the example mod and modpack and check that the menu background turns blue and red respectively |

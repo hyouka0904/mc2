@@ -41,6 +41,7 @@ mods/
 [mod]
 id = laser_rebalance          ; 小寫英數與 _ . -，必須唯一
 name = Laser Rebalance
+name.zh-TW = 雷射平衡          ; 選填：該語言顯示的名稱（說明用 description.<代碼>）
 version = 1.2.0
 author = 你的名字
 description = 調整雷射武器數值
@@ -154,6 +155,7 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 | 指令 | 說明 |
 |---|---|
 | `new` | 建立 Mod 骨架（`mod.ini`、`content/data/...`、README） |
+| `new-from` | 複製一個 Mod（資料夾或 `.mc2mod`）成為有自己代號的新 Mod，例如 [Mod 入門範本](#mod-入門範本)：`mc2mod new-from mods <遊戲>/mods/starter_kit.mc2mod my_mod "My Mod"` |
 | `validate` | 檢查 manifest、`content/` 是否為空、是否有只差大小寫的檔名 |
 | `list` | 列出已安裝的 Mod |
 | `resolve` | 顯示載入順序、被多個 Mod 提供的檔案與所有錯誤（有錯誤時結束碼為 1） |
@@ -174,7 +176,7 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 
 畫面分成四塊：
 
-- **左邊：Mod**。建立或選擇 Mod，用表單編輯 `mod.ini`（名稱、版本、需要的 Mod、衝突）。存檔前會檢查代號、版本格式，以及需要的 Mod 是否已安裝、版本是否符合。下方列出 Mod 裡的檔案，按「用這個 Mod 啟動遊戲」會只開這個 Mod（和它需要的 Mod）啟動遊戲。
+- **左邊：Mod**。建立（空白，或複製 [Mod 入門範本](#mod-入門範本)）或選擇 Mod，用表單編輯 `mod.ini`（名稱、版本、需要的 Mod、衝突）。存檔前會檢查代號、版本格式，以及需要的 Mod 是否已安裝、版本是否符合。下方列出 Mod 裡的檔案，按「用這個 Mod 啟動遊戲」會只開這個 Mod（和它需要的 Mod）啟動遊戲。
 - **中間：遊戲檔案**。列出遊戲資料夾和 `.fst` 封存檔裡的所有檔案，可以搜尋、依類型篩選。綠色的是 Mod 已經取代或新增的檔案。
 - **中間的「遊戲文字」分頁**。依上方選的語言（英文、已安裝的語言包和 Mod 新增的語言），列出遊戲每一條文字的英文原文、遊戲譯文和 Mod 版本，可以搜尋名稱和文字。選一條修改，按「存入 Mod」寫進 `localization/<語言>/strings.txt`；輸入框下方即時顯示遊戲能不能用（佔位符、字型檔名），不能用時不准存。「改回遊戲原文」會移除 Mod 的版本。
 - **右邊：選取的檔案**。按「加入 Mod」複製到 `content/` 的正確位置，再依類型修改：
@@ -263,10 +265,27 @@ mc2mod model import out/atlas.glb mods/my_atlas --game ~/MechCommander2 --as dat
 ./mc2 -mods ../examples/mods -modpack ../examples/modpacks/red_menu_pack/modpack.ini
 ```
 
+## Mod 入門範本
+
+遊戲附了一個範例 Mod「**Mod 入門範本**」（英文 Mod Starter Kit；遊戲資料夾的 `mods/starter_kit.mc2mod`，代號 `starter_kit`，預設不啟用）。每一類修改各有一個小而明顯的例子，`guide/` 資料夾逐項說明改了哪個檔、怎麼改、怎麼看效果：
+
+| 例子 | 檔案 | 看到什麼 |
+|---|---|---|
+| 貼圖 | `data/art/mcl_mm_1.tga` | 主選單下方出現「MOD STARTER KIT」字樣 |
+| 文字 | `localization/en`、`zh-TW/strings.txt` | 百科全書按鈕顯示 "ENCYCLOPEDIA (MOD)"／「百科全書（Mod）」 |
+| 單位數值 | `data/objects/compbas.csv` | 機甲實驗室裡 ER Laser 傷害 2.5 → 9.9（下方說明是文字，也一起改） |
+| 音樂 | `data/sound/music27.wav` | 主選單音樂換成一段短旋律 |
+| 封包檔 | `data/sound/support.pak` | 第 0 個封包（支援音效）換成嗶聲 |
+| 字型 | `assets/graphics/agencyfb17.*` | 主選單按鈕變粗體（英文；繁中用語言包的字型） |
+
+試玩：選項 → Mod 分頁 → 勾選「Mod Starter Kit」→ 套用並重啟。拿來學：在 Mod Studio 選「新增 Mod」→「複製『Mod 入門範本』」，得到一個屬於自己的 Mod（新代號、已啟用）可以直接改。原始檔在 `examples/mods/starter_kit/`；`scripts/make_starter_kit.py <遊戲資料夾>` 從原版遊戲檔重新做出它改過的檔案，`scripts/prepare_game_dir.sh` 把它打包進遊戲資料夾。因為改了數值，它屬於會影響遊戲的 Mod：區網對戰時每個玩家都要有。
+
 ## 測試
 
 | 測試 | 內容 |
 |---|---|
 | `unit_mods` | 18 個案例：版本與版本要求、INI 解析、manifest 錯誤回報、Modpack、依賴排序、自動帶入依賴、缺少依賴 / 版本不符 / 循環 / 衝突、選用依賴、覆蓋層與大小寫、骨架與檢查、遊戲端掛勾 |
 | `tool_mc2mod` | 以 `mc2mod` 走完整個製作流程（建立 → 加內容 → 檢查 → 加依賴 → 解析 → 查詢 → 錯誤的 Modpack），並檢查範例 |
+| `tool_mc2mod`、`tool_modstudio`（入門範本） | 範本有效、每個例子都在；`new-from` 和 Mod Studio 的 `--new-from-kit` 做出可用的複本 |
+| 流程 `starter_kit`、`starter_kit_stats`、`starter_kit_off` | 啟用範本（`mods.cfg`）時六個檔案都被開啟（`MC2_TEST_MOD_FILES`）、兩種語言都顯示它的文字、機甲實驗室顯示 9.9；裝了但未啟用時完全不使用 |
 | 截圖比對 `main_menu_mods` / `main_menu_modpack` | 實際啟動遊戲載入範例 Mod 與 Modpack，確認畫面上的貼圖分別被換成藍色與紅色 |

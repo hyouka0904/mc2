@@ -1,0 +1,4 @@
+# Mod Starter Kit: English text it changes (see guide/02-text.md)
+IDS_MM_ENCYCLOPEDIA	ENCYCLOPEDIA (MOD)
+# The help line under the mech lab names the damage too (guide/03-stats.md)
+IDS_HELP_COMP143	ER LASER     Damage:  9.9     Rate of Fire: 2.4     Heat: 5.0\nAdvantage: Range extended to medium.\nDisadvantage: Generates more heat than the Laser.

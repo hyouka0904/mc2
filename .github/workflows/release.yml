@@ -271,6 +271,7 @@ jobs:
             game/data/
             game/assets/
             game/localization/
+            game/mods/
             game/*.fst
             game/*.cfg
             game/testtxm.tga

@@ -21,6 +21,7 @@ struct Options {
     std::string text_lang;       // --text <code>: open the Game text tab in that language
     std::string text_search;     // --text-search <words>
     std::string set_text;        // --set-text IDS_NAME=text: change it in the mod (tests)
+    std::string new_from_kit;    // --new-from-kit <id>: new mod copied from the Mod Starter Kit
     bool update_check = true;    // --no-update-check
 };
 

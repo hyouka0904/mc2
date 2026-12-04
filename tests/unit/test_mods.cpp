@@ -226,13 +226,16 @@ TEST(mod_manifest_parse)
 {
     ModManifest m;
     std::vector<std::string> errors;
-    REQUIRE(ModManifest::parse("[mod]\nid = laser_pack\nname = Laser Pack\nversion = 2.1\nauthor = me\n"
+    REQUIRE(ModManifest::parse("[mod]\nid = laser_pack\nname = Laser Pack\nname.zh-TW = \xe9\x9b\xb7\xe5\xb0\x84\n"
+                               "description.zh-TW = d\nversion = 2.1\nauthor = me\n"
                                "priority = -3\nenabled = no\n[dependencies]\ncore = ^1.0\n"
                                "[optional]\nfancy_ui = >=2\n[conflicts]\nold_lasers = *\n",
                                "/mods/laser_pack", &m, &errors));
     CHECK(errors.empty());
     CHECK(m.id == "laser_pack");
     CHECK(m.name == "Laser Pack");
+    CHECK(m.names.size() == 1 && m.names["zh-tw"] == "\xe9\x9b\xb7\xe5\xb0\x84"); // keys are lowercase
+    CHECK(m.descriptions.size() == 1 && m.descriptions["zh-tw"] == "d");
     CHECK(m.version.toString() == "2.1.0");
     CHECK(m.priority == -3);
     CHECK(!m.enabled);

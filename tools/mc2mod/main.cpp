@@ -2,6 +2,7 @@
 // mc2mod - create, check and inspect MechCommander 2 mods and modpacks.
 //
 //   mc2mod new <mods_dir> <id> [name...]        scaffold a new mod
+//   mc2mod new-from <mods_dir> <mod> <id> [name...]  copy a mod (folder or .mc2mod) as a new one
 //   mc2mod new-pack <modpack.ini> <id> <mod[=req]>...
 //                                               write a modpack manifest
 //   mc2mod validate <mod_dir|package.mc2mod>... check mods (exit 1 on errors),
@@ -37,6 +38,7 @@ static int usage()
     fprintf(stderr,
             "usage:\n"
             "  mc2mod new <mods_dir> <id> [name...]\n"
+            "  mc2mod new-from <mods_dir> <mod folder|.mc2mod> <id> [name...]\n"
             "  mc2mod new-pack <modpack.ini> <id> <mod[=requirement]>...\n"
             "  mc2mod validate <mod_dir|package.mc2mod>...\n"
             "  mc2mod install <package.mc2mod> <mods_dir>\n"
@@ -106,6 +108,21 @@ int main(int argc, char** argv)
             return 1;
         }
         printf("created %s/%s (edit mod.ini, put files under content/)\n", argv[2], argv[3]);
+        return 0;
+    }
+
+    if (cmd == "new-from" && argc >= 5) {
+        std::string name;
+        for (int i = 5; i < argc; ++i)
+            name += (name.empty() ? "" : " ") + std::string(argv[i]);
+        std::error_code ec;
+        const std::string cache = (std::filesystem::temp_directory_path(ec) / "mc2mod-packages").string();
+        std::string err;
+        if (!createModFromTemplate(argv[2], argv[3], argv[4], name, cache, &err)) {
+            printf("error: %s\n", err.c_str());
+            return 1;
+        }
+        printf("created %s/%s from %s\n", argv[2], argv[4], argv[3]);
         return 0;
     }
 

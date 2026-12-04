@@ -40,5 +40,13 @@ grep -q "^IDS_MM_EXIT	LEAVE BASE$" "$work/mods/smoke/content/localization/en/str
 [ ! -e "$work/mods/smoke/content/localization/zh-TW/strings.txt" ] || fail "a text with other placeholders was saved"
 "$tool" check "$work/mods/smoke" | grep -q "^ok:" || fail "mc2mod check refuses the saved text"
 
+# New mod from the Mod Starter Kit (F8): the game ships it as mods/starter_kit.mc2mod
+mkdir -p "$work/game/mods"
+"$tool" package "$repo/examples/mods/starter_kit" "$work/game/mods/starter_kit.mc2mod" >/dev/null || fail "package kit"
+out=$("$studio" --game "$work/game" --mods "$work/mods" --new-from-kit learn --lang zh \
+      --screenshot "$work/shot_kit.png" 2>&1) || fail "studio (kit) exited with an error: $out"
+grep -q "^id = learn$" "$work/mods/learn/mod.ini" || fail "no mod made from the starter kit: $out"
+[ -f "$work/mods/learn/content/data/sound/support.pak" ] || fail "starter kit content not copied: $out"
+
 "$studio" --version | grep -q "mod studio" || fail "--version"
 echo "PASS: mc2modstudio"

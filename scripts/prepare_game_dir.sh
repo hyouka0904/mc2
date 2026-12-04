@@ -87,6 +87,11 @@ done
 mkdir -p "$game_dir/data/missions"
 cp -R "$repo_dir"/data/missions/. "$game_dir/data/missions/"
 python3 "$repo_dir/scripts/build_coop_maps.py" "$data_dir" "$game_dir"
+# the sample mod "Mod Starter Kit" (off until the player turns it on in
+# Options > Mods), packaged like a mod players download
+mkdir -p "$game_dir/mods"
+"$build_dir/out/tools/mc2mod/mc2mod" package "$repo_dir/examples/mods/starter_kit" \
+    "$game_dir/mods/starter_kit.mc2mod" >/dev/null
 # precompiled shaders for the non-OpenGL backends, when the build made them
 if [ -d "$build_dir/shaders_out" ]; then
     rm -rf "$game_dir/shaders/compiled"

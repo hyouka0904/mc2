@@ -391,8 +391,9 @@ FLOWS["mods_tab"] = {
               click(2400, *OK_DIALOG["ok"]),                                 # restart
     "frames": 2600,
     "quits": True,
-    "expect": ["[mods] back to the mods (pending: blue_main_menu=off red_main_menu=on)",
-               "[mods] apply: not now (pending: blue_main_menu=off red_main_menu=on)",
+    # (the game's own mods folder adds "starter_kit=off" to the lists)
+    "expect": ["[mods] back to the mods (pending: blue_main_menu=off red_main_menu=on",
+               "[mods] apply: not now (pending: blue_main_menu=off red_main_menu=on",
                "[mods] changes discarded", "options: cancelled", "options: saved",
                "[mods] saved: blue_main_menu=off red_main_menu=on", "restart: would start"],
     "check": mods_tab_checks,
@@ -426,6 +427,53 @@ FLOWS["mod_text_off"] = {
                   "expect": ["[text] shown: \u96e2\u958b"]},
     },
     "forbid": ["LEAVE BASE", "\u96e2\u958b\u57fa\u5730"],
+}
+
+# The sample mod "Mod Starter Kit" (F8) ships off in <game>/mods; mods.cfg
+# turns it on. Each of its six files is really opened, its text shows in
+# both languages, and the mech lab shows its ER Laser damage (2.5 -> 9.9).
+STARTER_KIT_ON = {"mods.cfg": "[mods]\nstarter_kit = on\n"}
+STARTER_KIT_FILES = ["data/art/mcl_mm_1.tga", "data/objects/compbas.csv", "data/sound/music27.wav",
+                     "data/sound/support.pak", "assets/graphics/agencyfb17.bmp",
+                     "assets/graphics/agencyfb17.glyph"]
+FLOWS["starter_kit"] = {
+    "args": [],
+    "user_text": STARTER_KIT_ON,
+    "env": {"MC2_TEST_MOD_FILES": "1"},
+    "script": [],
+    "frames": 800,
+    "expect": ["1. starter_kit 1.0.0"] +
+              ["[mods] file: %s from starter_kit" % f for f in STARTER_KIT_FILES if "agencyfb17" not in f],
+    "by_language": {
+        # the zh-TW pack has its own fonts: the kit's font is used in English only
+        "en": {"env": {"MC2_TEST_SHOW_TEXT": "ENCYCLOPEDIA (MOD)"},
+               "expect": ["[text] shown: ENCYCLOPEDIA (MOD)"] +
+                         ["[mods] file: %s from starter_kit" % f for f in STARTER_KIT_FILES if "agencyfb17" in f]},
+        "zh-TW": {"env": {"MC2_TEST_SHOW_TEXT": "\u767e\u79d1\u5168\u66f8\uff08Mod\uff09"},
+                  "expect": ["[text] shown: \u767e\u79d1\u5168\u66f8\uff08Mod\uff09"]},
+    },
+}
+FLOWS["starter_kit_stats"] = {
+    "args": [],
+    "user_text": STARTER_KIT_ON,
+    "script": FLOWS["mech_swap"]["script"][:-5],  # select the Atlas's ER laser
+    "frames": 1800,
+    # the damage bar's number, and the help line (a game text the kit changes too)
+    "expect": ["[text] shown: 9.9\n"],
+    "by_language": {
+        "en": {"env": {"MC2_TEST_SHOW_TEXT": "=9.9|Damage:  9.9"},
+               "expect": ["[text] shown: ER LASER     Damage:  9.9"]},
+        "zh-TW": {"env": {"MC2_TEST_SHOW_TEXT": "=9.9|\u50b7\u5bb3\uff1a9.9"},
+                  "expect": ["\u50b7\u5bb3\uff1a9.9"]},
+    },
+}
+# Installed but off (the default): nothing of it is used
+FLOWS["starter_kit_off"] = {
+    "args": [],
+    "env": {"MC2_TEST_MOD_FILES": "1"},
+    "script": [],
+    "frames": 800,
+    "forbid": ["from starter_kit", "(MOD)", "\uff08Mod\uff09"],
 }
 
 FLOWS["mods_after_restart"] = {
@@ -518,6 +566,9 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
         dest = os.path.join(user_dir, rel)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         shutil.copy(src, dest)
+    for rel, content in flow.get("user_text", {}).items():
+        with open(os.path.join(user_dir, rel), "w") as f:
+            f.write(content)
     for rel in flow.get("seed_files", []):
         src = os.path.join(out, flow["seed_from"], "User Data", "MechCommander2", rel)
         if not os.path.exists(src):

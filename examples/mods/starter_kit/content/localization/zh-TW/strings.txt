@@ -1,0 +1,4 @@
+# Mod Starter Kit：要改的繁體中文文字（見 guide/02-text.md）
+IDS_MM_ENCYCLOPEDIA	百科全書（Mod）
+# 機甲實驗室下方的說明也寫了傷害（見 guide/03-stats.md）
+IDS_HELP_COMP143	增程雷射     傷害：9.9    射速：2.4    發熱：5.0\n優點：射程增至中距。\n缺點：比雷射產熱高。

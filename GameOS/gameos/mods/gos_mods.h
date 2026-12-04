@@ -33,6 +33,8 @@ bool gos_ModsActive();
 struct gos_ModInfo {
     std::string id;          // "" for a folder or package that cannot be read
     std::string name, version, author, description;
+    // per language code (lowercase): mod.ini name.<code>, description.<code>
+    std::map<std::string, std::string> names, descriptions;
     std::string source;      // folder or .mc2mod file
     bool on = false;         // chosen (or enabled by default)
     bool active = false;     // in use in this run

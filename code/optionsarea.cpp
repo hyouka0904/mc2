@@ -1558,6 +1558,16 @@ static bool pointIn( const GUI_RECT& r )
 	return mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
 }
 
+// A mod's name or description in the current language (mod.ini name.<code>)
+static const std::string& inLanguage( const std::map<std::string, std::string>& texts, const std::string& fallback )
+{
+	std::string code = gos_LanguageCode();
+	for ( char& c : code )
+		c = (char)tolower( (unsigned char)c );
+	auto it = texts.find( code );
+	return it != texts.end() ? it->second : fallback;
+}
+
 void OptionsMods::init( const GUI_RECT& r )
 {
 	area = r;
@@ -1618,7 +1628,7 @@ void OptionsMods::setOn( const std::string& id, bool on )
 	auto nameOf = [&]( const std::string& mid ) {
 		for ( const gos_ModInfo& m : mods )
 			if ( m.id == mid )
-				return m.name;
+				return inLanguage( m.names, m.name );
 		return mid;
 	};
 	message.clear();
@@ -1771,7 +1781,7 @@ void OptionsMods::render()
 			GUI_RECT tick = { box.left + 3, box.top + 3, box.right - 2, box.bottom - 2 };
 			drawRect( tick, usable ? 0xff1e94ff : 0xff858585 );
 		}
-		text( m.name.c_str(), r.left + 22, r.top + 2, 300, 14, m.problem.empty() ? white : grey );
+		text( inLanguage( m.names, m.name ).c_str(), r.left + 22, r.top + 2, 300, 14, m.problem.empty() ? white : grey );
 		text( m.version.c_str(), r.left + 330, r.top + 2, 70, 14, grey );
 		int state = 0;
 		DWORD stateColor = orange;
@@ -1807,7 +1817,7 @@ void OptionsMods::render()
 			snprintf( buf, sizeof( buf ), fmt, m.version.c_str(), m.author.empty() ? "-" : m.author.c_str() );
 			text( buf, area.left + 12, detailTop, width, 14, grey );
 		}
-		const std::string& more = m.problem.empty() ? m.description : m.problem;
+		const std::string& more = m.problem.empty() ? inLanguage( m.descriptions, m.description ) : m.problem;
 		text( more.c_str(), area.left + 12, detailTop + 16, width, 32, m.problem.empty() ? white : red );
 	}
 	else

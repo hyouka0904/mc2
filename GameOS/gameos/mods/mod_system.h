@@ -85,6 +85,9 @@ struct Dependency {
 struct ModManifest {
     std::string id;            // [a-z0-9_.-], unique
     std::string name;
+    // "name.<language code> = ..." and "description.<code> = ..." in [mod]:
+    // the texts shown in that language (codes lowercase: "zh-tw")
+    std::map<std::string, std::string> names, descriptions;
     Version version;
     std::string author;
     std::string description;
@@ -291,6 +294,12 @@ bool isPackageFile(const std::string& path); // *.mc2mod (any case)
 // README. Fails if the directory exists or the id is invalid.
 bool createModSkeleton(const std::string& mods_dir, const std::string& id, const std::string& name,
                        std::string* error);
+// Creates <mods_dir>/<id>/ as a copy of another mod (a folder or a .mc2mod
+// package, unpacked into cache_dir), such as the sample "Mod Starter Kit":
+// mod.ini gets the new id and name, version 0.1.0 and enabled = true.
+bool createModFromTemplate(const std::string& mods_dir, const std::string& template_path,
+                           const std::string& id, const std::string& name,
+                           const std::string& cache_dir, std::string* error);
 // Writes a modpack.ini listing `mods` (each "id" or "id=requirement").
 bool createModpack(const std::string& path, const std::string& id, const std::string& name,
                    const std::vector<std::string>& mods, std::string* error);

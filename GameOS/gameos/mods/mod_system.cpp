@@ -305,6 +305,16 @@ bool ModManifest::parse(const std::string& text, const std::string& dir, ModMani
         errors->push_back(where + ": [mod] version is missing or invalid (e.g. 1.0.0)");
     v = ini.get("mod", "name");
     m.name = v ? *v : m.id;
+    auto mod_section = ini.sections.find("mod");
+    if (mod_section != ini.sections.end())
+        for (const auto& kv : mod_section->second)
+            for (const auto& field : {std::make_pair("name.", &m.names),
+                                      std::make_pair("description.", &m.descriptions)}) {
+                const std::string prefix = field.first;
+                if (kv.first.size() > prefix.size() && kv.first.compare(0, prefix.size(), prefix) == 0 &&
+                    !kv.second.empty())
+                    (*field.second)[kv.first.substr(prefix.size())] = kv.second;
+            }
     if ((v = ini.get("mod", "author"))) m.author = *v;
     if ((v = ini.get("mod", "description"))) m.description = *v;
     if ((v = ini.get("mod", "priority")) && !parseInt(*v, &m.priority))
@@ -774,6 +784,67 @@ bool createModSkeleton(const std::string& mods_dir, const std::string& id, const
         if (error) *error = "cannot write files in " + dir.string();
         return false;
     }
+    return true;
+}
+
+bool createModFromTemplate(const std::string& mods_dir, const std::string& template_path,
+                           const std::string& id, const std::string& name,
+                           const std::string& cache_dir, std::string* error)
+{
+    auto fail = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    if (!isValidModId(id))
+        return fail("invalid mod id '" + id + "' (use a-z, 0-9, _ . -)");
+    const fs::path dir = fs::path(mods_dir) / id;
+    std::error_code ec;
+    if (fs::exists(dir, ec))
+        return fail(dir.string() + " already exists");
+    std::string src = template_path;
+    if (isPackageFile(template_path)) {
+        std::vector<std::string> errors;
+        if (!unpackPackage(template_path, cache_dir, &src, &errors))
+            return fail(template_path + ": " + (errors.empty() ? "cannot unpack" : errors.front()));
+    }
+    if (!fs::is_regular_file(fs::path(src) / "mod.ini", ec))
+        return fail(src + " is not a mod (no mod.ini)");
+    fs::create_directories(dir.parent_path(), ec);
+    fs::copy(src, dir, fs::copy_options::recursive, ec);
+    if (ec)
+        return fail("cannot copy " + src + " to " + dir.string() + ": " + ec.message());
+
+    // the [mod] keys that make it a new mod; the rest of mod.ini stays
+    std::ifstream in((dir / "mod.ini").string());
+    std::ostringstream out;
+    std::string line, section;
+    while (std::getline(in, line)) {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        std::string t = line;
+        t.erase(0, t.find_first_not_of(" \t"));
+        if (!t.empty() && t[0] == '[') {
+            section = t;
+        } else if (section == "[mod]") {
+            const std::string key = t.substr(0, t.find_first_of(" \t="));
+            if (key == "id")
+                line = "id = " + id;
+            else if (key == "name")
+                line = "name = " + (name.empty() ? id : name);
+            else if (key == "version")
+                line = "version = 0.1.0";
+            else if (key == "enabled")
+                line = "enabled = true";
+            else if (key.compare(0, 5, "name.") == 0)
+                continue; // the template's names in other languages
+        }
+        out << line << "\n";
+    }
+    in.close();
+    std::ofstream ini((dir / "mod.ini").string(), std::ios::trunc);
+    ini << out.str();
+    if (!ini)
+        return fail("cannot write " + (dir / "mod.ini").string());
     return true;
 }
 

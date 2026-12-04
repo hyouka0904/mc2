@@ -8,6 +8,9 @@
 #include <memory>
 #include <mutex>
 #include <set>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <stdio.h>
 #include <string>
 
@@ -46,6 +49,8 @@ void listInstalled()
         gos_ModInfo i;
         i.id = m->id;
         i.name = m->name.empty() ? m->id : m->name;
+        i.names = m->names;
+        i.descriptions = m->descriptions;
         i.version = m->version.toString();
         i.author = m->author;
         i.description = m->description;
@@ -258,6 +263,25 @@ void gos_CheckGamePath(const char* path)
         fprintf(stderr, "[l10n] non-ASCII game file path: %s\n", path);
 }
 
+// MC2_TEST_MOD_FILES=1 (tests): the first time the game opens a mod's file,
+// "[mods] file: <game path> from <mod id>" on stderr, so a test sees that
+// every kind of mod file was really used
+static void logModFile(const char* game_path, const mc2mod::Overlay::Entry& e)
+{
+    static const bool on = [] {
+        const char* v = getenv("MC2_TEST_MOD_FILES");
+        return v && *v && strcmp(v, "0") != 0;
+    }();
+    if (!on)
+        return;
+    static std::mutex lock;
+    static std::set<std::string> seen;
+    std::lock_guard<std::mutex> guard(lock);
+    const std::string key = mc2mod::normalizePath(game_path);
+    if (seen.insert(key).second)
+        fprintf(stderr, "[mods] file: %s from %s\n", key.c_str(), e.mod_id.c_str());
+}
+
 const char* gos_ModResolvePath(const char* game_path)
 {
     // every game file lookup passes here (File::open, fileExists, gos_ModPathOr)
@@ -265,6 +289,8 @@ const char* gos_ModResolvePath(const char* game_path)
     if (!g_mods || !game_path)
         return nullptr;
     const mc2mod::Overlay::Entry* e = g_mods->overlay.find(game_path);
+    if (e)
+        logModFile(game_path, *e);
     return e ? e->real_path.c_str() : nullptr;
 }
 

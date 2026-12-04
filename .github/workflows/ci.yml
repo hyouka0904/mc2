@@ -91,6 +91,7 @@ jobs:
             build/out/data_tools/makersp
             build/out/data_tools/pak
             build/out/text_tool/text_tool
+            build/out/tools/mc2mod/mc2mod
             build/shaders_out/
 
   e2e:
@@ -130,7 +131,7 @@ jobs:
             libopengl0 libgl1 libglx0 libglx-mesa0 libgl1-mesa-dri \
             libvulkan1 mesa-vulkan-drivers vulkan-validationlayers \
             xvfb x11-utils imagemagick ffmpeg python3-pil python3-numpy fonts-noto-cjk
-          chmod +x build/mc2 build/out/data_tools/* build/out/text_tool/text_tool
+          chmod +x build/mc2 build/out/data_tools/* build/out/text_tool/text_tool build/out/tools/mc2mod/mc2mod
 
       - name: Build game data and the language packs
         env:
