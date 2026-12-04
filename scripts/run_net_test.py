@@ -4,6 +4,7 @@
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
                     [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress]
+                    [--language zh-TW]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
 keys), each with its own user data directory, and talk over 127.0.0.1:
@@ -22,7 +23,9 @@ Checks: the client found and joined the room, both machines passed every
 step of the loading handshake, there was a fight (units knocked out, kills
 counted), both machines agree on destroyed and disabled units and on the
 kill/loss tallies, live units are within a couple of map cells of each
-other, and neither game logged a STOP, assertion or crash.
+other, and neither game logged a STOP, assertion or crash, nor a translated
+file name (scripts/log_checks.py; any scenario). --language zh-TW plays the
+client in Traditional Chinese (the host where there is no client).
 
 --scenario logistics: each player buys a mech, assigns a pilot and returns
 to the room. The client reopens preparation, backs out (still ready: its
@@ -82,6 +85,7 @@ and client/capture_001560.png (dialog).
 """
 
 import argparse
+import glob
 import math
 import random
 import re
@@ -97,6 +101,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 from run_screenshot_tests import FAST_ARGS, FIXED_ARGS, start_xvfb  # noqa: E402
 from run_flow_tests import FORBIDDEN, click  # noqa: E402
+from log_checks import l10n_problems  # noqa: E402
 
 MP_BUTTON = (402, 264)        # main menu: Multiplayer
 LAN = (406, 150)              # connection type: Local network
@@ -126,7 +131,7 @@ DIALOG_YES = (474, 394)       # abort confirmation: Yes
 # Set in main(): each run uses its own UDP port (MC2_NET_TEST_PORT), so
 # several scenarios can run on one machine at once; only captured frames are
 # drawn unless --draw-every-frame, and each frame takes at least 3 ms
-RUN = {"port": 27015, "args": FAST_ARGS}
+RUN = {"port": 27015, "args": FAST_ARGS, "language": None, "language_games": ()}
 
 # Every scenario; scripts/run_e2e.py runs them all
 SCENARIOS = ("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo",
@@ -174,6 +179,9 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
             prefs = f.read()
         if not tutorials:
             prefs = prefs.replace("b Tutorials = TRUE\r\n", "b Tutorials = TRUE\r\nl ModeTutorialsOff = 30\r\n")
+        if RUN["language"] and name.startswith(RUN["language_games"]):
+            # pilots talk with their picture or video: the lookup by name runs
+            prefs = re.sub(r"b PilotVideos = \w+", "b PilotVideos = true", prefs)
         for cfg in ("options.cfg", "orgprefs.cfg"):
             with open(os.path.join(user_dir, cfg), "w", newline="") as f:
                 f.write(prefs)
@@ -189,6 +197,9 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
                MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir,
                MC2_NET_STATEFILE=os.path.join(work, "state.txt"),
                MC2_NET_TEST_PORT=str(RUN["port"]), **extra_env)
+    if RUN["language"] and name.startswith(RUN["language_games"]):
+        env["MC2_LANGUAGE"] = RUN["language"]
+        env["MC2_L10N_MARK"] = "1"  # untranslated text counts as translated
     cmd = ([os.path.join(game_dir, "mc2")] + RUN["args"] +
            ["-renderer", renderer, "-input-script", script_path, "-exit-after", str(frames),
             "-capture-frames", captures or "%d" % (frames - 10), "-capture-dir", work])
@@ -201,6 +212,15 @@ CONTACT_VISUAL = 5  # code/dcontact.h
 
 
 ENEMY_TEAM = 7  # code/coop/coopmission.h
+
+
+def l10n_problems_in(out):
+    """Translated file names in any game of the run (scripts/log_checks.py)."""
+    problems = []
+    for log in sorted(glob.glob(os.path.join(out, "*", "game.log"))):
+        problems += l10n_problems(open(log, errors="replace").read(),
+                                  os.path.basename(os.path.dirname(log)))
+    return problems
 
 
 def load_state(path):
@@ -746,7 +766,15 @@ def main():
                     help="UDP port of the room (default: a random one from 28000)")
     ap.add_argument("--draw-every-frame", action="store_true",
                     help="draw the frames that are not captured too (slower)")
+    ap.add_argument("--language", help="the client (the host where there is none) plays in "
+                    "this language (zh-TW): a mixed room, and translated text in a mission")
     args = ap.parse_args()
+    if args.language:
+        if not os.path.exists(os.path.join(args.game_dir, "localization", args.language, "strings.tsv")):
+            sys.exit("no %s patch in the game directory (scripts/build_zh_tw_patch.py)" % args.language)
+        RUN["language"] = args.language
+        RUN["language_games"] = (("host", "tutorial") if args.scenario in ("effects", "genmap", "solo", "tutorial")
+                                 else ("client",))
     RUN["port"] = args.port or random.randrange(28000, 32000, 2)
     # Both games follow frame-numbered scripts: they must keep the same pace
     # even when other jobs load the machine (a frame needs about 1.5 ms)
@@ -763,6 +791,7 @@ def main():
         finally:
             xvfb.kill()
         print("net test (tutorial, %s): logs in %s" % (args.renderer, out))
+        problems += l10n_problems_in(out)
         for p in problems:
             print("  FAIL: " + p)
         print("PASS" if not problems else "FAILED")
@@ -977,6 +1006,7 @@ def main():
             problems += check_mission(host_dir, client_dir)
         if args.scenario == "stress":
             problems += check_stress(host_dir, client_dir)
+    problems += l10n_problems_in(out)
     for p in problems:
         print("  FAIL: " + p)
     if problems:

@@ -4,12 +4,15 @@
 
     run_flow_tests.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
                       [--only NAME,...] [--jobs N] [--draw-every-frame]
+                      [--language zh-TW]
 
 Each flow plays the real game headless (Xvfb 800x600, fixed time step,
 scripted mouse and keys) with a fresh user data directory whose path has
 upper case letters and a space (as ~/.local/share/MechCommander2 or
 "Application Support" do), and must finish before the timeout without a
-STOP, assertion or crash in the log:
+STOP, assertion or crash in the log, nor a translated file name
+(scripts/log_checks.py). --language zh-TW plays them all in Traditional
+Chinese:
 
   options        main menu -> Options: every tab, Accept keeps the resolution
   encyclopedia   every section, Close
@@ -38,10 +41,6 @@ STOP, assertion or crash in the log:
                  opens the update dialog, Later closes it
   pause_menu     after a box selection: pause menu Quick Save, Quick Load,
                  Options -> Accept, Exit -> Yes
-
-  <flow>_zh      options, encyclopedia, campaign, mech_designs,
-                 mp_connection_back, pause_menu and update_notice in
-                 Traditional Chinese
 
   old_campaign_save  Load Game with the campaign save of every release in
                  tests/saves (the oldest format must keep loading)
@@ -74,6 +73,7 @@ from concurrent.futures import ThreadPoolExecutor
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 from run_screenshot_tests import FAST_ARGS, FIXED_ARGS, start_xvfb  # noqa: E402
+from log_checks import L10N_ERRORS  # noqa: E402
 
 
 def combo(frame, key):
@@ -352,16 +352,12 @@ FLOWS["pause_menu"] = {
     "quits": True,
 }
 
-# The same screens in Traditional Chinese (other fonts, wider text, the
-# localized resource strings and file names). Needs the zh-TW patch in the
-# game directory (scripts/build_zh_tw_patch.py).
-ZH_TW = {"MC2_LANGUAGE": "zh-TW"}
-for _base in ("options", "encyclopedia", "campaign", "mech_designs", "mp_connection_back",
-              "pause_menu", "update_notice"):
-    FLOWS[_base + "_zh"] = dict(FLOWS[_base], env=ZH_TW,
-                                expect=FLOWS[_base].get("expect", []) + ["language: zh-TW"])
+# --language zh-TW plays every flow in Traditional Chinese (other fonts,
+# wider text, the localized resource strings): run_e2e.py does that with
+# one renderer, so each flow runs once in each language. Needs the zh-TW
+# patch in the game directory (scripts/build_zh_tw_patch.py).
 
-FORBIDDEN = ["STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation"]
+FORBIDDEN = ["STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation"] + list(L10N_ERRORS)
 
 
 def print_thumbnails(work):
@@ -413,14 +409,19 @@ def release_server(version):
     return server
 
 
-def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=FAST_ARGS):
+def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=FAST_ARGS,
+             language=None):
     work = os.path.join(out, name)
     shutil.rmtree(work, ignore_errors=True)
     user_dir = os.path.join(work, "User Data", "MechCommander2")
     os.makedirs(user_dir)
     for cfg in ("options.cfg", "orgprefs.cfg"):
         shutil.copy(os.path.join(game_dir, "minprefs.cfg"), os.path.join(user_dir, cfg))
-    for key, value in flow.get("prefs", {}).items():
+    prefs = dict(flow.get("prefs", {}))
+    if language:
+        # pilots talk with their picture or video: the lookup by name runs
+        prefs.setdefault("PilotVideos", "true")
+    for key, value in prefs.items():
         # "b UseNonWeaponEffects = false" -> value; the game reads options.cfg
         path = os.path.join(user_dir, "options.cfg")
         lines = open(path, errors="replace").read().splitlines()
@@ -457,9 +458,13 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     captures = list(range(100, frames + 1, 100))
     env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
                MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir, **flow.get("env", {}))
-    if flow.get("env") == ZH_TW and not os.path.exists(
-            os.path.join(game_dir, "localization", "zh-TW", "strings.tsv")):
-        return ["no zh-TW patch in the game directory (scripts/build_zh_tw_patch.py)"]
+    expect = list(flow.get("expect", []))
+    if language:
+        if not os.path.exists(os.path.join(game_dir, "localization", language, "strings.tsv")):
+            return ["no %s patch in the game directory (scripts/build_zh_tw_patch.py)" % language]
+        env["MC2_LANGUAGE"] = language
+        env["MC2_L10N_MARK"] = "1"  # untranslated text counts as translated
+        expect.append("language: " + language)
     cmd = ([os.path.join(game_dir, "mc2")] + flow["args"] + fixed_args +
            ["-renderer", renderer, "-input-script", script, "-exit-after", str(frames),
             "-capture-frames", ",".join(map(str, captures)), "-capture-dir", work])
@@ -487,7 +492,7 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
             problems.append("still running at frame %d (should have quit)" % frames)
     elif not last:
         problems.append("no capture of frame %d" % frames)
-    problems += ["log lacks %r" % e for e in flow.get("expect", []) if e not in text]
+    problems += ["log lacks %r" % e for e in expect if e not in text]
     problems += ["log has %r" % b for b in FORBIDDEN if b in text]
     if "check" in flow:
         problems += flow["check"](text)
@@ -523,6 +528,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2, help="flows at a time")
     ap.add_argument("--draw-every-frame", action="store_true",
                     help="draw the frames that are not captured too (slower)")
+    ap.add_argument("--language", help="play every flow in this language (zh-TW)")
     args = ap.parse_args()
 
     game_dir = os.path.abspath(args.game_dir)
@@ -545,7 +551,7 @@ def main():
             if dep in names:
                 done[dep].wait()
             problems = run_flow(name, flow, game_dir, out, args.renderer, display,
-                                args.timeout, fixed_args)
+                                args.timeout, fixed_args, args.language)
         except Exception as e:  # report, never leave a dependant waiting
             problems = ["test script error: %r" % e]
         finally:

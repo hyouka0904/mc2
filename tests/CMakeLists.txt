@@ -14,7 +14,8 @@
 #  unit_netlayout     LAN wire structures match the protocol stamp
 #  unit_coopconfig    new LAN modes' settings (data/coop)
 #  unit_modifiers     new LAN modes' stat multipliers and status effects
-#  zh_tw_translations zh-TW strings.txt names, placeholders, duplicates
+#  zh_tw_translations zh-TW strings.txt names, placeholders, duplicates, file names
+#  unit_l10n_mark     MC2_L10N_MARK: which texts count as untranslated
 #  unit_mods          mod system: versions, manifests, modpacks, load order, overlay
 #  unit_modkit        mod studio formats: tga/txm/png, fst, pak, tgl<->glTF, fonts,
 #                     sound, shader compiler, mod projects and zip packages
@@ -104,6 +105,11 @@ set_tests_properties(unit_sound PROPERTIES ENVIRONMENT "SDL_AUDIODRIVER=dummy")
 
 mc2_add_unit_test(unit_heap
     SOURCES unit/test_heap.cpp
+    INCLUDES ${COMMON_INCLUDE_DIRS}
+    LIBS gameos windows MC2::SDL MC2::Mixer ZLIB::ZLIB ${ADDITIONAL_LIBS})
+
+mc2_add_unit_test(unit_l10n_mark
+    SOURCES unit/test_l10n_mark.cpp
     INCLUDES ${COMMON_INCLUDE_DIRS}
     LIBS gameos windows MC2::SDL MC2::Mixer ZLIB::ZLIB ${ADDITIONAL_LIBS})
 

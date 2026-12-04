@@ -3,8 +3,11 @@
 
 Every line is "IDS_NAME<TAB>translation". The check fails when a name is not
 in res/strings/strings.res.h, has no English text in strings.res.cpp, is
-translated twice (by name or number), or when its printf placeholders differ
-from the English text (the game would format garbage or crash).
+translated twice (by name or number), when its printf placeholders differ
+from the English text (the game would format garbage or crash), or when an
+English text that names a file (a font such as "AgencyFB11.d3f") is
+translated to anything but another ASCII file name: game files are named
+in ASCII, so the translated game would not find it.
 Runs in ctest (zh_tw_translations); build_zh_tw_patch.py uses the result.
 """
 
@@ -13,6 +16,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+FILE_NAME = re.compile(r"^[A-Za-z0-9_./\\-]+\.[A-Za-z0-9]{2,4}$")
 PRINTF_TOKEN = re.compile(r"%%|%[-+#0 ]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|ll|[hljztL])?[diouxXfFeEgGaAcspn]")
 
 
@@ -51,6 +55,10 @@ def load_translations(root=ROOT):
         if PRINTF_TOKEN.findall(originals[symbol]) != PRINTF_TOKEN.findall(translation):
             errors.append(f"{where}: {symbol} placeholders {PRINTF_TOKEN.findall(translation)} "
                           f"differ from the English {PRINTF_TOKEN.findall(originals[symbol])}")
+            continue
+        if FILE_NAME.match(originals[symbol]) and not FILE_NAME.match(translation):
+            errors.append(f"{where}: {symbol} names the file {originals[symbol]!r}; its translation "
+                          f"{translation!r} is not a file name (game files are named in ASCII)")
             continue
         names.add(symbol)
         entries[number] = translation

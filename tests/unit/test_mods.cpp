@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Tests for the mod system (GameOS/gameos/mods): versions and requirements,
 // manifests, modpacks, load order, the file overlay, scaffolding and the
-// in-game hook gos_ModResolvePath().
+// in-game hook gos_ModResolvePath() with its check for translated file names.
 
 #include "mc2test.h"
 
@@ -440,4 +440,17 @@ TEST(game_hook_refuses_broken_setups)
     CHECK(report.find("needs 'ghost'") != std::string::npos);
     CHECK(!gos_ModsInit(nullptr, (t.path / "no_such_pack.ini").string().c_str(), &report));
     CHECK(report.find("cannot read") != std::string::npos);
+}
+
+TEST(game_hook_flags_translated_file_names)
+{
+    // game data names are ASCII and relative; translated text is not
+    CHECK(!gos_IsBadGamePath("data/movies/repair.tga"));
+    CHECK(!gos_IsBadGamePath(nullptr));
+    CHECK(gos_IsBadGamePath("data/movies/\xe4\xbf\xae\xe7\x90\x86.tga"));
+    CHECK(gos_IsBadGamePath("data\\missions\\caf\xe9.fit"));
+    // the user's own folders may hold any characters
+    CHECK(!gos_IsBadGamePath("/home/\xe4\xbd\xbf\xe7\x94\xa8/.local/share/x.fit"));
+    CHECK(!gos_IsBadGamePath("C:\\Users\\\xe4\xbd\xbf\\save.fit"));
+    CHECK(!gos_IsBadGamePath("\\\\server\\\xe4\xbd\xbf\\save.fit"));
 }

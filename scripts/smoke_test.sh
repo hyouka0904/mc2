@@ -84,6 +84,11 @@ if grep -qE 'OpenGL Error|Segmentation|Aborted|ASSERT:|VERIFY:' "$log"; then
     echo "FAIL: errors in log:"; grep -E 'OpenGL Error|Segmentation|Aborted|ASSERT:|VERIFY:' "$log" | head -5; failed=1
 fi
 
+# translated text used as a file name (scripts/log_checks.py)
+if grep -qE '\[l10n\] non-ASCII game file path|\[pilot\] no picture' "$log"; then
+    echo "FAIL: translated file names:"; grep -E '\[l10n\]|\[pilot\] no picture' "$log" | head -5; failed=1
+fi
+
 # Mean brightness 0..1; a black frame means nothing was rendered.
 brightness=$(convert "$shot" -colorspace Gray -format '%[fx:mean]' info:)
 if awk "BEGIN { exit !($brightness < 0.02) }"; then

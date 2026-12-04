@@ -38,6 +38,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GOLDEN = os.path.join(REPO, "tests", "golden")
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 import compare_screenshots  # noqa: E402
+from log_checks import l10n_problems  # noqa: E402
 
 FIXED_ARGS = ["-fixedstep", "33", "-seed", "1", "-windowed"]
 # Frames that are not captured run all of the game's code but are not drawn:
@@ -163,6 +164,9 @@ def main():
                     status = "timeout"
             if status != 0:
                 print("  FAIL: game exited with %s (log: %s)" % (status, log_path))
+                failed = True
+            for p in l10n_problems(open(log_path, errors="replace").read()):
+                print("  FAIL: " + p)
                 failed = True
             if args.gpu_validation:
                 with open(log_path, errors="replace") as log:

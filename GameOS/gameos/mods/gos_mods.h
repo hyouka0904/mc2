@@ -26,6 +26,13 @@ const char* gos_ModResolvePath(const char* game_path);
 
 // The mod file for `game_path` if a mod provides one, else `game_path`.
 // For loaders outside the file layer (fonts, shaders, gos textures).
+// True for a relative path with a non-ASCII byte: game data is ASCII, so
+// such a name came from translated text. gos_CheckGamePath() reports it
+// once on stderr ("[l10n] non-ASCII game file path"); every lookup through
+// gos_ModResolvePath() is checked.
+bool gos_IsBadGamePath(const char* path);
+void gos_CheckGamePath(const char* path);
+
 inline const char* gos_ModPathOr(const char* game_path)
 {
     const char* mod_path = gos_ModResolvePath(game_path);

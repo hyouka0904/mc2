@@ -5,7 +5,10 @@
 
 #include <filesystem>
 #include <memory>
+#include <mutex>
+#include <set>
 #include <stdio.h>
+#include <string>
 
 namespace {
 
@@ -77,8 +80,39 @@ bool gos_ModsActive()
     return g_mods != nullptr;
 }
 
+bool gos_IsBadGamePath(const char* path)
+{
+    if (!path)
+        return false;
+    // Absolute paths are the user's (saves, settings, mods, -datapath) and
+    // may hold any characters; game data is named relative to the game
+    // directory, and every name the game ships is ASCII.
+    if (path[0] == '/' || path[0] == '\\' || (path[0] && path[1] == ':'))
+        return false;
+    for (const unsigned char* c = (const unsigned char*)path; *c; ++c)
+        if (*c >= 0x80)
+            return true;
+    return false;
+}
+
+void gos_CheckGamePath(const char* path)
+{
+    if (!gos_IsBadGamePath(path))
+        return;
+    // Translated text used as a file name: the file is never found in a
+    // translated game (the zh-TW pilot pictures were looked up by the
+    // Chinese name). Reported once per path; the tests fail on it.
+    static std::mutex lock;
+    static std::set<std::string> seen;
+    std::lock_guard<std::mutex> guard(lock);
+    if (seen.insert(path).second)
+        fprintf(stderr, "[l10n] non-ASCII game file path: %s\n", path);
+}
+
 const char* gos_ModResolvePath(const char* game_path)
 {
+    // every game file lookup passes here (File::open, fileExists, gos_ModPathOr)
+    gos_CheckGamePath(game_path);
     if (!g_mods || !game_path)
         return nullptr;
     const mc2mod::Overlay::Entry* e = g_mods->overlay.find(game_path);

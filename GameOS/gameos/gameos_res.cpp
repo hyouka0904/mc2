@@ -1,9 +1,13 @@
 #include "gameos.hpp"
 #include "strres.h"
 
+#include <ctype.h>
+#include <mutex>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <string>
+#include <unordered_map>
 #include <SDL3/SDL_loadso.h>
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_filesystem.h>
@@ -143,6 +147,58 @@ const char* __stdcall gos_GetEnglishResourceString(HSTRRES handle, DWORD id)
     return gos_GetResourceString(handle, id);
 }
 
+// MC2_L10N_MARK=1 (tests): text that is still English comes back as
+// \u300c...\u300d, so it is not ASCII either. A shown text that the code
+// uses as a file name then fails the test (gos_CheckGamePath) before
+// anyone translates it. Left alone: text that is already translated, has
+// no letters outside printf conversions (numbers, "%d / %d") or names a
+// file (font names, "x.d3f").
+static bool markUntranslated()
+{
+    static const bool on = [] {
+        const char* v = getenv("MC2_L10N_MARK");
+        return v && *v && strcmp(v, "0") != 0;
+    }();
+    return on;
+}
+
+bool gos_ShouldMarkString(const char* str)
+{
+    bool letters = false, space = false;
+    for (const unsigned char* c = (const unsigned char*)str; *c; ++c) {
+        if (*c >= 0x80)
+            return false; // translated
+        if (*c == '%') { // a printf conversion is not a word: "%d / %d"
+            while (c[1] && strchr("0123456789.-+ #*lhzjtL", c[1]))
+                ++c;
+            if (c[1])
+                ++c;
+            continue;
+        }
+        letters |= isalpha(*c) != 0;
+        space |= *c == ' ';
+    }
+    if (!letters)
+        return false;
+    const char* dot = strrchr(str, '.');
+    const size_t ext = dot ? strlen(dot + 1) : 0;
+    if (!space && dot && ext >= 2 && ext <= 4)
+        return false; // a file name
+    return true;
+}
+
+static const char* markedString(DWORD id, const char* str)
+{
+    static std::mutex lock;
+    // the texts stay for the whole run (a language change restarts the game)
+    static std::unordered_map<DWORD, std::string> marked;
+    std::lock_guard<std::mutex> guard(lock);
+    auto it = marked.find(id);
+    if (it == marked.end())
+        it = marked.emplace(id, std::string("\xe3\x80\x8c") + str + "\xe3\x80\x8d").first;
+    return it->second.c_str();
+}
+
 const char* __stdcall gos_GetResourceString(HSTRRES handle, DWORD id)
 {
     static const char* dummy_string_res = "missing string res";
@@ -154,5 +210,7 @@ const char* __stdcall gos_GetResourceString(HSTRRES handle, DWORD id)
         fprintf(stderr, "Requested string id: %d not found, return dummy string\n", id);
         return dummy_string_res;
     }
+    if (markUntranslated() && gos_ShouldMarkString(str))
+        return markedString(id, str);
     return str;
 }

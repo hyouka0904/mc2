@@ -856,6 +856,8 @@ const char* __stdcall gos_GetResourceString(HSTRRES Handle, DWORD Id );
 // The original English text of a string (file names built from names that a
 // translation would change); the active text with an older library.
 const char* __stdcall gos_GetEnglishResourceString(HSTRRES Handle, DWORD Id );
+// MC2_L10N_MARK: would this resource text be marked as untranslated?
+bool gos_ShouldMarkString(const char* str);
 
 //
 // Returns a void* to block of memory stored in the resource .dll. Resources

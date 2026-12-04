@@ -349,7 +349,7 @@ ctest --test-dir build --output-on-failure
 | `unit_update` | 版本檢查，見[版本檢查](#版本檢查) |
 | `unit_savelayout` | 快速存檔寫入的資料結構大小，見[存檔相容性](#存檔相容性) |
 | `unit_netlayout` | 聯機訊息與封包結構的大小和協定 stamp 相符 |
-| `zh_tw_translations` | `localization/zh-TW/strings.txt`：每個名稱都存在且有英文原文、沒有重複、printf 佔位符一致（`scripts/check_translations.py`） |
+| `zh_tw_translations` | `localization/zh-TW/strings.txt`：每個名稱都存在且有英文原文、沒有重複、printf 佔位符一致，原文是檔名（例如字型 `AgencyFB11.d3f`）的字串只能譯成 ASCII 檔名（`scripts/check_translations.py`） |
 | `render_isolation` | 檢查 OpenGL 只出現在 `GameOS/gameos/render/gl/` |
 | `shader_validation` | 以 glslangValidator 離線編譯並連結所有著色器變體（與執行時相同的 `#version 420`、`ALPHA_TEST` 定義與 `#include` 展開），不需要 GPU；未安裝 `glslang-tools` 時略過 |
 | `shader_spirv` | 所有變體編成 Vulkan SPIR-V 並通過 `spirv-val`、兩個階段的介面能連結、轉出 MSL / HLSL，並檢查 `PerDraw` uniform block 與 C++ 結構的位移一致；`-DMC2_SHADER_REQUIRE=msl,hlsl` 可要求轉換器必須存在（CI 使用） |
@@ -440,7 +440,9 @@ scripts/run_flow_tests.py game --renderer gl          # 全部流程
 scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 ```
 
-用腳本操作滑鼠和鍵盤，實際玩過每個畫面。每個流程都有逾時（預設 300 秒），超過就判定為卡死。記錄檔中不能出現 STOP、FATAL、ASSERT、MSGBOX 或 Segmentation。使用者目錄的路徑刻意包含大寫字母與空格，和預設的 `~/.local/share/MechCommander2` 一樣。每 100 幀截一張圖，和記錄檔一起留在 `<out>/<流程>/`，方便查出流程在哪裡出錯。
+用腳本操作滑鼠和鍵盤，實際玩過每個畫面。每個流程都有逾時（預設 300 秒），超過就判定為卡死。記錄檔中不能出現 STOP、FATAL、ASSERT、MSGBOX、Segmentation，也不能有翻譯文字被當成檔名（`scripts/log_checks.py`）。
+
+翻譯檢查：`run_e2e.py` 有一半的遊戲用繁體中文跑。gpu 的煙霧測試和流程用 `MC2_LANGUAGE=zh-TW`（gl 維持英文，所以每個流程中英文各跑一次），每個聯機情境的 client 用繁中（沒有 client 的情境改由 host 用繁中），順便測試中英混合的房間。這些遊戲同時設 `MC2_L10N_MARK=1`，讓還沒翻譯的文字也顯示成「...」，一樣不是 ASCII（數字和本身是檔名的字串不加）。遊戲資料一律用 ASCII 命名，路徑相對於遊戲目錄。所有讀檔都會經過 `gos_ModResolvePath`，相對路徑裡只要有非 ASCII 字元，就記錄 `[l10n] non-ASCII game file path: ...`。各套測試只要看到這行或 `[pilot] no picture` 就判定失敗。因此不論文字有沒有翻譯，只要被拿去當檔名，相關程式一執行就會測出來（以前繁中版就是用中文名字找駕駛員頭像，結果遊戲直接關閉）。遊戲目錄裡沒有 zh-TW 修補檔時，`run_e2e.py` 會回報 zh-TW 被跳過並判定失敗。使用者目錄的路徑刻意包含大寫字母與空格，和預設的 `~/.local/share/MechCommander2` 一樣。每 100 幀截一張圖，和記錄檔一起留在 `<out>/<流程>/`，方便查出流程在哪裡出錯。
 
 | 流程 | 操作與檢查 |
 |---|---|
