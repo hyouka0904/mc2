@@ -87,7 +87,7 @@ class BldgAppearance;
 
 //***************************************************************************
 
-#define	MAX_WARRIORS				120
+#define	MAX_WARRIORS				256	// pool size (slot 0 unused); saves keep only used pilots
 
 #define	MOVEGOAL_NONE				0xFFFFFFFF
 #define	MOVEGOAL_LOCATION			0x00000000

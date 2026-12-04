@@ -6623,7 +6623,7 @@ void initABL (void) {
 
 	ABLi_init(20479, //AblRunTimeStackSize,
 			  102400, //AblMaxCodeBlockSize,
-			  200, //AblMaxRegisteredModules,
+			  400, //AblMaxRegisteredModules (also the instance limit: one brain per pilot),
 			  100, //AblMaxStaticVariables,
 			  ablSystemMallocCallback,
 			  ablStackMallocCallback,

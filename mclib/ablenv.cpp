@@ -532,6 +532,8 @@ long ABLModule::init (int moduleHandle) {
 
 	//------------------------------------------------------
 	// This Active Module is now on the instance registry...
+	if (NumModuleInstances >= MaxModules)
+		ABL_Fatal(0, " ABL: too many module instances (raise AblMaxRegisteredModules) ");
 	ModuleInstanceRegistry[NumModuleInstances++] = this;
 
 	if (debugger) {
@@ -690,6 +692,8 @@ void ABLModule::read (ABLFile* moduleFile) {
 
 		//------------------------------------------------------
 		// This Active Module is now on the instance registry...
+		if (NumModuleInstances >= MaxModules)
+			ABL_Fatal(0, " ABL: too many module instances (raise AblMaxRegisteredModules) ");
 		ModuleInstanceRegistry[NumModuleInstances++] = this;
 
 		if (debugger) {
