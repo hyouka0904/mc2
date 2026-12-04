@@ -125,7 +125,7 @@ DIALOG_YES = (474, 394)       # abort confirmation: Yes
 
 # Set in main(): each run uses its own UDP port (MC2_NET_TEST_PORT), so
 # several scenarios can run on one machine at once; only captured frames are
-# drawn unless --draw-every-frame
+# drawn unless --draw-every-frame, and each frame takes at least 3 ms
 RUN = {"port": 27015, "args": FAST_ARGS}
 
 # Every scenario; scripts/run_e2e.py runs them all
@@ -748,7 +748,9 @@ def main():
                     help="draw the frames that are not captured too (slower)")
     args = ap.parse_args()
     RUN["port"] = args.port or random.randrange(28000, 32000, 2)
-    RUN["args"] = FIXED_ARGS if args.draw_every_frame else FAST_ARGS
+    # Both games follow frame-numbered scripts: they must keep the same pace
+    # even when other jobs load the machine (a frame needs about 1.5 ms)
+    RUN["args"] = FIXED_ARGS if args.draw_every_frame else FAST_ARGS + ["-frame-pace", "3"]
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
     os.makedirs(out, exist_ok=True)

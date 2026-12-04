@@ -28,6 +28,12 @@ STOP, assertion or crash in the log:
   mech_swap      'Mech lab: drag a weapon onto one of the same shape to swap
   mp_connection_back  Multiplayer connection type: Back, and System -> Back to
                  main menu without the leave-room question
+  mp_player_prefs  host a room alone, Player Preferences: name, base and
+                 stripe colours, insignia, Accept; options.cfg keeps them
+  mission_commands  in mc2_01: box selection, move orders, run, guard and
+                 stop buttons, info tabs, minimap, camera keys; a unit
+                 must move (MC2_TRACK_UNITS)
+  rain_mission   mc2_10 (rain): the weather runs, quick save and load
   update_notice  a newer release on a local server: the main menu notice
                  opens the update dialog, Later closes it
   pause_menu     after a box selection: pause menu Quick Save, Quick Load,
@@ -54,6 +60,7 @@ capture every 100 frames (capture_NNNNNN.png) and game.log are kept in
 
 import argparse
 import glob
+import math
 import os
 import shutil
 import subprocess
@@ -207,6 +214,79 @@ FLOWS["mp_connection_back"] = {
     "expect": ["mp: connection type: back to the main menu",
                "menu: back to the main menu (nothing to leave)"],
 }
+# Hosting a LAN room alone (no client): main menu -> Multiplayer -> Local
+# network -> Host game "ROOM" (the room shows from about frame 1100)
+def host_room(frame=600):
+    s = click(frame, 402, 264) + click(frame + 200, 406, 150) + click(frame + 300, 597, 447)
+    s += click(frame + 400, 297, 219)
+    s += ["%d key %s" % (frame + 410 + 4 * i, k) for i, k in enumerate("ROOM")]
+    return s + click(frame + 450, 550, 437)
+
+
+ROOM_PLAYER_PREFS = (516, 28)
+FLOWS["mp_player_prefs"] = {
+    "args": [],
+    "env": {"MC2_NET_TEST_PORT": "0"},
+    "script": host_room() + click(1300, *ROOM_PLAYER_PREFS) +
+              click(1500, 250, 108) + ["1505 key End"] +
+              ["%d key Backspace" % (1510 + 5 * i) for i in range(16)] +
+              ["%d key %s" % (1595 + 5 * i, k) for i, k in enumerate("TESTER")] +
+              ["1630 key Return"] +
+              click(1660, 418, 315) +                       # base colour: red
+              click(1700, 215, 450) + click(1740, 395, 315) +  # stripe colour: yellow
+              click(1780, 350, 232) + click(1830, 250, 290) +  # insignia list, another one
+              click(1900, 730, 566),                        # Accept
+    "frames": 2200,
+    # saved in options.cfg (the colours are the palette's red and yellow)
+    "expect_cfg": {"PlayerName0": "tester", "BaseColor": "4281282792",
+                   "Highlightcolor": "4281395176", "InsigniaFile": "icon054.tga"},
+}
+
+def lance_moved(text):
+    """[track] lines (MC2_TRACK_UNITS): a player unit got a move order (2)
+    and ended at least 150 units from where it started."""
+    first, last, moved_order = {}, {}, False
+    for line in text.splitlines():
+        f = line.split()
+        if len(f) >= 7 and f[0] == "[track]" and f[3] == "0":
+            pos = (float(f[4]), float(f[5]))
+            first.setdefault(f[2], pos)
+            last[f[2]] = pos
+            moved_order |= f[7] == "2"
+    far = [u for u in last if math.hypot(last[u][0] - first[u][0], last[u][1] - first[u][1]) >= 150]
+    problems = [] if moved_order else ["no player unit got a move order"]
+    return problems + ([] if far else ["no player unit moved 150 units (%d tracked)" % len(last)])
+
+
+# In a mission: box-select the lance, order a move, use the command buttons
+# (run, guard, stop), the info tabs, the minimap and the camera keys
+FLOWS["mission_commands"] = {
+    "args": ["-mission", "mc2_01"],
+    "env": {"MC2_TRACK_UNITS": "5"},
+    "script": ["1 move 300 200", "600 down left", "603 move 400 300", "606 move 560 420",
+               "610 up left"] +
+              click(700, 600, 120) +                 # move there
+              click(760, 720, 492) +                 # run
+              click(800, 640, 100) +                 # move again
+              click(900, 18, 405) + click(950, 78, 405) + click(1000, 138, 405) +  # tabs
+              click(1100, 718, 535) +                # guard
+              click(1200, 60, 470) +                 # minimap: look elsewhere
+              ["1300 keydown Left", "1340 keyup Left", "1350 keydown Up", "1390 keyup Up"] +
+              click(1500, 770, 535),                 # stop
+    "frames": 1800,
+    "check": lance_moved,
+}
+
+# The only campaign mission with weather (rain from the start), with a quick
+# save and load while it rains
+FLOWS["rain_mission"] = {
+    "args": ["-mission", "mc2_10"],
+    "prefs": {"UseNonWeaponEffects": "TRUE"},
+    "script": ["1 move 512 300"] + combo(500, "X") + combo(700, "Z"),
+    "frames": 1000,
+    "expect": ["[weather] active: rain level 3.0", "Saved game", "Loaded game"],
+}
+
 # A newer release on a local server (MC2_UPDATE_URL): the main menu shows
 # the notice; clicking it opens the update dialog, Later closes it
 UPDATE_NOTICE = (117, 500)
@@ -340,6 +420,13 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     os.makedirs(user_dir)
     for cfg in ("options.cfg", "orgprefs.cfg"):
         shutil.copy(os.path.join(game_dir, "minprefs.cfg"), os.path.join(user_dir, cfg))
+    for key, value in flow.get("prefs", {}).items():
+        # "b UseNonWeaponEffects = false" -> value; the game reads options.cfg
+        path = os.path.join(user_dir, "options.cfg")
+        lines = open(path, errors="replace").read().splitlines()
+        lines = [l.split("=")[0] + "= " + value if l.split("=")[0].split()[-1:] == [key] else l
+                 for l in lines]
+        open(path, "w").write("\n".join(lines) + "\n")
     if "seed_from" in flow:
         saves = os.path.join(out, flow["seed_from"], "User Data", "MechCommander2", "savegame")
         if not os.path.isdir(saves):
@@ -402,6 +489,8 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
         problems.append("no capture of frame %d" % frames)
     problems += ["log lacks %r" % e for e in flow.get("expect", []) if e not in text]
     problems += ["log has %r" % b for b in FORBIDDEN if b in text]
+    if "check" in flow:
+        problems += flow["check"](text)
     problems += ["log has %r" % b for b in flow.get("forbid", []) if b in text]
     for f in flow.get("expect_files", []):
         if not os.path.exists(os.path.join(user_dir, f)):

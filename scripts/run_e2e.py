@@ -45,11 +45,15 @@ import run_net_test  # noqa: E402
 PY = sys.executable
 
 # Seconds each job usually takes on a CI runner (4 CPUs), to balance shards
-# and start the long ones first. Unknown jobs count as 60.
-TYPICAL = {"smoke-gl": 45, "smoke-gpu": 45, "shots-gl": 35, "shots-gpu": 60,
-           "flows-gl": 45, "flows-gpu": 70, "net-stress": 70, "net-genmap": 45,
-           "net-hostlost": 40, "net-mission": 45, "net-ammo": 45, "net-tutorial": 30,
-           "net-version": 15}
+# and start the long ones first. Unknown jobs count as 50.
+TYPICAL = {"smoke-gl": 35, "smoke-gpu": 35, "shots-gl": 40, "shots-gpu": 85,
+           "flows-gl": 80, "flows-gpu": 160, "net-stress": 60, "net-version": 15,
+           "net-tutorial": 25}
+
+
+# Mesa's software renderers start a thread per CPU in every game; one each
+# keeps a job's CPU count true (the captures do not change)
+JOB_ENV = dict(os.environ, LP_NUM_THREADS="1")
 
 
 class Job:
@@ -59,7 +63,7 @@ class Job:
 
     @property
     def typical(self):
-        return TYPICAL.get(self.name, 60)
+        return TYPICAL.get(self.name, 50)
 
 
 def all_jobs(game_dir, out, renderers, smoke_seconds):
@@ -107,7 +111,7 @@ def run_all(jobs, out, cpus):
         with open(log_path, "w") as log:
             try:
                 job.status = subprocess.call(job.cmd, cwd=REPO, stdout=log, stderr=subprocess.STDOUT,
-                                             timeout=1500)
+                                             timeout=1500, env=JOB_ENV)
             except subprocess.TimeoutExpired:
                 job.status = "timeout"
         job.seconds = time.time() - start

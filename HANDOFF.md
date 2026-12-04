@@ -105,7 +105,7 @@
 ```bash
 cmake -S . -B build && cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure
-timeout 1500 python3 scripts/run_e2e.py game --srcdata ../mc2srcdata --out e2e   # 全部端對端測試，平行（本機 4 核約 5 分鐘）
+timeout 1500 python3 scripts/run_e2e.py game --srcdata ../mc2srcdata --out e2e   # 全部端對端測試，平行（本機 4 核約 8 分鐘）
 timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'             # 只跑部分
 ```
 
@@ -117,6 +117,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-04）
 
+- 測試加速第二輪：全套 22 項 474 秒全過（流程 16→22＋繁中 7，ctest 31/31）。新流程 `mp_player_prefs`（玩家設定：名字、顏色、徽章寫進 options.cfg）、`mission_commands`（框選、移動、跑步、三個指令頁、守衛、小地圖、方向鍵、停止）、`rain_mission`（mc2_10 下雨＋快速存讀；流程可用 `"prefs"` 改 minprefs 的一行）。覆蓋率（gcov，第一輪）：行 51.2%、函式 52.1%；仍沒覆蓋：salvagemecharea、artlry、更新安裝 `gos_update_install`。CI 雙機時客端、主機按幀數跑腳本會在 CPU 忙時錯開（shard 1 的 coop、logistics、hostlost 失敗）：聯機測試加 `-frame-pace 3`（每幀至少 3 ms 真實時間），run_e2e 設 `LP_NUM_THREADS=1`。覆蓋率版（慢約 3 倍）每幀超過 3 ms，雙機情境仍錯開，聯機覆蓋率只算單機情境。
 - 測試加速：本機 4 核全套 22 項 303 秒（CI 原本依序跑約 33 分鐘）。單項：截圖 186→32 秒（20 張與每幀都畫時逐位元組相同）、16 個流程 21 秒、聯機每個情境約 25 秒（CI 原本 70–100 秒）。新加 6 個繁中流程；`classic_ammo` 第一次在 CI 跑。改快後 `ammo` 失敗：聯機送出頻率用的是真實時間，測試裡遊戲比真實時間快約 15 倍，改用 GameOS 時鐘（遊戲中等於真實時間，玩家不受影響），流量仍是 4.8 KB/s。
 
 - 單位上限 255：聯機 stress 通過（敵軍 120＋玩家 2，編號 130–251，雙方名單、位置一致）。主機一個客端：流量平均 4.0 KB/s、最高 6.3 KB/s（以遊戲時間計；本機兩個實例加軟體繪圖，遊戲只跑到約一半速度），其中 MOVER_UPDATE 3.4、AMMO_UPDATE 0.2（改前 1.6）。模擬每幀平均約 1.4 ms（尋路 0.73、單位 0.47、碰撞 0.11、偵測 0.02），最慢一幀尋路 4.4 ms；perf：主執行緒的遊戲程式只佔 15%，大部分是軟體繪圖。ctest 31/31。駕駛員超過 125 人時命令佇列池不夠（快速存檔讀回當掉），改成每人一份；感測器池 150 → 400。

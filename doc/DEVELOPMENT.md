@@ -410,7 +410,7 @@ scripts/run_e2e.py game --list --shard 1/2                   # what CI's first s
 
 `scripts/run_e2e.py` finds the suites by itself: the smoke run, the screenshot comparison and the UI flows for each renderer of `--renderers` (default `gl,gpu`), and every LAN scenario in `run_net_test.SCENARIOS`. A new flow or scenario therefore runs locally and in CI without editing a list (`classic_ammo` once existed without ever running in CI). The jobs share the CPUs (`--jobs`, default all; a LAN scenario counts as two). Each LAN scenario uses its own UDP port (`MC2_NET_TEST_PORT`), so scenarios can run side by side. `--srcdata` first writes the generated maps that `net-genmap` and `net-stress` need; without them those two are reported as skipped and the run fails. Every job leaves `<out>/<job>.log` and `<out>/<job>/`; a failed job's last 40 log lines are printed.
 
-Speed: the screenshot, flow and LAN scripts pass `-draw-captures-only`. The game still runs all of its drawing code every frame, but the renderer only draws the captured frames. On Mesa software rendering, drawing was about 80% of a frame. Captures are byte-identical with and without the option (all 20 golden images). `--draw-every-frame` turns it off. On a 4-CPU machine the whole set takes about 5 minutes (it used to take about 33 minutes in CI, one suite after another).
+Speed: the screenshot, flow and LAN scripts pass `-draw-captures-only`. The game still runs all of its drawing code every frame, but the renderer only draws the captured frames. On Mesa software rendering, drawing was about 80% of a frame. Captures are byte-identical with and without the option (all 20 golden images). `--draw-every-frame` turns it off. The LAN scripts also pass `-frame-pace 3`: host and client follow input scripts by frame number, and without a floor on the frame time a busy machine lets one game run far ahead of the other. `run_e2e.py` sets `LP_NUM_THREADS=1`, so Mesa does not start a render thread per CPU in every game. On a 4-CPU machine the whole set takes about 5 minutes (it used to take about 33 minutes in CI, one suite after another).
 
 The flows also run in Traditional Chinese (`<flow>_zh`), which needs the zh-TW patch in the game directory:
 
@@ -460,6 +460,7 @@ A few GameOS-level command-line options make every run produce pixel-identical f
 | `-shader-reload` | Development: recompile shaders in game when their source changes (checked every half second, off by default) |
 | `-renderer gl\|gpu` | Render backend: `gpu` = SDL3 GPU (default; Vulkan on Linux), `gl` = OpenGL. The screenshot script always passes it explicitly. `MC2_GPU_DEBUG=1` enables the Vulkan validation layers; `SDL_GPU_DRIVER` picks a driver |
 | `-no-batching` | Disable draw batching: every `gos_Draw*` call draws on its own (for performance comparison or debugging) |
+| `-frame-pace <ms>` | Tests: with `-fixedstep`, each frame lasts at least this many milliseconds of real time, so two frame-scripted games (LAN tests) stay in step when the machine is busy |
 | `-draw-captures-only` | Tests: run the game's drawing code every frame but draw only the frames of `-capture-frames` (uploads and state still happen, so captures do not change) |
 | `-gpu-shapes` | Transform and light the solid parts of 3D models on the GPU through `gos_RenderShape` (lighting matches the CPU path); slower on software rendering, off by default |
 
@@ -507,6 +508,9 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `old_quick_save` | Quick Load of the 0.1.0 quick save; must print `Loaded game` |
 | `foreign_quick_save` | Quick Load of a quick save with another build's stamp; must be refused with a message, no `Loaded game`, the mission goes on |
 | `update_notice` | A newer release (9.9.9) on a local server (`MC2_UPDATE_URL`): the main menu shows the notice, clicking it opens the update dialog, Later closes it (log `[update] dialog 1 ...`) |
+| `mp_player_prefs` | Host a room alone and open Player Preferences: rename the player, pick base and stripe colours and an insignia, Accept; `options.cfg` must hold the new name, colours and insignia |
+| `mission_commands` | mc2_01: box-select, move, run, the three command tabs, guard, a minimap click, arrow-key scrolling and stop; the tracked units must move (`MC2_TRACK_UNITS`) |
+| `rain_mission` | mc2_10 with non-weapon effects on (`"prefs"` overrides a line of the copied `minprefs.cfg`): the rain runs (log `[weather] active: rain level 3.0`), then Quick Save and Quick Load |
 | `<flow>_zh` | `options`, `encyclopedia`, `campaign`, `mech_designs`, `mp_connection_back`, `pause_menu` and `update_notice` with `MC2_LANGUAGE=zh-TW`; the log must say `language: zh-TW` |
 
 `load_game` and `solo_mission` use the save left by `campaign`, so run them together with it or after it.

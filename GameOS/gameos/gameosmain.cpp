@@ -18,6 +18,7 @@
 
 #include <vector>
 #include <chrono>
+#include <thread>
 #include <filesystem>
 #include <system_error>
 
@@ -488,6 +489,8 @@ int main(int argc, char** argv)
 
         if (platform_clock::is_fixed()) {
             platform_clock::advance_frame();
+            if (run_opts.frame_pace_us)
+                std::this_thread::sleep_until(perf_start + std::chrono::microseconds(run_opts.frame_pace_us));
         } else {
             uint64_t end_tick = timing::gettickcount();
             uint64_t dt = timing::ticks2ms(end_tick - start_tick);

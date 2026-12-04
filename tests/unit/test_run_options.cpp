@@ -262,6 +262,16 @@ TEST(run_options_draw_captures_only_flag)
     CHECK(o.should_capture(9) && !o.should_capture(8));
 }
 
+TEST(run_options_frame_pace)
+{
+    Options o;
+    CHECK(o.frame_pace_us == 0);
+    CHECK(parseArgs({"-frame-pace", "3"}, o));
+    CHECK(o.frame_pace_us == 3000);
+    Options bad;
+    CHECK(!parseArgs({"-frame-pace", "0"}, bad));
+}
+
 TEST(run_options_shader_reload_flag)
 {
     Options o;

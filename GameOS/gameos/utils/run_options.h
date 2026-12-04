@@ -42,6 +42,9 @@
 //   -noupdatecheck           do not look for a newer release on GitHub (also
 //                            MC2_NO_UPDATE_CHECK=1; deterministic and scripted
 //                            runs never check)
+//   -frame-pace <ms>         fixed-step mode: each frame takes at least <ms>
+//                            of real time (two instances that talk to each
+//                            other keep the same pace on a busy machine)
 //   -draw-captures-only      tests: the game still runs all of its drawing
 //                            code every frame, but the renderer only draws
 //                            the frames given to -capture-frames (software
@@ -78,6 +81,7 @@ struct Options {
     bool print_version = false;     // -version
     bool no_update_check = false;   // -noupdatecheck
     bool draw_captures_only = false; // -draw-captures-only
+    uint32_t frame_pace_us = 0;     // -frame-pace (0 = as fast as possible)
 
     bool should_capture(uint32_t frame) const;
 };

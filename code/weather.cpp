@@ -193,6 +193,13 @@ void Weather::update (void)
 {
 	if (!weatherActive)
 		return;
+
+	static bool logged = false;
+	if (!logged)
+	{
+		logged = true;
+		fprintf(stderr, "[weather] active: rain level %.1f, up to %lu drops\n", rainLevel, (unsigned long)totalRainDrops);
+	}
 		
 	//------------------------------------------------
 	// Check if we should update the rain state.
