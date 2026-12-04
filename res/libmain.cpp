@@ -1,4 +1,5 @@
 #include "strings.res.cpp"
+#include <cctype>
 #include <charconv>
 #include <cstring>
 #include <fstream>
@@ -9,12 +10,18 @@
 static std::map<unsigned int, const char*>* gpStrings;
 static std::map<unsigned int, std::string> localizedStrings;
 
-static void loadTraditionalChinese(const char* language)
+// Any language but English: localization/<code>/strings.tsv in the game
+// directory ("<number><TAB><text>"). The code comes from the game
+// (gos_language); nothing here knows which languages exist.
+static void loadLanguage(const char* language)
 {
-    if (!language || std::strcmp(language, "zh-TW") != 0)
+    if (!language || !*language || std::strcmp(language, "en") == 0)
         return;
+    for (const char* c = language; *c; ++c)
+        if (!std::isalnum((unsigned char)*c) && *c != '-')
+            return; // a folder name, never a path
 
-    std::ifstream translations("localization/zh-TW/strings.tsv");
+    std::ifstream translations(std::string("localization/") + language + "/strings.tsv");
     for (std::string line; std::getline(translations, line); ) {
         if (!line.empty() && line.back() == '\r')
             line.pop_back();
@@ -45,7 +52,7 @@ void /*__attribute__ ((constructor))*/ initStringResources__(const char* languag
         const StringResRecord& rec = StringRecords[i];
         gpStrings->insert(std::make_pair((unsigned int)rec.id_, rec.str_));
     }
-    loadTraditionalChinese(language);
+    loadLanguage(language);
 }
 
 void /*__attribute__ ((destructor))*/ freeStringResources__()

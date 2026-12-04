@@ -5,6 +5,7 @@ set(SOURCES ${SOURCES}
     gameos.cpp
     gameos_graphics.cpp
     gameos_res.cpp
+    gos_language.cpp
     gameos_fileio.cpp
     gameos_input.cpp
     gameos_debugging.cpp

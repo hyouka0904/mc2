@@ -7,6 +7,7 @@
 
 #ifndef MCLIB_H
 #include"mclib.h"
+#include <string>
 #endif
 
 
@@ -18,9 +19,9 @@
 extern char gOptionsCfgPath[1024];
 extern char gOrgPrefsCfgPath[1024];
 void initUserPrefsPaths();
-bool traditionalChineseAvailable();
-bool preferredTraditionalChinese();
-bool savePreferredLanguage(bool traditionalChinese);
+// language codes as in gos_language.h ("en", or a localization/<code> folder)
+std::string preferredLanguage();
+bool savePreferredLanguage(const std::string& language);
 
 class CPrefs {
 public:

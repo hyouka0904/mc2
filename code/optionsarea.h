@@ -18,6 +18,9 @@ OptionsArea.h			: Interface for the OptionsArea component.
 
 #include"alistbox.h"
 #include"attributemeter.h"
+#include "gos_language.h"
+#include <string>
+#include <vector>
 
 class aButton;
 
@@ -184,7 +187,7 @@ public:
 
 	void resetCamera();
 	bool languagePreferenceChanged();
-	bool wantsTraditionalChinese();
+	const std::string& selectedLanguage();
 
 	private:
 
@@ -193,9 +196,13 @@ public:
 	// row below the mouse control one (the layout file has no third box)
 	aAnimButton		testVersions;
 	float			testVersionsDY;
-	aAnimButton		traditionalChinese;
+	// installed languages (gos_language.h); a text button cycles through them
+	std::vector<gos_LanguageInfo> languages;
+	size_t			languageIndex = 0;
+	size_t			initialLanguageIndex = 0;
 	bool			showLanguageOption = false;
-	bool			initialTraditionalChinese = false;
+	void languageButtonRect( GUI_RECT& rect );
+	bool languageButtonText( char* text, size_t size );
 	void			placeGameplayOptions();
 	// Update button under the test versions box: always there while the box
 	// is ticked or a newer version is known (the main menu notice can be

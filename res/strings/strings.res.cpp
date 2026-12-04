@@ -3303,7 +3303,7 @@ StringResRecord StringRecords[] = {
 	{ IDS_UPDATE_TEST_CHANNEL, "RECEIVE TEST VERSIONS" },
 	{ IDS_UPDATE_READY_PROMPT_MAC, "Version %s has been downloaded and checked.\n\nOpen the disk image now? Drag MechCommander 2 to Applications to replace the old version." },
 	{ IDS_UPDATE_INSTALL_NOW, "INSTALL" },
-	{ IDS_OPTION_TRADITIONAL_CHINESE, "TRADITIONAL CHINESE" },
+	{ IDS_OPTION_LANGUAGE, "LANGUAGE: %s" },
 	{ IDS_LANGUAGE_RESTART_WARNING, "Restart the game to apply the language change." },
 	{ IDS_LANGUAGE_AND_RESOLUTION_WARNING, "Restart the game to apply the language change. The new resolution takes effect when you launch a mission." },
 	{ IDS_LANGUAGE_SAVE_FAILED, "Could not save the language setting." },

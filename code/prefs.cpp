@@ -13,6 +13,7 @@
 #include"platform_io.h" // for _chmod()
 
 #include"prefs.h"
+#include "gos_language.h"
 #include"gamesound.h"
 #include"missiongui.h"
 
@@ -110,11 +111,6 @@ void initUserPrefsPaths()
 	}
 }
 
-bool traditionalChineseAvailable()
-{
-	return std::ifstream("localization/zh-TW/strings.tsv").is_open();
-}
-
 static std::filesystem::path languagePath()
 {
 	char dir[1024];
@@ -123,18 +119,22 @@ static std::filesystem::path languagePath()
 	return std::filesystem::u8path(dir) / "language.cfg";
 }
 
-bool preferredTraditionalChinese()
+// The language saved in language.cfg, else MC2_LANGUAGE, if that language
+// is installed (gos_language.h); English otherwise
+std::string preferredLanguage()
 {
 	std::ifstream file(languagePath());
 	std::string language;
-	if (file >> language && (language == "zh-TW" || language == "en"))
-		return language == "zh-TW";
+	if (file >> language)
+		return gos_LanguageInstalled(language.c_str()) ? language : GOS_DEFAULT_LANGUAGE;
 
 	const char* environment = std::getenv("MC2_LANGUAGE");
-	return environment && std::strcmp(environment, "zh-TW") == 0;
+	if (environment && gos_LanguageInstalled(environment))
+		return environment;
+	return GOS_DEFAULT_LANGUAGE;
 }
 
-bool savePreferredLanguage(bool traditionalChinese)
+bool savePreferredLanguage(const std::string& language)
 {
 	const auto path = languagePath();
 	if (path.empty())
@@ -148,7 +148,7 @@ bool savePreferredLanguage(bool traditionalChinese)
 #endif
 	temporary += ".tmp." + std::to_string(processId);
 	std::ofstream file(temporary);
-	file << (traditionalChinese ? "zh-TW" : "en") << '\n';
+	file << language << '\n';
 	file.close();
 	std::error_code error;
 	if (file)

@@ -132,14 +132,13 @@ jobs:
             xvfb x11-utils imagemagick ffmpeg python3-pil python3-numpy fonts-noto-cjk
           chmod +x build/mc2 build/out/data_tools/* build/out/text_tool/text_tool
 
-      - name: Build game data and the Traditional Chinese patch
+      - name: Build game data and the language packs
         env:
           # fall back to placeholder clips if LFS bandwidth is exhausted
           MC2_PLACEHOLDER_MOVIES: "1"
         run: |
           scripts/prepare_game_dir.sh build mc2srcdata game
-          python3 scripts/build_zh_tw_patch.py game \
-            /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc --face-index 3
+          python3 scripts/build_language_pack.py game --all
 
       - name: End-to-end tests (shard ${{ matrix.shard }} of 2)
         run: python3 scripts/run_e2e.py game --srcdata mc2srcdata --out e2e --shard ${{ matrix.shard }}/2

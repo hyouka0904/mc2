@@ -7,6 +7,7 @@ OptionsArea.cpp			: Implementation of the OptionsArea component.
 \*************************************************************************************************/
 
 #include"optionsarea.h"
+#include "gos_language.h"
 #include"prefs.h"
 #include"inifile.h"
 #include"userinput.h"
@@ -62,7 +63,6 @@ extern SoundSystem *sndSystem;
 #define MSG_TEST_VERSIONS	408
 #define MSG_SAVE_TRANSCRIPT	408
 #define MSG_TUTORIALS		409
-#define MSG_TRADITIONAL_CHINESE 410
 
 #define CTRL	0x10000000
 #define SHIFT	0x01000000
@@ -308,12 +308,12 @@ int	OptionsXScreen::handleMessage( unsigned long message, unsigned long who)
 
 				const bool resolutionChanged = newResX != oldResX || newResY != oldResY || newDepth != oldDepth;
 				const bool languageChanged = gameplay->languagePreferenceChanged();
-				const bool languageSaved = !languageChanged || savePreferredLanguage(gameplay->wantsTraditionalChinese());
+				const bool languageSaved = !languageChanged || savePreferredLanguage(gameplay->selectedLanguage());
 				if ( languageChanged )
-					fprintf( stderr, "options: language -> %s%s\n", gameplay->wantsTraditionalChinese() ? "zh-TW" : "en",
+					fprintf( stderr, "options: language -> %s%s\n", gameplay->selectedLanguage().c_str(),
 							 languageSaved ? "" : " (could not be saved)" );
 				const bool restartRequired = languageChanged && languageSaved &&
-					gameplay->wantsTraditionalChinese() != gos_TraditionalChineseActive();
+					gameplay->selectedLanguage() != gos_LanguageCode();
 				if ( resolutionChanged || restartRequired || !languageSaved )
 				{
 					int warning = IDS_SWAP_RESOLUTION_WARNING;
@@ -955,14 +955,8 @@ void OptionsGamePlay::init(long xOffset, long yOffset)
 		testVersions.setHelpID( 0 );
 		testVersionsDY = 2.f * ( click->globalY() - ammo->globalY() );
 		updateFont.init( IDS_CHAT_FONT );
-		showLanguageOption = traditionalChineseAvailable();
-		if ( showLanguageOption )
-		{
-			traditionalChinese = *ammo;
-			traditionalChinese.setID( MSG_TRADITIONAL_CHINESE );
-			traditionalChinese.setText( IDS_OPTION_TRADITIONAL_CHINESE );
-			traditionalChinese.setHelpID( 0 );
-		}
+		languages = gos_ListLanguages();
+		showLanguageOption = languages.size() > 1;
 		placeGameplayOptions();
 	}
 
@@ -980,9 +974,6 @@ void OptionsGamePlay::placeGameplayOptions()
 	const float dy = ammo->globalY() + testVersionsDY - testVersions.globalY();
 	if ( dx || dy )
 		testVersions.move( dx, dy );
-	if ( showLanguageOption )
-		traditionalChinese.move( ammo->globalX() - traditionalChinese.globalX(),
-			ammo->globalY() + 1.5f * testVersionsDY - traditionalChinese.globalY() );
 }
 
 int		OptionsGamePlay::handleMessage( unsigned long message, unsigned long fromWho )
@@ -1001,8 +992,7 @@ int		OptionsGamePlay::handleMessage( unsigned long message, unsigned long fromWh
 	{
 		case MSG_RESET:
 			reset(originalSettings);
-			if ( showLanguageOption )
-				traditionalChinese.press( false );
+			languageIndex = 0; // English
 			if ( !mission || !strlen( mission->getMissionFileName() ) )
 				camera.setMech( "Bushwacker", rects[36].getColor(), rects[37].getColor(), rects[37].getColor() );
 			break;
@@ -1048,7 +1038,13 @@ void OptionsGamePlay::render()
 	placeGameplayOptions();
 	testVersions.render();
 	if ( showLanguageOption )
-		traditionalChinese.render();
+	{
+		GUI_RECT r;
+		languageButtonRect( r );
+		char text[256];
+		languageButtonText( text, sizeof(text) );
+		renderTextButton( r, text, true );
+	}
 	renderUpdateButton();
 	if ( stableButtonVisible() )
 	{
@@ -1072,7 +1068,16 @@ void OptionsGamePlay::update()
 	placeGameplayOptions();
 	testVersions.update();
 	if ( showLanguageOption )
-		traditionalChinese.update();
+	{
+		GUI_RECT r;
+		languageButtonRect( r );
+		const long mx = userInput->getMouseX(), my = userInput->getMouseY();
+		if ( userInput->isLeftClick() && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom )
+		{
+			soundSystem->playDigitalSample( LOG_SELECT );
+			languageIndex = ( languageIndex + 1 ) % languages.size();
+		}
+	}
 	// The channel changes at once, so the button below can offer its versions
 	if ( testVersions.isPressed() != appliedTestChannel )
 	{
@@ -1151,8 +1156,12 @@ void OptionsGamePlay::begin()
 	reset(prefs);
 	if ( showLanguageOption )
 	{
-		initialTraditionalChinese = preferredTraditionalChinese();
-		traditionalChinese.press( initialTraditionalChinese );
+		const std::string preferred = preferredLanguage();
+		initialLanguageIndex = 0;
+		for ( size_t i = 0; i < languages.size(); i++ )
+			if ( languages[i].code == preferred )
+				initialLanguageIndex = i;
+		languageIndex = initialLanguageIndex;
 	}
 
 	//Do NOT setup a camera in mission.
@@ -1202,12 +1211,34 @@ void OptionsGamePlay::end()
 }
 bool OptionsGamePlay::languagePreferenceChanged()
 {
-	return showLanguageOption && wantsTraditionalChinese() != initialTraditionalChinese;
+	return showLanguageOption && languageIndex != initialLanguageIndex;
 }
 
-bool OptionsGamePlay::wantsTraditionalChinese()
+const std::string& OptionsGamePlay::selectedLanguage()
 {
-	return traditionalChinese.isPressed();
+	return languages[languageIndex].code;
+}
+
+// The row of the language button, where a check box would be
+void OptionsGamePlay::languageButtonRect( GUI_RECT& rect )
+{
+	aButton* ammo = getButton( MSG_UNLIMITED_AMMO );
+	rect.left = (long)ammo->globalX();
+	rect.top = (long)( ammo->globalY() + 1.5f * testVersionsDY + ( ammo->height() - 16 ) / 2 );
+	rect.right = rect.left + 220;
+	rect.bottom = rect.top + 16;
+}
+
+// "LANGUAGE: <name>": the running language by its own name, the others by
+// their English names (the running language's font may lack their letters)
+bool OptionsGamePlay::languageButtonText( char* text, size_t size )
+{
+	const gos_LanguageInfo& choice = languages[languageIndex];
+	const char* name = choice.code == gos_LanguageCode() ? choice.name.c_str() : choice.englishName.c_str();
+	char fmt[256];
+	cLoadString( IDS_OPTION_LANGUAGE, fmt, 255 );
+	snprintf( text, size, fmt, name );
+	return true;
 }
 
 void OptionsGamePlay::reset(const CPrefs& newPrefs)

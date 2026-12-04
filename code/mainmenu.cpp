@@ -15,6 +15,7 @@ struct DDSURFACEDESC2 {
 #include<ddraw.h>
 #endif
 #include"mainmenu.h"
+#include "gos_language.h"
 #include"mclib.h"
 #include"inifile.h"
 #include"logisticsdata.h"
@@ -112,10 +113,12 @@ int MainMenu::init( FitIniFile& file )
 	LogisticsScreen::init( file, "Static", "Text", "Rect", "Button" );
 	getButton( MM_MSG_RETURN_TO_GAME )->setText( IDS_MECH_DESIGNS );
 	getButton( MM_MSG_RETURN_TO_GAME )->setHelpID( IDS_MECH_DESIGNS_HELP );
-	// The button help on the right uses AgencyFB 11: its Chinese glyphs are
-	// 9 pixels high and hard to read. AgencyFB 14 has 12 pixel ones.
-	if ( gos_TraditionalChineseActive() )
-		textObjects[helpTextArrayID].font.init( "agencyfb14.d3f" );
+	// The button help on the right uses AgencyFB 11, too small for some
+	// scripts (Chinese glyphs are 9 pixels high there): a language can name
+	// another font in its language.ini ([ui] main_menu_help_font).
+	const std::string helpFont = gos_LanguageSetting( "main_menu_help_font" );
+	if ( !helpFont.empty() )
+		textObjects[helpTextArrayID].font.init( helpFont.c_str() );
 
 	FullPathFileName name;
 	name.init( artPath, "mcl_sp", ".fit" );

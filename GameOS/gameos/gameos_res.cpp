@@ -1,5 +1,6 @@
 #include "gameos.hpp"
 #include "strres.h"
+#include "gos_language.h"
 
 #include <ctype.h>
 #include <mutex>
@@ -33,13 +34,6 @@ static const char* DL_GetError() {
 	last[sizeof(last) - 1] = 0;
 	SDL_ClearError();
 	return last;
-}
-
-static bool traditionalChineseActive = false;
-
-bool gos_TraditionalChineseActive()
-{
-    return traditionalChineseActive;
 }
 
 HSTRRES __stdcall gos_OpenResourceDLL(char const* FileName, const char** strings, int num, const char* language)
@@ -92,12 +86,11 @@ HSTRRES __stdcall gos_OpenResourceDLL(char const* FileName, const char** strings
         language = getenv("MC2_LANGUAGE");
     auto initLocalized = reinterpret_cast<void (*)(const char*)>(
         DL_LoadFunction(module, "initStringResourcesForLanguage"));
-    if (!initLocalized)
-        language = getenv("MC2_LANGUAGE");
-    traditionalChineseActive = language && strcmp(language, "zh-TW") == 0;
+    // an installed language pack, or English (gos_language.h)
+    gos_SetLanguage(language && gos_LanguageInstalled(language) ? language : GOS_DEFAULT_LANGUAGE);
 
     if (initLocalized)
-        initLocalized(traditionalChineseActive ? "zh-TW" : "en");
+        initLocalized(gos_LanguageCode());
     else {
         // An older resource library still supports its original initializer.
         DL_GetError();

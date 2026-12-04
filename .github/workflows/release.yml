@@ -118,11 +118,15 @@ jobs:
         # deliver the real ones
         run: scripts/prepare_game_dir.sh build mc2srcdata game
 
-      - name: Build Traditional Chinese assets
+      - name: Build the language packs
         run: |
-          python3 scripts/build_zh_tw_patch.py game \
-            /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc --face-index 3
-          cp /usr/share/doc/fonts-noto-cjk/copyright game/localization/zh-TW/Noto-CJK-license.txt
+          python3 scripts/build_language_pack.py game --all
+          # the Noto CJK fonts' license goes with the packs baked from them
+          for pack in game/localization/*/; do
+            if grep -q '^font *= *NotoSansCJK' "$pack/language.ini"; then
+              cp /usr/share/doc/fonts-noto-cjk/copyright "$pack/Noto-CJK-license.txt"
+            fi
+          done
 
       - name: Package
         run: |
@@ -140,14 +144,16 @@ jobs:
           mkdir parttest && tar -xzf dist/*.tar.gz -C parttest
           root=$(ls -d "$PWD"/parttest/*)
           echo damaged > "$root/README.txt"
-          locale="usr/share/mechcommander2/localization/zh-TW"
+          # a file of the first language pack, from the localization part
+          code=$(python3 scripts/check_translations.py --list | head -n 1)
+          locale="usr/share/mechcommander2/localization/$code"
           test -s "$root/$locale/strings.tsv"
           rm "$root/$locale/strings.tsv"
           python3 scripts/part_plan.py dist/parts "$root" linux-x86_64 plan.txt \
             README.txt usr/bin/mc2 "$locale/strings.tsv"
           "$root/usr/bin/mc2" -apply-update plan.txt
           cmp "$root/README.txt" packaging/README.txt
-          cmp "$root/$locale/strings.tsv" "game/localization/zh-TW/strings.tsv"
+          cmp "$root/$locale/strings.tsv" "game/localization/$code/strings.tsv"
           "$root/usr/bin/mc2" -version | grep -qF "${VERSION#v}"
           test -x "$root/usr/bin/mc2"
           rm -rf parttest plan.txt*
@@ -321,8 +327,10 @@ jobs:
           set -e
           check() { # <game folder>
             test -f "$1/mission.fst"
-            test -s "$1/localization/zh-TW/strings.tsv"
-            compgen -G "$1/localization/zh-TW/fonts/*.glyph" >/dev/null
+            for code in $(python scripts/check_translations.py --list); do
+              test -s "$1/localization/$code/language.ini"
+              test -s "$1/localization/$code/strings.tsv"
+            done
             test -f "$1/shaders/compiled/shaders.txt"
             test -f "$1/licenses/EULA.txt"
             test -f "$1/vcruntime140.dll"
@@ -351,7 +359,7 @@ jobs:
           root='/c/Program Files/MC2 Part Test'
           test -f "$root/unins000.exe"
           echo damaged > "$root/README.txt"
-          locale="localization/zh-TW"
+          locale="localization/$(python scripts/check_translations.py --list | head -n 1)"
           rm "$root/$locale/strings.tsv"
           cp shared/dist/parts/*-data-localization.zip dist/parts/
           python scripts/part_plan.py dist/parts 'C:\Program Files\MC2 Part Test' windows-x64 plan.txt \
@@ -462,7 +470,10 @@ jobs:
           app="$mnt/MechCommander 2.app"
           codesign --verify --deep --strict "$app"
           test -d "$app/Contents/Resources/data"
-          test -s "$app/Contents/Resources/localization/zh-TW/strings.tsv"
+          for code in $(python3 scripts/check_translations.py --list); do
+            test -s "$app/Contents/Resources/localization/$code/language.ini"
+            test -s "$app/Contents/Resources/localization/$code/strings.tsv"
+          done
           test -f "$app/Contents/Resources/shaders/compiled/shaders.txt"
           test -f "$app/Contents/Resources/AppIcon.icns"
           test -f "$app/Contents/Resources/libmc2res.dylib"

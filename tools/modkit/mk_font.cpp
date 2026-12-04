@@ -213,7 +213,7 @@ bool rasterize(TTF_Font* font, uint32_t cp, bool boost, Raster* out)
     static bool curve_ready = false;
     if (!curve_ready) {
         // Small CJK glyphs have strokes between pixels: strengthen partial
-        // coverage (as scripts/build_zh_tw_patch.py does).
+        // coverage (as scripts/build_language_pack.py does).
         for (int a = 0; a < 256; ++a)
             curve[a] = (uint8_t)std::lround(255.0 * std::pow(a / 255.0, 0.72));
         curve_ready = true;

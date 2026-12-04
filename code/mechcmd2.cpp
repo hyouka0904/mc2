@@ -822,7 +822,8 @@ void __stdcall InitializeGameEngine()
     // sebi WTF? do we ned to do it for InitDW?
 	//__asm push esi;
 
-	const char* language = preferredTraditionalChinese() && traditionalChineseAvailable() ? "zh-TW" : "en";
+	const std::string preferred = preferredLanguage();
+	const char* language = preferred.c_str();
 	fprintf(stderr, "language: %s\n", language);
 
 	// gotta have this no matter what

@@ -15,12 +15,15 @@ changes:
   flows-<r>        scripts/run_flow_tests.py
   net-<scenario>   scripts/run_net_test.py (OpenGL; own UDP port each)
 
-for each renderer r of --renderers. gpu plays in Traditional Chinese, gl
-in English, and every LAN scenario has its client (or its only game) in
-Traditional Chinese, with the text not yet translated marked as well
-(MC2_L10N_MARK), so any shown text used as a file name fails a job
-(scripts/log_checks.py); without the zh-TW patch in the game directory
-(scripts/build_zh_tw_patch.py) the run reports it as skipped. The jobs share --jobs CPUs (default:
+for each renderer r of --renderers. gpu plays translated, gl in English,
+and every LAN scenario has its client (or its only game) translated, with
+the text not yet translated marked as well (MC2_L10N_MARK), so any shown
+text used as a file name fails a job (scripts/log_checks.py). The
+translated jobs take the language packs in the game directory in turn
+(none is named here), so each language runs some of them and more
+languages add no jobs. A pack of the source tree missing from the game
+directory (scripts/build_language_pack.py --all) is reported as skipped.
+The jobs share --jobs CPUs (default:
 all): a LAN scenario counts as two (host and client), a flow suite as
 two; a job may start on one free CPU even if it counts as two. --srcdata (github.com/alariq/mc2srcdata) first writes the generated
 maps that net-genmap and net-stress need (scripts/genmap_poc.py); without
@@ -46,6 +49,7 @@ import time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 import run_net_test  # noqa: E402
+from check_translations import languages as source_languages  # noqa: E402
 
 PY = sys.executable
 
@@ -71,14 +75,34 @@ class Job:
         return TYPICAL.get(self.name, 50)
 
 
+def installed_languages(game_dir):
+    """Language packs the game can use (as gos_ListLanguages: language.ini
+    and strings.tsv), English left out."""
+    base = os.path.join(game_dir, "localization")
+    if not os.path.isdir(base):
+        return []
+    return sorted(c for c in os.listdir(base)
+                  if all(os.path.isfile(os.path.join(base, c, f)) for f in ("language.ini", "strings.tsv")))
+
+
 def all_jobs(game_dir, out, renderers, smoke_seconds):
     jobs = []
-    zh_tw = os.path.exists(os.path.join(game_dir, "localization", "zh-TW", "strings.tsv"))
+    packs = installed_languages(game_dir)
+    turn = [0]
+
+    def next_language():
+        """The packs in turn, so every language plays some of the jobs."""
+        if not packs:
+            return None
+        turn[0] += 1
+        return packs[(turn[0] - 1) % len(packs)]
+
     script = lambda name: os.path.join(REPO, "scripts", name)  # noqa: E731
     for r in renderers:
-        # gpu plays in Traditional Chinese, gl in English: each flow once
-        # per language, so translated text used as a file name shows up
-        lang = ["MC2_LANGUAGE=zh-TW", "MC2_L10N_MARK=1"] if r == "gpu" and zh_tw else []
+        # gpu plays translated, gl in English: each flow once per language
+        # kind, so translated text used as a file name shows up
+        code = next_language() if r == "gpu" else None
+        lang = ["MC2_LANGUAGE=" + code, "MC2_L10N_MARK=1"] if code else []
         jobs.append(Job("smoke-" + r, ["env"] + lang + ["MC2_SMOKE_OUT=" + os.path.join(out, "smoke-" + r),
                                        "MC2_SMOKE_ARGS=-renderer " + r,
                                        script("smoke_test.sh"), game_dir, "mc2_01", str(smoke_seconds)]))
@@ -89,11 +113,11 @@ def all_jobs(game_dir, out, renderers, smoke_seconds):
         jobs.append(Job("shots-" + r, shots))
         jobs.append(Job("flows-" + r, [PY, script("run_flow_tests.py"), game_dir, "--renderer", r,
                                        "--out", os.path.join(out, "flows-" + r), "--jobs", "2"] +
-                        (["--language", "zh-TW"] if lang else []), cpus=2))
+                        (["--language", code] if code else []), cpus=2))
     for s in run_net_test.SCENARIOS:
         jobs.append(Job("net-" + s, [PY, script("run_net_test.py"), game_dir, "--scenario", s,
                                      "--out", os.path.join(out, "net-" + s), "--timeout", "900"] +
-                                    (["--language", "zh-TW"] if zh_tw else []),
+                                    (["--language", next_language()] if packs else []),
                         cpus=1 if s in ("solo", "effects", "genmap", "tutorial") else 2,
                         needs_maps=s in run_net_test.NEEDS_GENERATED_MAPS))
     return jobs
@@ -201,20 +225,19 @@ def main():
             skipped = [j for j in jobs if j.needs_maps]
             jobs = [j for j in jobs if not j.needs_maps]
 
-    # without the patch every game plays in English and translated file
-    # names go unnoticed
-    skipped_zh = not os.path.exists(os.path.join(game_dir, "localization", "zh-TW", "strings.tsv"))
+    # a pack missing from the game directory goes untested
+    missing_packs = sorted(set(source_languages()) - set(installed_languages(game_dir)))
     start = time.time()
     print("%d jobs on %d CPUs, results in %s" % (len(jobs), args.jobs, out), flush=True)
     run_all(jobs, out, max(1, args.jobs))
     failed = [j.name for j in jobs if j.status != 0]
     for j in skipped:
         print("%-18s SKIPPED (no generated maps: pass --srcdata)" % j.name)
-    if skipped_zh:
-        print("zh-TW              SKIPPED (no zh-TW patch: scripts/build_zh_tw_patch.py)")
+    for code in missing_packs:
+        print("%-18s SKIPPED (not in the game directory: scripts/build_language_pack.py --all)" % code)
     print("%d jobs in %.0fs: %d failed%s" % (len(jobs), time.time() - start, len(failed),
                                             (" (" + ", ".join(failed) + ")") if failed else ""))
-    return 1 if failed or skipped or skipped_zh else 0
+    return 1 if failed or skipped or missing_packs else 0
 
 
 if __name__ == "__main__":

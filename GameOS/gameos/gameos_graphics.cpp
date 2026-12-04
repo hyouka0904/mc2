@@ -8,6 +8,7 @@
 #include <SDL3/SDL_stdinc.h>
 
 #include "gameos.hpp"
+#include "gos_language.h"
 #include "font3d.hpp"
 #include "gos_font.h"
 
@@ -2509,8 +2510,9 @@ gosFont* gosFont::load(const char* fontFile) {
     const auto destroyFont = [](gosFont* font) { delete font; };
     std::unique_ptr<gosFont, decltype(destroyFont)> font(new gosFont(), destroyFont);
 
-    if (gos_TraditionalChineseActive()) {
-        const std::string localizedBase = std::string("localization/zh-TW/fonts/") + fname;
+    // the current language's copy of the font (with its characters), if any
+    if (!gos_LanguageIsDefault()) {
+        const std::string localizedBase = gos_LanguageFile("fonts/") + fname;
         if (FILE* texture = fopen(gos_ModPathOr((localizedBase + ".bmp").c_str()), "rb")) {
             fclose(texture);
             if (FILE* metrics = fopen(gos_ModPathOr((localizedBase + ".glyph").c_str()), "rb")) {

@@ -1446,18 +1446,32 @@ void App::drawFontPanel()
     if (ImGui::Button(L("Characters from a text file...", "從文字檔加入字...")))
         openDialog(DialogPurpose::CharsFile, false, false, "Text", "txt;tsv;csv");
     ImGui::SameLine();
-    if (ImGui::Button(L("All Chinese in the game strings", "遊戲字串裡的所有中文"))) {
-        std::string t;
-        for (const char* p : {"localization/zh-TW/strings.tsv", "localization/zh-TW/strings.txt"}) {
-            Bytes b;
-            if (readCurrent(p, &b)) {
-                t.assign(b.begin(), b.end());
-                break;
+    // one button per language pack of the game (localization/<code>/), none named here
+    {
+        std::vector<std::string> packs;
+        std::error_code ec;
+        for (std::filesystem::directory_iterator it(std::filesystem::u8path(game_dir_) / "localization", ec), end;
+             !ec && it != end; it.increment(ec))
+            if (it->is_directory(ec))
+                packs.push_back(it->path().filename().u8string());
+        std::sort(packs.begin(), packs.end());
+        for (const std::string& code : packs) {
+            ImGui::SameLine();
+            const std::string label = LS("Characters of ", "取用字元：") + code;
+            if (ImGui::Button(label.c_str())) {
+                std::string t;
+                for (const char* name : {"strings.tsv", "strings.txt"}) {
+                    Bytes b;
+                    if (readCurrent(("localization/" + code + "/" + name).c_str(), &b)) {
+                        t.assign(b.begin(), b.end());
+                        break;
+                    }
+                }
+                extra_chars_ += t;
+                log(0, std::to_string(charactersOf(t).size()) + LS(" characters from the game's ", " 個字取自遊戲的 ") +
+                           code + LS(" strings", " 字串"));
             }
         }
-        extra_chars_ += t;
-        log(0, std::to_string(charactersOf(t).size()) + LS(" characters from the game's zh-TW strings",
-                                                           " 個字取自遊戲的繁中字串"));
     }
     ImGui::TextDisabled(L("%zu extra characters", "額外 %zu 個字"), charactersOf(extra_chars_).size());
     if (ImGui::Button(L("New font from TTF...", "用 TTF 產生新字型...")))
@@ -1467,9 +1481,9 @@ void App::drawFontPanel()
     if (ImGui::Button(L("Add the extra characters to this font...", "把額外的字加進這個字型...")))
         openDialog(DialogPurpose::ExtendTtf, false, false, "TrueType / OpenType", "ttf;otf;ttc");
     ImGui::EndDisabled();
-    ImGui::TextDisabled("%s", L("Adding keeps the original letters and adds the characters below them (how the zh-TW fonts are "
+    ImGui::TextDisabled("%s", L("Adding keeps the original letters and adds the characters below them (how the language packs' fonts are "
                                 "made). The font file is sized to this font's line height.",
-                                "「加進這個字型」會保留原本的字母，把新字放在下方（繁中字型就是這樣做的），字型大小配合原本的行高。"));
+                                "「加進這個字型」會保留原本的字母，把新字放在下方（語言包的字型就是這樣做的），字型大小配合原本的行高。"));
 }
 
 void App::drawSoundPanel()

@@ -4,7 +4,7 @@
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
                     [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress]
-                    [--language zh-TW]
+                    [--language CODE]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
 keys), each with its own user data directory, and talk over 127.0.0.1:
@@ -24,8 +24,8 @@ step of the loading handshake, there was a fight (units knocked out, kills
 counted), both machines agree on destroyed and disabled units and on the
 kill/loss tallies, live units are within a couple of map cells of each
 other, and neither game logged a STOP, assertion or crash, nor a translated
-file name (scripts/log_checks.py; any scenario). --language zh-TW plays the
-client in Traditional Chinese (the host where there is no client).
+file name (scripts/log_checks.py; any scenario). --language <code> plays the
+client in that language pack (the host where there is no client).
 
 --scenario logistics: each player buys a mech, assigns a pilot and returns
 to the room. The client reopens preparation, backs out (still ready: its
@@ -767,11 +767,11 @@ def main():
     ap.add_argument("--draw-every-frame", action="store_true",
                     help="draw the frames that are not captured too (slower)")
     ap.add_argument("--language", help="the client (the host where there is none) plays in "
-                    "this language (zh-TW): a mixed room, and translated text in a mission")
+                    "this language pack: a mixed room, and translated text in a mission")
     args = ap.parse_args()
     if args.language:
         if not os.path.exists(os.path.join(args.game_dir, "localization", args.language, "strings.tsv")):
-            sys.exit("no %s patch in the game directory (scripts/build_zh_tw_patch.py)" % args.language)
+            sys.exit("no %s language pack in the game directory (scripts/build_language_pack.py)" % args.language)
         RUN["language"] = args.language
         RUN["language_games"] = (("host", "tutorial") if args.scenario in ("effects", "genmap", "solo", "tutorial")
                                  else ("client",))

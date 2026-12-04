@@ -1,6 +1,27 @@
-# 繁中補丁預覽
+# 語言包與繁體中文
 
 目前涵蓋主選單、設定、存讀檔、任務選擇、戰前部署、戰鬥指令、結算、百科介面、多人房間及更新提示。涵蓋原版戰役、訓練及多人地圖的簡報與目標，也收錄百科歷史、人物、機甲、載具、裝備與建築內文，以及戰場物件名稱。
+
+## 語言包
+
+語言是資料，不寫在程式裡。英文內建在遊戲裡（資源庫的字串表、原版字型），其他語言各是原始碼樹裡的一個資料夾 `localization/<語言代碼>/`：
+
+| 檔案 | 內容 |
+|---|---|
+| `language.ini` | `[language]`：`code`（必須和資料夾同名，只能有英數和 `-`）、`name`（用該語言寫的名稱）、`english_name`。`[ui]`：這個語言專用的版面設定，例如 `main_menu_help_font`（主選單右側說明改用的字型）。`[build]`：產生字型用的 `font`（字型檔名）和 `font_index`（字型集合裡的第幾個） |
+| `strings.txt` | 每行「資源 ID、Tab、UTF-8 譯文」，只列有翻譯的條目，沒列的顯示英文 |
+| `glossary.md` | 選用：譯名表 |
+
+遊戲啟動時列出遊戲目錄裡所有含 `language.ini` 和 `strings.tsv` 的語言包（`GameOS/include/gos_language.h`），「Options → Gameplay」的語言按鈕在它們之間切換。程式裡沒有任何語言代碼，所以新增語言不必改程式、工具、測試或 CI。
+
+### 新增一種語言
+
+1. 建立 `localization/<代碼>/language.ini`（照 `zh-TW` 的寫法）和 `strings.txt`。
+2. `python3 scripts/check_translations.py <代碼>` 檢查（ctest 的 `translations` 會檢查所有語言）。
+3. 在 `[build]` 寫上涵蓋這個語言文字的字型檔名；CI 要先安裝那個字型的套件。
+4. `python3 scripts/build_language_pack.py game --all` 產生遊戲用的語言包。
+
+自動測試會把遊戲目錄裡的語言包輪流分給需要翻譯的測試項目（`scripts/run_e2e.py`），所以語言變多，測試項目和時間不會跟著變多；每個語言包的靜態檢查在 ctest 裡，不需要執行遊戲。
 
 ## 準備
 
@@ -8,28 +29,28 @@
 
 1. 建置遊戲並準備獨立的遊戲目錄，步驟見[開發說明](DEVELOPMENT.zh-TW.md)。使用既有 Windows 測試版當作資料來源時，請在測試版的獨立副本中換上本機編譯的 `mc2.exe` 與 `mc2res_64.dll`。
 2. 安裝 Python 的 Pillow，並準備 Noto Sans TC 的 OTF 或 TTF 字型。Noto Sans TC 採 SIL Open Font License 1.1。預覽由使用者提供字型檔。
-3. 在原始碼目錄執行下列指令。工具讀取遊戲目錄內的原版點陣字型，在 `localization/zh-TW/` 產生翻譯及字型。
+3. 在原始碼目錄執行下列指令。工具讀取遊戲目錄內的原版點陣字型，在遊戲目錄的 `localization/zh-TW/` 產生 `language.ini`、翻譯（`strings.tsv`）及字型。
 
 ```sh
 python3 -m pip install Pillow
-python3 scripts/build_zh_tw_patch.py game /path/to/NotoSansTC-Regular.otf
+python3 scripts/build_language_pack.py game zh-TW /path/to/NotoSansTC-Regular.otf
 ```
 
-使用 Linux 的 Noto Sans CJK 字型集合時，可指定其中的 TC 字型。
+裝了 Linux 的 Noto Sans CJK（`fonts-noto-cjk`）時，`--all` 依各語言 `language.ini` 的 `[build]` 找字型，一次產生全部語言包：
 
 ```sh
-python3 scripts/build_zh_tw_patch.py game /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc --face-index 3
+python3 scripts/build_language_pack.py game --all
 ```
 
 ## 檢查譯文
 
-修改 `localization/zh-TW/strings.txt` 後，可先執行 `python3 scripts/check_translations.py`（不需字型或 Pillow）。它檢查名稱是否存在、有沒有重複，以及 `%d`、`%s` 等佔位符是否和英文一致。ctest 的 `zh_tw_translations` 跑的也是它，所以 CI 每次推送都會檢查。
+修改任何語言的 `strings.txt` 後，可先執行 `python3 scripts/check_translations.py`（不需字型或 Pillow，預設檢查所有語言包）。它檢查 `language.ini`、名稱是否存在、有沒有重複、`%d`、`%s` 等佔位符是否和英文一致，以及原文是檔名的字串是否仍是 ASCII 檔名。ctest 的 `translations` 跑的也是它，所以 CI 每次推送都會檢查。
 
 ## 切換語言
 
-自 `v0.1.1-test.36` 起，開啟主選單的「Options → Gameplay」，勾選「Traditional Chinese」後按「Accept」，再關閉並重新啟動遊戲。切回英文時，在「選項 → 遊戲玩法」取消勾選「繁體中文」，套用並重新啟動。設定會存在存檔目錄的 `language.cfg`。
+開啟主選單的「Options → Gameplay」，按「LANGUAGE: English」切換到想要的語言後按「Accept」，選擇立即重新啟動。按鈕上目前使用的語言顯示它自己的名稱，其他語言顯示英文名稱（目前的字型不一定有那個語言的字）。設定會存在存檔目錄的 `language.cfg`（內容是語言代碼）。
 
-尚無語言選項的 v0.1.1-test.33 仍可用環境變數啟動。新版在尚未儲存語言選擇時也支援這種方式。
+尚未儲存語言選擇時，也可以用環境變數 `MC2_LANGUAGE=<語言代碼>` 啟動。
 
 Linux，從遊戲目錄啟動。
 

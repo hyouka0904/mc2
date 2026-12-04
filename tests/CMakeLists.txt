@@ -14,8 +14,9 @@
 #  unit_netlayout     LAN wire structures match the protocol stamp
 #  unit_coopconfig    new LAN modes' settings (data/coop)
 #  unit_modifiers     new LAN modes' stat multipliers and status effects
-#  zh_tw_translations zh-TW strings.txt names, placeholders, duplicates, file names
+#  translations       every language pack: language.ini, names, placeholders, file names
 #  unit_l10n_mark     MC2_L10N_MARK: which texts count as untranslated
+#  unit_language      languages as data: language.ini, installed packs, settings
 #  unit_mods          mod system: versions, manifests, modpacks, load order, overlay
 #  unit_modkit        mod studio formats: tga/txm/png, fst, pak, tgl<->glTF, fonts,
 #                     sound, shader compiler, mod projects and zip packages
@@ -113,6 +114,10 @@ mc2_add_unit_test(unit_l10n_mark
     INCLUDES ${COMMON_INCLUDE_DIRS}
     LIBS gameos windows MC2::SDL MC2::Mixer ZLIB::ZLIB ${ADDITIONAL_LIBS})
 
+mc2_add_unit_test(unit_language
+    SOURCES unit/test_language.cpp ${MC2_GAMEOS_DIR}/gos_language.cpp
+    INCLUDES ${CMAKE_SOURCE_DIR}/GameOS/include)
+
 mc2_add_unit_test(unit_dice
     SOURCES unit/test_dice.cpp ${CMAKE_SOURCE_DIR}/mclib/routines.cpp
     INCLUDES ${COMMON_INCLUDE_DIRS}
@@ -189,7 +194,7 @@ endif()
 
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_FOUND)
-    add_test(NAME zh_tw_translations
+    add_test(NAME translations
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_translations.py)
     add_test(NAME shader_validation
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/validate_shaders.py ${CMAKE_SOURCE_DIR}/shaders)

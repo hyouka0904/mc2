@@ -110,13 +110,14 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ```
 
 - 單項腳本仍可直接跑：`run_screenshot_tests.py`、`run_flow_tests.py`（平行，`--language zh-TW` 全部用繁中跑）、`run_net_test.py --scenario ...`（每次用自己的 UDP 埠，可同時跑多個）。
-- 測試預設只畫要截圖的幀（`-draw-captures-only`，截圖逐位元組相同）；`--draw-every-frame` 恢復每幀都畫。繁中流程需要遊戲目錄有繁中補丁（`scripts/build_zh_tw_patch.py`）。
+- 測試預設只畫要截圖的幀（`-draw-captures-only`，截圖逐位元組相同）；`--draw-every-frame` 恢復每幀都畫。翻譯版的測試需要遊戲目錄有語言包（`scripts/build_language_pack.py game --all`）。
 
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan：`-DCMAKE_BUILD_TYPE=Debug -DMC2_ENABLE_ASAN=ON`。`unit_stuff` 的洩漏報告來自原版記憶體池，可以忽略。
 
 ## 最近一次結果（2026-12-04）
 
+- 語言解耦：語言改成資料，`localization/<code>/` 放 `language.ini`（名稱、`[ui]` 版面設定、建包用字型）＋`strings.tsv`＋`fonts/`，程式不再寫死任何語言（`gos_language.h`）；選項的語言按鈕在已安裝語言間輪換；`build_language_pack.py --all`、`check_translations.py`、CI、run_e2e 都改成逐包處理，加新語言只要加資料夾。重建的繁中字型與舊的逐位元組相同。ctest 33/33（新增 `unit_language`），全套 22 項 433 秒全過。
 - 翻譯不准動到路徑：所有讀遊戲檔的路徑都經過 `gos_ModResolvePath`，相對路徑裡有非 ASCII 字元就記 `[l10n] non-ASCII game file path`，各套測試看到這行或 `[pilot] no picture` 就失敗（`scripts/log_checks.py`）。gpu 煙霧測試和流程、每個聯機情境的 client（沒有 client 時是 host）用繁中跑，並設 `MC2_L10N_MARK=1`（還沒翻譯的文字也加「」）和 `PilotVideos`。取代原本 7 個 `_zh` 流程，全套 22 項 431 秒全過（之前 497 秒）；ctest 32/32（新增 `unit_l10n_mark`，`zh_tw_translations` 多查「原文是檔名的字串只能譯成 ASCII 檔名」）。反向驗證：把駕駛員檔名改回用顯示名稱，`mission_commands` 失敗（`data/movies/「hacks.tga`）。新抓到並修好：輸入框以位元組移動游標、Backspace 會把中文刪成亂碼（改成 UTF-8）；戰役自動存檔檔名用了會被翻譯的文字（改用英文原文）。
 - 測試加速第二輪：全套 22 項 474 秒全過（流程 16→22＋繁中 7，ctest 31/31）。新流程 `mp_player_prefs`（玩家設定：名字、顏色、徽章寫進 options.cfg）、`mission_commands`（框選、移動、跑步、三個指令頁、守衛、小地圖、方向鍵、停止）、`rain_mission`（mc2_10 下雨＋快速存讀；流程可用 `"prefs"` 改 minprefs 的一行）。覆蓋率（gcov，第一輪）：行 51.2%、函式 52.1%；仍沒覆蓋：salvagemecharea、artlry、更新安裝 `gos_update_install`。CI 雙機時客端、主機按幀數跑腳本會在 CPU 忙時錯開（shard 1 的 coop、logistics、hostlost 失敗）：聯機測試加 `-frame-pace 3`（每幀至少 3 ms 真實時間），run_e2e 設 `LP_NUM_THREADS=1`。覆蓋率版（慢約 3 倍）每幀超過 3 ms，雙機情境仍錯開，聯機覆蓋率只算單機情境。
 - 測試加速：本機 4 核全套 22 項 303 秒（CI 原本依序跑約 33 分鐘）。單項：截圖 186→32 秒（20 張與每幀都畫時逐位元組相同）、16 個流程 21 秒、聯機每個情境約 25 秒（CI 原本 70–100 秒）。新加 6 個繁中流程；`classic_ammo` 第一次在 CI 跑。改快後 `ammo` 失敗：聯機送出頻率用的是真實時間，測試裡遊戲比真實時間快約 15 倍，改用 GameOS 時鐘（遊戲中等於真實時間，玩家不受影響），流量仍是 4.8 KB/s。

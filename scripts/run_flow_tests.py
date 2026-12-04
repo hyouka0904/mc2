@@ -4,15 +4,15 @@
 
     run_flow_tests.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
                       [--only NAME,...] [--jobs N] [--draw-every-frame]
-                      [--language zh-TW]
+                      [--language CODE]
 
 Each flow plays the real game headless (Xvfb 800x600, fixed time step,
 scripted mouse and keys) with a fresh user data directory whose path has
 upper case letters and a space (as ~/.local/share/MechCommander2 or
 "Application Support" do), and must finish before the timeout without a
 STOP, assertion or crash in the log, nor a translated file name
-(scripts/log_checks.py). --language zh-TW plays them all in Traditional
-Chinese:
+(scripts/log_checks.py). --language <code> plays them all in that
+language pack (zh-TW, ...):
 
   options        main menu -> Options: every tab, Accept keeps the resolution
   encyclopedia   every section, Close
@@ -352,10 +352,10 @@ FLOWS["pause_menu"] = {
     "quits": True,
 }
 
-# --language zh-TW plays every flow in Traditional Chinese (other fonts,
+# --language <code> plays every flow in that language pack (other fonts,
 # wider text, the localized resource strings): run_e2e.py does that with
-# one renderer, so each flow runs once in each language. Needs the zh-TW
-# patch in the game directory (scripts/build_zh_tw_patch.py).
+# one renderer, so each flow runs once in English and once translated.
+# Needs the pack in the game directory (scripts/build_language_pack.py).
 
 FORBIDDEN = ["STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation"] + list(L10N_ERRORS)
 
@@ -461,7 +461,7 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     expect = list(flow.get("expect", []))
     if language:
         if not os.path.exists(os.path.join(game_dir, "localization", language, "strings.tsv")):
-            return ["no %s patch in the game directory (scripts/build_zh_tw_patch.py)" % language]
+            return ["no %s language pack in the game directory (scripts/build_language_pack.py)" % language]
         env["MC2_LANGUAGE"] = language
         env["MC2_L10N_MARK"] = "1"  # untranslated text counts as translated
         expect.append("language: " + language)
@@ -528,7 +528,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2, help="flows at a time")
     ap.add_argument("--draw-every-frame", action="store_true",
                     help="draw the frames that are not captured too (slower)")
-    ap.add_argument("--language", help="play every flow in this language (zh-TW)")
+    ap.add_argument("--language", help="play every flow in this language pack (zh-TW, ...)")
     args = ap.parse_args()
 
     game_dir = os.path.abspath(args.game_dir)
