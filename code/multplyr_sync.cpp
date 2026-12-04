@@ -10,6 +10,7 @@
 
 #ifndef MCLIB_H
 #include"mclib.h"
+#include "toolos.hpp"
 #endif
 
 #ifndef LINUX_BUILD
@@ -129,9 +130,11 @@ extern float scenarioTime;
 
 static float hostMissionTime = 0.0f;
 
+// The GameOS clock: real time in a game, the game's own time in fixed-step
+// runs (tests), where a frame can take far less than its 33 ms. Send rates
+// then stay per second of play, as for players.
 static double SyncNow (void) {
-	using namespace std::chrono;
-	return(duration<double>(steady_clock::now().time_since_epoch()).count());
+	return(gos_GetHiResTime());
 }
 
 #define HOST_NETPLAYER			((NETPLAYER)1)
