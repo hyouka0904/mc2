@@ -468,6 +468,8 @@ int main(int argc, char** argv)
 		gos_RendererHandleEvents();
 
         graphics::make_current_context(ctx);
+        if (run_opts.draw_captures_only)
+            gos_render::device()->setSkipDraws(!run_opts.should_capture(frame_number));
         draw_screen();
         if (run_opts.should_capture(frame_number))
             capture_frame(win, run_opts, frame_number);

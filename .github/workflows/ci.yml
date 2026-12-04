@@ -38,17 +38,32 @@ jobs:
             libfreetype-dev fontconfig fonts-dejavu-core \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
             libxss-dev libxtst-dev libxfixes-dev libxkbcommon-dev \
-            libpulse-dev libasound2-dev glslang-tools spirv-tools spirv-cross python3
+            libpulse-dev libasound2-dev glslang-tools spirv-tools spirv-cross python3 ccache
+
+      # Compiler cache: most pushes change a few files (SDL3 is built in the
+      # configure step and cached too)
+      - name: Restore the compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-linux-${{ matrix.build_type }}-${{ github.sha }}
+          restore-keys: ccache-linux-${{ matrix.build_type }}-
 
       # SDL3 is not packaged for Ubuntu 24.04: the configure step downloads
       # and builds the pinned releases (cmake/MC2Dependencies.cmake).
 
       - name: Configure
         # shader_spirv must also produce the Metal and HLSL sources
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DMC2_SHADER_REQUIRE=msl,hlsl
+        run: >
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DMC2_SHADER_REQUIRE=msl,hlsl
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Build
-        run: cmake --build build -j"$(nproc)"
+        env:
+          CCACHE_MAXSIZE: 2G
+        run: |
+          cmake --build build -j"$(nproc)"
+          ccache --show-stats | head -20
 
       - name: Unit and tool tests
         run: ctest --test-dir build --output-on-failure
@@ -78,13 +93,20 @@ jobs:
             build/out/text_tool/text_tool
             build/shaders_out/
 
-  smoke-test:
-    # Builds the game data and plays the first campaign mission headless
-    # (Xvfb + Mesa software rendering), with the OpenGL backend (llvmpipe)
-    # and the SDL3 GPU backend (Vulkan on lavapipe, validation layers on).
+  e2e:
+    # The game data, then every end-to-end test headless (Xvfb + Mesa:
+    # OpenGL on llvmpipe, SDL3 GPU on lavapipe with validation layers):
+    # smoke runs, screenshot comparisons, UI flows (English and Traditional
+    # Chinese) and every LAN scenario. scripts/run_e2e.py finds the suites
+    # itself, so a new flow or scenario needs no change here; the shards
+    # split them by their usual run time.
     needs: build-and-test
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
 
@@ -107,114 +129,27 @@ jobs:
             libglew2.2 libfreetype6 libxkbcommon0 \
             libopengl0 libgl1 libglx0 libglx-mesa0 libgl1-mesa-dri \
             libvulkan1 mesa-vulkan-drivers vulkan-validationlayers \
-            xvfb x11-utils imagemagick ffmpeg python3-pil python3-numpy
+            xvfb x11-utils imagemagick ffmpeg python3-pil python3-numpy fonts-noto-cjk
           chmod +x build/mc2 build/out/data_tools/* build/out/text_tool/text_tool
 
-      - name: Build game data
+      - name: Build game data and the Traditional Chinese patch
         env:
           # fall back to placeholder clips if LFS bandwidth is exhausted
           MC2_PLACEHOLDER_MOVIES: "1"
-        run: scripts/prepare_game_dir.sh build mc2srcdata game
-
-      - name: Smoke test (mission mc2_01, OpenGL)
-        env:
-          MC2_SMOKE_OUT: smoke
-          MC2_SMOKE_ARGS: -renderer gl
-        run: scripts/smoke_test.sh game mc2_01 60
-
-      - name: Smoke test (mission mc2_01, SDL3 GPU)
-        env:
-          MC2_SMOKE_OUT: smoke_gpu
-          MC2_SMOKE_ARGS: -renderer gpu
-        run: scripts/smoke_test.sh game mc2_01 60
-
-      - name: Screenshot comparison (tests/golden, OpenGL)
-        run: python3 scripts/run_screenshot_tests.py game shots
-
-      # Same golden images: the SDL3 GPU backend differs by at most 0.25 % of
-      # the pixels (rasterisation), well under the 0.5 % threshold
-      - name: Screenshot comparison (tests/golden, SDL3 GPU + Vulkan validation)
-        run: python3 scripts/run_screenshot_tests.py game shots_gpu --renderer gpu --gpu-validation
-
-      - name: UI flows (every screen; OpenGL and SDL3 GPU)
         run: |
-          python3 scripts/run_flow_tests.py game --out flows --timeout 300
-          python3 scripts/run_flow_tests.py game --renderer gpu --out flows_gpu --timeout 300
+          scripts/prepare_game_dir.sh build mc2srcdata game
+          python3 scripts/build_zh_tw_patch.py game \
+            /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc --face-index 3
 
-      - name: LAN multiplayer (two instances, host + client)
-        run: python3 scripts/run_net_test.py game --out net --timeout 900
+      - name: End-to-end tests (shard ${{ matrix.shard }} of 2)
+        run: python3 scripts/run_e2e.py game --srcdata mc2srcdata --out e2e --shard ${{ matrix.shard }}/2
 
-      - name: LAN multiplayer, host on another version
-        run: python3 scripts/run_net_test.py game --scenario version --out net_version --timeout 300
-
-      - name: LAN multiplayer, preparation ready / cancel / ready
-        run: python3 scripts/run_net_test.py game --scenario logistics --out net_logistics --timeout 900
-
-      - name: LAN multiplayer, away and System menu clear Ready
-        run: python3 scripts/run_net_test.py game --scenario away --out net_away --timeout 900
-
-      - name: LAN multiplayer, leave during preparation and join again
-        run: python3 scripts/run_net_test.py game --scenario rejoin --out net_rejoin --timeout 900
-
-      - name: LAN multiplayer, host ends the mission and everyone returns to the room
-        run: python3 scripts/run_net_test.py game --scenario abort --out net_abort --timeout 900
-
-      - name: LAN multiplayer, the host's game dies during the battle
-        run: python3 scripts/run_net_test.py game --scenario hostlost --out net_hostlost --timeout 900
-
-      - name: LAN multiplayer, a co-op room started alone (the original game still needs two)
-        run: python3 scripts/run_net_test.py game --scenario solo --out net_solo --timeout 900
-
-      - name: LAN multiplayer, status effects burn a co-op room's units down
-        run: python3 scripts/run_net_test.py game --scenario effects --out net_effects --timeout 900
-
-      - name: LAN multiplayer, two players prepare a co-op room and see each other's drops
-        run: python3 scripts/run_net_test.py game --scenario coop --out net_coop --timeout 900
-
-      - name: LAN multiplayer, limited ammo, resupply and ammo sync in a co-op room
-        run: python3 scripts/run_net_test.py game --scenario ammo --out net_ammo --timeout 900
-
-      - name: Co-op room tutorial question, cards and "don't ask again" across a restart
-        run: python3 scripts/run_net_test.py game --scenario tutorial --out net_tutorial --timeout 600
-
-      - name: Co-op mission coop01, enemy force on both machines, phases and extraction win
-        run: python3 scripts/run_net_test.py game --scenario mission --out net_mission --timeout 900
-
-      - name: Generated map (M4 G0), movement data from the heights, enemy walks round the ridge
-        run: |
-          python3 scripts/genmap_poc.py mc2srcdata game --stress 120
-          python3 scripts/run_net_test.py game --scenario genmap --out net_genmap --timeout 900
-
-      - name: Stress, 120 enemy mechs with net indices above 127, traffic and simulation cost
-        run: python3 scripts/run_net_test.py game --scenario stress --out net_stress --timeout 1200
-
-      - name: Upload screenshot and log
+      - name: Upload captures and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-test-result
-          path: |
-            smoke/
-            smoke_gpu/
-            shots/
-            shots_gpu/
-            flows/
-            flows_gpu/
-            net/
-            net_version/
-            net_away/
-            net_logistics/
-            net_rejoin/
-            net_abort/
-            net_hostlost/
-            net_solo/
-            net_effects/
-            net_coop/
-            net_ammo/
-            net_tutorial/
-            net_mission/
-            net_genmap/
-            net_stress/
+          name: e2e-result-${{ matrix.shard }}
+          path: e2e/
 
   build-macos:
     # Apple Silicon, Metal through SDL3 GPU. No GPU on the runner for the

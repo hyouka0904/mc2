@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Every end-to-end test of the game, run in parallel.
+
+    run_e2e.py <game_dir> [--out DIR] [--renderers gl,gpu] [--jobs N]
+               [--srcdata DIR] [--only PATTERN,...] [--shard I/N] [--list]
+
+The suites are not listed by hand: every screenshot run, every UI flow
+(run_flow_tests.FLOWS) and every LAN scenario (run_net_test.SCENARIOS) is
+picked up, so a new flow or scenario runs here (and in CI) without further
+changes:
+
+  smoke-<r>        scripts/smoke_test.sh (real time, mission mc2_01)
+  shots-<r>        scripts/run_screenshot_tests.py (gpu: Vulkan validation)
+  flows-<r>        scripts/run_flow_tests.py
+  net-<scenario>   scripts/run_net_test.py (OpenGL; own UDP port each)
+
+for each renderer r of --renderers. The jobs share --jobs CPUs (default:
+all): a LAN scenario counts as two (host and client), a flow suite as
+two; a job may start on one free CPU even if it counts as two. --srcdata (github.com/alariq/mc2srcdata) first writes the generated
+maps that net-genmap and net-stress need (scripts/genmap_poc.py); without
+it, those scenarios use maps already in the game directory or are
+reported as skipped.
+
+--only takes shell patterns (net-*, flows-gl). --shard I/N runs the I-th
+of N parts (1-based, balanced by the usual run time) so that CI can spread
+the jobs over machines. Each job writes <out>/<job>/ and <out>/<job>.log;
+the summary lists every job with its time, and the exit status is 1 if any
+job failed or was skipped for a missing map.
+"""
+
+import argparse
+import fnmatch
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, "scripts"))
+import run_net_test  # noqa: E402
+
+PY = sys.executable
+
+# Seconds each job usually takes on a CI runner (4 CPUs), to balance shards
+# and start the long ones first. Unknown jobs count as 60.
+TYPICAL = {"smoke-gl": 45, "smoke-gpu": 45, "shots-gl": 35, "shots-gpu": 60,
+           "flows-gl": 45, "flows-gpu": 70, "net-stress": 70, "net-genmap": 45,
+           "net-hostlost": 40, "net-mission": 45, "net-ammo": 45, "net-tutorial": 30,
+           "net-version": 15}
+
+
+class Job:
+    def __init__(self, name, cmd, cpus=1, needs_maps=False):
+        self.name, self.cmd, self.cpus, self.needs_maps = name, cmd, cpus, needs_maps
+        self.status = self.seconds = None
+
+    @property
+    def typical(self):
+        return TYPICAL.get(self.name, 60)
+
+
+def all_jobs(game_dir, out, renderers, smoke_seconds):
+    jobs = []
+    script = lambda name: os.path.join(REPO, "scripts", name)  # noqa: E731
+    for r in renderers:
+        jobs.append(Job("smoke-" + r, ["env", "MC2_SMOKE_OUT=" + os.path.join(out, "smoke-" + r),
+                                       "MC2_SMOKE_ARGS=-renderer " + r,
+                                       script("smoke_test.sh"), game_dir, "mc2_01", str(smoke_seconds)]))
+        shots = [PY, script("run_screenshot_tests.py"), game_dir, os.path.join(out, "shots-" + r),
+                 "--renderer", r]
+        if r == "gpu":
+            shots.append("--gpu-validation")
+        jobs.append(Job("shots-" + r, shots))
+        jobs.append(Job("flows-" + r, [PY, script("run_flow_tests.py"), game_dir, "--renderer", r,
+                                       "--out", os.path.join(out, "flows-" + r), "--jobs", "2"], cpus=2))
+    for s in run_net_test.SCENARIOS:
+        jobs.append(Job("net-" + s, [PY, script("run_net_test.py"), game_dir, "--scenario", s,
+                                     "--out", os.path.join(out, "net-" + s), "--timeout", "900"],
+                        cpus=1 if s in ("solo", "effects", "genmap", "tutorial") else 2,
+                        needs_maps=s in run_net_test.NEEDS_GENERATED_MAPS))
+    return jobs
+
+
+def shard(jobs, index, count):
+    """Greedy: longest first onto the least loaded shard."""
+    loads = [[0, []] for _ in range(count)]
+    for j in sorted(jobs, key=lambda j: (-j.typical, j.name)):
+        least = min(loads, key=lambda l: l[0])
+        least[0] += j.typical
+        least[1].append(j)
+    return loads[index - 1][1]
+
+
+def run_all(jobs, out, cpus):
+    jobs = sorted(jobs, key=lambda j: -j.typical)
+    free = [cpus]
+    cond = threading.Condition()
+    pending = list(jobs)
+    threads = []
+
+    def run(job):
+        start = time.time()
+        log_path = os.path.join(out, job.name + ".log")
+        with open(log_path, "w") as log:
+            try:
+                job.status = subprocess.call(job.cmd, cwd=REPO, stdout=log, stderr=subprocess.STDOUT,
+                                             timeout=1500)
+            except subprocess.TimeoutExpired:
+                job.status = "timeout"
+        job.seconds = time.time() - start
+        verdict = "ok" if job.status == 0 else "FAIL (%s)" % job.status
+        with cond:
+            free[0] += min(job.cpus, cpus)
+            print("%-18s %-12s %5.0fs" % (job.name, verdict, job.seconds), flush=True)
+            if job.status != 0:
+                # the CI log is often all there is to go on
+                lines = open(log_path, errors="replace").read().splitlines()
+                for l in lines[-40:]:
+                    print("    | " + l)
+            cond.notify_all()
+
+    with cond:
+        while pending:
+            # a job that needs more than is free still starts on one free
+            # CPU (at most one CPU too many), so none stays idle
+            job = next((j for j in pending if min(j.cpus, cpus) <= free[0]), None)
+            if job is None and free[0] >= 1:
+                job = pending[0]
+            if job is None:
+                cond.wait()
+                continue
+            pending.remove(job)
+            free[0] -= min(job.cpus, cpus)
+            t = threading.Thread(target=run, args=(job,))
+            t.start()
+            threads.append(t)
+    for t in threads:
+        t.join()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("game_dir")
+    ap.add_argument("--out", help="results (default: temporary)")
+    ap.add_argument("--renderers", default="gl,gpu")
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2, help="CPUs to fill")
+    ap.add_argument("--srcdata", help="mc2srcdata, to write the generated maps first")
+    ap.add_argument("--only", help="comma separated job name patterns")
+    ap.add_argument("--shard", default="1/1")
+    ap.add_argument("--smoke-seconds", type=int, default=30)
+    ap.add_argument("--list", action="store_true", help="print the selected jobs and exit")
+    args = ap.parse_args()
+
+    game_dir = os.path.abspath(args.game_dir)
+    out = os.path.abspath(args.out or tempfile.mkdtemp(prefix="mc2e2e-"))
+    renderers = [r for r in args.renderers.split(",") if r]
+    jobs = all_jobs(game_dir, out, renderers, args.smoke_seconds)
+    if args.only:
+        pats = args.only.split(",")
+        jobs = [j for j in jobs if any(fnmatch.fnmatch(j.name, p) for p in pats)]
+    index, count = (int(x) for x in args.shard.split("/"))
+    if not 1 <= index <= count:
+        sys.exit("--shard: expected I/N with 1 <= I <= N")
+    jobs = shard(jobs, index, count)
+    if args.list:
+        for j in sorted(jobs, key=lambda j: j.name):
+            print(j.name)
+        return 0
+    if not jobs:
+        sys.exit("no jobs selected")
+    os.makedirs(out, exist_ok=True)
+
+    skipped = []
+    if any(j.needs_maps for j in jobs):
+        if args.srcdata:
+            status = subprocess.call([PY, os.path.join(REPO, "scripts", "genmap_poc.py"),
+                                      os.path.abspath(args.srcdata), game_dir, "--stress", "120"],
+                                     stdout=subprocess.DEVNULL)
+            if status != 0:
+                sys.exit("genmap_poc.py failed (%s)" % status)
+        missions = os.path.join(game_dir, "data", "missions")
+        if not all(os.path.exists(os.path.join(missions, m + ".pak")) for m in ("gen_poc", "gen_stress")):
+            skipped = [j for j in jobs if j.needs_maps]
+            jobs = [j for j in jobs if not j.needs_maps]
+
+    start = time.time()
+    print("%d jobs on %d CPUs, results in %s" % (len(jobs), args.jobs, out), flush=True)
+    run_all(jobs, out, max(1, args.jobs))
+    failed = [j.name for j in jobs if j.status != 0]
+    for j in skipped:
+        print("%-18s SKIPPED (no generated maps: pass --srcdata)" % j.name)
+    print("%d jobs in %.0fs: %d failed%s" % (len(jobs), time.time() - start, len(failed),
+                                            (" (" + ", ".join(failed) + ")") if failed else ""))
+    return 1 if failed or skipped else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -823,6 +823,7 @@ void __stdcall InitializeGameEngine()
 	//__asm push esi;
 
 	const char* language = preferredTraditionalChinese() && traditionalChineseAvailable() ? "zh-TW" : "en";
+	fprintf(stderr, "language: %s\n", language);
 
 	// gotta have this no matter what
 	// looked up next to the executable, then in the game directory

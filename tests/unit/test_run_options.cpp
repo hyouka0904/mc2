@@ -253,6 +253,15 @@ TEST(run_options_no_update_check_flag)
     CHECK(o.no_update_check);
 }
 
+TEST(run_options_draw_captures_only_flag)
+{
+    Options o;
+    CHECK(!o.draw_captures_only);
+    CHECK(parseArgs({"-draw-captures-only", "-capture-frames", "5,9"}, o));
+    CHECK(o.draw_captures_only);
+    CHECK(o.should_capture(9) && !o.should_capture(8));
+}
+
 TEST(run_options_shader_reload_flag)
 {
     Options o;

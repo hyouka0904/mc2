@@ -105,15 +105,19 @@
 ```bash
 cmake -S . -B build && cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure
-scripts/run_screenshot_tests.py game shots [--renderer gpu]
-scripts/run_flow_tests.py game --renderer gl
-timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress]
+timeout 1500 python3 scripts/run_e2e.py game --srcdata ../mc2srcdata --out e2e   # 全部端對端測試，平行（本機 4 核約 5 分鐘）
+timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'             # 只跑部分
 ```
+
+- 單項腳本仍可直接跑：`run_screenshot_tests.py`、`run_flow_tests.py`（平行，`<flow>_zh` 是繁中版）、`run_net_test.py --scenario ...`（每次用自己的 UDP 埠，可同時跑多個）。
+- 測試預設只畫要截圖的幀（`-draw-captures-only`，截圖逐位元組相同）；`--draw-every-frame` 恢復每幀都畫。繁中流程需要遊戲目錄有繁中補丁（`scripts/build_zh_tw_patch.py`）。
 
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan：`-DCMAKE_BUILD_TYPE=Debug -DMC2_ENABLE_ASAN=ON`。`unit_stuff` 的洩漏報告來自原版記憶體池，可以忽略。
 
 ## 最近一次結果（2026-12-04）
+
+- 測試加速：本機 4 核全套 22 項 303 秒（CI 原本依序跑約 33 分鐘）。單項：截圖 186→32 秒（20 張與每幀都畫時逐位元組相同）、16 個流程 21 秒、聯機每個情境約 25 秒（CI 原本 70–100 秒）。新加 6 個繁中流程；`classic_ammo` 第一次在 CI 跑。改快後 `ammo` 失敗：聯機送出頻率用的是真實時間，測試裡遊戲比真實時間快約 15 倍，改用 GameOS 時鐘（遊戲中等於真實時間，玩家不受影響），流量仍是 4.8 KB/s。
 
 - 單位上限 255：聯機 stress 通過（敵軍 120＋玩家 2，編號 130–251，雙方名單、位置一致）。主機一個客端：流量平均 4.0 KB/s、最高 6.3 KB/s（以遊戲時間計；本機兩個實例加軟體繪圖，遊戲只跑到約一半速度），其中 MOVER_UPDATE 3.4、AMMO_UPDATE 0.2（改前 1.6）。模擬每幀平均約 1.4 ms（尋路 0.73、單位 0.47、碰撞 0.11、偵測 0.02），最慢一幀尋路 4.4 ms；perf：主執行緒的遊戲程式只佔 15%，大部分是軟體繪圖。ctest 31/31。駕駛員超過 125 人時命令佇列池不夠（快速存檔讀回當掉），改成每人一份；感測器池 150 → 400。
 

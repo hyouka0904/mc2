@@ -3,7 +3,7 @@
 """Scripted UI flows through every screen of the game.
 
     run_flow_tests.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                      [--only NAME,...]
+                      [--only NAME,...] [--jobs N] [--draw-every-frame]
 
 Each flow plays the real game headless (Xvfb 800x600, fixed time step,
 scripted mouse and keys) with a fresh user data directory whose path has
@@ -31,11 +31,18 @@ STOP, assertion or crash in the log:
   pause_menu     after a box selection: pause menu Quick Save, Quick Load,
                  Options -> Accept, Exit -> Yes
 
+  <flow>_zh      options, encyclopedia, campaign, mech_designs,
+                 mp_connection_back and pause_menu in Traditional Chinese
+
   old_campaign_save  Load Game with the campaign save of every release in
                  tests/saves (the oldest format must keep loading)
   old_quick_save     quick load of a release's in-mission save
   foreign_quick_save quick load of a save from another build: refused with a
                  message, the mission goes on
+
+Flows run in parallel (--jobs, default: the number of CPUs); a flow that
+uses another's saves (seed_from) starts once that one is done. Only the
+captured frames are drawn (-draw-captures-only) unless --draw-every-frame.
 
 load_game and solo_mission use the save the campaign flow leaves. A
 capture every 100 frames (capture_NNNNNN.png) and game.log are kept in
@@ -49,11 +56,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
-from run_screenshot_tests import FIXED_ARGS, start_xvfb  # noqa: E402
+from run_screenshot_tests import FAST_ARGS, FIXED_ARGS, start_xvfb  # noqa: E402
 
 
 def combo(frame, key):
@@ -246,6 +255,15 @@ FLOWS["pause_menu"] = {
     "quits": True,
 }
 
+# The same screens in Traditional Chinese (other fonts, wider text, the
+# localized resource strings and file names). Needs the zh-TW patch in the
+# game directory (scripts/build_zh_tw_patch.py).
+ZH_TW = {"MC2_LANGUAGE": "zh-TW"}
+for _base in ("options", "encyclopedia", "campaign", "mech_designs", "mp_connection_back",
+              "pause_menu"):
+    FLOWS[_base + "_zh"] = dict(FLOWS[_base], env=ZH_TW,
+                                expect=FLOWS[_base].get("expect", []) + ["language: zh-TW"])
+
 FORBIDDEN = ["STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation"]
 
 
@@ -276,7 +294,7 @@ def check_cfg(path, expected):
             for k, v in expected.items() if values.get(k) != v]
 
 
-def run_flow(name, flow, game_dir, out, renderer, display, timeout):
+def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=FAST_ARGS):
     work = os.path.join(out, name)
     shutil.rmtree(work, ignore_errors=True)
     user_dir = os.path.join(work, "User Data", "MechCommander2")
@@ -312,8 +330,11 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout):
     # a capture every 100 frames shows where a flow went wrong
     captures = list(range(100, frames + 1, 100))
     env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
-               MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir)
-    cmd = ([os.path.join(game_dir, "mc2")] + flow["args"] + FIXED_ARGS +
+               MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir, **flow.get("env", {}))
+    if flow.get("env") == ZH_TW and not os.path.exists(
+            os.path.join(game_dir, "localization", "zh-TW", "strings.tsv")):
+        return ["no zh-TW patch in the game directory (scripts/build_zh_tw_patch.py)"]
+    cmd = ([os.path.join(game_dir, "mc2")] + flow["args"] + fixed_args +
            ["-renderer", renderer, "-input-script", script, "-exit-after", str(frames),
             "-capture-frames", ",".join(map(str, captures)), "-capture-dir", work])
     log_path = os.path.join(work, "game.log")
@@ -364,6 +385,9 @@ def main():
     ap.add_argument("--out", default=None, help="logs and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=300, help="seconds per flow")
     ap.add_argument("--only", help="comma separated flow names")
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2, help="flows at a time")
+    ap.add_argument("--draw-every-frame", action="store_true",
+                    help="draw the frames that are not captured too (slower)")
     args = ap.parse_args()
 
     game_dir = os.path.abspath(args.game_dir)
@@ -373,16 +397,36 @@ def main():
     unknown = [n for n in names if n not in FLOWS]
     if unknown:
         sys.exit("unknown flows: %s (known: %s)" % (", ".join(unknown), ", ".join(FLOWS)))
+    fixed_args = FIXED_ARGS if args.draw_every_frame else FAST_ARGS
     xvfb, display = start_xvfb("800x600")
     failed = []
-    try:
-        for name in names:
-            problems = run_flow(name, FLOWS[name], game_dir, out, args.renderer, display,
-                                args.timeout)
-            print("%-13s %s" % (name, "ok" if not problems else "FAIL: " + "; ".join(problems)),
+    done = {n: threading.Event() for n in FLOWS}
+    lock = threading.Lock()
+
+    def job(name):
+        flow = FLOWS[name]
+        try:
+            dep = flow.get("seed_from")
+            if dep in names:
+                done[dep].wait()
+            problems = run_flow(name, flow, game_dir, out, args.renderer, display,
+                                args.timeout, fixed_args)
+        except Exception as e:  # report, never leave a dependant waiting
+            problems = ["test script error: %r" % e]
+        finally:
+            done[name].set()
+        with lock:
+            print("%-18s %s" % (name, "ok" if not problems else "FAIL: " + "; ".join(problems)),
                   flush=True)
             if problems:
                 failed.append(name)
+
+    try:
+        # flows others depend on first, so their dependants are not left waiting
+        order = sorted(names, key=lambda n: 0 if any(FLOWS[m].get("seed_from") == n for m in names)
+                       else 1 if "seed_from" not in FLOWS[n] else 2)
+        with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+            list(pool.map(job, order))
     finally:
         xvfb.kill()
     print("logs and captures in", out)

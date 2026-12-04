@@ -400,6 +400,24 @@ TEST(my_feature_works)
 
 then register it in `tests/CMakeLists.txt` with `mc2_add_unit_test(...)`.
 
+### All end-to-end tests at once
+
+```bash
+scripts/run_e2e.py game --srcdata mc2srcdata --out e2e      # everything, in parallel
+scripts/run_e2e.py game --only 'net-*,flows-gl'              # shell patterns
+scripts/run_e2e.py game --list --shard 1/2                   # what CI's first shard runs
+```
+
+`scripts/run_e2e.py` finds the suites by itself: the smoke run, the screenshot comparison and the UI flows for each renderer of `--renderers` (default `gl,gpu`), and every LAN scenario in `run_net_test.SCENARIOS`. A new flow or scenario therefore runs locally and in CI without editing a list (`classic_ammo` once existed without ever running in CI). The jobs share the CPUs (`--jobs`, default all; a LAN scenario counts as two). Each LAN scenario uses its own UDP port (`MC2_NET_TEST_PORT`), so scenarios can run side by side. `--srcdata` first writes the generated maps that `net-genmap` and `net-stress` need; without them those two are reported as skipped and the run fails. Every job leaves `<out>/<job>.log` and `<out>/<job>/`; a failed job's last 40 log lines are printed.
+
+Speed: the screenshot, flow and LAN scripts pass `-draw-captures-only`. The game still runs all of its drawing code every frame, but the renderer only draws the captured frames. On Mesa software rendering, drawing was about 80% of a frame. Captures are byte-identical with and without the option (all 20 golden images). `--draw-every-frame` turns it off. On a 4-CPU machine the whole set takes about 5 minutes (it used to take about 33 minutes in CI, one suite after another).
+
+The flows also run in Traditional Chinese (`<flow>_zh`), which needs the zh-TW patch in the game directory:
+
+```bash
+python3 scripts/build_zh_tw_patch.py game /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc --face-index 3
+```
+
 ### End-to-end smoke test (runs the game)
 
 Plays a mission under an Xvfb virtual display with Mesa software OpenGL; no GPU needed:
@@ -442,6 +460,7 @@ A few GameOS-level command-line options make every run produce pixel-identical f
 | `-shader-reload` | Development: recompile shaders in game when their source changes (checked every half second, off by default) |
 | `-renderer gl\|gpu` | Render backend: `gpu` = SDL3 GPU (default; Vulkan on Linux), `gl` = OpenGL. The screenshot script always passes it explicitly. `MC2_GPU_DEBUG=1` enables the Vulkan validation layers; `SDL_GPU_DRIVER` picks a driver |
 | `-no-batching` | Disable draw batching: every `gos_Draw*` call draws on its own (for performance comparison or debugging) |
+| `-draw-captures-only` | Tests: run the game's drawing code every frame but draw only the frames of `-capture-frames` (uploads and state still happen, so captures do not change) |
 | `-gpu-shapes` | Transform and light the solid parts of 3D models on the GPU through `gos_RenderShape` (lighting matches the CPU path); slower on software rendering, off by default |
 
 The tests run in an 800×600 Xvfb screen with `-windowed`, using a fresh user folder seeded with the low quality preset (`minprefs.cfg`, which the golden images were made with). `tests/golden/manifest.txt` lists 20 golden images: 3 frames each from 4 missions, the main menu, campaign selection, the Solo Mission screen,
@@ -468,6 +487,8 @@ scripts/run_flow_tests.py game --renderer gl          # all flows
 scripts/run_flow_tests.py game --only pause_menu      # only the named flow
 ```
 
+Flows run in parallel (`--jobs`, default the number of CPUs). A flow that uses another flow's saves starts once that flow is done.
+
 Scripted mouse and keyboard input plays through every screen for real. Each flow has a timeout (300 seconds by default); running past it counts as a hang. The log must not contain STOP, FATAL, ASSERT, MSGBOX or Segmentation. The user folder path deliberately contains upper-case letters and spaces, like the default `~/.local/share/MechCommander2`. A screenshot is taken every 100 frames and kept with the log in `<out>/<flow>/` to show where a flow went wrong.
 
 | Flow | Steps and checks |
@@ -485,6 +506,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `old_campaign_save` | Load Game with the campaign save of every release in `tests/saves`; the log must show the format, 3 'mechs and 80000 C-Bills and nothing left out |
 | `old_quick_save` | Quick Load of the 0.1.0 quick save; must print `Loaded game` |
 | `foreign_quick_save` | Quick Load of a quick save with another build's stamp; must be refused with a message, no `Loaded game`, the mission goes on |
+| `<flow>_zh` | `options`, `encyclopedia`, `campaign`, `mech_designs`, `mp_connection_back` and `pause_menu` with `MC2_LANGUAGE=zh-TW`; the log must say `language: zh-TW` |
 
 `load_game` and `solo_mission` use the save left by `campaign`, so run them together with it or after it.
 
@@ -501,9 +523,8 @@ Bugs these flows caught (all fixed):
 
 `.github/workflows/ci.yml` runs on every push / PR, except pushes that only change documentation (`*.md`, `doc/`; use "Run workflow" to force a run):
 
-1. Builds RelWithDebInfo and Debug and runs every CTest test (Linux), and builds and runs the unit tests on Windows (MSVC) and macOS (Apple Silicon);
-2. Downloads and builds the game data and plays `mc2_01` for 60 seconds as a smoke test;
-3. Runs the screenshot and UI flow tests (both render backends) and uploads screenshots, heat maps and logs.
+1. Builds RelWithDebInfo and Debug and runs every CTest test (Linux, with a ccache compiler cache), and builds and runs the unit tests on Windows (MSVC) and macOS (Apple Silicon);
+2. `e2e`, in two shards on two machines: downloads and builds the game data and the zh-TW patch, then runs `scripts/run_e2e.py --shard N/2` (smoke runs, screenshots, flows, every LAN scenario) and uploads captures, heat maps and logs.
 
 The macOS job also checks the contents of `mc2.app` and runs `mc2 -version`; wrong output or a crash fails the step.
 

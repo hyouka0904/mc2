@@ -103,6 +103,8 @@ bool parse(int argc, const char* const* argv, Options& out, std::string* error)
             out.print_version = true;
         } else if (!strcmp(a, "-noupdatecheck")) {
             out.no_update_check = true;
+        } else if (!strcmp(a, "-draw-captures-only")) {
+            out.draw_captures_only = true;
         } else if (!strcmp(a, "-windowed")) {
             out.windowed = true;
         } else if (!strcmp(a, "-renderer")) {

@@ -217,6 +217,8 @@ public:
     void applyPipeline(const PipelineDesc& d) override;
 
     void draw(Primitive p, BufferHandle vb, const VertexAttrib* a, int n, int first, int count) override {
+        if (skip_draws_)
+            return;
         glBindBuffer(GL_ARRAY_BUFFER, vb);
         enableAttribs(a, n);
         glDrawArrays(glPrimitive(p), first, count);
@@ -226,6 +228,8 @@ public:
     }
     void drawIndexed(Primitive p, BufferHandle vb, BufferHandle ib, int index_size,
                      const VertexAttrib* a, int n, int count) override {
+        if (skip_draws_)
+            return;
         glBindBuffer(GL_ARRAY_BUFFER, vb);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ib);
         enableAttribs(a, n);

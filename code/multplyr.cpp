@@ -500,6 +500,19 @@ long MultiPlayer::update (void) {
 }
 
 //---------------------------------------------------------------------------
+// UDP port of rooms. MC2_NET_TEST_PORT moves it so that several test runs
+// on one machine do not see each other's rooms.
+static unsigned short NetPort()
+{
+	static unsigned short port = 0;
+	if (!port) {
+		const char* env = getenv("MC2_NET_TEST_PORT");
+		long p = env ? atol(env) : 0;
+		port = (p > 1024 && p < 65536) ? (unsigned short)p : (unsigned short)GOS_NET_DEFAULT_PORT;
+	}
+	return port;
+}
+
 // Session scan (LAN broadcast or one address for direct IP)
 
 long MultiPlayer::beginSessionScan (char* ipAddress, bool persistent) {
@@ -542,7 +555,7 @@ void MultiPlayer::updateSessionScan (void) {
 		// "host" or "host:port"
 		char host[64];
 		CopyString(host, scanAddress, sizeof(host));
-		unsigned short port = GOS_NET_DEFAULT_PORT;
+		unsigned short port = NetPort();
 		char* colon = strchr(host, ':');
 		if (colon) {
 			*colon = '\0';
@@ -745,9 +758,9 @@ bool MultiPlayer::hostSession (char* sessionName, char* playerName, long mxPlaye
 	closeSession();
 	if (!net)
 		net = new GosNetSession;
-	if (!net->host(GOS_NET_DEFAULT_PORT, MAX_MC_PLAYERS - 1))
+	if (!net->host(NetPort(), MAX_MC_PLAYERS - 1))
 		return(false);
-	NETLOG(1, "hosting \"%s\" on UDP %d", sessionName ? sessionName : "", GOS_NET_DEFAULT_PORT);
+	NETLOG(1, "hosting \"%s\" on UDP %d", sessionName ? sessionName : "", NetPort());
 
 	dataHash = ComputeDataHash();
 	HostSessionId = (unsigned int)(NetNow() * 1000.0) ^ ((unsigned int)gos_rand() << 16) ^ (unsigned int)gos_rand();
@@ -832,7 +845,7 @@ long MultiPlayer::joinSession (MC2Session* session, char* playerName) {
 	closeSession();
 	if (!net)
 		net = new GosNetSession;
-	if (!net->join(session->address, GOS_NET_DEFAULT_PORT))
+	if (!net->join(session->address, NetPort()))
 		return(MPLAYER_ERR_HOST_NOT_FOUND);
 	NETLOG(1, "joining %s", session->address);
 

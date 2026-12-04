@@ -111,6 +111,14 @@ public:
         uint32_t pipeline_cache_size = 0;
     };
     virtual Stats stats() const = 0;
+
+    // Tests (-draw-captures-only): draw() and drawIndexed() do nothing while
+    // set; uploads, state and clears still happen, so a later frame that is
+    // drawn looks the same as without it.
+    void setSkipDraws(bool skip) { skip_draws_ = skip; }
+
+protected:
+    bool skip_draws_ = false;
 };
 
 // The active device (created by gos_CreateRenderer).

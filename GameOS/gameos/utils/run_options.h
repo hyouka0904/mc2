@@ -42,6 +42,10 @@
 //   -noupdatecheck           do not look for a newer release on GitHub (also
 //                            MC2_NO_UPDATE_CHECK=1; deterministic and scripted
 //                            runs never check)
+//   -draw-captures-only      tests: the game still runs all of its drawing
+//                            code every frame, but the renderer only draws
+//                            the frames given to -capture-frames (software
+//                            rendering is most of a headless test's time)
 
 #include <stdint.h>
 #include <string>
@@ -73,6 +77,7 @@ struct Options {
     std::string data_path;          // empty = search (see -datapath)
     bool print_version = false;     // -version
     bool no_update_check = false;   // -noupdatecheck
+    bool draw_captures_only = false; // -draw-captures-only
 
     bool should_capture(uint32_t frame) const;
 };

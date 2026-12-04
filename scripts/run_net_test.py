@@ -83,6 +83,7 @@ and client/capture_001560.png (dialog).
 
 import argparse
 import math
+import random
 import re
 import os
 import shutil
@@ -94,7 +95,7 @@ from collections import defaultdict
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
-from run_screenshot_tests import FIXED_ARGS, start_xvfb  # noqa: E402
+from run_screenshot_tests import FAST_ARGS, FIXED_ARGS, start_xvfb  # noqa: E402
 from run_flow_tests import FORBIDDEN, click  # noqa: E402
 
 MP_BUTTON = (402, 264)        # main menu: Multiplayer
@@ -121,6 +122,17 @@ MENU_MAIN = (400, 337)        # System menu: Back to main menu
 LEAVE_YES = (497, 397)        # "Leave the room?" dialog: Yes
 PAUSE_ABORT = (728, 234)      # in-mission pause menu: Abort
 DIALOG_YES = (474, 394)       # abort confirmation: Yes
+
+# Set in main(): each run uses its own UDP port (MC2_NET_TEST_PORT), so
+# several scenarios can run on one machine at once; only captured frames are
+# drawn unless --draw-every-frame
+RUN = {"port": 27015, "args": FAST_ARGS}
+
+# Every scenario; scripts/run_e2e.py runs them all
+SCENARIOS = ("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo",
+             "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission", "genmap", "stress")
+# the maps scripts/genmap_poc.py writes (--stress 120)
+NEEDS_GENERATED_MAPS = ("genmap", "stress")
 
 HOST_FRAMES = 15000
 CLIENT_FRAMES = 9500
@@ -175,8 +187,9 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
         extra_env.setdefault("MC2_NET_TEST_MAP", "mc2_m01")
     env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
                MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir,
-               MC2_NET_STATEFILE=os.path.join(work, "state.txt"), **extra_env)
-    cmd = ([os.path.join(game_dir, "mc2")] + FIXED_ARGS +
+               MC2_NET_STATEFILE=os.path.join(work, "state.txt"),
+               MC2_NET_TEST_PORT=str(RUN["port"]), **extra_env)
+    cmd = ([os.path.join(game_dir, "mc2")] + RUN["args"] +
            ["-renderer", renderer, "-input-script", script_path, "-exit-after", str(frames),
             "-capture-frames", captures or "%d" % (frames - 10), "-capture-dir", work])
     log = open(os.path.join(work, "game.log"), "w")
@@ -728,8 +741,14 @@ def main():
     ap.add_argument("--renderer", default="gl")
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
-    ap.add_argument("--scenario", choices=("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo", "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission", "genmap", "stress"), default="battle")
+    ap.add_argument("--scenario", choices=SCENARIOS, default="battle")
+    ap.add_argument("--port", type=int, default=0,
+                    help="UDP port of the room (default: a random one from 28000)")
+    ap.add_argument("--draw-every-frame", action="store_true",
+                    help="draw the frames that are not captured too (slower)")
     args = ap.parse_args()
+    RUN["port"] = args.port or random.randrange(28000, 32000, 2)
+    RUN["args"] = FIXED_ARGS if args.draw_every_frame else FAST_ARGS
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
     os.makedirs(out, exist_ok=True)

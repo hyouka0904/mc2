@@ -40,6 +40,10 @@ sys.path.insert(0, os.path.join(REPO, "scripts"))
 import compare_screenshots  # noqa: E402
 
 FIXED_ARGS = ["-fixedstep", "33", "-seed", "1", "-windowed"]
+# Frames that are not captured run all of the game's code but are not drawn:
+# software rendering is most of a headless run's time, and every frame is
+# drawn from scratch, so captures look the same either way.
+FAST_ARGS = FIXED_ARGS + ["-draw-captures-only"]
 
 
 def prepare_user_dir(game_dir, user_dir):
@@ -102,6 +106,8 @@ def main():
     ap.add_argument("--screen", default="800x600")
     ap.add_argument("--renderer", choices=["gl", "gpu"], default="gl")
     ap.add_argument("--gpu-validation", action="store_true")
+    ap.add_argument("--draw-every-frame", action="store_true",
+                    help="draw the frames that are not captured too (slower)")
     ap.add_argument("--gpu-shapes", action="store_true",
                     help="draw 3D models with the GPU path (-gpu-shapes)")
     args = ap.parse_args()
@@ -129,7 +135,7 @@ def main():
                MC2_USER_DIR=prepare_user_dir(game_dir, os.path.join(out_dir, "UserDir")))
     if args.gpu_validation:
         env["MC2_GPU_DEBUG"] = "1"
-    fixed_args = FIXED_ARGS + ["-renderer", args.renderer]
+    fixed_args = (FIXED_ARGS if args.draw_every_frame else FAST_ARGS) + ["-renderer", args.renderer]
     if args.gpu_shapes:
         fixed_args.append("-gpu-shapes")
     failed = False

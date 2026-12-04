@@ -23,6 +23,7 @@ MechCommander 2 source port: original game code on a reimplemented GameOS layer 
 cmake -S . -B build && cmake --build build -j"$(nproc)"   # SDL3 is fetched if not installed
 ctest --test-dir build --output-on-failure
 MC2_PLACEHOLDER_MOVIES=1 scripts/prepare_game_dir.sh build mc2srcdata game   # data: github.com/alariq/mc2srcdata
+timeout 1500 python3 scripts/run_e2e.py game --srcdata ../mc2srcdata   # every e2e suite below, in parallel
 scripts/run_screenshot_tests.py game shots [--renderer gpu] [--update]
 scripts/run_flow_tests.py game --renderer gl [--only <flow>]
 timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress]

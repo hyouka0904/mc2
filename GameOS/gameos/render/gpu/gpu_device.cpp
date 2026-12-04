@@ -393,12 +393,14 @@ public:
 
     void draw(Primitive p, BufferHandle vb, const VertexAttrib* a, int n, int first, int count) override
     {
-        recordDraw(p, vb, 0, 0, a, n, first, count);
+        if (!skip_draws_)
+            recordDraw(p, vb, 0, 0, a, n, first, count);
     }
     void drawIndexed(Primitive p, BufferHandle vb, BufferHandle ib, int index_size, const VertexAttrib* a,
                      int n, int count) override
     {
-        recordDraw(p, vb, ib, index_size, a, n, 0, count);
+        if (!skip_draws_)
+            recordDraw(p, vb, ib, index_size, a, n, 0, count);
     }
 
     Stats stats() const override
