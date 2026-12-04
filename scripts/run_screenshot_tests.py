@@ -134,6 +134,9 @@ def main():
     env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1",
                MC2_NO_DIALOGS="1", MC2_NO_MOVIES="1",  # frames independent of the movie files
                MC2_USER_DIR=prepare_user_dir(game_dir, os.path.join(out_dir, "UserDir")))
+    # the tutorial rows host a LAN room: a port of its own, so that runs in
+    # parallel (run_e2e.py: gl and gpu) do not meet on the default one
+    env.setdefault("MC2_NET_TEST_PORT", str(random.randrange(32000, 36000, 2)))
     if args.gpu_validation:
         env["MC2_GPU_DEBUG"] = "1"
     fixed_args = (FIXED_ARGS if args.draw_every_frame else FAST_ARGS) + ["-renderer", args.renderer]
