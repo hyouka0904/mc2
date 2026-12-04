@@ -914,8 +914,8 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
             it.file_name = m.textures[size_t(ti)].fileName();
             std::string ierr;
             if (g.image(img_index, &it.image, &ierr)) {
+                seen_images.insert(it.file_name); // before the move empties it
                 out->textures.push_back(std::move(it));
-                seen_images.insert(it.file_name);
             } else {
                 out->warnings.push_back(ierr.empty() ? "cannot read the image of " + file : ierr);
             }
