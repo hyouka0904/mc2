@@ -19,8 +19,11 @@ namespace {
 struct ActiveMods {
     mc2mod::LoadOrder order;
     mc2mod::Overlay overlay;
-    uint32_t game_hash = 0;    // mc2mod::gamePartHash
     std::string game_summary;  // mc2mod::gamePartSummary
+    // mc2mod::gamePartHash reads every game-part file: only on first use
+    // (LAN games), so single player never pays for it
+    bool game_hash_known = false;
+    uint32_t game_hash = 0;
 };
 
 // What Options > Mods shows and changes
@@ -36,7 +39,6 @@ std::unique_ptr<ActiveMods> g_mods;
 
 void activate(std::unique_ptr<ActiveMods> a)
 {
-    a->game_hash = mc2mod::gamePartHash(a->overlay);
     a->game_summary = mc2mod::gamePartSummary(a->order, a->overlay);
     g_mods = std::move(a);
 }
@@ -208,15 +210,6 @@ std::string gos_ModsUserFolder()
     return g_state.user_dir.empty() ? std::string() : joinPath(g_state.user_dir, "mods");
 }
 
-std::string gos_ModsSummary()
-{
-    std::string s;
-    if (g_mods)
-        for (const mc2mod::ModManifest* m : g_mods->order.mods)
-            s += (s.empty() ? "" : ", ") + m->id + " " + m->version.toString();
-    return s;
-}
-
 std::string gos_ModsGameSummary()
 {
     return g_mods ? g_mods->game_summary : std::string();
@@ -224,7 +217,13 @@ std::string gos_ModsGameSummary()
 
 uint32_t gos_ModsGameHash()
 {
-    return g_mods ? g_mods->game_hash : 0;
+    if (!g_mods)
+        return 0;
+    if (!g_mods->game_hash_known) {
+        g_mods->game_hash = mc2mod::gamePartHash(g_mods->overlay);
+        g_mods->game_hash_known = true;
+    }
+    return g_mods->game_hash;
 }
 
 std::vector<std::string> gos_ModsCheckChoice(const std::map<std::string, bool>& on)

@@ -685,7 +685,9 @@ void Overlay::build(const LoadOrder& order)
             if (!it->is_regular_file(ec))
                 continue;
             const std::string rel = fs::relative(it->path(), m->content_dir, ec).generic_string();
-            Entry& e = files_[normalizePath(rel)];
+            const std::string game_path = normalizePath(rel);
+            Entry& e = files_[game_path];
+            e.game_path = game_path;
             if (!e.mod_id.empty())
                 e.overridden.push_back(e.mod_id);
             e.mod_id = m->id;
@@ -864,42 +866,52 @@ std::vector<ModFileInfo> classifyMod(const ModManifest& m)
     return out;
 }
 
+std::vector<const Overlay::Entry*> gamePartFiles(const Overlay& overlay)
+{
+    std::vector<const Overlay::Entry*> out;
+    for (const auto& kv : overlay.files()) // sorted by path: the same on every machine
+        if (classifyModFile(kv.first, kv.second.real_path).part == ModPart::Game)
+            out.push_back(&kv.second);
+    return out;
+}
+
 uint32_t gamePartHash(const Overlay& overlay)
 {
+    const std::vector<const Overlay::Entry*> files = gamePartFiles(overlay);
+    if (files.empty())
+        return 0;
     uint32_t h = 2166136261u;
-    bool any = false;
     auto mix = [&h](const void* data, size_t n) {
         for (size_t i = 0; i < n; ++i) {
             h ^= ((const unsigned char*)data)[i];
             h *= 16777619u;
         }
     };
-    for (const auto& kv : overlay.files()) { // sorted by path: the same on every machine
-        if (classifyModFile(kv.first, kv.second.real_path).part != ModPart::Game)
-            continue;
-        any = true;
-        mix(kv.first.c_str(), kv.first.size() + 1);
-        std::ifstream f(kv.second.real_path.c_str(), std::ios::binary);
-        char buf[65536];
-        while (f.read(buf, sizeof(buf)) || f.gcount() > 0)
-            mix(buf, (size_t)f.gcount());
+    std::vector<char> buf(1 << 16);
+    for (const Overlay::Entry* e : files) {
+        mix(e->game_path.c_str(), e->game_path.size() + 1);
+        std::ifstream f(e->real_path.c_str(), std::ios::binary);
+        while (f.read(buf.data(), (std::streamsize)buf.size()) || f.gcount() > 0)
+            mix(buf.data(), (size_t)f.gcount());
     }
-    if (!any)
-        return 0;
     return h ? h : 1;
 }
 
-std::string gamePartSummary(const LoadOrder& order, const Overlay& overlay)
+std::string gamePartSummary(const LoadOrder& order, const std::vector<const Overlay::Entry*>& game_files)
 {
     std::set<std::string> serving;
-    for (const auto& kv : overlay.files())
-        if (classifyModFile(kv.first, kv.second.real_path).part == ModPart::Game)
-            serving.insert(kv.second.mod_id);
+    for (const Overlay::Entry* e : game_files)
+        serving.insert(e->mod_id);
     std::string s;
     for (const ModManifest* m : order.mods)
         if (serving.count(m->id))
             s += (s.empty() ? "" : ", ") + m->id + " " + m->version.toString();
     return s;
+}
+
+std::string gamePartSummary(const LoadOrder& order, const Overlay& overlay)
+{
+    return gamePartSummary(order, gamePartFiles(overlay));
 }
 
 // --------------------------------------------------------------- scaffolding

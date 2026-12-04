@@ -217,6 +217,7 @@ std::string normalizePath(const std::string& path);
 class Overlay {
 public:
     struct Entry {
+        std::string game_path;               // normalised game path (the key)
         std::string real_path;               // file to open
         std::string mod_id;                  // mod providing it
         std::vector<std::string> overridden; // earlier mods with the same file
@@ -267,13 +268,16 @@ struct ModFileInfo {
 // Every content file of a mod with its part, by path.
 std::vector<ModFileInfo> classifyMod(const ModManifest& m);
 
+// The files the overlay serves whose part is Game, by path.
+std::vector<const Overlay::Entry*> gamePartFiles(const Overlay& overlay);
 // Hash of the game part of what the overlay serves: the path and bytes of
 // every file it serves whose part is Game. 0 when there is none, so players
-// without mods and players with only client files agree.
+// without mods and players with only client files agree. Reads those files.
 uint32_t gamePartHash(const Overlay& overlay);
 // "id version" of the mods that serve game-part files, in load order ("" =
 // none). LAN rooms announce it.
 std::string gamePartSummary(const LoadOrder& order, const Overlay& overlay);
+std::string gamePartSummary(const LoadOrder& order, const std::vector<const Overlay::Entry*>& game_files);
 
 // Human readable summary: load order, files per mod, overridden files, errors.
 std::string describe(const LoadOrder& order, const Overlay& overlay);
@@ -302,7 +306,6 @@ public:
 
 private:
     std::string path_;
-    std::vector<uint8_t> data_;
     std::vector<ZipEntry> entries_;
 };
 

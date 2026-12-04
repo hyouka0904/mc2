@@ -576,7 +576,6 @@ TEST(game_hook_reports_only_the_game_part)
     REQUIRE(gos_ModsInit(t.str().c_str(), nullptr, nullptr, &report));
     CHECK(gos_ModsGameSummary().empty());
     CHECK_EQ(gos_ModsGameHash(), 0u);
-    CHECK(gos_ModsSummary() == "art 1.0.0");
     gos_ModsShutdown();
     makeMod(t.path, "stats", "2.0.0", "", {"data/objects/compbas.csv"});
     REQUIRE(gos_ModsInit(t.str().c_str(), nullptr, nullptr, &report));
