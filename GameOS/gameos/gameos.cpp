@@ -18,6 +18,11 @@
 
 #include <stdlib.h> // getenv
 #include <string.h>
+#if defined(__GLIBC__)
+#include <malloc.h> // mallinfo2
+#elif defined(__APPLE__)
+#include <malloc/malloc.h>
+#endif
 
 #include "strres.h"
 
@@ -202,6 +207,19 @@ void __stdcall gos_GetHeapUsage(HGOSHEAP Heap, size_t* bytes, DWORD* allocations
         *bytes = Heap ? Heap->TrackedBytes : 0;
     if(allocations)
         *allocations = Heap ? Heap->TrackedAllocations : 0;
+}
+
+size_t gos_AllocatedBytes()
+{
+#if defined(__GLIBC__)
+    return mallinfo2().uordblks;
+#elif defined(__APPLE__)
+    malloc_statistics_t st;
+    malloc_zone_statistics(NULL, &st);
+    return st.size_in_use;
+#else
+    return 0;
+#endif
 }
 
 void __stdcall gos_PushCurrentHeap(HGOSHEAP Heap)

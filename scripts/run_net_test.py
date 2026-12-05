@@ -362,9 +362,13 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
         if lagging > 2:
             problems.append("destroyed or disabled units differ for 3 seconds at %d: %s" % (s, diff))
             break
-    # positions of live units
+    # positions of live units, at seconds both machines also recorded the
+    # second before: a machine that stalled (a loaded CI runner) writes the
+    # position it had before the stall first and catches up a moment later.
     worst = (0.0, None, None)
     for s in common:
+        if s - 1 not in h_units or s - 1 not in c_units:
+            continue
         for i, (x, y, destroyed, disabled, _team) in h_units[s].items():
             if destroyed or disabled or i not in c_units[s] or any(c_units[s][i][2:4]):
                 continue

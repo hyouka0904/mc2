@@ -129,24 +129,24 @@ namespace Stuff {
 					));
 				}
 		void
-			SetPointer(DWORD index);
+			SetPointer(DWORD index) override;
 
 		MemoryStream&
-			AdvancePointer(DWORD count);
+			AdvancePointer(DWORD count) override;
 
 		MemoryStream&
-			RewindPointer(DWORD count);
+			RewindPointer(DWORD count) override;
 
 		MemoryStream&
 			ReadBytes(
 				void *ptr,
 				DWORD number_of_bytes
-			);
+			) override;
 		MemoryStream&
 			WriteBytes(
 				const void *ptr,
-				DWORD number_of_bytes
-			);
+				size_t number_of_bytes
+			) override;
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// File functions

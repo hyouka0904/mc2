@@ -1216,6 +1216,11 @@ void __stdcall gos_WalkMemoryHeap(HGOSHEAP pHeap, bool vociferous = false);
 // current heap (or passed explicitly), and their total size in bytes.
 void __stdcall gos_GetHeapUsage(HGOSHEAP Heap, size_t* bytes, DWORD* allocations);
 
+// Bytes the C allocator has handed out and not yet freed (every heap,
+// tracked or not). 0 where the platform has no cheap way to tell (Windows).
+// For tests that check memory does not grow over repeated play.
+size_t gos_AllocatedBytes();
+
 
 
 

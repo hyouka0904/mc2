@@ -319,6 +319,9 @@ void
 		gos_CloseFile(fileHandle);
 	else if (streamStart != NULL)
 		gos_Free(streamStart);
+	fileHandle = NULL;
+	currentPosition = streamStart = NULL;
+	streamSize = 0;
 
 	//
 	//----------------
@@ -386,13 +389,13 @@ MemoryStream&
 MemoryStream&
 	FileStream::WriteBytes(
 		const void *ptr,
-		DWORD number_of_bytes
+		size_t number_of_bytes
 	)
 {
 	Check_Object(this);
 	Verify(IsFileOpened());
 	Verify(writeEnabled == WriteOnly);
-	DWORD written =
+	size_t written =
 		gos_WriteFile(
 			fileHandle,
 			Cast_Pointer(BYTE*, const_cast<void*>(ptr)),

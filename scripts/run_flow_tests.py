@@ -486,6 +486,58 @@ FLOWS["mods_after_restart"] = {
     "expect": ["MODS: Load order (1 mods, last wins)", "1. red_main_menu 1.0.0"],
 }
 
+# Memory over repeated play: the game prints the allocated bytes each time
+# the main menu begins (MC2_MEM_REPORT). The first rounds fill caches; from
+# the second round on the amount must stay flat (leaks of 70-440 KB a round
+# were fixed: load screen, tactical map, chat window, results screen...).
+def memory_flat(skip=2, per_round=64 * 1024):
+    def check(text):
+        values = [int(l.split()[3]) for l in text.splitlines() if l.startswith("[mem] main menu:")]
+        if not values:
+            return ["no [mem] lines (gos_AllocatedBytes is 0 on this platform?)"]
+        if len(values) < skip + 3:
+            return ["only %d [mem] lines: the rounds did not all return to the main menu" % len(values)]
+        grown = values[-1] - values[skip]
+        rounds = len(values) - 1 - skip
+        if grown > per_round * rounds:
+            return ["memory grew %d bytes over the last %d rounds (%s)" % (grown, rounds, values)]
+        return []
+    return check
+
+
+def campaign_round(t):
+    """New campaign, win the first mission, results, back to the main menu."""
+    return (menu(t + 600, "campaign") + click(t + 710, 550, 436) + combo(t + 1300, "W") +
+            click(t + 1700, 710, 536) + click(t + 1910, *NEXT) + click(t + 2110, *NEXT) +
+            click(t + 2210, *SYSTEM_BUTTON) + click(t + 2310, *SYSTEM_MENU["main"]) +
+            click(t + 2420, *LEAVE_DIALOG_YES))
+
+
+def room_round(t):
+    """Host a LAN room, then System > Back to main menu > Yes."""
+    return (host_room(t + 600) + click(t + 1300, *SYSTEM_BUTTON) +
+            click(t + 1400, *SYSTEM_MENU["main"]) + click(t + 1500, *LEAVE_DIALOG_YES))
+
+
+# The memory flows run on the GL renderer only: SDL's Vulkan backend grows its
+# descriptor-set pools for a while (a driver cache, not a game leak).
+FLOWS["memory_missions"] = {
+    "renderers": ["gl"],
+    "args": [],
+    "env": {"MC2_MEM_REPORT": "1"},
+    "script": sum((campaign_round(i * 2000) for i in range(5)), []),
+    "frames": 5 * 2000 + 800,
+    "check": memory_flat(),
+}
+FLOWS["memory_rooms"] = {
+    "renderers": ["gl"],
+    "args": [],
+    "env": {"MC2_MEM_REPORT": "1", "MC2_NET_TEST_PORT": "0"},
+    "script": sum((room_round(i * 1100) for i in range(6)), []),
+    "frames": 6 * 1100 + 800,
+    "check": memory_flat(),
+}
+
 # --language <code> plays every flow in that language pack (other fonts,
 # wider text, the localized resource strings): run_e2e.py does that with
 # one renderer, so each flow runs once in English and once translated.
@@ -691,6 +743,7 @@ def main():
     unknown = [n for n in names if n not in FLOWS]
     if unknown:
         sys.exit("unknown flows: %s (known: %s)" % (", ".join(unknown), ", ".join(FLOWS)))
+    names = [n for n in names if args.renderer in FLOWS[n].get("renderers", [args.renderer])]
     fixed_args = FIXED_ARGS if args.draw_every_frame else FAST_ARGS
     xvfb, display = start_xvfb("800x600")
     failed = []

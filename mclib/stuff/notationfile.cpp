@@ -684,7 +684,6 @@ void
 	Check_Pointer(page);
 	Check_Object(macro_tree);
 
-    PAUSE(("")); // sebi
 
 	//
 	//-------------------------

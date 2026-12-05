@@ -19,6 +19,29 @@
 
 #include "platform_io.h" // will be removed
 
+#include <algorithm>
+#include <ctype.h>
+#include <filesystem>
+#include <string>
+#include <system_error>
+#include <vector>
+
+namespace fs = std::filesystem;
+
+bool gos_WildcardMatch(char const* pattern, char const* name);
+
+// GameOS callers write '\\' between folders.
+static fs::path gos_fspath(char const* name)
+{
+    std::string s = name ? name : "";
+#ifndef _WIN32
+    for (char& c : s)
+        if (c == '\\')
+            c = '/';
+#endif
+    return fs::u8path(s);
+}
+
 gosFileStream::gosFileStream( const char *FileName, gosEnum_FileWriteStatus fwstatus )
 {
     gosASSERT(FileName);
@@ -35,7 +58,10 @@ gosFileStream::gosFileStream( const char *FileName, gosEnum_FileWriteStatus fwst
             mode = "rb";
             break;
         case READWRITE:
-            mode = "rwb";
+            // "rwb" is not a mode: fopen read it as "rb", so writers could
+            // neither create nor write the file. FileStream opens for writing a
+            // file it builds from scratch.
+            mode = "w+b";
             break;
         case APPEND:
             mode = "ab";
@@ -45,7 +71,7 @@ gosFileStream::gosFileStream( const char *FileName, gosEnum_FileWriteStatus fwst
             gosASSERT(0);
     }
 
-    m_hFile = fopen(m_Filename, mode);
+    m_hFile = fopen(gos_fspath(m_Filename).string().c_str(), mode);
     if(!m_hFile)
     {
         int err = errno; // save errno from being possible overwritten by sprintf
@@ -105,12 +131,14 @@ gosFileStream::~gosFileStream()
 // toolos.hpp
 void __stdcall gos_FileSetReadWrite(char const* FileName)
 {
-    STOP(("gos function not implemented"));
+    std::error_code ec;
+    fs::permissions(gos_fspath(FileName), fs::perms::owner_read | fs::perms::owner_write,
+                    fs::perm_options::add, ec);
 }
 
 DWORD __stdcall gos_FileSize(char const* FileName)
 {
-	int fd = _open(FileName, O_RDONLY);
+	int fd = _open(gos_fspath(FileName).string().c_str(), O_RDONLY);
     if(fd == -1) {
         STOP(("gos_FileSize failed"));
         return 0;
@@ -152,41 +180,139 @@ void __stdcall gos_CloseFile(gosFileStream* hfile)
 ////////////////////////////////////////////////////////////////////////////////
 bool __stdcall gos_DoesFileExist(char const* FileName)
 {
-    STOP(("gos function not implemented"));
-    return false;
+    if (Environment.HookDoesFileExist)
+        return Environment.HookDoesFileExist(FileName);
+    std::error_code ec;
+    return fs::exists(gos_fspath(FileName), ec);
 }
 bool __stdcall gos_CreateDirectory(char const* FileName)
 {
-    STOP(("gos function not implemented"));
-    return false;
+    std::error_code ec;
+    fs::path p = gos_fspath(FileName);
+    fs::create_directories(p, ec);
+    return fs::is_directory(p, ec);
 }
+bool __stdcall gos_DeleteDirectory(char const* DirectoryName)
+{
+    std::error_code ec;
+    fs::path p = gos_fspath(DirectoryName);
+    return fs::is_directory(p, ec) && fs::remove(p, ec);
+}
+bool __stdcall gos_RenameFile(char const* FileNameFrom, char const* FileNameTo)
+{
+    std::error_code ec;
+    fs::rename(gos_fspath(FileNameFrom), gos_fspath(FileNameTo), ec);
+    return !ec;
+}
+bool __stdcall gos_DeleteFile(char const* FileName)
+{
+    std::error_code ec;
+    fs::path p = gos_fspath(FileName);
+    return fs::is_regular_file(p, ec) && fs::remove(p, ec);
+}
+
+// One search at a time for files and one for directories, as in GameOS. The
+// pattern is "<dir>\\<wildcard>"; only the name of each match comes back.
+namespace {
+struct gosFindState {
+    std::vector<std::string> names;
+    size_t next = 0;
+    std::string current;
+};
+gosFindState g_findFiles, g_findDirs;
+
+char* gos_FindNext(gosFindState& st)
+{
+    if (st.next >= st.names.size())
+        return NULL;
+    st.current = st.names[st.next++];
+    return &st.current[0];
+}
+
+char* gos_FindStart(gosFindState& st, char const* pattern, bool directories)
+{
+    st = gosFindState();
+    std::string pat = pattern ? pattern : "";
+    for (char& c : pat)
+        if (c == '\\')
+            c = '/';
+    std::string dir, wild = pat;
+    size_t slash = pat.rfind('/');
+    if (slash != std::string::npos) {
+        dir = pat.substr(0, slash);
+        wild = pat.substr(slash + 1);
+        if (dir.empty())
+            dir = "/";
+    }
+    if (wild.empty())
+        wild = "*";
+    std::error_code ec;
+    fs::directory_iterator it(dir.empty() ? fs::path(".") : fs::path(dir), ec), end;
+    for (; !ec && it != end; it.increment(ec)) {
+        std::error_code tec;
+        bool is_dir = it->is_directory(tec);
+        if (is_dir != directories)
+            continue;
+        std::string name = it->path().filename().string();
+        if (gos_WildcardMatch(wild.c_str(), name.c_str()))
+            st.names.push_back(name);
+    }
+    std::sort(st.names.begin(), st.names.end());
+    return gos_FindNext(st);
+}
+} // namespace
+
+// Windows wildcard rules, without case: '*' any run, '?' one character, and
+// "*.*" also matches names with no dot.
+bool gos_WildcardMatch(char const* pattern, char const* name)
+{
+    if (0 == strcmp(pattern, "*.*"))
+        return true;
+    char const* star = NULL;
+    char const* resume = NULL;
+    while (*name) {
+        if (*pattern == '*') {
+            star = pattern++;
+            resume = name;
+        } else if (*pattern == '?' ||
+                   tolower((unsigned char)*pattern) == tolower((unsigned char)*name)) {
+            ++pattern;
+            ++name;
+        } else if (star) {
+            pattern = star + 1;
+            name = ++resume;
+        } else {
+            return false;
+        }
+    }
+    while (*pattern == '*')
+        ++pattern;
+    return *pattern == 0;
+}
+
 char* __stdcall gos_FindDirectories(char const* DirectoryName)
 {
-    STOP(("gos function not implemented"));
-    return NULL;
+    return gos_FindStart(g_findDirs, DirectoryName, true);
 }
 void __stdcall gos_FindDirectoriesClose()
 {
-    STOP(("gos function not implemented"));
+    g_findDirs = gosFindState();
 }
 char* __stdcall gos_FindDirectoriesNext()
 {
-    STOP(("gos function not implemented"));
-    return NULL;
+    return gos_FindNext(g_findDirs);
 }
 char* __stdcall gos_FindFiles(char const* PathFileName)
 {
-    STOP(("gos function not implemented"));
-    return NULL;
+    return gos_FindStart(g_findFiles, PathFileName, false);
 }
 void __stdcall gos_FindFilesClose()
 {
-    STOP(("gos function not implemented"));
+    g_findFiles = gosFindState();
 }
 char* __stdcall gos_FindFilesNext()
 {
-    STOP(("gos function not implemented"));
-    return NULL;
+    return gos_FindNext(g_findFiles);
 }
 
 void __stdcall gos_GetCurrentPath(char* Buffer, int buf_len)
@@ -198,9 +324,34 @@ void __stdcall gos_GetCurrentPath(char* Buffer, int buf_len)
     }
 }
 
+// The whole file in one gos_Malloc block the caller releases with gos_Free.
+// A hook, when set, gets the call; a gos_GetFile from inside the hook reads
+// the disk.
 void __stdcall gos_GetFile(char const* FileName, BYTE** MemoryImage, SIZE_T* Size)
 {
-    STOP(("gos function not implemented"));
+    static bool in_hook = false;
+    if (Environment.HookGetFile && !in_hook) {
+        in_hook = true;
+        DWORD size = 0;
+        Environment.HookGetFile(FileName, MemoryImage, &size);
+        in_hook = false;
+        *Size = size;
+        return;
+    }
+    FILE* f = fopen(gos_fspath(FileName).string().c_str(), "rb");
+    if (!f)
+        STOP(("gos_GetFile: cannot open %s : %s", FileName, strerror(errno)));
+    fseek(f, 0, SEEK_END);
+    long len = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (len < 0)
+        len = 0;
+    BYTE* buf = (BYTE*)gos_Malloc(len + 1);
+    size_t got = fread(buf, 1, len, f);
+    fclose(f);
+    buf[got] = 0;
+    *MemoryImage = buf;
+    *Size = got;
 }
 
 // sebi

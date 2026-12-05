@@ -355,7 +355,7 @@ ctest --test-dir build --output-on-failure
 | `shader_validation` | 以 glslangValidator 離線編譯並連結所有著色器變體（與執行時相同的 `#version 420`、`ALPHA_TEST` 定義與 `#include` 展開），不需要 GPU；未安裝 `glslang-tools` 時略過 |
 | `shader_spirv` | 所有變體編成 Vulkan SPIR-V 並通過 `spirv-val`、兩個階段的介面能連結、轉出 MSL / HLSL，並檢查 `PerDraw` uniform block 與 C++ 結構的位移一致；`-DMC2_SHADER_REQUIRE=msl,hlsl` 可要求轉換器必須存在（CI 使用） |
 | `unit_mods` / `tool_mc2mod` | Mod 系統與製作工具（詳見 [doc/modding.zh-TW.md](modding.zh-TW.md)） |
-| `unit_stuff` | 執行原版 Stuff 數學函式庫內建、但從未被呼叫的自我測試 |
+| `unit_stuff` | 執行原版 Stuff 函式庫內建、但從未被呼叫的自我測試（數學、容器、`MString`、`NotationFile`、`FileStream`），加上矩陣反矩陣檢查，以及它們用到的 GameOS 檔案函式（`gos_FindFiles`、`gos_GetFile` 等，在暫存資料夾裡跑） |
 | `tool_fastfile` / `tool_pak` / `tool_rsp` | 資料工具的打包→解包往返測試 |
 | `tool_text_tool` | 在沒有顯示器的環境下烘焙字型 |
 
@@ -677,7 +677,7 @@ cmake --build build-asan -j
 - 遊戲以結束碼 1 結束但 log 裡沒有報告時，用 `gdb -batch -ex 'catch syscall exit_group' -ex run -ex bt` 執行（在遊戲目錄放一個叫 `mc2` 的包裝腳本，測試腳本就會用它）。
 - 關卡、全部流程測試和每個聯機情境都這樣跑過，沒有錯誤（2026-12）。修正清單用 `git log -i --grep='asan\|ubsan'` 查。
 - ASan 的配置器需要 sized delete 和 nothrow new 的多載，遊戲已經提供。
-- 遊玩中持續增加的洩漏：只看結束時的報告，分不出它和遊戲刻意不釋放的單例。做法是在同一個行程裡把同一段介面操作跑 1 次和 3 次（`detect_leaks=1`），依配置位置比較兩份報告；會隨次數增加的就是真的洩漏。還掛在 `gos_Malloc` 記憶體堆上的區塊算是可達，報告裡看不到，所以也要在每一輪的同一個時間點比較存活的記憶體（`__sanitizer_print_memory_profile`，一般版用 `mallinfo2()`）。重複打任務和重複開聯機房間都這樣檢查過（2026-12），記憶體不再增加。
+- 遊玩中持續增加的洩漏：只看結束時的報告，分不出它和遊戲刻意不釋放的單例。做法是在同一個行程裡把同一段介面操作跑 1 次和 3 次（`detect_leaks=1`），依配置位置比較兩份報告；會隨次數增加的就是真的洩漏。還掛在 `gos_Malloc` 記憶體堆上的區塊算是可達，報告裡看不到，所以也要在每一輪的同一個時間點比較存活的記憶體（`__sanitizer_print_memory_profile`，一般版用 `mallinfo2()`）。重複打任務和重複開聯機房間都這樣檢查過（2026-12），記憶體不再增加；流程 `memory_missions`、`memory_rooms` 會持續檢查（只用 GL 繪圖：SDL 的 Vulkan 後端會先逐漸加大描述子池）。
 
 ### 其他尚未完成的項目
 

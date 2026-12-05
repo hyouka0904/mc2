@@ -383,7 +383,7 @@ ctest --test-dir build --output-on-failure
 | `shader_validation` | Compiles and links every shader variant offline with glslangValidator (same `#version 420`, `ALPHA_TEST` define and `#include` expansion as at run time), no GPU needed; skipped without `glslang-tools` |
 | `shader_spirv` | Every variant compiles to Vulkan SPIR-V and passes `spirv-val`, the two stages' interfaces link, conversion to MSL / HLSL works, and the `PerDraw` uniform block offsets match the C++ struct; `-DMC2_SHADER_REQUIRE=msl,hlsl` makes the converters mandatory (CI uses it) |
 | `unit_mods` / `tool_mc2mod` | Mod system and tool (see [doc/modding.md](modding.md)) |
-| `unit_stuff` | Runs the self-tests built into the original Stuff math library that were never called |
+| `unit_stuff` | Runs the self-tests built into the original Stuff library that were never called (math, containers, `MString`, `NotationFile`, `FileStream`), matrix inverse checks, and the GameOS file calls behind them (`gos_FindFiles`, `gos_GetFile`, ...) in a temp folder |
 | `tool_fastfile` / `tool_pak` / `tool_rsp` | Pack → unpack round trips for the data tools |
 | `tool_text_tool` | Bakes a font without a display |
 
@@ -512,6 +512,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `mp_player_prefs` | Host a room alone and open Player Preferences: rename the player, pick base and stripe colours and an insignia, Accept; `options.cfg` must hold the new name, colours and insignia |
 | `mission_commands` | mc2_01: box-select, move, run, the three command tabs, guard, a minimap click, arrow-key scrolling and stop; the tracked units must move (`MC2_TRACK_UNITS`) |
 | `rain_mission` | mc2_10 with non-weapon effects on (`"prefs"` overrides a line of the copied `minprefs.cfg`): the rain runs (log `[weather] active: rain level 3.0`), then Quick Save and Quick Load |
+| `memory_missions`, `memory_rooms` | Five campaign missions / six LAN rooms in a row, back to the main menu each time (`MC2_MEM_REPORT` prints the C allocator's live bytes there); after the first rounds the total must stay within 64 KB per round. GL renderer only: SDL's Vulkan backend grows its descriptor pools for a while |
 
 `load_game` and `solo_mission` use the save left by `campaign`, so run them together with it or after it.
 
@@ -730,7 +731,7 @@ cmake --build build-asan -j
 - If a game exits with status 1 and no report in its log, run it under `gdb -batch -ex 'catch syscall exit_group' -ex run -ex bt` (a wrapper script named `mc2` in the game directory works for the test runners).
 - Missions, all flow tests and every LAN scenario have been run this way and come out clean (2026-12). The fixes are listed by `git log -i --grep='asan\|ubsan'`.
 - ASan's allocator needs the sized delete and nothrow new overloads that the game provides.
-- Leaks that grow while playing: the exit report alone does not tell them from the singletons the game never frees. Run the same UI loop 1 and 3 times in one process (`detect_leaks=1`) and compare the reports by allocation stack; a stack that grows with the loop count is a real leak. Blocks still linked into a `gos_Malloc` heap count as reachable, so also compare the live heap at the same point of each loop (`__sanitizer_print_memory_profile`, or `mallinfo2()` in a normal build). Repeated missions and repeated LAN rooms were checked this way (2026-12): the heap stays flat.
+- Leaks that grow while playing: the exit report alone does not tell them from the singletons the game never frees. Run the same UI loop 1 and 3 times in one process (`detect_leaks=1`) and compare the reports by allocation stack; a stack that grows with the loop count is a real leak. Blocks still linked into a `gos_Malloc` heap count as reachable, so also compare the live heap at the same point of each loop (`__sanitizer_print_memory_profile`, or `mallinfo2()` in a normal build). Repeated missions and repeated LAN rooms were checked this way (2026-12): the heap stays flat. The flows `memory_missions` and `memory_rooms` keep checking it.
 
 ### Other open items
 
