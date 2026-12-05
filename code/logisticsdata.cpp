@@ -2380,7 +2380,7 @@ void				LogisticsData::startNewCampaign( const char* fileName )
 	}
 #endif
 
-	inventory.Clear();
+	clearInventory(); // the mechs too, not only the list
 	resourcePoints = 0;
 	pilots.Clear();
 	initPilots();
@@ -2408,7 +2408,7 @@ void				LogisticsData::startNewCampaign( const char* fileName )
 
 void LogisticsData::startMultiPlayer()
 {
-	inventory.Clear();
+	clearInventory();
 	resourcePoints = 0;
 	pilots.Clear();
 	initPilots();
@@ -2918,7 +2918,7 @@ void LogisticsData::enterDesigns()
 	instance = NULL;
 	new LogisticsData;	// sets instance
 	instance->init();
-	instance->inventory.Clear();
+	instance->clearInventory();
 	instance->clearVariants();
 	instance->loadDesigns();
 	instance->missionInfo->setMultiplayer();

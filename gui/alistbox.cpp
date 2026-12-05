@@ -40,6 +40,19 @@ aListBox::aListBox()
 
 }
 
+// ~aObject calls destroy() too late to reach aListBox::destroy, so a list
+// box that was never destroyed by hand kept its scroll bar. Only the scroll
+// bar is ours here: owners decide what happens to their items.
+aListBox::~aListBox()
+{
+	if (scrollBar)
+	{
+		scrollBar->destroy();
+		delete scrollBar;
+		scrollBar = NULL;
+	}
+}
+
 long aListBox::init(long xPos, long yPos,long w, long h )
 {
 	long err;

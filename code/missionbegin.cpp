@@ -49,6 +49,7 @@ bool	MissionBegin::FirstTimeMechLab = true;
 
 MissionBegin::MissionBegin()
 {
+	logisticsBrain = NULL;
 	memset( screens, 0, sizeof( screens));
 	memset( singlePlayerScreens, 0, sizeof(singlePlayerScreens));
 	memset( multiplayerScreens, 0, sizeof( multiplayerScreens));
@@ -428,6 +429,9 @@ void MissionBegin::init()
 
 void MissionBegin::end()
 {
+	// before closeABL: it frees the registry and heaps the module uses,
+	// but not the module itself
+	delete logisticsBrain;
 	logisticsBrain = NULL;
 	closeABL();
 }

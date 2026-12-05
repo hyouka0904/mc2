@@ -336,7 +336,12 @@ void MissionBriefingScreen::begin()
 
 	statics[VIDEO_SCREEN].setColor( 0 );
 
-	memset( objectiveButtons, 0, sizeof ( aObject* ) * MAX_OBJECTIVES );
+	// the last briefing's markers (each begin makes new ones)
+	for ( int i = 0; i < MAX_OBJECTIVES; i++ )
+	{
+		delete objectiveButtons[i];
+		objectiveButtons[i] = NULL;
+	}
 	// need to set up all pertinent mission info
 	EString missionName = LogisticsData::instance->getCurrentMission();
 

@@ -2665,6 +2665,8 @@ DWORD __stdcall gos_NewTextureFromFile( gos_TextureFormat Format, const char* Fi
 }
 void __stdcall gos_DestroyTexture( DWORD Handle )
 {
+    if(!g_gos_renderer) // owners destroyed after the renderer at exit
+        return;
     g_gos_renderer->deleteTexture(Handle);
 }
 

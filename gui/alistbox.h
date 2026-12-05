@@ -146,6 +146,7 @@ class aListBox : public aObject
 public:
 
 	aListBox();
+	~aListBox();
 
 	virtual long		init(long xPos, long yPos, long w, long h);
 	void				init( FitIniFile* file, const char* blockName );

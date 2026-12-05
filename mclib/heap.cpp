@@ -268,6 +268,8 @@ long HeapManager::decommitHeap (unsigned long decommitSize)
 // Class UserHeap Member Functions
 UserHeap::UserHeap (void) : HeapManager()
 {
+	heapName = NULL;
+	gosHeap = NULL;
 	heapStart = NULL;
 	heapEnd = NULL;
 	firstNearBlock = NULL;
@@ -368,7 +370,7 @@ long UserHeap::init (unsigned long memSize, const char *heapId, bool useGOS)
 		firstNearBlock = NULL;
 		heapSize = 0;
 
-		heapName = NULL;
+		// keeps the name made above (freed in destroy)
 		heapState = NO_ERR;
 
 		#ifdef _DEBUG
@@ -478,6 +480,11 @@ void UserHeap::destroy (void)
 	{
 		gos_DestroyMemoryHeap(gosHeap,false);
 		gosHeap = NULL;
+		if (heapName)
+		{
+			::gos_Free(heapName);
+			heapName = NULL;
+		}
 	}
 }
 		

@@ -925,6 +925,7 @@ void _stdcall gos_SetIMEInsertMode(bool bInsert);
 //
 // If the Year, Month and Day are -1 the current time is used
 //
+// The caller frees the string with delete[].
 char* __stdcall gos_GetFormattedDate( bool Verbose, WORD Year=-1, WORD Month=-1, WORD Day=-1 );
 
 
@@ -939,6 +940,7 @@ void  __stdcall gos_GetUnformattedDate(  WORD *Year, WORD *Month, WORD *Day);
 //
 // If the Hours, Minutes and Seconds are -1 the current time is used
 //
+// The caller frees the string with delete[].
 char* __stdcall gos_GetFormattedTime( WORD Hour=-1, WORD Minute=-1, WORD Second=-1 );
 
 

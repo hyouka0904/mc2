@@ -362,6 +362,14 @@ bool	DeadPilotListItem::isDone()
 }
 void	DeadPilotListItem::init( FitIniFile* file )
 {
+	// the last list's templates stay when no item was made from them
+	delete s_area;
+	delete s_missionText;
+	delete s_killsText;
+	delete s_rankText;
+	delete s_nameText;
+	delete s_liveIconRect;
+	delete s_deadIconRect;
 	s_area = new aRect;
 	s_missionText = new aText;
 	s_killsText = new aText;
@@ -940,7 +948,7 @@ ActivePilotListItem::~ActivePilotListItem()
 				s_outline[i] = 0;
 			}
 
-			for (int i = 0; i < 7; i++ )
+			for (int i = 0; i < 8; i++ )
 			{
 				if ( s_icons[i] )
 					delete s_icons[i];
@@ -958,6 +966,12 @@ ActivePilotListItem::~ActivePilotListItem()
 			s_medals[i] = 0;
 		}
 		
+		for (int i = 0; i < 2; i++ )
+		{
+			delete s_attributeMeters[i];
+			s_attributeMeters[i] = 0;
+		}
+
 		if ( s_promotionText )
 			delete s_promotionText;
 
@@ -1004,8 +1018,6 @@ void	ActivePilotListItem::init( FitIniFile* file )
 	s_rankText = new aText;
 	s_nameText = new aText;
 	s_iconRect = new aRect;
-	s_area = new aRect;
-	s_rankText = new aText;
 	s_gunneryText = new aText;
 	s_pilotingText = new aText;
 	s_killIconRect = new aRect;

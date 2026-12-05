@@ -927,6 +927,8 @@ void LogisticsSaveDialog::updateMissionInfo()
 
 		cLoadString( IDS_DIALOG_TIME, tmp2, 255 );
 		sprintf( tmp, tmp2, dateStr, timeStr  );
+		delete [] timeStr;
+		delete [] dateStr;
 		strcat( real, tmp );
 
 

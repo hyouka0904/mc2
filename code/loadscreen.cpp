@@ -195,6 +195,12 @@ void LoadScreen::changeRes( FitIniFile& outFile )
 
 	waitingForPlayersMemory = NULL;
 
+	// runs on every switch to the mission resolution: drop the last bar
+	delete [] progressTextureMemory;
+	progressTextureMemory = NULL;
+	delete [] mergedTexture;
+	mergedTexture = NULL;
+
 	if ( !progressBackground )
 	{
 		char progressPath[256];
@@ -422,6 +428,7 @@ void LoadScreen::init(FitIniFile& file, DWORD neverFlush)
 	if ( animObjectsCount )
 	{
 		char blockName[256];
+		delete [] animIndices; // init runs again on each resolution change
 		animIndices = new int[animObjectsCount];
 		for ( int i= 0; i < animObjectsCount; i++ )
 		{

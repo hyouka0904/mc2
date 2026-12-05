@@ -43,6 +43,8 @@ GameTacMap::GameTacMap()
 	objectiveAnimationId = -1;
 	objectiveFlashTime = 0.0f;
 	objectiveNumFlashes = 0;
+
+	textureHandle = 0;
 }
 
 void GameTacMap::init( unsigned char* bitmapData, int dataSize )
@@ -54,6 +56,9 @@ void GameTacMap::init( unsigned char* bitmapData, int dataSize )
 	bmpWidth = pHeader->width;
 	bmpHeight = pHeader->height;
 
+	// runs for every mission: the last mission's map goes
+	if ( textureHandle )
+		gos_DestroyTexture( textureHandle );
 	textureHandle = gos_NewTextureFromMemory(gos_Texture_Solid,".tga",bitmapData,dataSize,0);
 	char path[256];
 	strcpy(  path, artPath );

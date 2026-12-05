@@ -24,6 +24,8 @@ class GameTacMap: public TacMap
 	GameTacMap();
 	~GameTacMap()
 	{
+		if (textureHandle) // made per mission in init
+			gos_DestroyTexture(textureHandle);
 		if (buildingPoints)
 		{
 			delete [] buildingPoints;

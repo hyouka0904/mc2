@@ -179,6 +179,10 @@ Unlink:
 		next->previousBlock = prev;
 		prev->nextBlock = next;
 	}
+
+	// blocks still in it stay valid (gos_Free works on them later)
+	gos_DestroyMemoryHeap(blockHeap, true);
+	blockHeap = NULL;
 }
 
 //

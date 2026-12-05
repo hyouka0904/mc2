@@ -55,6 +55,8 @@ void ChatWindow::static_destroy()
 
 void ChatWindow::init()
 {
+	// every new LAN session and resolution change makes a new one
+	static_destroy();
 	s_instance = new ChatWindow;
 	s_instance->initInstance();
 }

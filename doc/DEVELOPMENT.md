@@ -730,6 +730,7 @@ cmake --build build-asan -j
 - If a game exits with status 1 and no report in its log, run it under `gdb -batch -ex 'catch syscall exit_group' -ex run -ex bt` (a wrapper script named `mc2` in the game directory works for the test runners).
 - Missions, all flow tests and every LAN scenario have been run this way and come out clean (2026-12). The fixes are listed by `git log -i --grep='asan\|ubsan'`.
 - ASan's allocator needs the sized delete and nothrow new overloads that the game provides.
+- Leaks that grow while playing: the exit report alone does not tell them from the singletons the game never frees. Run the same UI loop 1 and 3 times in one process (`detect_leaks=1`) and compare the reports by allocation stack; a stack that grows with the loop count is a real leak. Blocks still linked into a `gos_Malloc` heap count as reachable, so also compare the live heap at the same point of each loop (`__sanitizer_print_memory_profile`, or `mallinfo2()` in a normal build). Repeated missions and repeated LAN rooms were checked this way (2026-12): the heap stays flat.
 
 ### Other open items
 

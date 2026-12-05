@@ -677,6 +677,7 @@ cmake --build build-asan -j
 - 遊戲以結束碼 1 結束但 log 裡沒有報告時，用 `gdb -batch -ex 'catch syscall exit_group' -ex run -ex bt` 執行（在遊戲目錄放一個叫 `mc2` 的包裝腳本，測試腳本就會用它）。
 - 關卡、全部流程測試和每個聯機情境都這樣跑過，沒有錯誤（2026-12）。修正清單用 `git log -i --grep='asan\|ubsan'` 查。
 - ASan 的配置器需要 sized delete 和 nothrow new 的多載，遊戲已經提供。
+- 遊玩中持續增加的洩漏：只看結束時的報告，分不出它和遊戲刻意不釋放的單例。做法是在同一個行程裡把同一段介面操作跑 1 次和 3 次（`detect_leaks=1`），依配置位置比較兩份報告；會隨次數增加的就是真的洩漏。還掛在 `gos_Malloc` 記憶體堆上的區塊算是可達，報告裡看不到，所以也要在每一輪的同一個時間點比較存活的記憶體（`__sanitizer_print_memory_profile`，一般版用 `mallinfo2()`）。重複打任務和重複開聯機房間都這樣檢查過（2026-12），記憶體不再增加。
 
 ### 其他尚未完成的項目
 
