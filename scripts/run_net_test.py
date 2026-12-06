@@ -1053,7 +1053,7 @@ def main():
                 env.update({"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "gen_stress"})
                 env.update(STRESS_ENV)
                 frames = STRESS_HOST_FRAMES
-            elif args.scenario != "groupspeed":
+            if args.scenario != "groupspeed":
                 script = host_preparation
             if args.scenario == "classic_ammo":
                 script = host_room_script() + click(1300, *UNLIMITED_AMMO) + host_preparation[len(host_room_script()):]
