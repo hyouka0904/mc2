@@ -1601,6 +1601,7 @@ class MultiPlayer {
 		}
 
 		long update (void);
+		void updateAfterLogic (void);
 
 		long beginSessionScan (char* ipAddress, bool persistent = true);
 

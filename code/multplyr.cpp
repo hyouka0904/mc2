@@ -483,6 +483,8 @@ void MultiPlayer::pumpNetwork (unsigned int waitMs) {
 
 //---------------------------------------------------------------------------
 
+static bool sentAfterLogic = false;
+
 long MultiPlayer::update (void) {
 
 	updateSessionScan();
@@ -491,14 +493,32 @@ long MultiPlayer::update (void) {
 		if (iAmHost)
 			refreshDiscoveryInfo();
 		syncLobbyState();
-		if (isServer() && (mode == MULTIPLAYER_MODE_MISSION))
+		// normally sent once the frame's game logic ran (updateAfterLogic);
+		// here only when that did not happen last frame (the mission was not
+		// updated, for example behind the options screen)
+		if (isServer() && (mode == MULTIPLAYER_MODE_MISSION) && !sentAfterLogic)
 			updateServer();
+		sentAfterLogic = false;
 		logState();
 		logTraffic();
 		if (net)
 			net->flush();
 	}
 	return(MPLAYER_NO_ERR);
+}
+
+//---------------------------------------------------------------------------
+// After the frame's game logic: the host sends what changed in this frame
+// (new paths, weapon fire, hits) right away instead of with the next
+// frame's update, one frame less for everybody to see it.
+
+void MultiPlayer::updateAfterLogic (void) {
+
+	if (!net || !net->active() || !isServer() || (mode != MULTIPLAYER_MODE_MISSION))
+		return;
+	updateServer();
+	sentAfterLogic = true;
+	net->flush();
 }
 
 //---------------------------------------------------------------------------

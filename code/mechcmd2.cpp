@@ -2071,6 +2071,8 @@ void __stdcall DoGameLogic()
 			if (mission && (!optionsScreenWrapper || optionsScreenWrapper->isDone() ) )
 			{
 				long result = mission->update();
+				if (MPlayer && (result != 9999))
+					MPlayer->updateAfterLogic();
 				if (result == 9999) {
 					mission->destroy();
 					//delete mission;

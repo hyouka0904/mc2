@@ -138,6 +138,16 @@ static double SyncNow (void) {
 	return(gos_GetHiResTime());
 }
 
+// Order latency (MC2_NET_LATENCY_LOG): from a client's order to the first
+// new move chunk from the host for that unit, the delay a player feels.
+static double orderSentAt[MAX_MULTIPLAYER_MOVERS];
+static unsigned int lastMoveReceived[MAX_MULTIPLAYER_MOVERS];
+
+// Host: until this time, mover updates go out every frame instead of ten
+// times a second, so a player's order shows up without waiting for the
+// next update (only units whose chunks changed are sent).
+static double fastMoverUpdatesUntil = 0.0;
+
 #define HOST_NETPLAYER			((NETPLAYER)1)
 #define	MAX_SYNC_MSG			(64 * 1024)
 
@@ -723,7 +733,11 @@ void MultiPlayer::sendPlayerOrder (TacticalOrderPtr tacOrder,
 		msg.tacOrderChunk[0] = (unsigned int)tacOrder->data[0];
 		msg.tacOrderChunk[1] = (unsigned int)tacOrder->data[1];
 		sendMessage(MCGROUP_SERVER, &msg, sizeof(msg), true);
+		orderSentAt[msg.moverIndex] = SyncNow();
 	}
+	// out now rather than with the next frame's network update
+	if (net)
+		net->flush();
 }
 
 //---------------------------------------------------------------------------
@@ -768,6 +782,7 @@ void MultiPlayer::handlePlayerOrder (NETPLAYER sender, MCMSG_PlayerOrder* msg) {
 	else
 		mover->handleTacticalOrder(order);
 	Mover::orderGroupOverride = 0;
+	fastMoverUpdatesUntil = SyncNow() + 1.0;
 	// once per player, so the battle test sees a client's order arrive
 	static bool logged[MAX_MC_PLAYERS] = {};
 	const long cid = findPlayer(sender);
@@ -794,8 +809,11 @@ void MultiPlayer::sendHoldPosition (void) {
 			msg.numMovers++;
 		}
 	}
-	if (msg.numMovers)
+	if (msg.numMovers) {
 		sendMessage(MCGROUP_SERVER, &msg, sizeof(msg), true);
+		if (net)
+			net->flush();
+	}
 }
 
 //---------------------------------------------------------------------------
@@ -822,6 +840,7 @@ void MultiPlayer::handleHoldPosition (NETPLAYER sender, MCMSG_HoldPosition* msg)
 			mover->handleTacticalOrder(*order);
 		}
 	}
+	fastMoverUpdatesUntil = SyncNow() + 1.0;
 }
 
 //---------------------------------------------------------------------------
@@ -1254,6 +1273,16 @@ void MultiPlayer::handleMoverUpdate (NETPLAYER sender, MCMSG_MoverUpdate* msg) {
 			continue;
 		if (e.flags & 1)
 			mover->handleStatusChunk(0, e.status);
+		if ((e.flags & 2) && (e.move != lastMoveReceived[e.index])) {
+			lastMoveReceived[e.index] = e.move;
+			if (orderSentAt[e.index] > 0.0) {
+				static const bool logLatency = getenv("MC2_NET_LATENCY_LOG") != NULL;
+				const double ms = (SyncNow() - orderSentAt[e.index]) * 1000.0;
+				if (logLatency && (ms < 3000.0))
+					fprintf(stderr, "[net] order latency %.0f ms\n", ms);
+				orderSentAt[e.index] = 0.0;
+			}
+		}
 		if ((e.flags & 2) && !mover->isDestroyed() && mover->getPilot()) {
 			mover->groupSpeedCap = e.speedCap * 0.01f;
 			mover->handleMoveChunk(e.move);
@@ -1595,7 +1624,7 @@ long MultiPlayer::updateServer (void) {
 	static double lastMoverSend = 0.0;
 	static double lastTurretSend = 0.0;
 	double now = SyncNow();
-	if (now - lastMoverSend >= moverUpdateFrequency) {
+	if ((now - lastMoverSend >= moverUpdateFrequency) || (now < fastMoverUpdatesUntil)) {
 		lastMoverSend = now;
 		lastServerUpdateTime = scenarioTime;
 		sendMoverUpdate();
