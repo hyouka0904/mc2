@@ -62,13 +62,20 @@ bool parse(const std::string& text, std::vector<Event>& out, std::string* error)
             return fail("expected '<frame> <action> ...'");
 
         long frame = 0;
-        if (!to_int(tok[0], 1, 0x7FFFFFFF, frame))
+        const bool from_mark = tok[0][0] == 'm';
+        if (!to_int(from_mark ? tok[0].substr(1) : tok[0], from_mark ? 0 : 1, 0x7FFFFFFF, frame))
             return fail("bad frame number '" + tok[0] + "'");
         const std::string& action = tok[1];
         Event e;
         e.frame = (uint32_t)frame;
+        e.from_mark = from_mark;
 
-        if (action == "move") {
+        if (action == "quit") {
+            if (tok.size() != 2)
+                return fail("expected 'quit'");
+            e.type = Type::Quit;
+            events.push_back(e);
+        } else if (action == "move") {
             long x, y;
             if (tok.size() != 4 || !to_int(tok[2], 0, 65535, x) || !to_int(tok[3], 0, 65535, y))
                 return fail("expected 'move <x> <y>'");
@@ -113,8 +120,9 @@ bool parse(const std::string& text, std::vector<Event>& out, std::string* error)
         }
     }
 
-    std::stable_sort(events.begin(), events.end(),
-                     [](const Event& a, const Event& b) { return a.frame < b.frame; });
+    std::stable_sort(events.begin(), events.end(), [](const Event& a, const Event& b) {
+        return a.from_mark != b.from_mark ? !a.from_mark : a.frame < b.frame;
+    });
     out.swap(events);
     return true;
 }
@@ -137,11 +145,19 @@ bool load_file(const std::string& path, std::vector<Event>& out, std::string* er
     return true;
 }
 
-std::vector<Event> Player::take(uint32_t frame)
+Player::Player(std::vector<Event> events)
+{
+    for (Event& e : events)
+        (e.from_mark ? marked_ : events_).push_back(std::move(e));
+}
+
+std::vector<Event> Player::take(uint32_t frame, uint32_t mark)
 {
     std::vector<Event> due;
     while (next_ < events_.size() && events_[next_].frame <= frame)
         due.push_back(events_[next_++]);
+    while (mark && next_marked_ < marked_.size() && mark + marked_[next_marked_].frame <= frame)
+        due.push_back(marked_[next_marked_++]);
     return due;
 }
 

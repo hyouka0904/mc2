@@ -562,6 +562,8 @@ long Mission::update (void)
 
 		ProfileTime(MCTimeTerrainGeometry,land->geometry());
 
+		gos_InputScriptMark();	// input scripts: "m<N>" events count from here
+
 		if ( MissionSimPaused(missionInterface) )
 			ObjectManager->updateAppearancesOnly( true, true, true );
 		else

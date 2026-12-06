@@ -226,7 +226,8 @@ TEST(input_script_parses_text)
 TEST(input_script_reports_line_numbers)
 {
     const char* bad[] = {"5 move 1\n", "x move 1 2\n", "0 move 1 2\n", "5 click elbow\n",
-                         "5 jump\n", "5\n", "5 key\n", "5 move -1 2\n"};
+                         "5 jump\n", "5\n", "5 key\n", "5 move -1 2\n",
+                         "m move 1 2\n", "mx quit\n", "5 quit now\n"};
     for (const char* text : bad) {
         std::vector<Event> ev;
         std::string err;
@@ -244,6 +245,24 @@ TEST(input_script_player_hands_out_due_events_once)
     CHECK_EQ(p.take(5).size(), (size_t)2);
     CHECK(p.take(5).empty());
     CHECK_EQ(p.take(20).size(), (size_t)1); // late frames still deliver
+    CHECK(p.finished());
+}
+
+TEST(input_script_mark_relative_events_wait_for_the_mark)
+{
+    std::vector<Event> ev;
+    REQUIRE(input_script::parse("m0 move 1 1\nm10 quit\n5 down left\n", ev, nullptr));
+    input_script::Player p(ev);
+    CHECK_EQ(p.take(5).size(), (size_t)1);  // the absolute event, no mark yet
+    CHECK(p.take(500).empty());
+    CHECK(!p.finished());
+    std::vector<Event> due = p.take(600, 600);
+    REQUIRE(due.size() == 1);
+    CHECK(due[0].type == Type::Move);
+    CHECK(p.take(609, 600).empty());
+    due = p.take(610, 600);
+    REQUIRE(due.size() == 1);
+    CHECK(due[0].type == Type::Quit);
     CHECK(p.finished());
 }
 

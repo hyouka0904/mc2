@@ -1185,6 +1185,19 @@ void MPParameterScreen::update()
     start->setText(IDS_MP_START_GAME);
     start->showGUIWindow(MPlayer->isHost());
     start->disable(delayTime > 0.0f || !canStartGame());
+    // tests: MC2_TEST_AUTOSTART=<players> starts as soon as that many
+    // players are ready instead of clicking Start at a frame guessed long
+    // enough after the joins
+    static const long autoStartPlayers = getenv("MC2_TEST_AUTOSTART") ? atol(getenv("MC2_TEST_AUTOSTART")) : 0;
+    long autoStartCount = 0;
+    if (autoStartPlayers > 0)
+        MPlayer->getPlayers(autoStartCount);
+    if (autoStartPlayers > 0 && autoStartCount >= autoStartPlayers && MPlayer->isHost() &&
+        delayTime <= 0.0f && status == RUNNING && canStartGame())
+    {
+        fprintf(stderr, "[test] autostart\n");
+        handleMessage(MB_MSG_NEXT, MB_MSG_NEXT);
+    }
     if (MPlayer->isHost() && !MPlayer->gameModsMatch() && userInput->isLeftClick() &&
         start->pointInside(userInput->getMouseX(), userInput->getMouseY()))
     {
