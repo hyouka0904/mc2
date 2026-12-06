@@ -1,0 +1,22 @@
+# Main menu -> New Campaign -> first mission, won at once (Ctrl+Alt+Shift+W),
+# then Next through the screens of mission two (as the campaign flow)
+590 move 402 138
+600 click left
+700 move 550 436
+710 click left
+1300 keydown Left Ctrl
+1300 keydown Left Alt
+1300 keydown Left Shift
+1302 keydown W
+1306 keyup W
+1306 keyup Left Shift
+1306 keyup Left Alt
+1306 keyup Left Ctrl
+1690 move 710 536
+1700 click left
+1900 move 730 564
+1910 click left
+2100 move 730 564
+2110 click left
+2300 move 730 564
+2310 click left

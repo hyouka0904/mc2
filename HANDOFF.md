@@ -76,7 +76,7 @@
 ## 未完成事項
 
 - U4 minisign 簽章：需要使用者建立 secret `MINISIGN_KEY`，不急。
-- S3 的補給站建築、空投補給箱、呼叫補給的介面等 M3 有地圖時做（核心 `coop::ResupplyArea` 已有）；S2 的「點隊友機甲看配裝細節」等 M3 設計合作整備畫面時做；之後 M3–M8、U7、L4、L6，見 ROADMAP。
+- S3 的補給站建築、空投補給箱、呼叫補給的介面等 M3 有地圖時做（核心 `coop::ResupplyArea` 已有）；S2 的「點隊友機甲看配裝細節」等 M3 設計合作整備畫面時做；之後 M4–M8、U7，見 ROADMAP。
 
 ## 工作規則（使用者指定，補充 CLAUDE.md）
 
@@ -126,6 +126,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - 完善測試（e6c06a8、f8ba733）：記憶體流程 `memory_missions`、`memory_rooms`（只跑 GL；GPU 的增加來自 SDL Vulkan 描述子池）；`unit_stuff` 跑原版 Stuff 自我測試和 GameOS 檔案函式（25 項）。修掉 `FileStream`／`DynamicMemoryStream::WriteBytes` 沒覆寫基底、`FileStream::Close` 重複釋放、`"rwb"` 開檔模式、檔案路徑不轉 `\`、`NotationFile` 的除錯 PAUSE；照原版註解讓 ABL 指定速度時機甲依步行／跑步速度選動作。聯機位置比對跳過機器卡住後的第一秒。ctest 33/33，全套 23 項通過。之前的遊玩記憶體洩漏、ASan＋UBSan 修正見 `git log`。
 - CI 縮短（c0f0bbb、3f62973、859c980）：e2e 分 3 片、mc2srcdata 依上游 commit 快取、建置產物先上傳再跑單元測試、地圖在背景產生；Windows 改 Ninja＋sccache、vcpkg 快取。整體 11.6 → 9.2 分鐘（Linux 建置 3:08＋e2e 4:51；macOS 8:09；Windows 9:08 最長，其中建置 422 秒，sccache 第一次是冷的）。`net-effects` 在 CI 偶發主機結束碼 1：找到原因是測試腳本隨機挑 Xvfb 顯示編號，撞到同時在跑的另一個測試時，遊戲會接到別人的 X 伺服器，對方結束時遊戲跟著以 1 結束（已確認 X 斷線的結束碼是 1）；改用 `Xvfb -displayfd` 由伺服器自己挑空號，失敗時印出的 log 也包含 X 斷線和 crash 行。全套 e2e 23 項通過。
 - L4 中文輸入法：輸入框有焦點時開 SDL3 文字輸入，輸入法送出的中文進框（ASCII 照舊走按鍵），沒有輸入框要求就關掉；玩家名稱、部隊名稱改成允許輸入法（依路線圖）；Windows manifest 設 UTF-8 程式碼頁；輸入腳本 `text`、流程 `mp_player_prefs_ime`（英文、繁中通過）、`unit_win_manifest`（只在 Windows）。順便修了流程測試裡開房間的流程共用 27015 埠、同時跑會互相搶（改成各自隨機埠）。ctest 33/33。
+- L6 完成（L 線全部完成）：翻譯版測試畫文字時檢查翻譯文字有沒有超出區域（`[l10n] text overflow`，所有 e2e 都會失敗）；各語言包 11 張截圖（`tests/golden/l10n/`，`shots-<代碼>`，GL／GPU 都符合）；缺字由建語言包時擋下。只抓到更新對話框超出框（中英文都是），拿掉空行。文件：README、安裝包 README（改正切換語言步驟）、Release Notes、語言包說明。全套 e2e 24 項通過。
 - 補測試（沒涵蓋的程式）：`unit_update` 加 `cleanupAfterUpdate`（`.mc2old`、舊套件、`.blocks`、dev 版全清）；流程 `update_install`（tar.gz 安裝結構：下載、SHA-256、取代檔案、會重開）、`update_bad_package`（檢查碼不符：失敗對話框、檔案不動）、`salvage`（打贏第二關：戰利品、升級、駕駛員檢視、寫出存檔）、`airstrike`（支援面板叫空襲和感應探測，看不到的地方改小空襲；遊戲加 `[artillery] ... called`／`strike hit` 兩行 stderr）。ctest 33/33，全部流程通過。
 - 文件整理：`doc/DEVELOPMENT*.md` 改成索引，內容拆到 `doc/dev/`（建置、架構、聯機、更新與存檔、測試、發佈、待辦與決策，中英各一份）；路線圖拆成 `doc/roadmap/`，一個里程碑一個檔案，總覽留在 `doc/ROADMAP_MULTIPLAYER_ZH.md`。
 - 注意：Linux 遊戲載入的是 `libmc2res.so`。

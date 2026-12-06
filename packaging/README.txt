@@ -31,10 +31,13 @@ non-commercially (licenses/EULA.txt; the studio adds it to mod packages).
 
 Traditional Chinese preview
 ---------------------------
-Open Options > Gameplay, check Traditional Chinese, click Accept and restart
-the game. To switch back, open 選項 > 遊戲玩法, clear 繁體中文, click 套用 and
-restart. Windows PowerShell users can also set $env:MC2_LANGUAGE = 'zh-TW'
-before any language preference is saved.
+Open Options > Gameplay and click "LANGUAGE: English" until it reads
+"LANGUAGE: Traditional Chinese", click Accept and choose Restart now. To
+switch back, open 選項 > 遊戲玩法, click "語言：繁體中文" until it reads
+"語言：English", click 套用 and choose 立即重啟. Before any language is
+saved, setting MC2_LANGUAGE=zh-TW (PowerShell: $env:MC2_LANGUAGE = 'zh-TW')
+starts the game in Chinese too. You can type Chinese with your input method
+in the chat and in the player and unit names of LAN games.
 
 Saved games and settings
 ------------------------
@@ -90,8 +93,10 @@ Linux     AppImage：chmod +x MechCommander2-*.AppImage 後執行（需要 FUSE 
 
 繁體中文預覽
 ------------
-開啟 Options > Gameplay，勾選 Traditional Chinese，按 Accept，再重新啟動遊戲。
-切回英文時，在「選項 > 遊戲玩法」取消勾選「繁體中文」，套用並重新啟動。
+開啟 Options > Gameplay，按「LANGUAGE: English」直到顯示
+「LANGUAGE: Traditional Chinese」，按 Accept，再選 Restart now。
+切回英文時，在「選項 > 遊戲玩法」按「語言：繁體中文」直到顯示「語言：English」，
+按「套用」，再選「立即重啟」。聯機的聊天、玩家名稱和部隊名稱可以用輸入法打中文。
 
 存檔與設定
 ----------

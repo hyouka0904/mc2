@@ -14,11 +14,14 @@ changes:
   shots-<r>        scripts/run_screenshot_tests.py (gpu: Vulkan validation)
   flows-<r>        scripts/run_flow_tests.py
   net-<scenario>   scripts/run_net_test.py (OpenGL; own UDP port each)
+  shots-<code>     run_screenshot_tests.py --language <code> for each
+                   language pack in the game directory (its own images)
 
 for each renderer r of --renderers. gpu plays translated, gl in English,
 and every LAN scenario has its client (or its only game) translated, with
 the text not yet translated marked as well (MC2_L10N_MARK), so any shown
-text used as a file name fails a job (scripts/log_checks.py). The
+text used as a file name, and translated text that overflows its box,
+fails a job (scripts/log_checks.py). The
 translated jobs take the language packs in the game directory in turn
 (none is named here), so each language runs some of them and more
 languages add no jobs. A pack of the source tree missing from the game
@@ -114,6 +117,10 @@ def all_jobs(game_dir, out, renderers, smoke_seconds):
         jobs.append(Job("flows-" + r, [PY, script("run_flow_tests.py"), game_dir, "--renderer", r,
                                        "--out", os.path.join(out, "flows-" + r), "--jobs", "2"] +
                         (["--language", code] if code else []), cpus=2))
+    for code in packs:
+        # each pack's own screens (tests/golden/l10n/<code>), as players see them
+        jobs.append(Job("shots-" + code, [PY, script("run_screenshot_tests.py"), game_dir,
+                                          os.path.join(out, "shots-" + code), "--language", code]))
     for s in run_net_test.SCENARIOS:
         jobs.append(Job("net-" + s, [PY, script("run_net_test.py"), game_dir, "--scenario", s,
                                      "--out", os.path.join(out, "net-" + s), "--timeout", "900"] +

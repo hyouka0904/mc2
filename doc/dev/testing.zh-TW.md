@@ -59,7 +59,7 @@ scripts/run_e2e.py game --list --shard 1/3                   # CI 第一組會�
 
 速度：截圖、流程、聯機腳本都加 `-draw-captures-only`，遊戲每幀照樣跑完繪圖程式，但只有要截圖的幀真的畫出來（Mesa 軟體繪圖時，繪圖約佔一幀的 80%）。有沒有這個選項截圖都逐位元組相同（20 張基準圖），`--draw-every-frame` 可關掉。聯機腳本另加 `-frame-pace 3`：主機和客端按幀數執行輸入腳本，幀時間沒有下限的話，忙碌的機器上兩邊會差很多。`run_e2e.py` 設 `LP_NUM_THREADS=1`，Mesa 不會在每個遊戲裡為每顆 CPU 開一條繪圖執行緒。4 核機器上全部約 8 分鐘。
 
-翻譯：每次都有一半用語言包跑。gpu 冒煙測試和 gpu 流程用語言包（gl 維持英文，所以每個流程英文、翻譯各跑一次），每個聯機情境的客端用語言包（沒有客端時是主機），順便測混合語言的房間。這些項目輪流使用遊戲目錄裡的語言包，語言變多不會增加項目，腳本裡也不寫任何語言（語言包見 [doc/localization.zh-TW.md](../localization.zh-TW.md)）。這些遊戲另設 `MC2_L10N_MARK=1`：還沒翻譯的文字會變成 `「...」`，同樣不是 ASCII（數字和本身是檔名的文字不變）。遊戲資料一律用 ASCII 命名、以遊戲目錄為基準，每次找遊戲檔都經過 `gos_ModResolvePath`，相對路徑裡有非 ASCII 位元組就記 `[l10n] non-ASCII game file path: ...`。每套測試看到這行或 `[pilot] no picture` 就失敗（`scripts/log_checks.py`）。所以只要把顯示文字當成檔名，不論有沒有翻譯，程式一跑到測試就會失敗；繁中駕駛員圖片就曾經用中文名稱去找，遊戲因此結束。原始碼裡有、遊戲目錄卻沒有的語言包會記為略過，整體算失敗：
+翻譯：每次都有一半用語言包跑。gpu 冒煙測試和 gpu 流程用語言包（gl 維持英文，所以每個流程英文、翻譯各跑一次），每個聯機情境的客端用語言包（沒有客端時是主機），順便測混合語言的房間。這些項目輪流使用遊戲目錄裡的語言包，語言變多不會增加項目，腳本裡也不寫任何語言（語言包見 [doc/localization.zh-TW.md](../localization.zh-TW.md)）。這些遊戲另設 `MC2_L10N_MARK=1`：還沒翻譯的文字會變成 `「...」`，同樣不是 ASCII（數字和本身是檔名的文字不變）。遊戲資料一律用 ASCII 命名、以遊戲目錄為基準，每次找遊戲檔都經過 `gos_ModResolvePath`，相對路徑裡有非 ASCII 位元組就記 `[l10n] non-ASCII game file path: ...`。每套測試看到這行、`[pilot] no picture` 或 `[l10n] text overflow: ...` 就失敗（`scripts/log_checks.py`）：這些遊戲裡，翻譯文字放不進它的區域時（有一個字比區域寬，或換行後的行數超過區域放得下的）遊戲會記這一行；英文和還沒翻譯的文字維持原版排版，不檢查。只檢查測試走得到的畫面。所以只要把顯示文字當成檔名，不論有沒有翻譯，程式一跑到測試就會失敗；繁中駕駛員圖片就曾經用中文名稱去找，遊戲因此結束。原始碼裡有、遊戲目錄卻沒有的語言包會記為略過，整體算失敗：
 
 ```bash
 python3 scripts/build_language_pack.py game --all   # 全部語言包；字型寫在各自的 language.ini
@@ -125,6 +125,8 @@ scripts/run_screenshot_tests.py game shots
 在 lavapipe 上量得兩個後端的差異：選單與介面畫面 0%，任務畫面最多 0.25%（3D 模型邊緣的光柵化差異），因此門檻維持 0.5% 不變。
 畫面刻意變更（例如修改 shader）後，用 `--update` 重新產生基準圖並一起提交。
 單獨比較兩張圖或兩個資料夾可用 `scripts/compare_screenshots.py`。
+
+每個語言包另有一組文字最多的畫面：主選單、選擇戰役、駕駛員評估、選擇任務、任務簡報、機甲庫、駕駛員、單人任務、任務中的 HUD、暫停選單、教學卡。項目在 `tests/golden/l10n/manifest.txt`（裡面不寫語言），基準圖在 `tests/golden/l10n/<代碼>/`；`--language <代碼>` 用 `MC2_LANGUAGE` 跑這些項目（不加標記，和玩家看到的一樣），`run_e2e.py` 為遊戲目錄裡每個語言包加一個 `shots-<代碼>`。新語言包用 `--language <代碼> --update` 產生基準圖。基準圖和建語言包時用的字型有關（`language.ini` 的 `[build] font`；CI 安裝 `fonts-noto-cjk`）。
 
 ### UI 流程測試（走過遊戲的每個畫面）
 

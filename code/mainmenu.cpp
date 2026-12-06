@@ -1057,7 +1057,7 @@ void MainMenu::availablePromptText( char* text, size_t size )
 	else
 		cLoadString( IDS_UPDATE_SIZE_CALCULATING, line, 255 );
 	const size_t len = strlen( text );
-	snprintf( text + len, size - len, "\n\n%s", line );
+	snprintf( text + len, size - len, "\n%s", line );
 }
 
 // Over the earth in the bottom left corner, clear of the menu buttons

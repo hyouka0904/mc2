@@ -15,3 +15,7 @@ The packages are not code-signed: Windows SmartScreen and macOS Gatekeeper ask o
 The GameOS engine reimplementation is the work of alariq and is licensed under the GNU GPL v3; this fork's changes are licensed under GPL v3 as well. Source code: this repository. Several bug fixes were ported from alariq's later upstream work (see "Differences from upstream" in `README.md`).
 
 GameOS 引擎的重新實作出自原作者 alariq，以 GNU GPL v3 授權；本 fork 的修改同樣以 GPL v3 授權，原始碼即本 repository。部分錯誤修正移植自原作者後續的上游修改（見 `README.zh-TW.md` 的「與原專案的差異」）。
+
+Traditional Chinese: Options > Gameplay > "LANGUAGE: English" until it reads "LANGUAGE: Traditional Chinese", Accept, Restart now (steps in `README.txt`).
+
+繁體中文：在 Options > Gameplay 按「LANGUAGE: English」直到顯示「LANGUAGE: Traditional Chinese」，按 Accept，再選 Restart now（步驟見安裝包中的 `README.txt`）。

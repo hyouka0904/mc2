@@ -889,7 +889,7 @@ IDS_UPDATE_INSTALL_NOW	安裝
 IDS_UPDATE_LATER	稍後
 IDS_UPDATE_NOTICE	有新版本 %s，點選查看
 IDS_UPDATE_PROMPT	《MechCommander 2》%s 已推出。目前版本為 %s。\n\n要在瀏覽器開啟下載頁面嗎？
-IDS_UPDATE_PROMPT_INSTALL	《MechCommander 2》%s 已推出。目前版本為 %s。\n\n要立即下載並安裝嗎？完成後遊戲會重新啟動，存檔與設定會保留。
+IDS_UPDATE_PROMPT_INSTALL	《MechCommander 2》%s 已推出。目前版本為 %s。\n要立即下載並安裝嗎？完成後遊戲會重新啟動，存檔與設定會保留。
 IDS_UPDATE_READY	版本 %s 已下載，點選安裝
 IDS_UPDATE_READY_PROMPT	已下載並驗證版本 %s。\n\n要立即安裝並重新啟動遊戲嗎？
 IDS_UPDATE_READY_PROMPT_MAC	已下載並驗證版本 %s。\n\n要開啟磁碟映像嗎？請將 MechCommander 2 拖到「應用程式」以取代舊版本。

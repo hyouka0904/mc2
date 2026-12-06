@@ -6,9 +6,14 @@ ASCII, so a translated game would not find the file (the zh-TW pilot
 pictures were once looked up by the Chinese name, and the game quit).
 The game reports every such lookup (gos_CheckGamePath); the suites run
 part of their games in the installed language packs so that it shows up.
+
+Translated text must also fit the box it is drawn in: in those games
+(MC2_L10N_MARK) the game reports a translated text with a word wider than
+its region or more lines than the region holds ("[l10n] text overflow",
+gosRenderer::drawText).
 """
 
-L10N_ERRORS = ("[l10n] non-ASCII game file path", "[pilot] no picture")
+L10N_ERRORS = ("[l10n] non-ASCII game file path", "[pilot] no picture", "[l10n] text overflow")
 
 
 def l10n_problems(text, who=""):

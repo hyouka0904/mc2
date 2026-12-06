@@ -84,9 +84,9 @@ if grep -qE 'OpenGL Error|Segmentation|Aborted|ASSERT:|VERIFY:' "$log"; then
     echo "FAIL: errors in log:"; grep -E 'OpenGL Error|Segmentation|Aborted|ASSERT:|VERIFY:' "$log" | head -5; failed=1
 fi
 
-# translated text used as a file name (scripts/log_checks.py)
-if grep -qE '\[l10n\] non-ASCII game file path|\[pilot\] no picture' "$log"; then
-    echo "FAIL: translated file names:"; grep -E '\[l10n\]|\[pilot\] no picture' "$log" | head -5; failed=1
+# translated text used as a file name or overflowing its box (scripts/log_checks.py)
+if grep -qE '\[l10n\] (non-ASCII game file path|text overflow)|\[pilot\] no picture' "$log"; then
+    echo "FAIL: translation problems:"; grep -E '\[l10n\]|\[pilot\] no picture' "$log" | head -5; failed=1
 fi
 
 # Mean brightness 0..1; a black frame means nothing was rendered.

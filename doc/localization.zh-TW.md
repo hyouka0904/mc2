@@ -46,6 +46,12 @@ python3 scripts/build_language_pack.py game --all
 
 修改任何語言的 `strings.txt` 後，可先執行 `python3 scripts/check_translations.py`（不需字型或 Pillow，預設檢查所有語言包）。它檢查 `language.ini`、名稱是否存在、有沒有重複、`%d`、`%s` 等佔位符是否和英文一致，以及原文是檔名的字串是否仍是 ASCII 檔名。ctest 的 `translations` 跑的也是它，所以 CI 每次推送都會檢查。
 
+其他自動檢查（CI 每次都跑，見[測試說明](dev/testing.zh-TW.md)）：
+
+- **字型涵蓋**：`build_language_pack.py` 產生字型時，翻譯用到的每一個字都要在來源字型裡，缺字就停下來並列出那個字（`Missing glyph ...`），語言包不會產生。
+- **文字溢出**：翻譯版的流程、聯機測試裡，翻譯文字放不進它的文字區域（一個字比區域寬，或換行後的行數超過區域高度）時，遊戲記 `[l10n] text overflow: "<文字>" needs <寬>x<高>, region <寬>x<高>`，測試失敗。改短譯文或在適當的地方換行即可。英文和還沒翻譯的文字維持原版排版，不檢查。
+- **截圖**：主選單、整備、任務簡報、任務中 HUD 等 11 個畫面和 `tests/golden/l10n/<代碼>/` 的基準圖比對。改了這些畫面上的譯文後，用 `scripts/run_screenshot_tests.py game shots --language <代碼> --update` 更新基準圖，看過新圖再提交。
+
 ## 切換語言
 
 開啟主選單的「Options → Gameplay」，按「LANGUAGE: English」切換到想要的語言後按「Accept」，選擇立即重新啟動。按鈕上目前使用的語言顯示它自己的名稱，其他語言顯示英文名稱（目前的字型不一定有那個語言的字）。設定會存在存檔目錄的 `language.cfg`（內容是語言代碼）。

@@ -1,0 +1,17 @@
+# Screenshot tests of each language pack: scripts/run_screenshot_tests.py
+# --language <code> plays these rows with MC2_LANGUAGE=<code> and compares
+# with tests/golden/l10n/<code>/. Same format as ../manifest.txt; @file
+# names are relative to tests/golden. No language is named here: a new pack
+# only needs its images (--language <code> --update).
+
+main_menu             600
+campaign_select       1500     -input-script @scripts/new_campaign.txt
+pilot_review          1600     -input-script @scripts/campaign_screens.txt
+mission_select        1850     -input-script @scripts/campaign_screens.txt
+briefing              2050     -input-script @scripts/campaign_screens.txt
+mech_bay              2250     -input-script @scripts/campaign_screens.txt
+pilots                2450     -input-script @scripts/campaign_screens.txt
+solo_mission          1300     -input-script @scripts/solo_mission.txt
+mc2_01_hud            600      -mission mc2_01
+mc2_01_paused         1000     -mission mc2_01 -input-script @scripts/pause.txt
+tutorial_card         1550     MC2_GAME_MODE=coop MC2_TEST_LAN_ADDRESS=192.0.2.1 -input-script @scripts/coop_tutorial.txt

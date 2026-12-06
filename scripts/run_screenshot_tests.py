@@ -3,7 +3,7 @@
 """Deterministic screenshot tests.
 
     run_screenshot_tests.py <game_dir> <out_dir> [--update] [--only NAME...]
-                            [--renderer gl|gpu] [--gpu-validation]
+                            [--renderer gl|gpu] [--gpu-validation] [--language CODE]
 
 Runs the game headless (Xvfb, Mesa software GL, dummy audio) in fixed-step
 mode for every row of tests/golden/manifest.txt, saves the captured frames
@@ -18,6 +18,8 @@ to <out_dir>/diff.
                   (Vulkan on Mesa lavapipe) is compared against the same images.
 --gpu-validation  run the SDL3 GPU backend with the Vulkan validation layers
                   and fail if any validation message is logged
+--language CODE   the rows of tests/golden/l10n/manifest.txt in that language
+                  pack (MC2_LANGUAGE), compared with tests/golden/l10n/CODE
 
 Exit status: 0 pass, 1 mismatch or capture failure, 2 setup error.
 """
@@ -118,6 +120,8 @@ def main():
     ap.add_argument("--gpu-validation", action="store_true")
     ap.add_argument("--draw-every-frame", action="store_true",
                     help="draw the frames that are not captured too (slower)")
+    ap.add_argument("--language", metavar="CODE",
+                    help="the language pack's rows (golden/l10n/manifest.txt) against golden/l10n/CODE")
     ap.add_argument("--gpu-shapes", action="store_true",
                     help="draw 3D models with the GPU path (-gpu-shapes)")
     args = ap.parse_args()
@@ -131,7 +135,16 @@ def main():
     out_dir = os.path.abspath(args.out_dir)
     os.makedirs(out_dir, exist_ok=True)
 
-    rows = read_manifest(os.path.join(GOLDEN, "manifest.txt"))
+    golden_dir = GOLDEN
+    manifest = os.path.join(GOLDEN, "manifest.txt")
+    if args.language:
+        if not os.path.isfile(os.path.join(game_dir, "localization", args.language, "strings.tsv")):
+            print("language pack %s is not in the game directory (scripts/build_language_pack.py)" % args.language)
+            return 2
+        golden_dir = os.path.join(GOLDEN, "l10n", args.language)
+        manifest = os.path.join(GOLDEN, "l10n", "manifest.txt")
+        os.makedirs(golden_dir, exist_ok=True)
+    rows = read_manifest(manifest)
     if args.only:
         rows = [r for r in rows if r[0] in args.only]
 
@@ -148,6 +161,8 @@ def main():
     env.setdefault("MC2_NET_TEST_PORT", str(random.randrange(32000, 36000, 2)))
     if args.gpu_validation:
         env["MC2_GPU_DEBUG"] = "1"
+    if args.language:
+        env["MC2_LANGUAGE"] = args.language
     fixed_args = (FIXED_ARGS if args.draw_every_frame else FAST_ARGS) + ["-renderer", args.renderer]
     if args.gpu_shapes:
         fixed_args.append("-gpu-shapes")
@@ -202,14 +217,14 @@ def main():
         for name in names:
             src = os.path.join(out_dir, name + ".png")
             if os.path.exists(src):
-                shutil.copy(src, os.path.join(GOLDEN, name + ".png"))
-        print("updated %d golden images in %s" % (len(names), GOLDEN))
+                shutil.copy(src, os.path.join(golden_dir, name + ".png"))
+        print("updated %d golden images in %s" % (len(names), golden_dir))
         return 1 if failed else 0
 
     # compare only the selected images
     with tempfile.TemporaryDirectory() as sel:
         for name in names:
-            g = os.path.join(GOLDEN, name + ".png")
+            g = os.path.join(golden_dir, name + ".png")
             if os.path.exists(g):
                 os.symlink(g, os.path.join(sel, name + ".png"))
             else:

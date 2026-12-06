@@ -34,6 +34,7 @@ Microsoft released the game source under the Shared Source license, but its engi
 - The single-player campaign, single missions, saving and loading, and the 'Mech bay all work.
 - **LAN multiplayer**: 2–8 computers on one local network; Windows, macOS and Linux can play together.
 - Mods and modpacks.
+- **Traditional Chinese**: the whole interface, briefings and encyclopedia (Options > Gameplay > Language; restart). Type Chinese with your input method in LAN chat and names.
 - New multiplayer modes: co-op assault is playable; more co-op missions, roguelike and 1v1 are in development.
 
 **[Development guide (building, architecture, tests, releases) →](doc/DEVELOPMENT.md)**

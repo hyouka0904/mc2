@@ -3294,7 +3294,7 @@ StringResRecord StringRecords[] = {
 	{ IDS_MP_VERSION_HOST_OLDER, "The host needs to update to version %s." },
 	{ IDS_MP_DATA_MISMATCH, "Unable to connect: the host's game data or mods are different from yours." },
 	{ IDS_MP_VERSION_HOST_NEWER_INFO, "Download version %s from github.com/hyouka0904/mc2/releases." },
-	{ IDS_UPDATE_PROMPT_INSTALL, "MechCommander 2 %s is available. You are running %s.\n\nDownload and install it now? The game restarts when it is done. Saved games and settings are kept." },
+	{ IDS_UPDATE_PROMPT_INSTALL, "MechCommander 2 %s is available. You are running %s.\nDownload and install it now? The game restarts when it is done. Saved games and settings are kept." },
 	{ IDS_UPDATE_INSTALL, "UPDATE" },
 	{ IDS_UPDATE_DOWNLOADING, "DOWNLOADING %s\n%s (%d%%)" },
 	{ IDS_UPDATE_READY, "VERSION %s DOWNLOADED - CLICK TO INSTALL" },

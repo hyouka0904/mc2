@@ -2306,9 +2306,62 @@ void addCharacter(gosMesh* text_, const float u, const float v, const float u2, 
 
 }
 
+// Translated test runs (MC2_L10N_MARK=1): reports translated text that does
+// not fit the region it is drawn in, once per text: a line wider than the
+// region (a word that cannot wrap), or more wrapped lines than the region
+// has room for (at least one always fits). Drawn text is not clipped, so it
+// runs over whatever is next to it. English text keeps the original layout
+// and is left alone; so is untranslated text, which the test runs mark with
+// \u300c...\u300d.
+static void reportTextOverflow(const char* text, int count, const gosFont* font,
+                               int regionWidth, int regionHeight)
+{
+    static const bool on = [] {
+        const char* v = getenv("MC2_L10N_MARK");
+        return v && *v && strcmp(v, "0") != 0;
+    }();
+    if (!on || regionWidth <= 0 || !font)
+        return;
+    bool translated = false;
+    for (const char* c = text; *c && !translated; ++c) {
+        if ((unsigned char)*c < 0x80)
+            continue;
+        if (!strncmp(c, "\xe3\x80\x8c", 3) || !strncmp(c, "\xe3\x80\x8d", 3))
+            c += 2; // a mark
+        else
+            translated = true;
+    }
+    if (!translated)
+        return;
+    int widest = 0, lines = 0;
+    for (int pos = 0; pos < count; ++lines) {
+        int width = 0;
+        const int n = findTextBreak(text + pos, count - pos, font, regionWidth, &width);
+        if (n <= 0)
+            break;
+        if (text[pos + n - 1] == ' ')
+            width -= font->getCharAdvance(' '); // the space the line ends on
+        widest = std::max(widest, width);
+        pos += n;
+    }
+    const int lineHeight = std::max(1, (int)font->getMaxCharHeight());
+    const int room = std::max(1, (regionHeight + lineHeight / 2) / lineHeight);
+    if (widest <= regionWidth && lines <= room)
+        return;
+    static std::vector<std::string> seen;
+    if (std::find(seen.begin(), seen.end(), text) != seen.end())
+        return;
+    seen.push_back(text);
+    fprintf(stderr, "[l10n] text overflow: \"%s\" needs %dx%d, region %dx%d\n", text, widest,
+            lines * lineHeight, regionWidth, regionHeight);
+}
+
 void gosRenderer::drawText(const char* text) {
     flushBatch();
     gosASSERT(text);
+
+    reportTextOverflow(text, (int)strlen(text), g_gos_renderer->getTextAttributes().FontHandle,
+                       getTextRegionWidth(), getTextRegionHeight());
 
     if(beforeDrawCall()) return;
 
