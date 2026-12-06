@@ -142,8 +142,12 @@ static void apply_script_event(const input_script::Event& e)
         SDL_Scancode sc = SDL_GetScancodeFromName(e.key.c_str());
         if (sc == SDL_SCANCODE_UNKNOWN)
             fprintf(stderr, "input script: unknown key '%s'\n", e.key.c_str());
-        else
+        else {
+            // Num Lock is a toggle SDL keeps; scripted keys bypass SDL
+            if (sc == SDL_SCANCODE_NUMLOCKCLEAR && e.type == input_script::Type::KeyDown)
+                SDL_SetModState((SDL_Keymod)(SDL_GetModState() ^ SDL_KMOD_NUM));
             input::scriptedKey(sc, e.type == input_script::Type::KeyDown);
+        }
         break;
     }
     case input_script::Type::Text:

@@ -353,6 +353,21 @@ DWORD __stdcall gos_GetKey()
             }
         }
 
+        // Keypad keys: the signs always type, digits and the point only
+        // while Num Lock is on (as on Windows)
+        const bool num_lock = (SDL_GetModState() & SDL_KMOD_NUM) != 0;
+        switch(sc) {
+            case SDL_SCANCODE_KP_DIVIDE: c = '/'; break;
+            case SDL_SCANCODE_KP_MULTIPLY: c = '*'; break;
+            case SDL_SCANCODE_KP_MINUS: c = '-'; break;
+            case SDL_SCANCODE_KP_PLUS: c = '+'; break;
+            case SDL_SCANCODE_KP_PERIOD: if(num_lock) c = '.'; break;
+            default:
+                if(num_lock && sc >= SDL_SCANCODE_KP_1 && sc <= SDL_SCANCODE_KP_0)
+                    c = sc == SDL_SCANCODE_KP_0 ? '0' : (unsigned char)('1' + (sc - SDL_SCANCODE_KP_1));
+                break;
+        }
+
         gosEnum_KeyIndex ki = remap_sdl_to_gos(sc);
 
         return (ki<<8) | c;
