@@ -1271,3 +1271,52 @@ TEST(update_parts_changed_and_apply)
     remove("unit_update_prog.zip");
     remove("unit_update_data.zip");
 }
+
+// At start after an update: the files an install renamed (.mc2old) go, and
+// so do downloaded packages of this version or older and block builds; a
+// newer package (downloaded, not installed yet) and other files stay
+TEST(update_cleanup_after_update)
+{
+    namespace fs = std::filesystem;
+    const fs::path base = fs::temp_directory_path() / "mc2_unit_cleanup";
+    fs::remove_all(base);
+    fs::create_directories(base / "updates");
+    fs::create_directories(base / "game");
+    auto touch = [](const fs::path& p) { std::ofstream(p.string().c_str()) << "x"; };
+    const fs::path oldExe = base / "game" / "mc2.mc2old";
+    const fs::path notOurs = base / "game" / "readme.txt";
+    touch(oldExe);
+    touch(notOurs);
+    {
+        std::ofstream list((base / "updates" / "cleanup.txt").string().c_str());
+        list << oldExe.string() << "\r\n\n" << notOurs.string() << "\n";
+    }
+    const fs::path up = base / "updates";
+    touch(up / "MechCommander2-1.4.0-linux-x86_64.tar.gz");     // older: goes
+    touch(up / "MechCommander2-1.5.0-windows-x64.zip");         // this version: goes
+    touch(up / "MechCommander2-1.6.0-linux-x86_64.tar.gz");     // newer: stays
+    touch(up / "MechCommander2-1.6.0-linux-x86_64.AppImage.blocks"); // block build: goes
+    touch(up / "MechCommander2-x-linux-x86_64.tar.gz");         // no version: goes
+    touch(up / "update-state.txt");                             // not a package: stays
+
+    setStatePath((base / "update.ini").string());
+    cleanupAfterUpdate("1.5.0");
+
+    CHECK(!fs::exists(oldExe));
+    CHECK(fs::exists(notOurs));                 // only renamed files are removed
+    CHECK(!fs::exists(up / "cleanup.txt"));     // nothing left to retry
+    CHECK(!fs::exists(up / "MechCommander2-1.4.0-linux-x86_64.tar.gz"));
+    CHECK(!fs::exists(up / "MechCommander2-1.5.0-windows-x64.zip"));
+    CHECK(fs::exists(up / "MechCommander2-1.6.0-linux-x86_64.tar.gz"));
+    CHECK(!fs::exists(up / "MechCommander2-1.6.0-linux-x86_64.AppImage.blocks"));
+    CHECK(!fs::exists(up / "MechCommander2-x-linux-x86_64.tar.gz"));
+    CHECK(fs::exists(up / "update-state.txt"));
+
+    // A development version (no number): every package goes
+    cleanupAfterUpdate("dev");
+    CHECK(!fs::exists(up / "MechCommander2-1.6.0-linux-x86_64.tar.gz"));
+    CHECK(fs::exists(up / "update-state.txt"));
+
+    setStatePath("");
+    fs::remove_all(base);
+}

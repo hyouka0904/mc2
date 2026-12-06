@@ -212,6 +212,8 @@ void IfaceCallStrike (long strikeID,
 	if (strikeID == ARTILLERY_LARGE && bRandom)
 		strikeID = ARTILLERY_SMALL;
 
+	static const char* const strikeNames[NUM_ARTILLERY_TYPES] = { "small", "large", "sensor" };
+	fprintf(stderr, "[artillery] %s strike called%s\n", strikeNames[strikeID], bRandom ? " (out of sight)" : "");
 	if (MPlayer) 
 	{
 		if (MPlayer->isServer())
@@ -1088,6 +1090,7 @@ long Artillery::update (void)
   	
 		setFlag(OBJECT_FLAG_BOOM, true);
 		setFlag(OBJECT_FLAG_TANGIBLE, true);
+		fprintf(stderr, "[artillery] strike hit\n");
 	}
 	
 	//----------------------------------------------------------------------------

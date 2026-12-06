@@ -22,6 +22,8 @@ language pack (zh-TW, ...):
   main_menu      System -> Back to main menu -> Save in the 'mech bay saves
                  the campaign (Autosave) and goes to the title menu
   load_game      Load Game lists the campaign save and loads it
+  salvage        that save: mission 2 won, the salvage screen, pilot review
+                 and promotion (a skill), the after-mission save
   load_after_leaving  main_menu, then Load Game, briefing, 'mech bay, pilots
                  (the bay kept the mech of the game it had left)
   solo_mission   Solo Mission lists the completed mission; briefing, 'mech bay
@@ -38,8 +40,14 @@ language pack (zh-TW, ...):
                  stop buttons, info tabs, minimap, camera keys; a unit
                  must move (MC2_TRACK_UNITS)
   rain_mission   mc2_10 (rain): the weather runs, quick save and load
+  airstrike      mc2_01: support palette air strike and sensor probe; the
+                 strike is called and hits
   update_notice  a newer release on a local server: the main menu notice
                  opens the update dialog, Later closes it
+  update_install the same in a tar.gz install: Download, Install; the files
+                 are replaced and the game would restart
+  update_bad_package  a package that fails its SHA-256: the failure dialog,
+                 the installation is unchanged
   pause_menu     after a box selection: pause menu Quick Save, Quick Load,
                  Options -> Accept, Exit -> Yes
   mods_tab       Options > Mods with two packages in the player's mods
@@ -66,12 +74,15 @@ capture every 100 frames (capture_NNNNNN.png) and game.log are kept in
 
 import argparse
 import glob
+import hashlib
+import io
 import math
 import os
 import random
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -210,6 +221,19 @@ FLOWS["load_after_leaving"] = dict(FLOWS["main_menu"], frames=4100,
     expect_files=[])
 # Solo mission lists the completed campaign mission; Accept opens its
 # briefing, then the 'mech bay and pilot screens
+# Mission 2 from the campaign save, won: the salvage screen (mission 2 is
+# the first with salvage), pilot review, a promotion with a specialty
+# skill, and the campaign saves after the mission
+FLOWS["salvage"] = {
+    "args": [],
+    "seed_from": "campaign",
+    "script": menu(600, "load") + click(710, 550, 436) + click(910, *NEXT) +
+              click(1110, *NEXT) + click(1310, *NEXT) + click(1510, *NEXT) + combo(1900, "W") +
+              click(2300, 710, 536) + click(2500, *NEXT) + click(2700, *NEXT) +
+              click(2900, 418, 266) + click(3000, 704, 490) + click(3200, 704, 544),
+    "frames": 3600,
+    "expect_files": ["savegame/After_Mission_mc2_02.fit"],
+}
 FLOWS["solo_mission"] = {
     "args": [],
     "seed_from": "campaign",
@@ -308,6 +332,19 @@ FLOWS["mission_commands"] = {
     "check": lance_moved,
 }
 
+# Support palette: an air strike and a sensor probe on terrain the lance cannot
+# see yet (an unseen air strike falls back to the small, scattered one), and
+# the strike hits
+FLOWS["airstrike"] = {
+    "args": ["-mission", "mc2_01"],
+    "script": click(600, 78, 405) +                 # support tab
+              click(700, 24, 458) + click(760, 400, 250) +   # air strike
+              click(900, 104, 458) + click(960, 300, 300),   # sensor probe
+    "frames": 1300,
+    "expect": ["[artillery] small strike called (out of sight)",
+               "[artillery] sensor strike called", "[artillery] strike hit"],
+}
+
 # The only campaign mission with weather (rain from the start), with a quick
 # save and load while it rains
 FLOWS["rain_mission"] = {
@@ -329,6 +366,64 @@ FLOWS["update_notice"] = {
     "frames": 1600,
     "expect": ["update check: version 9.9.9 is available", "[update] dialog 1 for 9.9.9",
                "[update] dialog 1: no"],
+}
+
+# The same notice in a tar.gz install: Download, the package is checked
+# against SHA256SUMS.txt, Install replaces the files and would restart the
+# game (MC2_TEST_NO_RELAUNCH)
+DIALOG_YES_LEFT = (474, 394)
+
+
+def installed_update(root):
+    def read(rel):
+        p = os.path.join(root, rel)
+        return open(p).read() if os.path.exists(p) else None
+    problems = []
+    if read("update-marker.txt") != "9.9.9\n":
+        problems.append("update-marker.txt not installed")
+    if read("README.txt") != "new\n":
+        problems.append("README.txt not replaced (%r)" % read("README.txt"))
+    if read("README.txt.mc2old") != "old\n":
+        problems.append("the old README.txt is not kept as README.txt.mc2old")
+    return problems
+
+
+FLOWS["update_install"] = {
+    "args": [],
+    "update_release": "9.9.9",
+    "update_package": True,
+    "quits": True,  # the new version starts by itself
+    "script": click(1200, *UPDATE_NOTICE) + click(1400, *DIALOG_YES_LEFT) +
+              click(1900, *DIALOG_YES_LEFT),
+    "frames": 2400,
+    "expect": ["[update] dialog 1: yes", "[update] dialog 2 for 9.9.9", "[update] dialog 2: yes",
+               "update: installing", "restart: would start"],
+    "expect_install": installed_update,
+}
+
+# A package that does not match SHA256SUMS.txt: the failure dialog, and
+# nothing in the installation changes
+def untouched_install(root):
+    problems = []
+    if os.path.exists(os.path.join(root, "update-marker.txt")):
+        problems.append("update-marker.txt was installed")
+    if open(os.path.join(root, "README.txt")).read() != "old\n":
+        problems.append("README.txt was replaced")
+    return problems
+
+
+FLOWS["update_bad_package"] = {
+    "args": [],
+    "update_release": "9.9.9",
+    "update_package": True,
+    "bad_sum": True,
+    "script": click(1200, *UPDATE_NOTICE) + click(1400, *DIALOG_YES_LEFT) +
+              click(1900, *DIALOG_NO),
+    "frames": 2100,
+    "expect": ["[update] dialog 1: yes", "checksum does not match", "[update] dialog 3 for 9.9.9",
+               "[update] dialog 3: no"],
+    "forbid": ["update: installing", "restart:"],
+    "expect_install": untouched_install,
 }
 
 # Saves written by released versions (tests/saves/<version>/) must keep
@@ -593,26 +688,65 @@ def check_cfg(path, expected):
             for k, v in expected.items() if values.get(k) != v]
 
 
-def release_server(version):
-    """A local stand-in for GitHub's latest-release answer."""
+def release_server(version, files=None):
+    """A local stand-in for GitHub's latest-release answer. files: asset
+    name -> bytes, listed in the release and served at /<name>."""
+    files = files or {}
+    server = ThreadingHTTPServer(("127.0.0.1", 0), None)
+    base = "http://127.0.0.1:%d/" % server.server_address[1]
+    assets = ", ".join('{"name": "%s", "browser_download_url": "%s%s", "size": %d}' % (n, base, n, len(b))
+                       for n, b in files.items())
     body = ('{"tag_name": "v%s", "name": "MechCommander 2 %s", "draft": false, '
             '"prerelease": false, "html_url": "https://example.invalid/v%s", '
-            '"assets": [], "body": "test"}' % (version, version, version)).encode()
+            '"assets": [%s], "body": "test"}' % (version, version, version, assets)).encode()
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
+            data = files.get(self.path.lstrip("/"), body)
             self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Type", "application/json" if data is body else "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(data)
 
         def log_message(self, *args):
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.RequestHandlerClass = Handler
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
+
+
+def tarball_install(work, game_dir, version, bad_sum=False):
+    """The Linux tar.gz layout (<root>/mc2, usr/bin/mc2, usr/share/
+    mechcommander2) around this game, and an update package for it: a new
+    file, and README.txt replaced (the old one is kept as .mc2old)."""
+    root = os.path.join(work, "install")
+    bindir = os.path.join(root, "usr", "bin")
+    os.makedirs(bindir)
+    os.makedirs(os.path.join(root, "usr", "share"))
+    os.symlink(game_dir, os.path.join(root, "usr", "share", "mechcommander2"))
+    for name, src in (("mc2", "mc2"), ("libmc2res.so", "libmc2res.so")):
+        try:
+            os.link(os.path.join(game_dir, src), os.path.join(bindir, name))
+        except OSError:
+            shutil.copy2(os.path.join(game_dir, src), os.path.join(bindir, name))
+    with open(os.path.join(root, "mc2"), "w") as f:
+        f.write("#!/bin/sh\n")
+    with open(os.path.join(root, "README.txt"), "w") as f:
+        f.write("old\n")
+    top = "MechCommander2-%s-linux-x86_64" % version
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for rel, text in (("README.txt", b"new\n"), ("update-marker.txt", b"9.9.9\n")):
+            info = tarfile.TarInfo(top + "/" + rel)
+            info.size = len(text)
+            info.mode = 0o644
+            tar.addfile(info, io.BytesIO(text))
+    package = buf.getvalue()
+    digest = hashlib.sha256(package + (b"x" if bad_sum else b"")).hexdigest()
+    sums = ("%s  %s.tar.gz\n" % (digest, top)).encode()
+    return root, {top + ".tar.gz": package, "SHA256SUMS.txt": sums}
 
 
 def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=FAST_ARGS,
@@ -689,12 +823,19 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
         env["MC2_LANGUAGE"] = language
         env["MC2_L10N_MARK"] = "1"  # untranslated text counts as translated
         expect.append("language: " + language)
-    cmd = ([os.path.join(game_dir, "mc2")] + flow["args"] + fixed_args +
+    exe = os.path.join(game_dir, "mc2")
+    package_files = None
+    if flow.get("update_package"):
+        install, package_files = tarball_install(work, game_dir, flow["update_release"],
+                                                 flow.get("bad_sum", False))
+        exe = os.path.join(install, "usr", "bin", "mc2")
+        env["MC2_TEST_NO_RELAUNCH"] = "1"
+    cmd = ([exe] + flow["args"] + fixed_args +
            ["-renderer", renderer, "-input-script", script, "-exit-after", str(frames),
             "-capture-frames", ",".join(map(str, captures)), "-capture-dir", work])
     server = None
     if "update_release" in flow:
-        server = release_server(flow["update_release"])
+        server = release_server(flow["update_release"], package_files)
         env.pop("MC2_NO_UPDATE_CHECK", None)
         env["MC2_UPDATE_URL"] = "http://127.0.0.1:%d/latest" % server.server_address[1]
     log_path = os.path.join(work, "game.log")
@@ -737,6 +878,8 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
             problems += [l.strip() for l in fh if l.startswith(("[designs]", "[input]", "Display "))]
     if problems and os.environ.get("GITHUB_ACTIONS"):
         print_thumbnails(work)
+    if "expect_install" in flow:
+        problems += flow["expect_install"](os.path.join(work, "install"))
     if "expect_cfg" in flow:
         problems += check_cfg(os.path.join(user_dir, "options.cfg"), flow["expect_cfg"])
     for rel, want in flow.get("expect_text", {}).items():

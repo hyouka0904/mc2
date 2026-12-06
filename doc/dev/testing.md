@@ -147,6 +147,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `campaign` | New campaign → first mission (won instantly with the debug key Ctrl+Alt+Shift+W) → debriefing → mission selection → briefing → 'Mech bay → pilots → launch mission two; a campaign save must be left behind |
 | `load_game` | Load Game must list the save from `campaign`; loading it enters the logistics screens |
 | `solo_mission` | Solo Mission must list completed missions; selecting one enters the briefing, 'Mech bay and pilot screens |
+| `salvage` | Load the `campaign` save, win mission 2 (the first with salvage): the salvage screen (take a 'mech), the debriefing, a pilot promotion and Pilot Review; `After_Mission_mc2_02.fit` must be written |
 | `quick_save` | With hotkeys: Quick Load before any save exists (the mouse must not stay locked), then Quick Save and Quick Load; the log must contain `Saved game` / `Loaded game` |
 | `mech_designs` | Title menu → 'Mech Designs: modify the Atlas, save the design as "test", Back; `designs/test.var` must exist in the user folder |
 | `mech_swap` | Title menu → 'Mech Designs → Atlas: drag the ER laser onto the LRM rack; the two must trade places (log `mech lab: swapped`) |
@@ -155,10 +156,13 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `old_quick_save` | Quick Load of the 0.1.0 quick save; must print `Loaded game` |
 | `foreign_quick_save` | Quick Load of a quick save with another build's stamp; must be refused with a message, no `Loaded game`, the mission goes on |
 | `update_notice` | A newer release (9.9.9) on a local server (`MC2_UPDATE_URL`): the main menu shows the notice, clicking it opens the update dialog, Later closes it (log `[update] dialog 1 ...`) |
+| `update_install` | The same notice in a tar.gz install layout (`usr/bin/mc2`, `usr/share/mechcommander2`): Download, the package is checked against `SHA256SUMS.txt`, Install replaces the files (the old ones kept as `.mc2old`) and would restart the game (`MC2_TEST_NO_RELAUNCH`) |
+| `update_bad_package` | A package that does not match `SHA256SUMS.txt`: the failure dialog, no install, the files stay as they were |
 | `mp_player_prefs` | Host a room alone and open Player Preferences: rename the player, pick base and stripe colours and an insignia, Accept; `options.cfg` must hold the new name, colours and insignia |
 | `mp_player_prefs_ime` | The player name typed with keys plus an input method (script `text`): Chinese is added, a commit that does not fit whole is refused, `options.cfg` holds the UTF-8 name |
 | `mission_commands` | mc2_01: box-select, move, run, the three command tabs, guard, a minimap click, arrow-key scrolling and stop; the tracked units must move (`MC2_TRACK_UNITS`) |
 | `rain_mission` | mc2_10 with non-weapon effects on (`"prefs"` overrides a line of the copied `minprefs.cfg`): the rain runs (log `[weather] active: rain level 3.0`), then Quick Save and Quick Load |
+| `airstrike` | mc2_01 support palette: an air strike and a sensor probe on terrain the lance cannot see yet (the air strike falls back to the small, scattered one); log `[artillery] ... called` and `[artillery] strike hit` |
 | `memory_missions`, `memory_rooms` | Five campaign missions / six LAN rooms in a row, back to the main menu each time (`MC2_MEM_REPORT` prints the C allocator's live bytes there); after the first rounds the total must stay within 64 KB per round. GL renderer only: SDL's Vulkan backend grows its descriptor pools for a while |
 
 `load_game` and `solo_mission` use the save left by `campaign`, so run them together with it or after it.
