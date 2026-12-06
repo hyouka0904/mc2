@@ -127,6 +127,10 @@ SYSTEM = (702, 28)            # room: System menu
 SYSTEM_CLOSE = (402, 379)     # System menu: Close
 MAP_INFO = (700, 175)         # room: Map Info
 CLIENT_MOVE_TO = (300, 200)   # mission: terrain up and left of the screen centre
+RP_UP = (766, 283)            # room: resource points up arrow
+SUPPORT_TAB = (78, 405)       # mission: control panel support tab
+AIR_STRIKE = (24, 458)        # support tab: air strike button
+CLIENT_STRIKE_AT = (400, 250)  # mission: where the client's air strike lands
 MAP_INFO_CLOSE = (555, 436)   # Map Info dialog: Close
 UNLIMITED_AMMO = (519, 425)   # room: Unlimited Ammo check box (host)
 TUTORIAL_YES = (255, 338)     # new modes' tutorial question: Yes
@@ -394,6 +398,15 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
                                                       h_units[last][i][1] - client_team[i][1]) >= 100]
         if not moved:
             problems.append("the client's units did not move (%d tracked)" % len(client_team))
+        # the client's network pause and air strike (requestPause,
+        # sendPlayerArtillery) are decided by the host
+        for line in ("[net] paused by commander 1", "[net] resumed by commander 1"):
+            for what, text in (("host", host_log), ("client", client_log)):
+                if line not in text:
+                    problems.append("%s log lacks %r" % (what, line))
+        # (the battle ends before it lands; flow airstrike checks the hit)
+        if "[net] artillery 1 from commander 1" not in host_log:   # 1: ARTILLERY_LARGE
+            problems.append("host never got the client's air strike")
     print("  %d seconds compared, %d units knocked out, max distance %.0f, kills %s" %
           (len(common), knocked_out, worst[0], " ".join(h_kills.get(last, [])[:2])))
     return problems
@@ -878,7 +891,10 @@ def main():
         start_frame = 7900 if logistics else 6700
         # co-op: the budget shrinks when the client joins (about frame 2400
         # here, past 3000 on CI), which unreadies a drop prepared before
-        host_preparation = (host_room_script() + click(1500, *START_GAME) +
+        # battle: resource points for the client's air strike (+1000 a click)
+        rp_clicks = ([e for f in range(1150, 1350, 10) for e in click(f, *RP_UP)]
+                     if args.scenario == "battle" else [])
+        host_preparation = (host_room_script() + rp_clicks + click(1500, *START_GAME) +
                             prepare_mech(4800 if args.scenario in ("coop", "ammo", "mission", "stress") else 1700) +
                             click(start_frame, *START_GAME))
         if effects:
@@ -1020,6 +1036,11 @@ def main():
                 # the client's mission runs from about frame 6700: select its
                 # units (E: all on screen) and send them across the terrain
                 script += ["7300 key E"] + click(7330, *CLIENT_MOVE_TO)
+                # then call an air strike from the support tab (it lands after
+                # the battle ends at about frame 8100) and pause
+                # and resume the battle for everybody (Pause key, requestPause)
+                script += click(7380, *SUPPORT_TAB) + click(7420, *AIR_STRIKE) + click(7450, *CLIENT_STRIKE_AT)
+                script += ["7650 key Pause", "7800 key Pause"]
             client, client_dir = start("client", script, CLIENT_FRAMES, game_dir, out,
                                        args.renderer, display, {})
         if hostlost:

@@ -39,6 +39,11 @@ language pack (zh-TW, ...):
   mission_commands  in mc2_01: box selection, move orders, run, guard and
                  stop buttons, info tabs, minimap, camera keys; a unit
                  must move (MC2_TRACK_UNITS)
+  hotkeys        in mc2_01 with the lance selected: hotkey list, tabs,
+                 compass, objectives, camera keys, zoom, guard, power down
+                 and up, run, jump, info, nav marker, force groups, hold,
+                 attack modes, aimed shot; guard, power and attack point
+                 orders must reach a unit
   rain_mission   mc2_10 (rain): the weather runs, quick save and load
   airstrike      mc2_01: support palette air strike and sensor probe; the
                  strike is called and hits
@@ -331,6 +336,62 @@ FLOWS["mission_commands"] = {
     "frames": 1800,
     "check": lance_moved,
 }
+
+def key(frame, name, mods=()):
+    """Press <name> with the modifier keys <mods> held."""
+    lines = ["%d keydown %s" % (frame, m) for m in mods]
+    lines += ["%d keydown %s" % (frame + 2, name), "%d keyup %s" % (frame + 6, name)]
+    return lines + ["%d keyup %s" % (frame + 8, m) for m in reversed(mods)]
+
+
+def held_click(frame, name, x, y):
+    """Click at x, y with <name> held (the order modifiers G, J, Space...)."""
+    return (["%d move %d %d" % (frame - 10, x, y), "%d keydown %s" % (frame - 4, name),
+             "%d click left" % frame, "%d keyup %s" % (frame + 6, name)])
+
+
+def orders_seen(*codes):
+    """[track] lines: some player unit had each tactical order code."""
+    def check(text):
+        seen = set()
+        for line in text.splitlines():
+            f = line.split()
+            if len(f) >= 8 and f[0] == "[track]" and f[3] == "0":
+                seen.add(int(f[7]))
+        return ["no player unit had order %d" % c for c in codes if c not in seen]
+    return check
+
+
+# In a mission with the lance selected: the player hotkeys of the F1 list
+FLOWS["hotkeys"] = {
+    "args": ["-mission", "mc2_01"],
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200", "600 down left", "603 move 400 300", "606 move 560 420",
+               "610 up left"] +
+              key(650, "F1") + key(700, "F1") +            # hotkey list
+              key(720, "Tab") + key(740, "Tab", ["Left Shift"]) +
+              key(760, "\\") + key(780, "\\") +           # compass
+              key(800, "F9") + key(850, "F9") +            # objectives
+              key(870, "F3") + key(880, "F4") + key(890, "F5") + key(900, "F2") +
+              key(910, "F3", ["Left Ctrl"]) + key(920, "Home") +
+              key(930, "Keypad +") + key(940, "Keypad -") +
+              key(950, "Left", ["Left Shift"]) + key(960, "Up", ["Left Shift"]) +
+              held_click(1000, "G", 600, 120) +            # guard there
+              key(1150, "PageDown") +                      # power down
+              key(1350, "PageUp") +                        # power up
+              held_click(1500, "Space", 640, 100) +        # run there
+              held_click(1550, "J", 620, 140) +            # jump (if it can)
+              key(1600, "I") + key(1620, "N") + key(1640, "Backspace") +
+              key(1660, "1", ["Left Ctrl"]) + key(1680, "E") + key(1700, "1") +
+              key(1720, "H") +
+              held_click(1800, "F", 560, 150) +            # force fire at the ground
+              held_click(1900, "S", 580, 130) + held_click(1950, "L", 590, 140) +
+              held_click(2000, "C", 600, 160) + held_click(2050, "Keypad 2", 600, 160) +
+              held_click(2150, "End", 400, 300),           # eject cursor
+    "frames": 2400,
+    "check": orders_seen(10, 12, 13, 17),   # TACTICAL_ORDER_GUARD, _POWERUP, _POWERDOWN, _ATTACK_POINT
+}
+
 
 # Support palette: an air strike and a sensor probe on terrain the lance cannot
 # see yet (an unseen air strike falls back to the small, scattered one), and
@@ -658,7 +719,9 @@ FLOWS["memory_rooms"] = {
 # one renderer, so each flow runs once in English and once translated.
 # Needs the pack in the game directory (scripts/build_language_pack.py).
 
-FORBIDDEN = ["STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation"] + list(L10N_ERRORS)
+# a misspelt key in a script would silently test nothing
+FORBIDDEN = ["STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation",
+             "input script: unknown key"] + list(L10N_ERRORS)
 
 
 def print_thumbnails(work):

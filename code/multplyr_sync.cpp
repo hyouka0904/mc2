@@ -857,6 +857,8 @@ void MultiPlayer::handlePlayerArtillery (NETPLAYER sender, MCMSG_PlayerArtillery
 	loc.x = msg->location[0];
 	loc.y = msg->location[1];
 	loc.z = land->getTerrainElevation(loc);
+	printf("[net] artillery %u from commander %ld\n", msg->chunk & 0xFF, cid);
+	fflush(stdout);
 	CallArtillery(cid, msg->chunk & 0xFF, loc, (msg->chunk >> 8) & 0xFFFF, false);
 }
 
