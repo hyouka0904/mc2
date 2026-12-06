@@ -154,6 +154,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `foreign_quick_save` | Quick Load 一份帶別的版本標記的快速存檔；必須顯示訊息拒絕、沒有 `Loaded game`、任務繼續 |
 | `update_notice` | 本機伺服器（`MC2_UPDATE_URL`）上有較新的版本（9.9.9）：主選單顯示通知，點下去開啟更新對話框，「稍後」關閉（log `[update] dialog 1 ...`） |
 | `mp_player_prefs` | 自己開房間並打開玩家設定：改名字、選底色與條紋色和徽章、Accept；`options.cfg` 要存著新的名字、顏色和徽章 |
+| `mp_player_prefs_ime` | 玩家名稱用按鍵加輸入法輸入（腳本的 `text`）：中文會加進去，放不下的整段組字被拒絕，`options.cfg` 存 UTF-8 名稱 |
 | `mission_commands` | mc2_01：框選、移動、跑步、三個指令頁、守衛、點小地圖、方向鍵捲動、停止；被追蹤的單位必須移動（`MC2_TRACK_UNITS`） |
 | `rain_mission` | 開啟非武器特效的 mc2_10（`"prefs"` 改掉複製來的 `minprefs.cfg` 其中一行）：下雨（log `[weather] active: rain level 3.0`），再 Quick Save、Quick Load |
 | `memory_missions`、`memory_rooms` | 連打 5 場戰役任務／連開 6 次聯機房間，每次回主選單（`MC2_MEM_REPORT` 在那裡印出 C 配置器的存活量）；前幾輪之後，每輪增加不能超過 64 KB。只用 GL 繪圖：SDL 的 Vulkan 後端會先逐漸加大描述子池 |

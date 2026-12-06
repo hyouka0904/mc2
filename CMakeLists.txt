@@ -252,6 +252,9 @@ if(WIN32)
     file(WRITE ${CMAKE_BINARY_DIR}/generated/mc2_version_rc.h
         "#define MC2_VERSION_RC ${MC2_VERSION_RC}\n#define MC2_VERSION_STR \"${MC2_VERSION_STRING}\"\n#define MC2_ICON \"${CMAKE_SOURCE_DIR}/packaging/icon.ico\"\n")
     list(APPEND MAIN_SRC ${CMAKE_SOURCE_DIR}/packaging/windows/mc2.rc)
+    if(MSVC)
+        list(APPEND MAIN_SRC ${CMAKE_SOURCE_DIR}/packaging/windows/mc2.manifest)
+    endif()
 endif()
 
 add_executable(mc2 ${SOURCES} ${MAIN_SRC})

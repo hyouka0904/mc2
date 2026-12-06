@@ -376,6 +376,19 @@ const char* __stdcall gos_DescribeKey( DWORD Key )
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+void __stdcall gos_RequestTextInput(int x, int y, int width, int height, int cursorX)
+{
+    const float sw = Environment.screenWidth > 0 ? (float)Environment.screenWidth : 1.0f;
+    const float sh = Environment.screenHeight > 0 ? (float)Environment.screenHeight : 1.0f;
+    input::requestTextInput(x / sw, y / sh, width / sw, height / sh, cursorX / sw);
+}
+
+const char* __stdcall gos_GetTextInput()
+{
+    return input::takeTextInput();
+}
+
+////////////////////////////////////////////////////////////////////////////////
 void __stdcall gos_KeyboardFlush()
 {
     input::resetKeypress();

@@ -33,6 +33,7 @@ language pack (zh-TW, ...):
                  main menu without the leave-room question
   mp_player_prefs  host a room alone, Player Preferences: name, base and
                  stripe colours, insignia, Accept; options.cfg keeps them
+  mp_player_prefs_ime  the player name typed with an input method (Chinese)
   mission_commands  in mc2_01: box selection, move orders, run, guard and
                  stop buttons, info tabs, minimap, camera keys; a unit
                  must move (MC2_TRACK_UNITS)
@@ -67,6 +68,7 @@ import argparse
 import glob
 import math
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -251,6 +253,24 @@ FLOWS["mp_player_prefs"] = {
     # saved in options.cfg (the colours are the palette's red and yellow)
     "expect_cfg": {"PlayerName0": "tester", "BaseColor": "4281282792",
                    "Highlightcolor": "4281395176", "InsigniaFile": "icon054.tga"},
+}
+
+# The same name box with an input method: keys give "tester", the input
+# method commits Chinese (ASCII in a commit is left to the keys); the name
+# is saved as UTF-8, and a commit that does not fit whole is refused
+FLOWS["mp_player_prefs_ime"] = {
+    "args": [],
+    "env": {"MC2_NET_TEST_PORT": "0"},
+    "script": host_room() + click(1300, *ROOM_PLAYER_PREFS) +
+              click(1500, 250, 108) + ["1505 key End"] +
+              ["%d key Backspace" % (1510 + 5 * i) for i in range(16)] +
+              ["%d key %s" % (1595 + 5 * i, k) for i, k in enumerate("TESTER")] +
+              ["1630 text \u6e2c\u8a66x\u54e1", "1640 text \u6e2c\u8a66\u54e1\u6e2c\u8a66\u54e1",
+               "1650 key Return"] +
+              click(1900, 730, 566),                        # Accept
+    "frames": 2000,
+    # 24 bytes at most: 6 + 9 + 9 fits, the next three characters do not
+    "expect_cfg": {"PlayerName0": "tester\u6e2c\u8a66\u54e1\u6e2c\u8a66\u54e1"},
 }
 
 def lance_moved(text):
@@ -565,7 +585,7 @@ def print_thumbnails(work):
 def check_cfg(path, expected):
     values = {}
     if os.path.exists(path):
-        for line in open(path, errors="replace"):
+        for line in open(path, encoding="utf-8", errors="replace"):
             parts = line.split("=", 1)
             if len(parts) == 2 and len(parts[0].split()) == 2:
                 values[parts[0].split()[1]] = parts[1].strip().strip('"')
@@ -658,6 +678,10 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
                MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir, **flow.get("env", {}))
     env.update(per_language.get("env", {}))
+    if env.get("MC2_NET_TEST_PORT") == "0":
+        # rooms of flows running at the same time must not share a port
+        # (net tests use 28000-32000, screenshots 32000-36000)
+        env["MC2_NET_TEST_PORT"] = str(random.randrange(36000, 40000, 2))
     expect = list(flow.get("expect", [])) + list(per_language.get("expect", []))
     if language:
         if not os.path.exists(os.path.join(game_dir, "localization", language, "strings.tsv")):

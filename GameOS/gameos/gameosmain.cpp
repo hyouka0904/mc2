@@ -63,6 +63,7 @@ static void handle_key_down( const SDL_KeyboardEvent& key ) {
 static void process_events( void ) {
 
     input::beginUpdateMouseState();
+    input::beginTextFrame();
 
     SDL_Event event;
     while( SDL_PollEvent( &event ) ) {
@@ -72,6 +73,10 @@ static void process_events( void ) {
             // fallthrough
         case SDL_EVENT_KEY_UP:
             input::handleKeyEvent(&event);
+            break;
+        case SDL_EVENT_TEXT_INPUT:
+            if (!input::isScriptedInput())
+                input::handleTextInput(event.text.text);
             break;
         case SDL_EVENT_QUIT:
             g_exit = true;
@@ -141,6 +146,10 @@ static void apply_script_event(const input_script::Event& e)
             input::scriptedKey(sc, e.type == input_script::Type::KeyDown);
         break;
     }
+    case input_script::Type::Text:
+        fprintf(stderr, "[input] text '%s'%s\n", e.key.c_str(), input::textInputActive() ? "" : " (no edit box asked for text)");
+        input::handleTextInput(e.key.c_str());
+        break;
     }
 }
 

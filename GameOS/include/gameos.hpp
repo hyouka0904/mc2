@@ -910,6 +910,18 @@ void _stdcall gos_SetIMELevel( DWORD dwImeLevel );
 void _stdcall gos_SetIMEAppearance( const gosIME_Appearance* pia );
 
 //
+// Text input for the focused edit box (this port; the IME calls above do nothing).
+// Call gos_RequestTextInput every frame while an edit box that accepts input
+// methods has focus: text input starts, and the input method's window shows at
+// the box (screen pixels; cursorX is the caret's offset in the box). It stops by
+// itself in the first frame nobody asks for it.
+// gos_GetTextInput takes the characters committed since the frame began. ASCII
+// is left out: letters, digits and punctuation still come from gos_GetKey.
+//
+void __stdcall gos_RequestTextInput( int x, int y, int width, int height, int cursorX );
+const char* __stdcall gos_GetTextInput();
+
+//
 // Gets appearance of IME UI
 //
 void _stdcall gos_GetIMEAppearance( gosIME_Appearance* pia );

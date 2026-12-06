@@ -13,6 +13,8 @@
 //   <frame> keydown <key>         key names as SDL spells them: Escape,
 //   <frame> keyup <key>           Return, Space, A, F1, Left, ...
 //   <frame> key <key>             press now, release two frames later
+//   <frame> text <utf-8 text>     what an input method commits (only reaches
+//                                 an edit box that has asked for text input)
 //
 // While a script is active the real mouse and keyboard are ignored, so a run
 // does not depend on where the host's pointer happens to be.
@@ -23,14 +25,14 @@
 
 namespace input_script {
 
-enum class Type { Move, ButtonDown, ButtonUp, KeyDown, KeyUp };
+enum class Type { Move, ButtonDown, ButtonUp, KeyDown, KeyUp, Text };
 
 struct Event {
     uint32_t frame = 0;
     Type type = Type::Move;
     int x = 0, y = 0;   // Move
     int button = 0;     // 0 left, 1 middle, 2 right
-    std::string key;    // KeyDown / KeyUp
+    std::string key;    // KeyDown / KeyUp; the text for Text
 };
 
 // Events are returned sorted by frame (stable for equal frames). On error

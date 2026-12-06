@@ -100,6 +100,14 @@ bool parse(const std::string& text, std::vector<Event>& out, std::string* error)
                 e.frame += 2;
                 events.push_back(e);
             }
+        } else if (action == "text") {
+            if (tok.size() < 3)
+                return fail("expected 'text <text>'");
+            e.key = tok[2];
+            for (size_t i = 3; i < tok.size(); ++i)
+                e.key += " " + tok[i];
+            e.type = Type::Text;
+            events.push_back(e);
         } else {
             return fail("unknown action '" + action + "'");
         }

@@ -124,6 +124,56 @@ void aEdit::update()
 	}
 	handleMouse();
 	handleKeyboard();
+	handleTextInput();
+}
+
+// Characters from an input method (Chinese and other non-ASCII text). Only for
+// boxes that allow the IME, as the original's gos_EnableIME did; letters and
+// digits keep coming through handleKeyboard with its filters.
+void aEdit::handleTextInput()
+{
+	if ( !bFocus || !bAllowIME
+		|| (dwStyleFlags & (ES_EDITREADONLY | ES_EDITNUM | ES_EDITALPHA | ES_EDITALPHANUM)) )
+		return;
+
+	int caret = charXPos( nInsertion1 ) - nLeftOffset + ENTRY_MARGIN;
+	if ( caret < 0 )
+		caret = 0;
+	gos_RequestTextInput( globalX(), globalY(), width(), height(), caret );
+
+	const char* s = gos_GetTextInput();
+	bool bAdded = false;
+	while ( *s )
+	{
+		int n = 1;
+		while ( (((const unsigned char*)s)[n] & 0xC0) == 0x80 )
+			n++;
+
+		// whole characters only, never part of one
+		if (text.Length() - labs( nInsertion2 - nInsertion1 ) + n > nLimit)
+		{
+			sndSystem->playDigitalSample( LOG_WRONGBUTTON );
+			break;
+		}
+
+		clearSelection();
+		char str[8];
+		memcpy( str, s, n );
+		str[n] = '\0';
+		if (nInsertion1 < text.Length() )
+			text.Insert( nInsertion1, str );
+		else
+			text += str;
+		nInsertion1 += n;
+		nInsertion2 = nInsertion1;
+		s += n;
+		bAdded = true;
+	}
+	if ( bAdded )
+	{
+		bCursorVisible = TRUE;
+		makeCursorVisible();
+	}
 }
 
 void aEdit::handleMouse()

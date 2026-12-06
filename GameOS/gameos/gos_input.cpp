@@ -3,8 +3,12 @@
 #include <assert.h>
 #include "gos_input.h"
 
+#include <string>
+
 static input::MouseInfo g_mouse_info;
 static input::KeyboardInfo g_keyboard_info;
+
+extern SDL_Window* g_sdl_window;
 
 static bool g_scripted = false;
 static bool g_scripted_buttons[input::MouseInfo::NUM_BUTTONS] = {};
@@ -37,6 +41,72 @@ const KeyboardInfo* getKeyboardInfo() {
 
 void resetKeypress() {
     g_keyboard_info.key_pressed_ = g_keyboard_info.key_released_ = false;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+static bool g_text_active = false;
+static bool g_text_wanted = false;
+static SDL_Rect g_text_rect = {-1, -1, -1, -1};
+static int g_text_cursor = -1;
+static std::string g_text;
+static std::string g_text_taken;
+
+void beginTextFrame() {
+    g_text.clear();
+    if (g_text_active && !g_text_wanted) {
+        if (g_sdl_window)
+            SDL_StopTextInput(g_sdl_window);
+        g_text_active = false;
+    }
+    g_text_wanted = false;
+}
+
+void handleTextInput(const char* utf8) {
+    if (!g_text_active || !utf8)
+        return;
+    const unsigned char* s = (const unsigned char*)utf8;
+    while (*s) {
+        if (*s < 0x80) {
+            ++s;
+            continue;
+        }
+        const size_t n = *s >= 0xF0 ? 4 : *s >= 0xE0 ? 3 : *s >= 0xC0 ? 2 : 1;
+        size_t k = 1;
+        while (k < n && (s[k] & 0xC0) == 0x80)
+            ++k;
+        if (n > 1 && k == n)
+            g_text.append((const char*)s, n);
+        s += k;
+    }
+}
+
+void requestTextInput(float x, float y, float w, float h, float cursor) {
+    g_text_wanted = true;
+    if (!g_text_active) {
+        if (g_sdl_window)
+            SDL_StartTextInput(g_sdl_window);
+        g_text_active = true;
+        g_text_rect.w = -1; // set the area again
+    }
+    if (!g_sdl_window)
+        return;
+    int ww = 0, wh = 0;
+    SDL_GetWindowSize(g_sdl_window, &ww, &wh);
+    SDL_Rect r = {(int)(x * ww), (int)(y * wh), (int)(w * ww), (int)(h * wh)};
+    const int c = (int)(cursor * ww);
+    if (r.x != g_text_rect.x || r.y != g_text_rect.y || r.w != g_text_rect.w || r.h != g_text_rect.h || c != g_text_cursor) {
+        g_text_rect = r;
+        g_text_cursor = c;
+        SDL_SetTextInputArea(g_sdl_window, &r, c);
+    }
+}
+
+bool textInputActive() { return g_text_active; }
+
+const char* takeTextInput() {
+    g_text_taken.swap(g_text);
+    g_text.clear();
+    return g_text_taken.c_str();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

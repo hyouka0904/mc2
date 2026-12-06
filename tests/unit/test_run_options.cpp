@@ -213,6 +213,16 @@ TEST(input_script_parses_all_actions)
     CHECK(ev[6].type == Type::ButtonUp && ev[6].button == 2);
 }
 
+TEST(input_script_parses_text)
+{
+    std::vector<Event> ev;
+    REQUIRE(input_script::parse("40 text \xe6\xb8\xac\xe8\xa9\xa6 two  words\n", ev, nullptr));
+    REQUIRE(ev.size() == 1);
+    CHECK(ev[0].type == Type::Text && ev[0].frame == 40);
+    CHECK(ev[0].key == "\xe6\xb8\xac\xe8\xa9\xa6 two words"); // single spaces, as for key names
+    CHECK(!input_script::parse("40 text\n", ev, nullptr));
+}
+
 TEST(input_script_reports_line_numbers)
 {
     const char* bad[] = {"5 move 1\n", "x move 1 2\n", "0 move 1 2\n", "5 click elbow\n",

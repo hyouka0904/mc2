@@ -67,6 +67,12 @@
     - 第一次進合作房間跳出教學（7 張卡）。
     - 已知（G0 時發現，test.66 已修好，test.65 還有）：開場敵方機甲會少掉和玩家機甲一樣多台（玩家機甲佔掉了它們的位置），兩人各一台時 30 台只剩 28 台。
 
+11. L4 中文輸入法（下一個測試版）：
+    - Windows 用注音或倉頡在聯機房間的聊天、玩家設定的玩家名稱和部隊名稱打中文：組字／選字視窗出現在輸入框旁邊，選好的字進到框裡；玩家名稱最多 8 個中文字，超過時嗶一聲、整個字不收。
+    - Windows 帳號名稱是中文的電腦能正常存檔、讀檔（存檔目錄在帳號資料夾裡）。
+    - 進任務後，開著中文輸入法按快捷鍵（例如數字鍵選隊）照常有效，不會跳出組字視窗。
+    - macOS、Linux（IBus／Fcitx）的輸入法視窗位置。
+
 ## 未完成事項
 
 - U4 minisign 簽章：需要使用者建立 secret `MINISIGN_KEY`，不急。
@@ -119,6 +125,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 - 完善測試（e6c06a8、f8ba733）：記憶體流程 `memory_missions`、`memory_rooms`（只跑 GL；GPU 的增加來自 SDL Vulkan 描述子池）；`unit_stuff` 跑原版 Stuff 自我測試和 GameOS 檔案函式（25 項）。修掉 `FileStream`／`DynamicMemoryStream::WriteBytes` 沒覆寫基底、`FileStream::Close` 重複釋放、`"rwb"` 開檔模式、檔案路徑不轉 `\`、`NotationFile` 的除錯 PAUSE；照原版註解讓 ABL 指定速度時機甲依步行／跑步速度選動作。聯機位置比對跳過機器卡住後的第一秒。ctest 33/33，全套 23 項通過。之前的遊玩記憶體洩漏、ASan＋UBSan 修正見 `git log`。
 - CI 縮短（c0f0bbb、3f62973、859c980）：e2e 分 3 片、mc2srcdata 依上游 commit 快取、建置產物先上傳再跑單元測試、地圖在背景產生；Windows 改 Ninja＋sccache、vcpkg 快取。整體 11.6 → 9.2 分鐘（Linux 建置 3:08＋e2e 4:51；macOS 8:09；Windows 9:08 最長，其中建置 422 秒，sccache 第一次是冷的）。`net-effects` 在 CI 偶發一次主機結束碼 1，本機重現不了；失敗時腳本現在會印出雙方最後 12 行 log。
+- L4 中文輸入法：輸入框有焦點時開 SDL3 文字輸入，輸入法送出的中文進框（ASCII 照舊走按鍵），沒有輸入框要求就關掉；玩家名稱、部隊名稱改成允許輸入法（依路線圖）；Windows manifest 設 UTF-8 程式碼頁；輸入腳本 `text`、流程 `mp_player_prefs_ime`（英文、繁中通過）、`unit_win_manifest`（只在 Windows）。順便修了流程測試裡開房間的流程共用 27015 埠、同時跑會互相搶（改成各自隨機埠）。ctest 33/33。
 - 文件整理：`doc/DEVELOPMENT*.md` 改成索引，內容拆到 `doc/dev/`（建置、架構、聯機、更新與存檔、測試、發佈、待辦與決策，中英各一份）；路線圖拆成 `doc/roadmap/`，一個里程碑一個檔案，總覽留在 `doc/ROADMAP_MULTIPLAYER_ZH.md`。
 - 注意：Linux 遊戲載入的是 `libmc2res.so`。
 

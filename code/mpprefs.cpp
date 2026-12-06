@@ -170,7 +170,9 @@ int MPPrefs::init( FitIniFile& file )
 			comboBox[i].addChild( &insigniaBmp );
 		}
 
-		comboBox[i].EditBox().allowIME( 0 );
+		// Player and unit names: an input method may type them (L4); the
+		// original turned it off for both. The insignia list stays without.
+		comboBox[i].EditBox().allowIME( i < 2 );
 	}
 
 

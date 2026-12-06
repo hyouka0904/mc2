@@ -52,6 +52,11 @@ mc2_add_unit_test(unit_platform
     INCLUDES ${CMAKE_SOURCE_DIR}/GameOS/include
     LIBS windows)
 
+if(MSVC AND TARGET mc2)
+    mc2_add_unit_test(unit_win_manifest SOURCES unit/test_win_manifest.cpp)
+    target_compile_definitions(unit_win_manifest PRIVATE MC2_EXE="$<TARGET_FILE:mc2>")
+endif()
+
 mc2_add_unit_test(unit_user_dir
     SOURCES unit/test_user_dir.cpp ${MC2_GAMEOS_DIR}/utils/user_dir.cpp
     INCLUDES ${MC2_GAMEOS_DIR})

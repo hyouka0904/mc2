@@ -49,6 +49,19 @@ void updateKeyboardState();
 
 void resetKeypress();
 
+// Text input (input methods, keyboard layouts with non-ASCII characters).
+// beginTextFrame() runs at the start of each frame: it drops last frame's
+// text and stops text input when nobody asked for it during that frame.
+void beginTextFrame();
+void handleTextInput(const char* utf8);
+// x, y, w, h and cursor (x offset in the rectangle) are fractions of the
+// window, so the input method's window shows next to the edit box.
+void requestTextInput(float x, float y, float w, float h, float cursor);
+bool textInputActive();
+// Characters committed since the frame began; ASCII is left out because
+// keys already give it (gos_GetKey). Each call takes the text.
+const char* takeTextInput();
+
 // Scripted input for automated tests (-input-script). While enabled, the real
 // mouse position, mouse buttons and keyboard are ignored and these calls
 // define the state instead. Take effect on the next update*State().

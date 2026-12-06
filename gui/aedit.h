@@ -112,6 +112,7 @@ class aEdit: public aObject
 
 		void	handleMouse();
 		void	handleKeyboard();
+		void	handleTextInput();
 
 		int charLength( int index );		// bytes of the UTF-8 character at index
 		int prevCharStart( int index );		// start of the character before index
