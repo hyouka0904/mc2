@@ -98,9 +98,9 @@ void TrackUnits()
 			continue;
 		Stuff::Vector3D p = m->getPosition();
 		MechWarriorPtr pilot = m->getPilot();
-		fprintf(stderr, "[track] %.0f %ld %ld %.0f %.0f order %d brain %s cap %.1f\n", scenarioTime, i, m->getTeamId(), p.x, p.y,
+		fprintf(stderr, "[track] %.0f %ld %ld %.0f %.0f order %d brain %s cap %.1f cmd %ld\n", scenarioTime, i, m->getTeamId(), p.x, p.y,
 			(pilot && pilot->getCurTacOrder()) ? (int)pilot->getCurTacOrder()->code : -1,
-			(pilot && pilot->getBrain()) ? "yes" : "no", m->groupSpeedCap);
+			(pilot && pilot->getBrain()) ? "yes" : "no", m->groupSpeedCap, m->getCommanderId());
 	}
 }
 

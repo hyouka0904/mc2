@@ -32,6 +32,7 @@
 - `scripts/run_net_test.py game`：在同一台機器開兩個遊戲實例，用腳本操作主選單 → 開房／加入 → 任務整備 → 開始遊戲，進入 WetWork 作戰。客端下移動命令（`MCMSG_PlayerOrder`），主機要印出 `[net] order ... from commander 1`，客端的單位要真的移動。接著客端叫空襲（`sendPlayerArtillery`；主機先調高房間的資源點，主機印出 `[net] artillery 1 from commander 1`），再用 Pause 鍵暫停、繼續（`requestPause`；兩邊都印出 `[net] paused/resumed by commander 1`）；比對兩邊的擊毀與失能狀態、擊殺數及位置。
 - `scripts/run_net_test.py game --scenario version`：主機假裝成 9.9.9 版、協定也不同；客端的房間列表要顯示「VERSION 9.9.9」，按 Join 要跳出版本對話框，而且不能連上。
 - `scripts/run_net_test.py game --scenario gamemods`：主機開啟 Mod 入門範本，它的武器資料表屬於權威部分（F9）；客端沒有 Mod。客端可以加入並看到遊戲 Mod 不同的提示，主機看到誰不同，主機按「開始」都不能開始任務。（`--scenario away` 測另一邊：主機的貼圖 Mod 只有客端部分，不提示、照常開始。）
+- `scripts/run_net_test.py game --scenario groupspeed`：合作房間裡客端買一台 Atlas 和一台跑得比較快的 Bushwacker，全選後下跑步命令（F11）。主機和客端兩邊（`[track]` 的 `cap`、`cmd`）都要看到 Bushwacker 被限制在 Atlas 的速度（客端的上限由主機送來），兩台走的路程一樣快。
 - `scripts/run_net_test.py game --scenario rejoin`：客端進入整備後，從簡報的 System 選單離開房間，再加入一次並整備；兩邊都要載入兩台整備好的機甲（不能沿用舊的整備）。
 - `scripts/run_net_test.py game --scenario abort`：開戰後房主從暫停選單結束任務（Abort → Yes），兩邊看到結算畫面後回到房間，客端不能再載入一次任務。
 - `scripts/run_net_test.py game --scenario hostlost`：開戰後直接結束房主的遊戲；客端要自己離開任務，回到主選單並跳出「與房主的連線已中斷」。
