@@ -616,7 +616,10 @@ class Mech3DAppearance: public ObjectAppearance
 			return (0.0f);
 		}
 
-		virtual float getVelocityOfGesture (unsigned long gestureId)
+		// Same signature as Appearance::getVelocityOfGesture: with unsigned long
+		// it did not override it, and BattleMech::calcSpriteSpeed (through an
+		// Appearance pointer) always got 0, so scripted speeds always ran.
+		float getVelocityOfGesture (long gestureId) override
 		{
 			float result = mechType->getStartVel(gestureId);
 			float otherResult = mechType->getEndVel(gestureId);
