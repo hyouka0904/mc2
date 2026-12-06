@@ -1084,6 +1084,11 @@ def main():
                 print("  --- %s log (%d lines, last 60) ---" % (name, len(lines)))
                 for l in lines[-60:]:
                     print("    " + l)
+                # how the game ended (an early exit says why only at the end)
+                tail = [l.rstrip() for l in open(path, errors="replace")][-12:]
+                print("  --- %s log, last 12 lines ---" % name)
+                for l in tail:
+                    print("    " + l)
     print("PASS" if not problems else "FAILED")
     return 1 if problems else 0
 

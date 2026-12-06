@@ -266,8 +266,8 @@ jobs:
           -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
           -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
           -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
-          "-DCMAKE_C_FLAGS_RELWITHDEBINFO=/O2 /Ob1 /DNDEBUG /Z7"
-          "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=/O2 /Ob1 /DNDEBUG /Z7"
+          "-DCMAKE_C_FLAGS_RELWITHDEBINFO=/MD /O2 /Ob1 /DNDEBUG /Z7"
+          "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=/MD /O2 /Ob1 /DNDEBUG /Z7"
 
       - name: Build
         # build everything, then list every error at the end
