@@ -80,18 +80,27 @@ def read_manifest(path):
 
 
 def start_xvfb(screen):
-    for _ in range(20):
-        display = ":%d" % random.randint(100, 400)
-        proc = subprocess.Popen(["Xvfb", display, "-screen", "0", screen + "x24", "-nolisten", "tcp"],
+    """A private Xvfb on a display number the server picks itself (-displayfd).
+
+    Picking a random number and probing it with xdpyinfo raced with parallel
+    test runs: when the number was taken, our Xvfb quit, the probe reached
+    the other run's server, and the game died with it (Xlib exits with 1 on
+    a lost connection) when that run finished."""
+    for _ in range(3):
+        read_fd, write_fd = os.pipe()
+        proc = subprocess.Popen(["Xvfb", "-displayfd", str(write_fd), "-screen", "0", screen + "x24",
+                                 "-nolisten", "tcp"], pass_fds=(write_fd,),
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        for _ in range(50):
+        os.close(write_fd)
+        with os.fdopen(read_fd) as f:
+            number = f.readline().strip()  # empty when the server quits
+        if number.isdigit():
+            display = ":" + number
             if subprocess.call(["xdpyinfo", "-display", display],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
                 return proc, display
-            if proc.poll() is not None:
-                break
-            time.sleep(0.1)
         proc.kill()
+        proc.wait()
     raise SystemExit("could not start Xvfb")
 
 

@@ -1080,7 +1080,7 @@ def main():
             path = os.path.join(d, "game.log") if d else None
             if path and os.path.exists(path):
                 lines = [l.rstrip() for l in open(path, errors="replace")
-                         if re.search(r"\[(net|coop)\]|FATAL|ASSERT|STOP|Segmentation", l)]
+                         if re.search(r"\[(net|coop)\]|FATAL|ASSERT|STOP|Segmentation|\*\*\* crash|X connection|XIO|X Error", l)]
                 print("  --- %s log (%d lines, last 60) ---" % (name, len(lines)))
                 for l in lines[-60:]:
                     print("    " + l)
