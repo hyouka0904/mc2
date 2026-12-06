@@ -1578,6 +1578,13 @@ class MechWarrior {
 			return(moveOrders.run);
 		}
 
+		// a player order is waiting, running or queued
+		bool hasPlayerOrder (void) {
+			return(newTacOrderReceived[ORDERSTATE_PLAYER] ||
+				   (tacOrder[ORDERSTATE_PLAYER].code != TACTICAL_ORDER_NONE) ||
+				   (numTacOrdersQueued > 0));
+		}
+
 		void setMovePathRequest (PathQueueRecPtr rec) {
 			movePathRequest = rec;
 		}

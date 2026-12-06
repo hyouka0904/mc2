@@ -1585,6 +1585,8 @@ long MechWarrior::addQueuedTacOrder (TacticalOrder tacOrder) {
 	tacOrderQueue[numTacOrdersQueued].packedData[0] = tacOrder.data[0];
 	tacOrderQueue[numTacOrdersQueued].packedData[1] = tacOrder.data[1];
 	numTacOrdersQueued++;
+	if ((tacOrder.origin == ORDER_ORIGIN_PLAYER) && getVehicle())
+		getVehicle()->joinOrderGroup();
 
 	if (numTacOrdersQueued == 1) {
 		if (!newTacOrderReceived[ORDERSTATE_PLAYER]) {
@@ -4412,8 +4414,11 @@ void MechWarrior::setPlayerTacOrder (TacticalOrder newTacOrder, bool fromQueue) 
 	tacOrder[ORDERSTATE_PLAYER] = newTacOrder;
 	newTacOrderReceived[ORDERSTATE_PLAYER] = true;
 	curPlayerOrderFromQueue = fromQueue;
-	if (!fromQueue)
+	if (!fromQueue) {
 		clearTacOrderQueue();
+		if (getVehicle())
+			getVehicle()->joinOrderGroup();
+	}
 }
 
 //---------------------------------------------------------------------------

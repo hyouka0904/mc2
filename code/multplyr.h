@@ -954,6 +954,7 @@ class MCMSG_PlayerOrder {
 		char			commanderID;
 		unsigned char	flags;			// 1 = queued (waypoint), 2 = lay mines
 		unsigned char	moverIndex;		// net roster index of the ordered mover
+		unsigned short	group;			// orders with the same group: one group order
 		float			location[2];
 		unsigned int	tacOrderChunk[2];
 
@@ -968,6 +969,7 @@ class MCMSG_PlayerOrder {
 			commanderID = -1;
 			flags = 0;
 			moverIndex = 0;
+			group = 0;
 			location[0] = 0.0;
 			location[1] = 0.0;
 			tacOrderChunk[0] = 0;
@@ -1398,6 +1400,7 @@ class MultiPlayer {
 		long				numWorldEvents;
 		unsigned int		lastMoveChunkSent[MAX_MULTIPLAYER_MOVERS];
 		unsigned int		lastStatusChunkSent[MAX_MULTIPLAYER_MOVERS];
+		unsigned short		lastSpeedCapSent[MAX_MULTIPLAYER_MOVERS];
 		long				lastTurretTargetSent[MAX_MULTIPLAYER_TURRETS];
 		double				lastFullUpdateTime;
 		double				nextMissionStatusCheck;

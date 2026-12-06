@@ -123,6 +123,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-06）
 
+- F11 一起下令的單位配合最慢速度：同一位指揮官同一幀下的命令算一組，所有玩家命令都套用（移動、攻擊、護衛等；跳躍不受影響）；組內較快的單位速度上限設成最慢那台（機甲上限不超過走路速度就改走路），抵達或換命令就離開組。聯機由主機計算並隨移動 chunk 送給客端（協定 `MC2NET-13`）。流程 `group_speed`（兩台機甲加較慢的維修車）。聯機混合速度沒有自動測試（測試用的客端只有一台機甲），要實機確認。
 - 打字時數字鍵盤沒反應：`gos_GetKey` 只看主鍵盤的字元，數字鍵盤的鍵沒有字元。改成 Num Lock 開時數字鍵盤打數字和小數點，加減乘除不論 Num Lock 都會打（和 Windows 一樣）；輸入腳本按 `Numlock` 會切換狀態。流程 `mp_player_prefs` 加上 Num Lock 關時按數字鍵盤不出字、打開後打出數字。手把操控、多台機甲配合最慢速度寫進 `doc/BACKLOG_ZH.md`（F10、F11）。
 - 補支援載具測試：流程 `support_repair`（維修車進場、對受傷機甲下修理命令）、`support_recovery`（回收小隊把失能機甲吊回、新駕駛員接手）；遊戲加 `[support] vehicle N called/arrived`、`[support] mech recovered` 三行 stderr。巡邏路線（`makePatrolPath`）原版開發者已註解停用（「Causes movement wubbies」），照註解維持停用、不測。`doSalvage` 要選取有回收能力的地面載具（`recoverPoints > 0`），支援面板叫不到，沒測。沒有測出新錯誤。
 - 繼續補測試：對戰情境再加客端叫空襲（主機調高資源點）和客端暫停／繼續；新流程 `hotkeys`（mc2_01 按一輪玩家快捷鍵，要看到守衛、關機、開機、攻擊地點命令）；流程遇到 `input script: unknown key` 會失敗。覆蓋率 missiongui 30→39%、tacordr 26→35%。沒有測出新錯誤。

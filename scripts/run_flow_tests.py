@@ -45,6 +45,8 @@ language pack (zh-TW, ...):
                  attack modes, aimed shot; guard, power and attack point
                  orders must reach a unit
   rain_mission   mc2_10 (rain): the weather runs, quick save and load
+  group_speed    mc2_01: two lance mechs and a slower repair truck get one move
+                 order; the mechs keep to the truck's speed
   support_repair  mc2_01: a lance mech is damaged (debug key Alt+6), a repair
                  truck flies in and gets the repair order
   support_recovery  mc2_01: a lance mech is disabled (Alt+0), the recovery
@@ -341,6 +343,61 @@ FLOWS["mission_commands"] = {
               click(1500, 770, 535),                 # stop
     "frames": 1800,
     "check": lance_moved,
+}
+
+def group_speed(text):
+    """[track] lines: units ordered together got a speed cap; capped they
+    went slower than uncapped, and about as fast as the uncapped (slowest)
+    unit of the order."""
+    rows = {}
+    for line in text.splitlines():
+        f = line.split()
+        if len(f) >= 12 and f[0] == "[track]" and f[3] == "0" and f[10] == "cap":
+            rows.setdefault(f[2], []).append((float(f[1]), float(f[4]), float(f[5]), f[7], float(f[11])))
+
+    def speeds(r, keep):
+        return [math.hypot(b[1] - a[1], b[2] - a[2]) / (b[0] - a[0])
+                for a, b in zip(r, r[1:]) if b[0] > a[0] and keep(a, b)]
+
+    capped = [u for u in rows if any(x[4] > 0 for x in rows[u])]
+    if len(capped) < 2:
+        return ["fewer than two units were capped (%s)" % capped]
+    times = {x[0] for u in capped for x in rows[u] if x[4] > 0}
+    t0, t1 = min(times), max(times)
+    problems, fastest_capped = [], 0.0
+    for u in capped:
+        vc = speeds(rows[u], lambda a, b: a[4] > 0 and b[4] > 0)
+        vu = speeds(rows[u], lambda a, b: a[4] == 0 and b[4] == 0 and a[3] == b[3] == "2")
+        if not vc or not vu:
+            problems.append("unit %s: no capped or uncapped movement" % u)
+            continue
+        fastest_capped = max(fastest_capped, max(vc))
+        if max(vc) > 0.9 * max(vu):
+            problems.append("unit %s not slower capped: %.0f vs %.0f" % (u, max(vc), max(vu)))
+    # the slowest unit: moving on the same order at the same time, never capped
+    lead = [max(speeds(rows[u], lambda a, b: t0 <= a[0] and b[0] <= t1 and a[3] == "2"), default=0)
+            for u in rows if u not in capped]
+    lead = max(lead, default=0)
+    if not lead:
+        problems.append("no uncapped unit moved alongside the capped ones")
+    elif abs(fastest_capped - lead) > 0.15 * lead:
+        problems.append("capped units %.0f, slowest unit %.0f" % (fastest_capped, lead))
+    return problems
+
+
+# One move order to two lance mechs and a repair truck (box selection): the
+# truck walks slower than the mechs, so the mechs keep to its speed until it
+# arrives (group speed cap in the [track] lines)
+FLOWS["group_speed"] = {
+    "args": ["-mission", "mc2_01"],
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200"] +
+              click(900, 78, 405) + click(950, 144, 458) + click(1000, 400, 180) +  # repair truck
+              ["1700 move 280 140", "1705 down left", "1708 move 400 250", "1711 move 500 320",
+               "1715 up left"] +
+              click(1800, 600, 120),                 # move there
+    "frames": 2800,
+    "check": group_speed,
 }
 
 def key(frame, name, mods=()):

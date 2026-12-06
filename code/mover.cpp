@@ -117,6 +117,8 @@
 
 #ifndef LOGISTICSPILOT_H
 #include"logisticspilot.h"
+
+#include <vector>
 #endif
 
 //--------
@@ -7428,3 +7430,65 @@ void Mover::Load (MoverData *data)
 
 //***************************************************************************
 
+//***************************************************************************
+// Group orders: units ordered together keep to the slowest one's speed
+//***************************************************************************
+
+unsigned long Mover::orderGroupOverride = 0;
+
+void Mover::joinOrderGroup (void) {
+
+	extern long turn;
+	if (orderGroupOverride)
+		groupOrderKey = orderGroupOverride;
+	else
+		groupOrderKey = ((unsigned long)(getCommanderId() + 1) << 24) | ((unsigned long)turn & 0x00FFFFFF);
+}
+
+//---------------------------------------------------------------------------
+
+void Mover::updateGroupSpeedCaps (void) {
+
+	if ((MPlayer && !MPlayer->isServer()) || !ObjectManager)
+		return;
+
+	struct Member {
+		unsigned long	key;
+		float			speed;
+		MoverPtr		mover;
+	};
+	static std::vector<Member> members;
+	members.clear();
+	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
+		MoverPtr mover = ObjectManager->getMover(i);
+		if (!mover)
+			continue;
+		mover->groupSpeedCap = 0.0;
+		if (!mover->groupOrderKey)
+			continue;
+		MechWarriorPtr pilot = mover->getPilot();
+		if (!pilot || !pilot->hasPlayerOrder() || mover->isDestroyed()) {
+			mover->groupOrderKey = 0;	// the group order is over for this one
+			continue;
+		}
+		if (mover->isDisabled())
+			continue;
+		const float speed = mover->groupTravelSpeed();
+		if (speed > 0.0) {
+			Member m = {mover->groupOrderKey, speed, mover};
+			members.push_back(m);
+		}
+	}
+
+	const size_t numMembers = members.size();
+	for (size_t i = 0; i < numMembers; i++) {
+		float slowest = members[i].speed;
+		for (size_t j = 0; j < numMembers; j++)
+			if ((members[j].key == members[i].key) && (members[j].speed < slowest))
+				slowest = members[j].speed;
+		if (slowest < members[i].speed)
+			members[i].mover->groupSpeedCap = slowest;
+	}
+}
+
+//***************************************************************************

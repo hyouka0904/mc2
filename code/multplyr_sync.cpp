@@ -126,6 +126,7 @@ extern MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long com
 extern bool FromMP;
 extern long CurMultiplayCode;
 extern long CurMultiplayParam;
+extern long turn;
 extern float scenarioTime;
 
 static float hostMissionTime = 0.0f;
@@ -296,6 +297,7 @@ void MultiPlayer::addToMoverRoster (MoverPtr mover) {
 			mover->setNetRosterIndex(i);
 			lastMoveChunkSent[i] = 0xFFFFFFFF;
 			lastStatusChunkSent[i] = 0xFFFFFFFF;
+			lastSpeedCapSent[i] = 0;
 			if (i >= numMovers)
 				numMovers = i + 1;
 			return;
@@ -714,6 +716,7 @@ void MultiPlayer::sendPlayerOrder (TacticalOrderPtr tacOrder,
 		if (!queuedOrder && (ControlGui::instance && ControlGui::instance->getMines()))
 			msg.flags |= 2;
 		msg.moverIndex = (unsigned char)mover->getNetRosterIndex();
+		msg.group = (unsigned short)turn;
 		Stuff::Vector3D wayPoint = tacOrder->getWayPoint(0);
 		msg.location[0] = wayPoint.x;
 		msg.location[1] = wayPoint.y;
@@ -752,6 +755,8 @@ void MultiPlayer::handlePlayerOrder (NETPLAYER sender, MCMSG_PlayerOrder* msg) {
 		order.setWayPoint(0, wayPoint);
 	}
 	order.pack(NULL, NULL);
+	// the client's orders of one frame form one group (see Mover::joinOrderGroup)
+	Mover::orderGroupOverride = ((unsigned long)(mover->getCommanderId() + 1) << 24) | msg->group;
 	if (msg->flags & 1) {
 		mover->getPilot()->setExecutingQueue(FALSE);
 		mover->getPilot()->addQueuedTacOrder(order);
@@ -762,6 +767,7 @@ void MultiPlayer::handlePlayerOrder (NETPLAYER sender, MCMSG_PlayerOrder* msg) {
 	}
 	else
 		mover->handleTacticalOrder(order);
+	Mover::orderGroupOverride = 0;
 	// once per player, so the battle test sees a client's order arrive
 	static bool logged[MAX_MC_PLAYERS] = {};
 	const long cid = findPlayer(sender);
@@ -1191,10 +1197,12 @@ void MultiPlayer::sendMoverUpdate (void) {
 		mover->buildMoveChunk();
 		unsigned int status = (unsigned int)mover->getStatusChunk()->data;
 		unsigned int move = (unsigned int)mover->getMoveChunk()->data;
+		float cap = mover->groupSpeedCap * 100.0f;
+		unsigned short speedCap = (unsigned short)((cap > 65535.0f) ? 65535.0f : cap);
 		unsigned char flags = 0;
 		if (full || (status != lastStatusChunkSent[i]))
 			flags |= 1;
-		if ((full || (move != lastMoveChunkSent[i])) && !mover->isDestroyed())
+		if ((full || (move != lastMoveChunkSent[i]) || (speedCap != lastSpeedCapSent[i])) && !mover->isDestroyed())
 			flags |= 2;
 		if (!flags)
 			continue;
@@ -1203,9 +1211,11 @@ void MultiPlayer::sendMoverUpdate (void) {
 		e.flags = flags;
 		e.status = status;
 		e.move = move;
+		e.speedCap = speedCap;
 		memcpy(&entries[n++], &e, sizeof(e));
 		lastStatusChunkSent[i] = status;
 		lastMoveChunkSent[i] = move;
+		lastSpeedCapSent[i] = speedCap;
 	}
 	hdr->numEntries = (unsigned char)n;
 	sendMessage(0, buffer, (int)(sizeof(NetMoverUpdate) + n * sizeof(NetMoverEntry)), true);
@@ -1244,8 +1254,10 @@ void MultiPlayer::handleMoverUpdate (NETPLAYER sender, MCMSG_MoverUpdate* msg) {
 			continue;
 		if (e.flags & 1)
 			mover->handleStatusChunk(0, e.status);
-		if ((e.flags & 2) && !mover->isDestroyed() && mover->getPilot())
+		if ((e.flags & 2) && !mover->isDestroyed() && mover->getPilot()) {
+			mover->groupSpeedCap = e.speedCap * 0.01f;
 			mover->handleMoveChunk(e.move);
+		}
 	}
 }
 

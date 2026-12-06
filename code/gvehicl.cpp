@@ -1570,6 +1570,17 @@ void GroundVehicle::calcThrottleLimits (long& minThrottle, long& maxThrottle) {
 
 //---------------------------------------------------------------------------
 
+float GroundVehicle::groupTravelSpeed (void) {
+
+	if (!canMove() || !pilot)
+		return(0.0);
+	if (!pilot->getMoveRun() && (gvWalkSpeed > 0.0) && (gvWalkSpeed < dynamics.max.groundVehicle.speed))
+		return(gvWalkSpeed);
+	return(dynamics.max.groundVehicle.speed);
+}
+
+//---------------------------------------------------------------------------
+
 long GroundVehicle::getSpeedState (void) {
 
 	if (velocityMag != 0.0)
@@ -2779,6 +2790,8 @@ void GroundVehicle::updateDynamics (void) {
 		realMaxVelocity = gvWalkSpeed;
 		
 	float maxThrottledVel = throttle * realMaxVelocity;
+	if ((groupSpeedCap > 0.0f) && (maxThrottledVel > groupSpeedCap))
+		maxThrottledVel = groupSpeedCap;
 	float velDiff = maxThrottledVel - velocityMag;
 	
 	//-----------------------------------------------------

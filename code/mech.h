@@ -667,6 +667,11 @@ class BattleMech : public Mover {
 
 		float calcMaxSpeed (void);
 
+		virtual float groupTravelSpeed (void);
+
+		// a group's cap at or below the walk speed: walk instead of run
+		bool groupCapForcesWalk (void);
+
 		float calcSlowSpeed (void);
 
 		float calcModerateSpeed (void);

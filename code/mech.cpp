@@ -4078,7 +4078,7 @@ bool BattleMech::updateMovePath (float& newRotate, char& newThrottleSetting, lon
 	MovePathPtr path = pilot->getMovePath();
 	TacticalOrderPtr curOrder = pilot->getCurTacOrder();
 
-	bool allowedToRun = canRun() && pilot->getMoveRun();
+	bool allowedToRun = canRun() && pilot->getMoveRun() && !groupCapForcesWalk();
 	long curThrottleSetting = control.settings.mech.throttle;
 	newThrottleSetting = curThrottleSetting;
 	newRotate = 0.0;
@@ -4739,7 +4739,7 @@ bool BattleMech::netUpdateMovePath (float& newRotate, char& newThrottleSetting, 
 
 	MovePathPtr path = pilot->getMovePath();
 
-	bool allowedToRun = canRun() && moveChunk.run;
+	bool allowedToRun = canRun() && moveChunk.run && !groupCapForcesWalk();
 	long curThrottleSetting = control.settings.mech.throttle;
 	newThrottleSetting = curThrottleSetting;
 	newRotate = 0.0;
@@ -5769,6 +5769,8 @@ long BattleMech::update (void)
 				velMag = 0.0;
 	
 			velMag *= 0.01f * control.settings.mech.throttle;
+			if ((groupSpeedCap > 0.0f) && (velMag > groupSpeedCap))
+				velMag = groupSpeedCap;
 			
 			float velFactor = 1.0;
 				float velAngle = land->getTerrainAngle(position);
@@ -8588,6 +8590,29 @@ float BattleMech::calcMaxSpeed (void) {
 	else if (canLimp())
 		return(appearance->getVelocityOfGesture(GestureLimpLeft));
 	return(0.0);
+}
+
+//---------------------------------------------------------------------------
+
+float BattleMech::groupTravelSpeed (void) {
+
+	if (!appearance || !pilot)
+		return(0.0);
+	if (canLimp())
+		return(appearance->getVelocityOfGesture(GestureLimpLeft));
+	if (!canWalk())
+		return(0.0);
+	if (canRun() && pilot->getMoveRun())
+		return(appearance->getVelocityOfGesture(GestureRun));
+	return(appearance->getVelocityOfGesture(GestureWalk));
+}
+
+//---------------------------------------------------------------------------
+
+bool BattleMech::groupCapForcesWalk (void) {
+
+	return((groupSpeedCap > 0.0) && appearance &&
+		   (groupSpeedCap <= appearance->getVelocityOfGesture(GestureWalk)));
 }
 
 //---------------------------------------------------------------------------

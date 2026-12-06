@@ -568,6 +568,7 @@ long Mission::update (void)
 		{
 			{
 				SimTimer t(SimUnits);
+				Mover::updateGroupSpeedCaps();
 				ObjectManager->update(true, true, true);
 			}
 			coop::UpdateUnitEffects(frameLength);	// new LAN modes (M2 S4)

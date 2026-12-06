@@ -12,7 +12,7 @@
 
 #include <cstddef>
 
-#define MC2_NET_PROTOCOL_STAMP	"MC2NET-12"		// bump when the wire format changes
+#define MC2_NET_PROTOCOL_STAMP	"MC2NET-13"		// bump when the wire format changes
 
 #pragma pack(1)
 // Discovery answer payload (see GosNetSession::setDiscoveryPayload).
@@ -59,6 +59,7 @@ typedef struct _NetMoverUpdate {
 typedef struct _NetMoverEntry {
 	unsigned char	index;				// net roster index
 	unsigned char	flags;				// 1 = status chunk, 2 = move chunk
+	unsigned short	speedCap;			// with the move chunk: group speed cap, cm/sec (0 = none)
 	unsigned int	status;
 	unsigned int	move;
 } NetMoverEntry;
