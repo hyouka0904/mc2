@@ -133,12 +133,31 @@ def shard(jobs, index, count):
     return loads[index - 1][1]
 
 
-def run_all(jobs, out, cpus):
+def run_all(jobs, out, cpus, make_maps=None):
+    """make_maps (optional) runs on one CPU next to the other jobs; the jobs
+    that need the generated maps wait for it, and are skipped (status
+    "no maps") if it returns False."""
     jobs = sorted(jobs, key=lambda j: -j.typical)
     free = [cpus]
     cond = threading.Condition()
     pending = list(jobs)
     threads = []
+    maps = {"ready": make_maps is None, "ok": make_maps is None}
+
+    def build_maps():
+        ok = make_maps()
+        with cond:
+            maps["ready"], maps["ok"] = True, ok
+            free[0] += 1
+            cond.notify_all()
+
+    if make_maps is not None and any(j.needs_maps for j in jobs):
+        free[0] -= 1
+        t = threading.Thread(target=build_maps)
+        t.start()
+        threads.append(t)
+    else:
+        maps["ready"] = maps["ok"] = True
 
     def run(job):
         start = time.time()
@@ -163,11 +182,18 @@ def run_all(jobs, out, cpus):
 
     with cond:
         while pending:
+            if maps["ready"] and not maps["ok"]:
+                for j in [j for j in pending if j.needs_maps]:
+                    j.status = "no maps"
+                    pending.remove(j)
+                if not pending:
+                    break
+            startable = [j for j in pending if maps["ready"] or not j.needs_maps]
             # a job that needs more than is free still starts on one free
             # CPU (at most one CPU too many), so none stays idle
-            job = next((j for j in pending if min(j.cpus, cpus) <= free[0]), None)
-            if job is None and free[0] >= 1:
-                job = pending[0]
+            job = next((j for j in startable if min(j.cpus, cpus) <= free[0]), None)
+            if job is None and free[0] >= 1 and startable:
+                job = startable[0]
             if job is None:
                 cond.wait()
                 continue
@@ -212,24 +238,26 @@ def main():
         sys.exit("no jobs selected")
     os.makedirs(out, exist_ok=True)
 
-    skipped = []
-    if any(j.needs_maps for j in jobs):
+    missions = os.path.join(game_dir, "data", "missions")
+
+    def make_maps():
         if args.srcdata:
             status = subprocess.call([PY, os.path.join(REPO, "scripts", "genmap_poc.py"),
                                       os.path.abspath(args.srcdata), game_dir, "--stress", "120"],
                                      stdout=subprocess.DEVNULL)
             if status != 0:
-                sys.exit("genmap_poc.py failed (%s)" % status)
-        missions = os.path.join(game_dir, "data", "missions")
-        if not all(os.path.exists(os.path.join(missions, m + ".pak")) for m in ("gen_poc", "gen_stress")):
-            skipped = [j for j in jobs if j.needs_maps]
-            jobs = [j for j in jobs if not j.needs_maps]
+                print("genmap_poc.py failed (%s)" % status, flush=True)
+                return False
+        return all(os.path.exists(os.path.join(missions, m + ".pak"))
+                   for m in ("gen_poc", "gen_stress"))
 
     # a pack missing from the game directory goes untested
     missing_packs = sorted(set(source_languages()) - set(installed_languages(game_dir)))
     start = time.time()
     print("%d jobs on %d CPUs, results in %s" % (len(jobs), args.jobs, out), flush=True)
-    run_all(jobs, out, max(1, args.jobs))
+    run_all(jobs, out, max(1, args.jobs), make_maps)
+    skipped = [j for j in jobs if j.status == "no maps"]
+    jobs = [j for j in jobs if j.status != "no maps"]
     failed = [j.name for j in jobs if j.status != 0]
     for j in skipped:
         print("%-18s SKIPPED (no generated maps: pass --srcdata)" % j.name)

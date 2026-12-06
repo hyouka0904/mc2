@@ -223,7 +223,7 @@ jobs:
             build/shaders_out/
 
   build-windows:
-    # MSVC, x64. zlib / GLEW / FreeType from vcpkg as static libraries with
+    # MSVC, x64, Ninja. zlib / GLEW / FreeType from vcpkg as static libraries with
     # the dynamic CRT (the default for CMake's release configurations).
     runs-on: windows-latest
     timeout-minutes: 60
@@ -247,32 +247,51 @@ jobs:
           & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install zlib glew freetype --triplet x64-windows-static-md
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # Ninja + sccache (cached in the GitHub cache) instead of MSBuild with
+      # no cache. sccache cannot cache /Zi (a shared .pdb), so the debug
+      # information goes into the objects (/Z7).
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - uses: mozilla-actions/sccache-action@v0.0.9
+
       - name: Configure
         shell: pwsh
+        env:
+          SCCACHE_GHA_ENABLED: "true"
         run: >
-          cmake -S . -B build -A x64
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
           -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
+          -DCMAKE_POLICY_DEFAULT_CMP0141=NEW -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
+          "-DCMAKE_C_FLAGS_RELWITHDEBINFO=/O2 /Ob1 /DNDEBUG /Z7"
+          "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=/O2 /Ob1 /DNDEBUG /Z7"
 
       - name: Build
         # build everything, then list every error at the end
         shell: bash
+        env:
+          SCCACHE_GHA_ENABLED: "true"
         run: |
           set +e
-          cmake --build build --config RelWithDebInfo --parallel -- -p:ContinueOnError=ErrorAndContinue 2>&1 | tee build.log
+          cmake --build build --parallel -- -k 0 2>&1 | tee build.log
           status=${PIPESTATUS[0]}
           echo "::group::Errors"; grep -E "error (C|LNK)[0-9]+|fatal error" build.log | grep -v "_deps" | sort -u; echo "::endgroup::"
+          sccache --show-stats
           if grep -qE "error (C|LNK)[0-9]+|fatal error" build.log; then exit 1; fi
           exit $status
 
       - name: Unit and tool tests
-        run: ctest --test-dir build -C RelWithDebInfo --output-on-failure
+        run: ctest --test-dir build --output-on-failure
 
       - name: Upload binaries
         uses: actions/upload-artifact@v4
         with:
           name: mc2-windows-build
           retention-days: 3
+          if-no-files-found: error
           path: |
-            build/RelWithDebInfo/mc2.exe
-            build/out/res/RelWithDebInfo/mc2res_64.dll
+            build/mc2.exe
+            build/out/res/mc2res_64.dll
