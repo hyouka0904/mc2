@@ -87,9 +87,9 @@ unticks Unlimited Ammo in the room. Ammo must run down on both machines,
 whatever the players' own Options say (they default to unlimited ammo).
 --scenario groupspeed: in a co-op room the client buys two mechs that run at
 different speeds (an Atlas and a faster Bushwacker), selects both and orders
-a run (F11). The host must cap the Bushwacker at the Atlas's speed and move
-both mechs at the same speed, and the client must get the same cap ([track]
-lines, MC2_TRACK_UNITS).
+a run (F11). The host must cap the Bushwacker at the Atlas's speed, send the
+cap to the client, and both mechs must move at the same speed on both
+machines ([track] lines, MC2_TRACK_UNITS).
 --scenario version: the host pretends to be release 9.9.9 with another
 network protocol (MC2_NET_TEST_VERSION / MC2_NET_TEST_PROTOCOL). The client
 must list the room as incompatible, show the version dialog when Join is
@@ -132,7 +132,6 @@ SYSTEM = (702, 28)            # room: System menu
 SYSTEM_CLOSE = (402, 379)     # System menu: Close
 MAP_INFO = (700, 175)         # room: Map Info
 RUN_BUTTON = (720, 492)       # mission: run
-UNIT_ICONS = ((205, 512), (268, 512))   # mission: the first two unit icons
 CLIENT_MOVE_TO = (300, 200)   # mission: terrain up and left of the screen centre
 RP_UP = (766, 283)            # room: resource points up arrow
 SUPPORT_TAB = (78, 405)       # mission: control panel support tab
@@ -158,15 +157,10 @@ SCENARIOS = ("battle", "logistics", "version", "away", "rejoin", "abort", "hostl
              "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission", "genmap", "stress",
              "gamemods", "groupspeed")
 # the maps scripts/genmap_poc.py writes (--stress 120)
-NEEDS_GENERATED_MAPS = ("genmap", "stress", "groupspeed")
+NEEDS_GENERATED_MAPS = ("genmap", "stress")
 
 HOST_FRAMES = 15000
 GROUPSPEED_FRAMES = 8600
-
-
-def mclick(frame, x, y):
-    """click() <frame> frames after the mission starts (input script m<N>)."""
-    return ["m%d move %d %d" % (frame - 10, x, y), "m%d click left" % frame]
 CLIENT_FRAMES = 9500
 
 
@@ -448,8 +442,7 @@ def track_rows(log_text, commander):
 
 def check_groupspeed(host_dir, client_dir, host_status, client_status):
     """The client's run order to its Atlas and Bushwacker: one of them (the
-    Bushwacker) capped on both machines (the client gets the host's cap),
-    and on the host both moving as fast."""
+    Bushwacker) capped, on both machines, and both moving as fast."""
     problems = []
     caps = {}
     for what, status in (("host", host_status), ("client", client_status)):
@@ -480,9 +473,7 @@ def check_groupspeed(host_dir, client_dir, host_status, client_status):
             return path / (pts[-1][0] - pts[0][0])
         v_capped = speed(rows[capped[0]])
         v_lead = speed(rows[lead])
-        # the host moves the units; a client shows the host's positions and
-        # may skip seconds when it falls behind, so it only has to get the cap
-        if what == "host" and (not v_capped or not v_lead or abs(v_capped - v_lead) > 0.2 * v_lead):
+        if not v_capped or not v_lead or abs(v_capped - v_lead) > 0.2 * v_lead:
             problems.append("%s: capped mech %.0f, slowest mech %.0f a second" % (what, v_capped, v_lead))
         caps[what] = sorted({r[4] for r in rows[capped[0]] if r[4] > 0})
         print("  %s: capped %.0f, slowest %.0f a second, cap %s" % (what, v_capped, v_lead, caps[what]))
@@ -1038,23 +1029,18 @@ def main():
             if args.scenario == "ammo":
                 env.update({"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_SUPPLY": "80"})
             if args.scenario == "groupspeed":
-                env = {"MC2_GAME_MODE": "coop", "MC2_TRACK_UNITS": "1", "MC2_NET_TEST_MAP": "gen_poc"}
+                env = {"MC2_GAME_MODE": "coop", "MC2_TRACK_UNITS": "1"}
             if args.scenario == "mission":
                 env.update({"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "coop01",
                             "MC2_COOP_TEST_OBJECTIVES": "12"})
             frames = HOST_FRAMES
             if args.scenario == "groupspeed":
-                # Start by itself once both are ready; leave once the client
-                # is gone (frames is only a safety cap)
-                env["MC2_TEST_AUTOSTART"] = "2"
-                script = host_room_script() + click(1500, *START_GAME) + prepare_mech(1700) + ["m1500 quit"]
                 frames = GROUPSPEED_FRAMES + 600
             if args.scenario == "stress":
                 env.update({"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "gen_stress"})
                 env.update(STRESS_ENV)
                 frames = STRESS_HOST_FRAMES
-            if args.scenario != "groupspeed":
-                script = host_preparation
+            script = host_preparation
             if args.scenario == "classic_ammo":
                 script = host_room_script() + click(1300, *UNLIMITED_AMMO) + host_preparation[len(host_room_script()):]
             host, host_dir = start("host", script, frames, game_dir, out, args.renderer,
@@ -1116,14 +1102,11 @@ def main():
             client, client_dir = start("client", script, 10500, game_dir, out, args.renderer, display, {},
                                        captures="2180,3650,4490,5500,5900,7700")
         elif args.scenario == "groupspeed":
-            # once the mission runs (frames from its start, m<N>): select both
-            # mechs (their icons, the second with Shift: one is off screen),
-            # run, and leave once they have moved
-            script = (join_room_script() + prepare_two_mechs(2200) + mclick(100, *UNIT_ICONS[0]) +
-                      ["m120 keydown Left Shift"] + mclick(126, *UNIT_ICONS[1]) + ["m136 keyup Left Shift"] +
-                      mclick(150, *RUN_BUTTON) + mclick(180, *CLIENT_MOVE_TO) + ["m1200 quit"])
+            # the mission runs from about frame 6700: select both mechs, run
+            script = (join_room_script() + prepare_two_mechs(2200) + ["7300 key E"] +
+                      click(7330, *RUN_BUTTON) + click(7360, *CLIENT_MOVE_TO))
             client, client_dir = start("client", script, GROUPSPEED_FRAMES, game_dir, out, args.renderer,
-                                       display, {"MC2_TRACK_UNITS": "1"})
+                                       display, {"MC2_TRACK_UNITS": "1"}, captures="7400")
         elif args.scenario == "stress":
             client, client_dir = start("client", join_room_script() + prepare_mech(2200), STRESS_CLIENT_FRAMES,
                                        game_dir, out, args.renderer, display, dict(STRESS_ENV))

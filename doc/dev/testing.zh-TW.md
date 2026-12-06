@@ -98,7 +98,7 @@ SDL3 GPU 後端在沒有 GPU 的環境使用 Mesa 的軟體 Vulkan（lavapipe）
 | `-capture-frames a,b,c` | 在指定幀（從 1 起算）讀回 back buffer 存成 PNG |
 | `-capture-dir <dir>` | 截圖輸出目錄 |
 | `-exit-after <n>` | 第 `<n>` 幀後結束（預設為最後一個截圖幀） |
-| `-input-script <file>` | 依腳本重播滑鼠／鍵盤事件，期間忽略真實輸入（格式見 `GameOS/gameos/utils/input_script.h`）。幀數寫成 `m<N>` 表示從第一次任務開始起算，任務中的動作不受選單和載入花多久影響；`<frame> quit` 結束遊戲 |
+| `-input-script <file>` | 依腳本重播滑鼠／鍵盤事件，期間忽略真實輸入（格式見 `GameOS/gameos/utils/input_script.h`） |
 | `-perf-csv <file>` | 每幀寫一行統計：幀號、實際耗時（毫秒）、draw call 數、管線狀態切換次數、出現過的不同管線數、主執行緒 CPU 時間（毫秒） |
 | `-datapath <dir>` | 指定遊戲目錄（含 `data/` 的目錄） |
 | `-version` | 顯示版本後結束 |

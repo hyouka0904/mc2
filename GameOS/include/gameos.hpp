@@ -919,10 +919,6 @@ void _stdcall gos_SetIMEAppearance( const gosIME_Appearance* pia );
 // is left out: letters, digits and punctuation still come from gos_GetKey.
 //
 void __stdcall gos_RequestTextInput( int x, int y, int width, int height, int cursorX );
-
-// Input scripts (-input-script): marks the frame the first mission starts;
-// script events written "m<N>" run N frames after it. Later calls do nothing.
-void __stdcall gos_InputScriptMark();
 const char* __stdcall gos_GetTextInput();
 
 //

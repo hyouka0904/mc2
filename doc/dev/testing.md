@@ -98,7 +98,7 @@ A few GameOS-level command-line options make every run produce pixel-identical f
 | `-capture-frames a,b,c` | Read back the back buffer at those frames (counting from 1) and save PNGs |
 | `-capture-dir <dir>` | Screenshot output folder |
 | `-exit-after <n>` | Exit after frame `<n>` (default: the last capture frame) |
-| `-input-script <file>` | Replay mouse / keyboard events from a script and ignore real input meanwhile (format in `GameOS/gameos/utils/input_script.h`). A frame written `m<N>` counts from the first mission start, so mission actions do not depend on how long the menus and loading took; `<frame> quit` ends the game |
+| `-input-script <file>` | Replay mouse / keyboard events from a script and ignore real input meanwhile (format in `GameOS/gameos/utils/input_script.h`) |
 | `-perf-csv <file>` | One line per frame: frame number, wall time (ms), draw calls, pipeline state changes, distinct pipelines seen, main thread CPU time (ms) |
 | `-datapath <dir>` | Game directory (the one containing `data/`) |
 | `-version` | Print the version and exit |

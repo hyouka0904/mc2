@@ -46,16 +46,6 @@ extern void gos_SetGPUShapes(bool enable);
 #include "update/gos_update.h"
 
 static bool g_exit = false;
-static uint32_t g_frame_number = 0;
-static uint32_t g_script_mark = 0;   // frame of the mission start (input scripts)
-
-void __stdcall gos_InputScriptMark()
-{
-    if (!g_script_mark) {
-        g_script_mark = g_frame_number;
-        fprintf(stderr, "[input] mission start mark at frame %u\n", g_frame_number);
-    }
-}
 
 static void handle_key_down( const SDL_KeyboardEvent& key ) {
     switch( key.key ) {
@@ -160,10 +150,6 @@ static void apply_script_event(const input_script::Event& e)
         }
         break;
     }
-    case input_script::Type::Quit:
-        fprintf(stderr, "[input] quit\n");
-        g_exit = true;
-        break;
     case input_script::Type::Text:
         fprintf(stderr, "[input] text '%s'%s\n", e.key.c_str(), input::textInputActive() ? "" : " (no edit box asked for text)");
         input::handleTextInput(e.key.c_str());
@@ -485,8 +471,7 @@ int main(int argc, char** argv)
 			timing::sleep(10*1000000);
 		}
 
-        g_frame_number = frame_number;
-        for (const input_script::Event& e : script_player.take(frame_number, g_script_mark))
+        for (const input_script::Event& e : script_player.take(frame_number))
             apply_script_event(e);
 
         if(gos_RenderGetEnableDebugDrawCalls()) {
