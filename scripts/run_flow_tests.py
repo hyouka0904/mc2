@@ -45,8 +45,9 @@ language pack (zh-TW, ...):
                  attack modes, aimed shot; guard, power and attack point
                  orders must reach a unit
   rain_mission   mc2_10 (rain): the weather runs, quick save and load
-  group_speed    mc2_01: two lance mechs and a slower repair truck get one move
-                 order; the mechs keep to the truck's speed
+  group_speed    mc2_01: the lance runs to one point; the faster Werewolf
+                 keeps to the Bushwackers' speed
+  group_speed_alone  the same with only the Werewolf: it runs faster
   support_repair  mc2_01: a lance mech is damaged (debug key Alt+6), a repair
                  truck flies in and gets the repair order
   support_recovery  mc2_01: a lance mech is disabled (Alt+0), the recovery
@@ -347,8 +348,8 @@ FLOWS["mission_commands"] = {
 
 def group_speed(text):
     """[track] lines: units ordered together got a speed cap; capped they
-    went slower than uncapped, and about as fast as the uncapped (slowest)
-    unit of the order."""
+    went about as fast as the uncapped (slowest) units of the order, and
+    slower than when they moved uncapped (if they did)."""
     rows = {}
     for line in text.splitlines():
         f = line.split()
@@ -360,19 +361,19 @@ def group_speed(text):
                 for a, b in zip(r, r[1:]) if b[0] > a[0] and keep(a, b)]
 
     capped = [u for u in rows if any(x[4] > 0 for x in rows[u])]
-    if len(capped) < 2:
-        return ["fewer than two units were capped (%s)" % capped]
+    if not capped:
+        return ["no unit was capped"]
     times = {x[0] for u in capped for x in rows[u] if x[4] > 0}
     t0, t1 = min(times), max(times)
     problems, fastest_capped = [], 0.0
     for u in capped:
         vc = speeds(rows[u], lambda a, b: a[4] > 0 and b[4] > 0)
         vu = speeds(rows[u], lambda a, b: a[4] == 0 and b[4] == 0 and a[3] == b[3] == "2")
-        if not vc or not vu:
-            problems.append("unit %s: no capped or uncapped movement" % u)
+        if not vc:
+            problems.append("unit %s: no capped movement" % u)
             continue
         fastest_capped = max(fastest_capped, max(vc))
-        if max(vc) > 0.9 * max(vu):
+        if vu and max(vc) > 0.9 * max(vu):
             problems.append("unit %s not slower capped: %.0f vs %.0f" % (u, max(vc), max(vu)))
     # the slowest unit: moving on the same order at the same time, never capped
     lead = [max(speeds(rows[u], lambda a, b: t0 <= a[0] and b[0] <= t1 and a[3] == "2"), default=0)
@@ -385,19 +386,55 @@ def group_speed(text):
     return problems
 
 
-# One move order to two lance mechs and a repair truck (box selection): the
-# truck walks slower than the mechs, so the mechs keep to its speed until it
-# arrives (group speed cap in the [track] lines)
+def werewolf_speed(text):
+    """Fastest per-second move of unit 0 (the Werewolf) and whether it was
+    ever capped, from the [track] lines."""
+    rows = [l.split() for l in text.splitlines() if l.startswith("[track]")]
+    rows = [(float(f[1]), float(f[4]), float(f[5]), float(f[11])) for f in rows
+            if len(f) >= 12 and f[2] == "0" and f[3] == "0"]
+    v = [math.hypot(b[1] - a[1], b[2] - a[2]) / (b[0] - a[0]) for a, b in zip(rows, rows[1:]) if b[0] > a[0]]
+    return max(v, default=0), any(r[3] > 0 for r in rows)
+
+
+# Running alone the Werewolf is faster than with the lance (about 138 world
+# units a second against the Bushwackers' 118)
+WEREWOLF_ALONE_MIN = 128
+
+def group_speed_check(text):
+    v, _ = werewolf_speed(text)
+    return group_speed(text) + ([] if v < WEREWOLF_ALONE_MIN else
+                                ["the Werewolf ran %.0f with the lance" % v])
+
+
+def werewolf_alone(text):
+    v, capped = werewolf_speed(text)
+    return ((["the Werewolf was capped running alone"] if capped else []) +
+            ([] if v >= WEREWOLF_ALONE_MIN else ["the Werewolf ran only %.0f alone" % v]))
+
+
+# The lance (a Werewolf and two Bushwackers) runs to one point: the Werewolf
+# runs faster, so it keeps to the Bushwackers' speed (group speed cap in the
+# [track] lines) until they arrive
 FLOWS["group_speed"] = {
     "args": ["-mission", "mc2_01"],
     "env": {"MC2_TRACK_UNITS": "1"},
-    "script": ["1 move 300 200"] +
-              click(900, 78, 405) + click(950, 144, 458) + click(1000, 400, 180) +  # repair truck
-              ["1700 move 280 140", "1705 down left", "1708 move 400 250", "1711 move 500 320",
-               "1715 up left"] +
-              click(1800, 600, 120),                 # move there
-    "frames": 2800,
-    "check": group_speed,
+    "script": ["1 move 300 200", "600 down left", "603 move 400 300", "606 move 560 420",
+               "610 up left"] +
+              click(700, 720, 492) +                 # run
+              click(760, 600, 120),                  # move there
+    "frames": 1500,
+    "check": group_speed_check,
+}
+
+# The same run with only the Werewolf selected: no cap, full speed
+FLOWS["group_speed_alone"] = {
+    "args": ["-mission", "mc2_01"],
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200"] + click(600, 444, 272) +   # the Werewolf
+              click(700, 720, 492) +                 # run
+              click(760, 600, 120),                  # move there
+    "frames": 1500,
+    "check": werewolf_alone,
 }
 
 def key(frame, name, mods=()):

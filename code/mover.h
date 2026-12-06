@@ -834,7 +834,7 @@ class Mover : public GameObject {
 		float				engineBlowTime;
 		float				maxMoveSpeed;
 
-		// Group orders: units given one order together move no faster than
+		// Group orders: 'mechs given one order together move no faster than
 		// the slowest of them. The host (or single player) works the cap out
 		// each frame; clients get it with the move chunk.
 		unsigned long		groupOrderKey = 0;		// 0 = not in a group order
@@ -1684,7 +1684,7 @@ class Mover : public GameObject {
 		}
 
 		// Speed this unit travels at under its current orders (meters/sec),
-		// 0 when it does not take part in group speeds
+		// 0 when it does not take part in group speeds (only 'mechs do)
 		virtual float groupTravelSpeed (void) {
 			return(0.0);
 		}

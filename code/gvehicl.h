@@ -381,8 +381,6 @@ class GroundVehicle : public Mover {
 			return(movementEnabled && (dynamics.max.groundVehicle.speed != 0) );
 		}
 
-		virtual float groupTravelSpeed (void);
-
 		virtual long getSpeedState (void);
 
 		virtual void disable (unsigned long cause);
