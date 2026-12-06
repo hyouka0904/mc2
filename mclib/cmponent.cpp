@@ -94,6 +94,11 @@ long MasterComponent::initEXCEL (char* dataLine, float baseSensorRange) {
 	int ammoAmount = 1;
 
 	health = 1;
+	// The data never sets the disable level and the original code left it
+	// uninitialized: machines read different leftovers (an engine hit
+	// shut a mech down on one machine of a LAN game and not on the
+	// other). One point of damage uses up the one point of health.
+	disableLevel = 1;
 
 	masterID = atoi(field);
 

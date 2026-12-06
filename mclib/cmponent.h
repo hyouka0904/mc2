@@ -194,6 +194,7 @@ class MasterComponent {
 		
 		void init (void) {
 			masterID = -1;
+			disableLevel = 1;
 			name[0] = '\0';
 			abbreviation[0] = '\0';
 		}
