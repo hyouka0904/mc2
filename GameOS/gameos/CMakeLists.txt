@@ -13,6 +13,7 @@ set(SOURCES ${SOURCES}
     gos_render.cpp
     gos_font.cpp
     gos_input.cpp
+    gos_gamepad.cpp
 
     utils/stream.cpp
     utils/camera.cpp
@@ -34,6 +35,7 @@ set(SOURCES ${SOURCES}
     utils/run_options.cpp
     utils/png_writer.cpp
     utils/input_script.cpp
+    utils/gamepad_map.cpp
     net/gos_net.cpp
     update/gos_update.cpp
     update/gos_update_install.cpp

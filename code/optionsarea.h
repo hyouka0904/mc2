@@ -180,6 +180,13 @@ private:
 	aListBox		hotKeyList;
 	bool			bShowDlg;
 	long			curHotKey;
+
+	// F10 gamepad settings: two text buttons under the hotkey list
+	aFont			padFont;
+	bool			padEnabled = true;
+	long			padSpeed = 100;
+	void			padButtonRect( int which, GUI_RECT& rect );
+	void			renderPadButton( int which );
 };
 
 class OptionsGamePlay : public LogisticsScreen

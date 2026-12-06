@@ -73,6 +73,12 @@
     - 進任務後，開著中文輸入法按快捷鍵（例如數字鍵選隊）照常有效，不會跳出組字視窗。
     - macOS、Linux（IBus／Fcitx）的輸入法視窗位置。
 
+12. F10 手把、F11 一起下令配合最慢速度、數字鍵盤打字（下一個測試版起）：
+    - Xbox 手把和一支其他品牌手把：只用手把從主選單進第一關、選取（A、RB）、移動、攻擊（按住 X 再按 A）、暫停（Back）、選單（Start）並離開；拔掉再插上可以繼續；游標速度選項有感。
+    - 不接手把時一切照舊；選項 > 快捷鍵關掉手把後手把沒反應。
+    - 全隊跑步時 Werewolf 跟著 Bushwacker 的速度；聯機客端兩台不同速的機甲一起下令也一樣。
+    - 聊天、玩家名稱用數字鍵盤打數字（Num Lock 開）。
+
 ## 未完成事項
 
 - U4 minisign 簽章：需要使用者建立 secret `MINISIGN_KEY`，不急。
@@ -123,6 +129,8 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-06）
 
+- F10 手把：在 GameOS 層把手把轉成滑鼠和鍵盤（遊戲邏輯不變），SDL3 gamepad、熱插拔，多支手把一起算。配置照使用者同意的那套（README「手把」）。游標用左搖桿，死區 0.2、平方曲線，速度 100% 是滿推一秒走完畫面高度。選項 > 快捷鍵清單下方兩個按鈕：手把開關、游標速度 50／75／100／150／200%（`options.cfg` 的 `UseGamepad`、`GamepadCursorSpeed`）。輸入腳本加 `pad`、`paddown`、`padup`、`padaxis`。流程 `gamepad`（只用手把從主選單進第一關、選取、移動、護衛、強制開火、捲動縮放、暫停、選單中止）、`gamepad_options`。限制：玩家改過快捷鍵時手把仍按預設鍵；左右鍵操作模式（選項「LEFT-CLICK/RIGHT-CLICK」）下 B 是下命令，A 選取。
+- 測試加速（`m<N>` 腳本幀數、自動開局、groupspeed 改小地圖）使用者決定全部退掉（d0bd805）；分支已併 dev（d0bd805）。
 - F11 一起下令的機甲配合最慢速度（只有機甲，載具不參與也不受限）：同一位指揮官同一幀下的命令算一組，所有玩家命令都套用（移動、攻擊、護衛等；跳躍不受影響）；組內較快的單位速度上限設成最慢那台（機甲上限不超過走路速度就改走路），抵達或換命令就離開組。聯機由主機計算並隨移動 chunk 送給客端（協定 `MC2NET-13`）。所有機甲走路都是 12 m/s，差別在跑步（第一關 Werewolf 27、Bushwacker 23）。流程 `group_speed`（全隊跑步，Werewolf 被限制在 23）、`group_speed_alone`（只選 Werewolf，跑 27）。聯機情境 `groupspeed`：合作房間客端買 Atlas＋Bushwacker、全選跑步，主機和客端都要看到 Bushwacker 被限制在 15 m/s、兩台一樣快（`[track]` 加了 `cmd` 指揮官欄位）。多人模式只能選自己的機甲（框選、點選、全選、編隊都檢查指揮官，主機也拒絕別人單位的命令），分組也以指揮官區分。
 - 打字時數字鍵盤沒反應：`gos_GetKey` 只看主鍵盤的字元，數字鍵盤的鍵沒有字元。改成 Num Lock 開時數字鍵盤打數字和小數點，加減乘除不論 Num Lock 都會打（和 Windows 一樣）；輸入腳本按 `Numlock` 會切換狀態。流程 `mp_player_prefs` 加上 Num Lock 關時按數字鍵盤不出字、打開後打出數字。手把操控、多台機甲配合最慢速度寫進 `doc/BACKLOG_ZH.md`（F10、F11）。
 - 補支援載具測試：流程 `support_repair`（維修車進場、對受傷機甲下修理命令）、`support_recovery`（回收小隊把失能機甲吊回、新駕駛員接手）；遊戲加 `[support] vehicle N called/arrived`、`[support] mech recovered` 三行 stderr。巡邏路線（`makePatrolPath`）原版開發者已註解停用（「Causes movement wubbies」），照註解維持停用、不測。`doSalvage` 要選取有回收能力的地面載具（`recoverPoints > 0`），支援面板叫不到，沒測。沒有測出新錯誤。
@@ -138,4 +146,5 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 下一步
 
-1. 等使用者 M3 實機回報（M3 問題優先修）。收到後才開始 M4 G1。請使用者用 test.76 測。
+1. F10 手把等實機確認：Windows 上 Xbox 手把和一支其他品牌手把；拔掉再插上可以繼續操作；只用手把從主選單進第一關、選取、移動、攻擊、暫停並離開。
+2. 等使用者 M3 實機回報（M3 問題優先修）。收到後才開始 M4 G1。請使用者用 test.76 測。

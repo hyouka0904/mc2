@@ -156,6 +156,15 @@ FLOWS["options"] = {
     "frames": 1200,
     "expect_cfg": {"ResolutionX": "800", "ResolutionY": "600"},
 }
+# Options > Hotkeys: the gamepad buttons under the list (F10): off, cursor
+# speed one step up, Accept
+FLOWS["gamepad_options"] = {
+    "args": [],
+    "script": menu(600, "options") + click(700, 510, 144) + click(800, 200, 423) +
+              click(860, 400, 423) + click(910, *OPTIONS_ACCEPT),
+    "frames": 1000,
+    "expect_cfg": {"UseGamepad": "FALSE", "GamepadCursorSpeed": "150"},
+}
 # Encyclopedia: every section, then Close
 FLOWS["encyclopedia"] = {
     "args": [],
@@ -490,6 +499,66 @@ FLOWS["hotkeys"] = {
               held_click(2150, "End", 400, 300),           # eject cursor
     "frames": 2400,
     "check": orders_seen(10, 12, 13, 17),   # TACTICAL_ORDER_GUARD, _POWERUP, _POWERDOWN, _ATTACK_POINT
+}
+
+
+class Pad:
+    """Gamepad input (F10): the left stick moves the cursor from where it is
+    (the scripted cursor starts at 0,0). Full deflection crosses the 600
+    pixel screen height in a second, 19.8 pixels a frame at -fixedstep 33;
+    past the 0.2 dead zone the response is squared (GameOS utils/gamepad_map)."""
+    FULL = 600 * 0.033
+
+    def __init__(self):
+        self.x, self.y = 0.0, 0.0
+
+    def move(self, frame, x, y):
+        dx, dy = x - self.x, y - self.y
+        n = max(1, math.ceil(max(abs(dx), abs(dy)) / self.FULL))
+
+        def axis(d):
+            if d == 0:
+                return 0.0
+            return math.copysign(0.2 + 0.8 * math.sqrt(abs(d) / n / self.FULL), d)
+        self.x, self.y = float(x), float(y)
+        return ["%d padaxis leftx %.6f" % (frame, axis(dx)), "%d padaxis lefty %.6f" % (frame, axis(dy)),
+                "%d padaxis leftx 0" % (frame + n), "%d padaxis lefty 0" % (frame + n)]
+
+    def press(self, frame, x, y, button="a", held=None):
+        """Move to x, y (at most 40 frames before <frame>) and press <button>,
+        with the pad button <held> held around it."""
+        lines = self.move(frame - 40, x, y)
+        if held:
+            lines += ["%d paddown %s" % (frame - 4, held), "%d padup %s" % (frame + 6, held)]
+        return lines + ["%d pad %s" % (frame, button)]
+
+
+def gamepad_script():
+    pad = Pad()
+    return (pad.press(600, *MAIN_MENU["campaign"]) + pad.press(710, 550, 436) +   # first mission
+            ["1500 pad rb"] +                                       # select the lance
+            pad.press(1600, 600, 120) +                             # move there
+            pad.press(1700, 640, 100, held="up") +                  # guard there
+            pad.press(1800, 560, 150, held="left") +                # force fire at the ground
+            ["1850 padaxis righty -1", "1880 padaxis righty 0",     # scroll, zoom
+             "1890 padaxis rt 1", "1900 padaxis rt 0", "1910 padaxis lt 1", "1920 padaxis lt 0"] +
+            ["1950 pad back", "2000 pad back"] +                    # pause, resume
+            ["2050 pad start"] +                                    # menu
+            pad.press(2150, *PAUSE["abort"]) + pad.press(2250, *DIALOG_YES))
+
+
+def gamepad_check(text):
+    return lance_moved(text) + orders_seen(10, 17)(text)
+
+
+# Gamepad only (F10): the main menu, the first campaign mission, select the
+# lance, move, guard, force fire, scroll and zoom, pause, the menu and abort
+FLOWS["gamepad"] = {
+    "args": [],
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": gamepad_script(),
+    "frames": 2600,
+    "check": gamepad_check,
 }
 
 

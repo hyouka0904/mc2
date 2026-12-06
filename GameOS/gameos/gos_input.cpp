@@ -186,6 +186,22 @@ void beginUpdateMouseState() {
 void updateMouseState() {
     MouseInfo* mi = &g_mouse_info;
 
+    float pad_dx = 0, pad_dy = 0;
+    gamepadCursorDelta(&pad_dx, &pad_dy);
+    if (pad_dx != 0 || pad_dy != 0) {
+        int w = 0, h = 0;
+        if (g_sdl_window)
+            SDL_GetWindowSize(g_sdl_window, &w, &h);
+        const float nx = mi->x_ + pad_dx, ny = mi->y_ + pad_dy;
+        mi->x_ = nx < 0 ? 0 : (w > 0 && nx > w - 1 ? (float)(w - 1) : nx);
+        mi->y_ = ny < 0 ? 0 : (h > 0 && ny > h - 1 ? (float)(h - 1) : ny);
+        mi->rel_x_ += pad_dx;
+        mi->rel_y_ += pad_dy;
+        // the system pointer follows, so a mouse picks up where the pad left
+        if (!g_scripted && g_sdl_window)
+            SDL_WarpMouseInWindow(g_sdl_window, mi->x_, mi->y_);
+    }
+
     SDL_MouseButtonFlags button_state = SDL_GetMouseState(NULL, NULL);
     int buttons[] = {SDL_BUTTON_LEFT, SDL_BUTTON_MIDDLE, SDL_BUTTON_RIGHT, SDL_BUTTON_X1, SDL_BUTTON_X2 };
 
@@ -197,8 +213,9 @@ void updateMouseState() {
 
         KeyState prev_ks = mi->button_state_[idx];
 
-        const bool down = g_scripted ? g_scripted_buttons[idx]
-                                     : (button_state & SDL_BUTTON_MASK(buttons[b])) != 0;
+        const bool down = (g_scripted ? g_scripted_buttons[idx]
+                                      : (button_state & SDL_BUTTON_MASK(buttons[b])) != 0) ||
+                          gamepadMouseButton(idx);
         if(down) {
             mi->button_state_[idx] = 
                 (prev_ks==KS_FREE||prev_ks==KS_RELEASED) ? KS_PRESSED : KS_HELD;
@@ -239,7 +256,7 @@ void updateKeyboardState() {
 
         uint8_t ls = ki->last_state_[i];
 
-        if(state[i]) {
+        if(state[i] || gamepadKey(i)) {
            ls = (ls==KS_FREE||ls==KS_RELEASED) ? KS_PRESSED : KS_HELD;
         } else {
            ls = (ls==KS_HELD||ls==KS_PRESSED) ? KS_RELEASED : KS_FREE;

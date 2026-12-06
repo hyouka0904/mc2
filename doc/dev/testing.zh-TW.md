@@ -16,7 +16,7 @@ ctest --test-dir build --output-on-failure
 | `unit_kv_registry` | Windows 登錄檔模擬（讀寫、格式、邊界情況） |
 | `unit_image_tga` | TGA 貼圖解碼：未壓縮與 RLE 壓縮、24/32/16 位元、損壞資料 |
 | `unit_pqueue` | 路徑搜尋優先佇列，包含與參考模型比對的隨機測試 |
-| `unit_run_options` | 決定性模式參數、PNG 截圖編碼、固定步長時鐘、輸入腳本解析 |
+| `unit_run_options` | 決定性模式參數、PNG 截圖編碼、固定步長時鐘、輸入腳本解析、手把死區、游標速度與按鍵配置 |
 | `unit_sound` | 音效 API（SDL3_mixer）：播放一次 / 迴圈 / 暫停 / 停止、音量線性、左右聲道定位、釋放資源；3D 音效的距離衰減、依聽者方向定位、都卜勒、移動聽者；輸出限幅器（小聲不變、大聲不削波並會恢復、多個大聲音效同時播放不削波）；不需要音效卡 |
 | `unit_heap` | GameOS 記憶體堆積：`gos_Malloc` / `new` 依目前 heap 記錄、`gos_DestroyMemoryHeap(heap, false)` 釋放剩餘配置、`(heap, true)` 只回報洩漏且區塊仍可用 |
 | `unit_render_state` | 由 GameOS 渲染狀態推出的管線描述、32 位元管線鍵（可逆、互不重複）、管線快取 |
@@ -165,6 +165,8 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `hotkeys` | mc2_01 選取部隊後：F1 快捷鍵表、Tab、羅盤、任務目標、鏡頭鍵、縮放、守衛、關機與開機、跑步、跳躍、資訊、導航點、編隊、原地待命、強制開火、射程攻擊、原地開火、瞄準射擊、彈射游標；被追蹤的單位必須收到守衛、關機、開機和攻擊地點命令。所有流程遇到 `input script: unknown key` 都會失敗，按鍵名稱打錯不會默默通過 |
 | `group_speed` | mc2_01：全隊一起跑到同一點；跑得比較快的 Werewolf 速度上限設成 Bushwacker 的速度（`[track]` 的 `cap`），和它們一樣快 |
 | `group_speed_alone` | 同樣的跑步命令只選 Werewolf：沒有上限，比 `group_speed` 裡跑得快 |
+| `gamepad` | 只用手把（輸入腳本 `pad`、`padaxis`）：從主選單進入戰役第一關、選取部隊（RB）、移動、護衛（十字鍵上）、強制開火（十字鍵左）、捲動與縮放、暫停再繼續（Back）、開選單（Start）並中止任務；被追蹤的單位要移動並收到護衛和攻擊地點命令 |
+| `gamepad_options` | 選項 > 快捷鍵：關掉手把、游標速度調高一級，Accept；`options.cfg` 要存著 `UseGamepad = FALSE`、`GamepadCursorSpeed = 150` |
 | `support_repair` | mc2_01：用除錯鍵 Alt+6 打傷游標下的一台己方機甲，支援面板叫維修車飛進場（log `[support] vehicle 182 called`／`arrived`），選取維修車後對那台機甲下修理命令（`[track]` 出現 `TACTICAL_ORDER_REFIT`） |
 | `support_recovery` | mc2_01：用 Alt+0 讓一台己方機甲失去行動能力，回收小隊的 Karnov 把它吊回來，由新駕駛員接手（log `[support] vehicle 147 called`、`[support] mech recovered`） |
 | `airstrike` | mc2_01 的支援面板：對部隊還看不到的地方叫空襲和感應探測（空襲改成較小、會散開的那種）；log `[artillery] ... called` 和 `[artillery] strike hit` |

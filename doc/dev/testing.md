@@ -16,7 +16,7 @@ ctest --test-dir build --output-on-failure
 | `unit_kv_registry` | Windows registry emulation (read / write, format, edge cases) |
 | `unit_image_tga` | TGA decoding: uncompressed and RLE, 24/32/16 bit, corrupt data |
 | `unit_pqueue` | Pathfinding priority queue, including randomized tests against a reference model |
-| `unit_run_options` | Deterministic-mode options, PNG screenshot encoding, fixed-step clock, input script parsing |
+| `unit_run_options` | Deterministic-mode options, PNG screenshot encoding, fixed-step clock, input script parsing, gamepad dead zone, cursor speed and layout |
 | `unit_sound` | Audio API (SDL3_mixer): play once / loop / pause / stop, linear volume, panning, freeing resources; 3D audio distance attenuation, listener-relative panning, Doppler, moving listener; output limiter (quiet sounds unchanged, loud sounds not clipped and recover, several loud sounds at once not clipped); needs no sound card |
 | `unit_heap` | GameOS memory heaps: `gos_Malloc` / `new` are tracked per current heap, `gos_DestroyMemoryHeap(heap, false)` frees what is left, `(heap, true)` only reports leaks and the blocks stay usable |
 | `unit_render_state` | Pipeline descriptions derived from GameOS render state, 32-bit pipeline keys (reversible, unique), pipeline cache |
@@ -167,6 +167,8 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `hotkeys` | mc2_01 with the lance selected: the F1 hotkey list, Tab, compass, objectives, camera keys, zoom, guard, power down and up, run, jump, info, nav marker, force groups, hold, force fire, attack ranges, fire from position, aimed shot, eject cursor; the tracked units must get the guard, power down, power up and attack point orders. Every flow fails on `input script: unknown key`, so a misspelt key cannot pass unnoticed |
 | `group_speed` | mc2_01: the whole lance runs to one point; the Werewolf (runs faster) is capped at the Bushwackers' speed (`cap` in `[track]`) and moves as fast as they do |
 | `group_speed_alone` | The same run with only the Werewolf selected: no cap, and it runs faster than in `group_speed` |
+| `gamepad` | Gamepad only (input script `pad`, `padaxis`): from the main menu into the first campaign mission, select the lance (RB), move, guard (d-pad up), force fire (d-pad left), scroll and zoom, pause and resume (Back), the menu (Start) and abort; the tracked units must move and get the guard and attack point orders |
+| `gamepad_options` | Options > Hotkeys: gamepad off and the cursor speed one step up, Accept; `options.cfg` must hold `UseGamepad = FALSE` and `GamepadCursorSpeed = 150` |
 | `support_repair` | mc2_01: a lance mech is damaged with the debug key Alt+6 (the unit under the cursor), the support palette's repair truck flies in (log `[support] vehicle 182 called` / `arrived`) and, selected, gets the repair order on that mech (`TACTICAL_ORDER_REFIT` in `[track]`) |
 | `support_recovery` | mc2_01: a lance mech is disabled with Alt+0, the recovery team's Karnov picks it up and a new pilot takes it over (log `[support] vehicle 147 called`, `[support] mech recovered`) |
 | `airstrike` | mc2_01 support palette: an air strike and a sensor probe on terrain the lance cannot see yet (the air strike falls back to the small, scattered one); log `[artillery] ... called` and `[artillery] strike hit` |

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "input_script.h"
+#include "gamepad_map.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -100,6 +101,25 @@ bool parse(const std::string& text, std::vector<Event>& out, std::string* error)
                 e.frame += 2;
                 events.push_back(e);
             }
+        } else if (action == "paddown" || action == "padup" || action == "pad") {
+            if (tok.size() != 3 || (e.button = gamepad::button_from_name(tok[2].c_str())) < 0)
+                return fail("expected '" + action + " <gamepad button>'");
+            e.type = action == "padup" ? Type::PadUp : Type::PadDown;
+            events.push_back(e);
+            if (action == "pad") {
+                e.type = Type::PadUp;
+                e.frame += 2;
+                events.push_back(e);
+            }
+        } else if (action == "padaxis") {
+            char* end = nullptr;
+            if (tok.size() != 4 || (e.button = gamepad::axis_from_name(tok[2].c_str())) < 0)
+                return fail("expected 'padaxis <axis> <value>'");
+            e.value = strtof(tok[3].c_str(), &end);
+            if (*end || e.value < -1.0f || e.value > 1.0f)
+                return fail("bad axis value '" + tok[3] + "'");
+            e.type = Type::PadAxis;
+            events.push_back(e);
         } else if (action == "text") {
             if (tok.size() < 3)
                 return fail("expected 'text <text>'");

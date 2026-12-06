@@ -51,6 +51,8 @@ extern DWORD gEnableDetailTexture;
 CPrefs::CPrefs() {
 	DigitalMasterVolume = 255;
 	modeTutorialsOff = 0;
+	useGamepad = true;
+	gamepadCursorSpeed = 100;
 	MusicVolume = 64;
 	sfxVolume = 64;
 	RadioVolume = 64;
@@ -343,6 +345,11 @@ int CPrefs::load( const char* pPath ) {
 			// M2 S6: one bit per new LAN mode whose tutorial question is off
 			if ( prefsFile->readIdLong( "ModeTutorialsOff", modeTutorialsOff ) != NO_ERR )
 				modeTutorialsOff = 0;
+			if ( prefsFile->readIdBoolean( "UseGamepad", useGamepad ) != NO_ERR )
+				useGamepad = true;
+			if ( prefsFile->readIdLong( "GamepadCursorSpeed", gamepadCursorSpeed ) != NO_ERR ||
+				 gamepadCursorSpeed < 25 || gamepadCursorSpeed > 400 )
+				gamepadCursorSpeed = 100;
 
 		}
 
@@ -434,6 +441,8 @@ int CPrefs::save() {
 			result = prefsFile->writeIdBoolean( "SaveTranscripts", saveTranscripts );
 			result = prefsFile->writeIdBoolean( "Tutorials", tutorials );
 			result = prefsFile->writeIdLong( "ModeTutorialsOff", modeTutorialsOff );
+			result = prefsFile->writeIdBoolean( "UseGamepad", useGamepad );
+			result = prefsFile->writeIdLong( "GamepadCursorSpeed", gamepadCursorSpeed );
 
 		}
 	}
@@ -481,6 +490,7 @@ int CPrefs::applyPrefs(bool applyRes) {
 	::gammaLevel = this->gammaLevel;
 	mc2UseAsyncMouse = this->asyncMouse;
 	::useLeftRightMouseProfile = this->useLeftRightMouseProfile;
+	gos_SetGamepadOptions( this->useGamepad, this->gamepadCursorSpeed / 100.0f );
 	::useNonWeaponEffects = this->useNonWeaponEffects;
 	::useHighObjectDetail = this->useHighObjectDetail;
 

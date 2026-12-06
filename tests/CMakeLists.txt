@@ -79,6 +79,7 @@ mc2_add_unit_test(unit_image_tga
 mc2_add_unit_test(unit_run_options
     SOURCES unit/test_run_options.cpp ${MC2_GAMEOS_DIR}/utils/run_options.cpp
             ${MC2_GAMEOS_DIR}/utils/png_writer.cpp ${MC2_GAMEOS_DIR}/utils/input_script.cpp
+            ${MC2_GAMEOS_DIR}/utils/gamepad_map.cpp
     INCLUDES ${MC2_GAMEOS_DIR} ${CMAKE_SOURCE_DIR}/GameOS/include
     LIBS windows ZLIB::ZLIB)
 

@@ -404,6 +404,13 @@ const char* __stdcall gos_GetTextInput()
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+void __stdcall gos_SetGamepadOptions(bool enabled, float cursorSpeed)
+{
+    input::setGamepadEnabled(enabled);
+    input::setGamepadCursorSpeed(cursorSpeed);
+}
+
+////////////////////////////////////////////////////////////////////////////////
 void __stdcall gos_KeyboardFlush()
 {
     input::resetKeypress();

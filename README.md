@@ -34,6 +34,7 @@ Microsoft released the game source under the Shared Source license, but its engi
 - The single-player campaign, single missions, saving and loading, and the 'Mech bay all work.
 - **LAN multiplayer**: 2–8 computers on one local network; Windows, macOS and Linux can play together.
 - Mods and modpacks.
+- **Gamepad**: plug one in and play (hot-plugging works). Left stick: cursor; right stick: scroll the map; LT/RT: zoom; A/B: left/right mouse button; hold X: attack; hold Y: run; hold LB: add to the selection; RB: select all on screen; d-pad up/down/left/right: guard / jump / force fire / fire from position; Start: menu; Back: pause. On/off and the cursor speed are in Options > Hotkeys.
 - **Traditional Chinese**: the whole interface, briefings and encyclopedia (Options > Gameplay > Language; restart). Type Chinese with your input method in LAN chat and names.
 - New multiplayer modes: co-op assault is playable; more co-op missions, roguelike and 1v1 are in development.
 

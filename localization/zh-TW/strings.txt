@@ -2243,3 +2243,6 @@ IDS_MP_ROOM_OTHER_MODS	%s（遊戲 Mod 不同）
 IDS_MODS_MP_YOURS	你的遊戲 Mod：%s。可在「選項 > Mod」更改。
 IDS_MODS_MP_PLAYER_DIFFERENT	%s 的遊戲 Mod 和主機不同，不能開始遊戲。
 IDS_MODS_MP_START_BLOCKED	不能開始：大家的遊戲 Mod 不一樣。
+IDS_OPTION_GAMEPAD_ON	手把：開
+IDS_OPTION_GAMEPAD_OFF	手把：關
+IDS_OPTION_GAMEPAD_SPEED	手把游標速度：%d%%

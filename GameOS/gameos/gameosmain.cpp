@@ -46,6 +46,7 @@ extern void gos_SetGPUShapes(bool enable);
 #include "update/gos_update.h"
 
 static bool g_exit = false;
+extern SDL_Window* g_sdl_window;
 
 static void handle_key_down( const SDL_KeyboardEvent& key ) {
     switch( key.key ) {
@@ -64,6 +65,7 @@ static void process_events( void ) {
 
     input::beginUpdateMouseState();
     input::beginTextFrame();
+    input::initGamepads();
 
     SDL_Event event;
     while( SDL_PollEvent( &event ) ) {
@@ -95,8 +97,17 @@ static void process_events( void ) {
         case SDL_EVENT_MOUSE_WHEEL:
             input::handleMouseWheel(&event);
             break;
+        case SDL_EVENT_GAMEPAD_ADDED:
+        case SDL_EVENT_GAMEPAD_REMOVED:
+            input::handleGamepadEvent(&event);
+            break;
         }
     }
+
+    int win_w = 0, win_h = 0;
+    if (g_sdl_window)
+        SDL_GetWindowSize(g_sdl_window, &win_w, &win_h);
+    input::updateGamepad((float)win_h);
 
     input::updateMouseState();
     input::updateKeyboardState();
@@ -150,6 +161,13 @@ static void apply_script_event(const input_script::Event& e)
         }
         break;
     }
+    case input_script::Type::PadDown:
+    case input_script::Type::PadUp:
+        input::scriptedPadButton(e.button, e.type == input_script::Type::PadDown);
+        break;
+    case input_script::Type::PadAxis:
+        input::scriptedPadAxis(e.button, e.value);
+        break;
     case input_script::Type::Text:
         fprintf(stderr, "[input] text '%s'%s\n", e.key.c_str(), input::textInputActive() ? "" : " (no edit box asked for text)");
         input::handleTextInput(e.key.c_str());

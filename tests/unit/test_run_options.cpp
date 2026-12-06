@@ -1,3 +1,4 @@
+#include <cmath>
 // SPDX-License-Identifier: GPL-3.0-only
 // Tests for GameOS command line options, the PNG writer and the fixed-step
 // clock used by the deterministic screenshot tests.
@@ -333,4 +334,68 @@ TEST(run_options_input_script_flag)
     CHECK(o.input_script == "menu.txt");
     Options o2;
     CHECK(!parseArgs({"-input-script"}, o2));
+}
+
+#include "utils/gamepad_map.h"
+
+TEST(input_script_parses_gamepad_events)
+{
+    std::vector<Event> ev;
+    REQUIRE(input_script::parse("10 pad a\n11 paddown lb\n12 padaxis leftx -0.5\n13 padup lb\n", ev, nullptr));
+    REQUIRE(ev.size() == 5);
+    CHECK(ev[0].type == Type::PadDown && ev[0].button == gamepad::BTN_A);
+    CHECK(ev[1].type == Type::PadDown && ev[1].button == gamepad::BTN_LB);
+    CHECK(ev[2].type == Type::PadUp && ev[2].frame == 12);  // the release of "pad a"
+    CHECK(ev[3].type == Type::PadAxis && ev[3].button == gamepad::AXIS_LX && ev[3].value == -0.5f);
+    CHECK(ev[4].type == Type::PadUp && ev[4].button == gamepad::BTN_LB);
+    CHECK(!input_script::parse("10 pad z\n", ev, nullptr));
+    CHECK(!input_script::parse("10 padaxis leftx 2\n", ev, nullptr));
+    CHECK(!input_script::parse("10 padaxis wheel 0.5\n", ev, nullptr));
+}
+
+TEST(gamepad_deadzone_rescales_from_zero)
+{
+    CHECK(gamepad::apply_deadzone(0.1f, 0.2f) == 0.0f);
+    CHECK(gamepad::apply_deadzone(-0.2f, 0.2f) == 0.0f);
+    CHECK(std::fabs(gamepad::apply_deadzone(0.6f, 0.2f) - 0.5f) < 1e-5f);
+    CHECK(std::fabs(gamepad::apply_deadzone(-0.6f, 0.2f) + 0.5f) < 1e-5f);
+    CHECK(gamepad::apply_deadzone(1.5f, 0.2f) == 1.0f);
+}
+
+TEST(gamepad_cursor_speed)
+{
+    gamepad::State s;
+    gamepad::Settings set;
+    s.axes[gamepad::AXIS_LX] = 1.0f;
+    s.axes[gamepad::AXIS_LY] = -1.0f;
+    gamepad::Output o = gamepad::map(s, set, 600.0f, 0.5f);
+    CHECK(std::fabs(o.cursor_dx - 300.0f) < 1e-3f);  // full deflection: a screen height a second
+    CHECK(std::fabs(o.cursor_dy + 300.0f) < 1e-3f);
+    set.cursor_speed = 2.0f;
+    s.axes[gamepad::AXIS_LX] = 0.6f;                   // half way past the dead zone: a quarter
+    o = gamepad::map(s, set, 600.0f, 0.5f);
+    CHECK(std::fabs(o.cursor_dx - 150.0f) < 1e-3f);
+    s.axes[gamepad::AXIS_LX] = 0.1f;
+    CHECK(gamepad::map(s, set, 600.0f, 0.5f).cursor_dx == 0.0f);
+}
+
+TEST(gamepad_layout)
+{
+    gamepad::State s;
+    gamepad::Settings set;
+    gamepad::Output o = gamepad::map(s, set, 600.0f, 0.016f);
+    for (bool k : o.keys)
+        CHECK(!k);                                    // a pad at rest presses nothing
+    CHECK(!o.mouse[0] && !o.mouse[1] && !o.mouse[2]);
+    s.buttons[gamepad::BTN_A] = s.buttons[gamepad::BTN_B] = true;
+    s.buttons[gamepad::BTN_X] = s.buttons[gamepad::BTN_START] = true;
+    s.axes[gamepad::AXIS_RT] = 0.8f;
+    s.axes[gamepad::AXIS_RX] = -0.7f;
+    s.axes[gamepad::AXIS_RY] = 0.3f;
+    o = gamepad::map(s, set, 600.0f, 0.016f);
+    CHECK(o.mouse[0] && o.mouse[2] && !o.mouse[1]);
+    CHECK(o.keys[gamepad::KEY_ATTACK] && o.keys[gamepad::KEY_MENU]);
+    CHECK(o.keys[gamepad::KEY_ZOOM_IN] && !o.keys[gamepad::KEY_ZOOM_OUT]);
+    CHECK(o.keys[gamepad::KEY_SCROLL_LEFT] && !o.keys[gamepad::KEY_SCROLL_DOWN]);
+    CHECK(!o.keys[gamepad::KEY_RUN] && !o.keys[gamepad::KEY_GUARD]);
 }

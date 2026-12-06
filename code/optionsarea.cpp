@@ -315,6 +315,7 @@ static void logPrefChanges( const CPrefs& a, const CPrefs& b )
 	LOG_PREF( faction ) LOG_PREF( pilotVideos ) LOG_PREF( useNonWeaponEffects )
 	LOG_PREF( useLocalShadows ) LOG_PREF( asyncMouse ) LOG_PREF( fogPos ) LOG_PREF( bitDepth )
 	LOG_PREF( saveTranscripts ) LOG_PREF( tutorials )
+	LOG_PREF( useGamepad ) LOG_PREF( gamepadCursorSpeed )
 #undef LOG_PREF
 #undef LOG_COLOR
 	fprintf( stderr, "options: saved (%d setting%s changed)\n", n, n == 1 ? "" : "s" );
@@ -1932,6 +1933,7 @@ void OptionsHotKeys::init(long xOffset, long yOffset)
 
 	hotKeyList.init( rects[0].x(), rects[0].y(), rects[0].width(), rects[0].height() );	
 	helpTextArrayID = 2;
+	padFont.init( IDS_CHAT_FONT );
 	HotKeyListItem::init();
 	hotKeyList.setOrange(true);
 	bShowDlg = 0;
@@ -1958,6 +1960,8 @@ void OptionsHotKeys::render()
 
 	hotKeyList.render();
 	LogisticsScreen::render();
+	renderPadButton( 0 );
+	renderPadButton( 1 );
 
 	if ( bShowDlg )
 	{
@@ -1965,8 +1969,67 @@ void OptionsHotKeys::render()
 	}
 }
 
+// Under the list, left of the Default button: gamepad on/off, cursor speed
+void OptionsHotKeys::padButtonRect( int which, GUI_RECT& rect )
+{
+	rect.left = (long)hotKeyList.globalX() + ( which ? 180 : 0 );
+	rect.top = (long)hotKeyList.globalBottom() + 10;
+	rect.right = rect.left + ( which ? 250 : 170 );
+	rect.bottom = rect.top + 16;
+}
+
+// Drawn as the gameplay tab's text buttons
+void OptionsHotKeys::renderPadButton( int which )
+{
+	GUI_RECT r;
+	padButtonRect( which, r );
+	char text[256];
+	if ( which )
+	{
+		char fmt[256];
+		cLoadString( IDS_OPTION_GAMEPAD_SPEED, fmt, 255 );
+		snprintf( text, sizeof(text), fmt, (int)padSpeed );
+	}
+	else
+		cLoadString( padEnabled ? IDS_OPTION_GAMEPAD_ON : IDS_OPTION_GAMEPAD_OFF, text, 255 );
+	const long mx = userInput->getMouseX(), my = userInput->getMouseY();
+	const bool hovered = !bShowDlg && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
+	const DWORD foreground = hovered ? 0xffffb14a : 0xffff941e;
+	const DWORD border = hovered ? 0xff4ab1ff : 0xff1e94ff;
+	drawEmptyRect( r, border, border );
+	DWORD width, height;
+	padFont.getSize( width, height, text );
+	const long left = r.left + 6;
+	const long top = r.top + ( r.bottom - r.top - (long)height ) / 2;
+	padFont.render( text, left, top, r.right - left + 16, r.bottom - top, foreground, false, 0 );
+}
+
 void OptionsHotKeys::update()
 {
+	if ( !bShowDlg && userInput->isLeftClick() )
+	{
+		static const long speeds[] = { 50, 75, 100, 150, 200 };
+		const long mx = userInput->getMouseX(), my = userInput->getMouseY();
+		for ( int which = 0; which < 2; which++ )
+		{
+			GUI_RECT r;
+			padButtonRect( which, r );
+			if ( mx < r.left || mx > r.right || my < r.top || my > r.bottom )
+				continue;
+			soundSystem->playDigitalSample( LOG_SELECT );
+			if ( which == 0 )
+				padEnabled = !padEnabled;
+			else
+			{
+				int next = 0;
+				for ( int i = 0; i < 5; i++ )
+					if ( speeds[i] == padSpeed )
+						next = ( i + 1 ) % 5;
+				padSpeed = speeds[next];
+			}
+			fprintf( stderr, "options: gamepad %s, cursor speed %ld%%\n", padEnabled ? "on" : "off", padSpeed );
+		}
+	}
 
 	if ( bShowDlg )
 	{
@@ -2178,6 +2241,9 @@ void OptionsHotKeys::begin()
 }
 void OptionsHotKeys::end()
 {
+	prefs.useGamepad = padEnabled;
+	prefs.gamepadCursorSpeed = padSpeed;
+
 	for ( int i= 0; i < hotKeyList.GetItemCount(); i++ )
 	{
 		HotKeyListItem* pItem = (HotKeyListItem*)hotKeyList.GetItem( i );
@@ -2198,6 +2264,9 @@ void OptionsHotKeys::end()
 }
 void OptionsHotKeys::reset( bool useOld )
 {
+	// Default: the gamepad on at normal speed; otherwise as saved
+	padEnabled = useOld ? true : prefs.useGamepad;
+	padSpeed = useOld ? 100 : prefs.gamepadCursorSpeed;
 
 	hotKeyList.removeAllItems( true );
 	char shift[32];

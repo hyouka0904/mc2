@@ -919,6 +919,10 @@ void _stdcall gos_SetIMEAppearance( const gosIME_Appearance* pia );
 // is left out: letters, digits and punctuation still come from gos_GetKey.
 //
 void __stdcall gos_RequestTextInput( int x, int y, int width, int height, int cursorX );
+
+// Gamepad play (F10): on by default; cursorSpeed 1 crosses the screen height
+// in a second at full stick deflection.
+void __stdcall gos_SetGamepadOptions( bool enabled, float cursorSpeed );
 const char* __stdcall gos_GetTextInput();
 
 //
