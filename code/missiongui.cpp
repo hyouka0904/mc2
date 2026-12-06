@@ -1071,6 +1071,7 @@ void MissionInterfaceManager::updateVTol()
 
 							mission->tradeMover(mechToRecover[vtolNum], Commander::commanders[vtolNum]->getTeam()->getId(), vtolNum, newPilotName, "pbrain");
 							mechRecovered[vtolNum] = true;
+							fprintf(stderr, "[support] mech recovered\n");
 							mechToRecover[vtolNum]->getPilot()->orderPowerUp(true, ORDER_ORIGIN_SELF);
 							if (MPlayer)
 								MPlayer->reinforcements[vtolNum][1] = -1;
@@ -4219,6 +4220,8 @@ void MissionInterfaceManager::addVehicle( const Stuff::Vector3D& pos )
 		return;
 
 	reinforcement = BringInReinforcement(vehicleID[Commander::home->getId()], 255, Commander::home->getId(), pos, true);
+	if (reinforcement)
+		fprintf(stderr, "[support] vehicle %ld arrived\n", vehicleID[Commander::home->getId()]);
 }
 
 void MissionInterfaceManager::beginVtol (long supportID, long commanderID, Stuff::Vector3D* reinforcePos, MoverPtr salvageTarget)
@@ -4246,6 +4249,7 @@ void MissionInterfaceManager::beginVtol (long supportID, long commanderID, Stuff
 
 	if ( !vTol[commanderID] )
 	{
+		fprintf(stderr, "[support] vehicle %ld called\n", vehicleID[commanderID]);
 		if (vehicleID[commanderID] != 147)		//NOT a recovery vehicle.  Standard VTOL
 		{
 			if (supportID == -1) 

@@ -123,6 +123,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-06）
 
+- 補支援載具測試：流程 `support_repair`（維修車進場、對受傷機甲下修理命令）、`support_recovery`（回收小隊把失能機甲吊回、新駕駛員接手）；遊戲加 `[support] vehicle N called/arrived`、`[support] mech recovered` 三行 stderr。巡邏路線（`makePatrolPath`）原版開發者已註解停用（「Causes movement wubbies」），照註解維持停用、不測。`doSalvage` 要選取有回收能力的地面載具（`recoverPoints > 0`），支援面板叫不到，沒測。沒有測出新錯誤。
 - 繼續補測試：對戰情境再加客端叫空襲（主機調高資源點）和客端暫停／繼續；新流程 `hotkeys`（mc2_01 按一輪玩家快捷鍵，要看到守衛、關機、開機、攻擊地點命令）；流程遇到 `input script: unknown key` 會失敗。覆蓋率 missiongui 30→39%、tacordr 26→35%。沒有測出新錯誤。
 - 再量覆蓋率後補測試：對戰情境加上客端下移動命令（主機收到命令、客端單位移動）。這個測試抓到聯機不同步：主機送來的致命傷在客端沒有把那一格標成已命中，客端之後自己摧毀部位時同一個零件會再扣一次，引擎提早壞掉，客端比主機早停機或主機根本沒停機（大約每 4–6 場一次）。修正：客端收到致命傷時照主機標記已命中；如果客端已經先摧毀那個部位，這次致命傷就當作已經算過。對戰情境連跑 8 場都通過，ctest 33/33，全套 e2e 24 項通過。
 - 完善測試（e6c06a8、f8ba733）：記憶體流程 `memory_missions`、`memory_rooms`（只跑 GL；GPU 的增加來自 SDL Vulkan 描述子池）；`unit_stuff` 跑原版 Stuff 自我測試和 GameOS 檔案函式（25 項）。修掉 `FileStream`／`DynamicMemoryStream::WriteBytes` 沒覆寫基底、`FileStream::Close` 重複釋放、`"rwb"` 開檔模式、檔案路徑不轉 `\`、`NotationFile` 的除錯 PAUSE；照原版註解讓 ABL 指定速度時機甲依步行／跑步速度選動作。聯機位置比對跳過機器卡住後的第一秒。ctest 33/33，全套 23 項通過。之前的遊玩記憶體洩漏、ASan＋UBSan 修正見 `git log`。

@@ -45,6 +45,10 @@ language pack (zh-TW, ...):
                  attack modes, aimed shot; guard, power and attack point
                  orders must reach a unit
   rain_mission   mc2_10 (rain): the weather runs, quick save and load
+  support_repair  mc2_01: a lance mech is damaged (debug key Alt+6), a repair
+                 truck flies in and gets the repair order
+  support_recovery  mc2_01: a lance mech is disabled (Alt+0), the recovery
+                 team puts it back under a new pilot
   airstrike      mc2_01: support palette air strike and sensor probe; the
                  strike is called and hits
   update_notice  a newer release on a local server: the main menu notice
@@ -390,6 +394,34 @@ FLOWS["hotkeys"] = {
               held_click(2150, "End", 400, 300),           # eject cursor
     "frames": 2400,
     "check": orders_seen(10, 12, 13, 17),   # TACTICAL_ORDER_GUARD, _POWERUP, _POWERDOWN, _ATTACK_POINT
+}
+
+
+# Support palette vehicles in mc2_01: a lance mech is damaged (the debug key
+# Alt+6 hits the unit under the cursor), a repair truck flies in and is sent
+# to it
+FLOWS["support_repair"] = {
+    "args": ["-mission", "mc2_01"],
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200", "600 move 330 262"] + key(620, "6", ["Left Alt"]) + key(720, "6", ["Left Alt"]) +
+              click(900, 78, 405) +                  # support tab
+              click(950, 144, 458) + click(1000, 400, 180) +   # repair truck there
+              click(1600, 400, 180) + click(1650, 330, 262),   # select it, repair the mech
+    "frames": 2200,
+    "expect": ["[support] vehicle 182 called", "[support] vehicle 182 arrived"],
+    "check": orders_seen(22),   # TACTICAL_ORDER_REFIT
+}
+
+
+# A lance mech is disabled (debug key Alt+0 on the unit under the cursor) and
+# the recovery team's Karnov puts it back under a pilot
+FLOWS["support_recovery"] = {
+    "args": ["-mission", "mc2_01"],
+    "script": ["1 move 300 200", "600 move 330 262"] + key(620, "0", ["Left Alt"]) +
+              click(800, 78, 405) +                  # support tab
+              click(850, 104, 510) + click(900, 330, 262),     # recovery team, the mech
+    "frames": 2400,
+    "expect": ["[support] vehicle 147 called", "[support] mech recovered"],
 }
 
 
