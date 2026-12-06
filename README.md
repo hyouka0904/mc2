@@ -88,7 +88,7 @@ These features follow the upstream approach but were reimplemented on this fork'
 
 #### In upstream but not in this fork
 - The hardware T&L render path: this fork's SDL3 GPU backend works differently, so it does not apply.
-- Prebuilt Windows third-party libraries and their build guide: this fork uses vcpkg, see [Building on Windows](doc/DEVELOPMENT.md#building-on-windows).
+- Prebuilt Windows third-party libraries and their build guide: this fork uses vcpkg, see [Building on Windows](doc/dev/building.md#building-on-windows).
 - Multi-monitor window handling (displayIndex).
 
 ### License

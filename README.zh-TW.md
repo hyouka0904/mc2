@@ -88,7 +88,7 @@
 
 #### 原專案有、本 fork 沒有
 - 硬體 T&L 繪圖路徑：本 fork 的 SDL3 GPU 後端採用不同做法，不適用。
-- Windows 預編譯第三方套件與建置教學：本 fork 改用 vcpkg，見[在 Windows 上建置](doc/DEVELOPMENT.zh-TW.md#在-windows-上建置)。
+- Windows 預編譯第三方套件與建置教學：本 fork 改用 vcpkg，見[在 Windows 上建置](doc/dev/building.zh-TW.md#在-windows-上建置)。
 - 多螢幕視窗處理（displayIndex）。
 
 ### 授權

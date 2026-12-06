@@ -15,7 +15,7 @@ MechCommander 2 source port: original game code on a reimplemented GameOS layer 
 - When the user reports a **new feature** (not a bug and not a change to an existing feature), do not implement it in the same pass. Write it as a deliverable task in `doc/BACKLOG_ZH.md` (format there) and wait until the user picks it. Delete a task from the file once done; put its F number in the commit subject. Bugs and changes are fixed as usual; ask when unsure which it is.
 - After a test pre-release is published (Release workflow run by hand), update the test-version download link at the top of `README.md` and `README.zh-TW.md` to the new tag without being asked. Do it only once the release exists.
 - Roadmap work stops at each milestone in `doc/ROADMAP_MULTIPLAYER_ZH.md` until the user reports real-machine test results.
-- Save tokens: read `doc/DEVELOPMENT.md` and the roadmap by section (`grep -n '^#' <file>`, then read the range), not whole.
+- Save tokens: read only the `doc/dev/*.md` page you need (index: `doc/DEVELOPMENT.md`) and the roadmap by section (`grep -n '^#' <file>`, then read the range), not whole.
 
 ## Build and test
 
@@ -32,7 +32,7 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 - Copy a fresh `build/mc2` and `build/out/res/libmc2res_64.so` into the game directory before end-to-end tests; on Linux the library must be named `libmc2res.so` there (the game loads that name).
 - `MC2_NO_DIALOGS=1` turns dialogs into stderr; `MC2_USER_DIR` gives a fresh user folder. Flow tests fail on `STOP`, `FATAL`, `ASSERT`, `MSGBOX`, `Segmentation` and translated file names (`scripts/log_checks.py`) in the log. Release builds have no `SPEW`; use `fprintf(stderr, ...)` for messages tests check.
 - Unit tests use `tests/framework/mc2test.h` and `mc2_add_unit_test(...)`. Debug builds define `_ARMOR`.
-- Build options, deterministic mode, CI and packaging: `doc/DEVELOPMENT.md` ("Automated tests", "Packages and releases").
+- Build options, deterministic mode, CI and packaging: `doc/dev/building.md`, `doc/dev/testing.md` (tests, CI), `doc/dev/releases.md` (packages).
 
 ## Architecture
 

@@ -1,6 +1,6 @@
 # 功能與檔案索引
 
-先查相關條目，再用 `rg -n` 確認符號、呼叫端和測試。下表的程式路徑皆從 repo 根目錄起算。建置和實機測試準備見[開發說明](DEVELOPMENT.zh-TW.md)，未實作項目的依賴見[roadmap](ROADMAP_MULTIPLAYER_ZH.md)。
+先查相關條目，再用 `rg -n` 確認符號、呼叫端和測試。下表的程式路徑皆從 repo 根目錄起算。建置和實機測試準備見[開發說明](DEVELOPMENT.zh-TW.md)（索引，各主題在 `doc/dev/`），未實作項目的依賴見[roadmap](ROADMAP_MULTIPLAYER_ZH.md)。
 
 | 功能 | 入口與定位 | 狀態來源與連動 | 驗證 |
 |---|---|---|---|

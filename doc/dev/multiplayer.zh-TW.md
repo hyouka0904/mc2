@@ -1,0 +1,52 @@
+# 區網聯機
+
+[English](multiplayer.md) ｜ [開發說明](../DEVELOPMENT.zh-TW.md)
+
+## 區網聯機的實作
+
+玩家操作見[區網對戰說明書](../manual/lan-skirmish.zh-TW.md)。
+
+### 運作方式
+
+- **主機權威**：主機跑完整的模擬（AI、命中判定、傷害、任務勝負）；客端只送出指令，並顯示主機送來的狀態。客端掉線時，主機的 AI 接手他的單位；主機掉線時，客端的任務結束。
+- 傳輸層是 [ENet](../../thirdparty/enet/)（可靠／不可靠 UDP），包在 `GameOS/gameos/net/gos_net.h` 後面，遊戲碼不直接碰 ENet。
+- 星狀拓撲：客端只連主機，主機轉送。訊息是 `code/multplyr.h` 中的 `MCMSG_*` 結構，欄位一律是固定大小的型別，三個平台的位元組排列相同。
+- 房間探索和遊戲共用 UDP 27015：掃描端把查詢送到 255.255.255.255、每張網卡的子網廣播位址和 127.0.0.1，每個主機回覆自己的房間資訊。
+- `code/multplyr.cpp`：房間、名單、顏色與隊伍、聊天、載入握手。`code/multplyr_sync.cpp`：任務中的同步——單位的移動／狀態 chunk（有變動才送，10 Hz）、開火、致命傷、無線電、命中、世界事件（地雷、火焰、砲擊、佔領建築）、指令、支援單位、暫停、勝負判定。
+
+### 除錯用環境變數
+
+| 變數 | 作用 |
+|---|---|
+| `MC2_NET_LOG=2` | 標準輸出列出每一則網路訊息（預設 `1` 只列連線、加入、載入步驟等事件，`0` 關閉） |
+| `MC2_NET_STATEFILE=<檔案>` | 任務中每秒寫下所有單位的位置與狀態、擊殺／損失（客端用主機的任務時鐘），用來比對兩台電腦是否一致 |
+| `MC2_NET_TEST_ROSTER_START=<n>` | 僅測試用，每台電腦設同一個值：聯機編號從 n 開始發，少量單位也會用到高編號 |
+| `MC2_NET_TRAFFIC=<秒>` | 任務中每隔這麼多秒記下本機送出的流量：`[traffic] 時間 區間 連線數 存活單位 線上B/s 內容B/s 類型:B/s:則/s ...`（內容乘上收件人數；線上是 ENet 的總量，含標頭與重送） |
+| `MC2_PROFILE_SIM=<秒>` | 任務中記下尋路、單位更新、偵測、碰撞、任務腳本每幀的平均與最慢毫秒數（`[sim]`） |
+| `MC2_NET_TEST_CHARGE=1` | 只給自動測試用：主機在第 10 秒命令自己的單位攻擊最近的敵人 |
+| `MC2_NET_TEST_VERSION=<版本>`、`MC2_NET_TEST_PROTOCOL=<stamp>` | 只給自動測試用：假裝成另一個版本（房間廣播裡的遊戲版本、網路協定 stamp） |
+
+### 測試
+
+- `unit_net`（CTest）：本機開主機與客端，互傳 1000 個可靠封包（順序與內容）、64 KB 分片、廣播、房間探索（廣播與直接 IP）、本機網卡列舉（每個位址都能被直接 IP 查到）、連不上時的逾時。
+- `scripts/run_net_test.py game`：在同一台機器開兩個遊戲實例，用腳本操作主選單 → 開房／加入 → 任務整備 → 開始遊戲，進入 WetWork 作戰；比對兩邊的擊毀與失能狀態、擊殺數及位置。
+- `scripts/run_net_test.py game --scenario version`：主機假裝成 9.9.9 版、協定也不同；客端的房間列表要顯示「VERSION 9.9.9」，按 Join 要跳出版本對話框，而且不能連上。
+- `scripts/run_net_test.py game --scenario gamemods`：主機開啟 Mod 入門範本，它的武器資料表屬於權威部分（F9）；客端沒有 Mod。客端可以加入並看到遊戲 Mod 不同的提示，主機看到誰不同，主機按「開始」都不能開始任務。（`--scenario away` 測另一邊：主機的貼圖 Mod 只有客端部分，不提示、照常開始。）
+- `scripts/run_net_test.py game --scenario rejoin`：客端進入整備後，從簡報的 System 選單離開房間，再加入一次並整備；兩邊都要載入兩台整備好的機甲（不能沿用舊的整備）。
+- `scripts/run_net_test.py game --scenario abort`：開戰後房主從暫停選單結束任務（Abort → Yes），兩邊看到結算畫面後回到房間，客端不能再載入一次任務。
+- `scripts/run_net_test.py game --scenario hostlost`：開戰後直接結束房主的遊戲；客端要自己離開任務，回到主選單並跳出「與房主的連線已中斷」。
+- `scripts/run_net_test.py game --scenario solo`：房主用 coop 模式開房（`MC2_GAME_MODE=coop`，新模式還沒有選單入口），一個人開始，任務不能自己結束，最後從暫停選單中止。原版房間只有一人時不能開始。新模式設定在 `data/coop/`（`code/coop/coopconfig.h`），原版不讀這裡。
+- `scripts/run_net_test.py game --scenario effects`：同 solo，但 `MC2_COOP_TEST_BURN=1` 在開局 20 秒後讓主機的單位著火（持續傷害狀態效果，`code/coop/modifiers.h`），單位要燒毀，任務自己以無人獲勝結束。
+- `scripts/run_net_test.py game --scenario coop`：同 logistics，但在 coop 房間。兩人都拿到兩人份預算（`data/coop/budget.csv`），也都收到對方的出戰配置（`NetLoadout`，顯示在玩家列表下方），客端重新整備後再收到一次。
+- `scripts/run_net_test.py game --scenario ammo`：同 battle，但在 coop 房間。彈藥有限，交火會消耗，`MC2_COOP_TEST_SUPPLY=80` 把所有單位補滿，客端彈藥跟著主機（`MCMSG_AMMO_UPDATE` 每秒一次；新模式下客端不自己扣彈）。
+- `scripts/run_net_test.py game --scenario classic_ammo`：原版房間由房主取消「無限彈藥」，雖然雙方選項畫面都開著無限彈藥（那個選項只管戰役和單人任務），兩邊彈藥都要會減少。
+- `scripts/run_net_test.py game --scenario tutorial`：coop 房間的教學（`code/mptutorial.h`、`data/tutorial/coop.fit`），一個人分三次執行：進房間時的詢問、按「是」、用 Enter 和點擊翻頁、Esc 跳過、房間的「教學」按鈕重新開始；接著按「不再提示」，`options.cfg` 要記下 `ModeTutorialsOff`，重開遊戲後不再詢問。其他情境一開始就關掉詢問（`ModeTutorialsOff = 30`），以免擋住房間。
+- `scripts/run_net_test.py game --scenario mission`：兩人玩合作地圖 `coop01`（由 `scripts/build_coop_maps.py` 產生，見「合作地圖」）。雙方都要載入地圖上的敵軍（兩人份），主機的部隊衝向敵軍（`MC2_NET_TEST_CHARGE`），雙方看到的存活敵軍要一致。`MC2_COOP_TEST_OBJECTIVES=12` 讓主機每 12 秒完成下一個主要目標：各階段要依序完成（0、1、2，隱藏的第三階段觸發後是 4、5），第一波增援要離開集結點，雙方都要看到玩家勝利。開場時敵軍要一台不少（以前玩家機甲會佔掉最前面幾台敵方機甲的位置）。上面的 M2 情境都在 WetWork 上跑（`MC2_NET_TEST_MAP=mc2_m01`），以免碰到敵軍。
+- `scripts/run_net_test.py game --scenario genmap`：一個人在合作房間玩產生的地圖 `gen_poc`（先跑 `scripts/genmap_poc.py`，見「產生地圖」）。載入時要建好移動資料，敵方機甲要從山脊西側繞過北端走到東側的目標，不能穿過山脊。
+- `scripts/run_net_test.py game --scenario stress`：兩個玩家玩 `gen_stress`（`scripts/genmap_poc.py --stress 120`）：120 台敵方機甲（一個隊伍的上限）對玩家兩台。兩台電腦的聯機編號都從 130 開始，所以單位會用到 127 以上的編號（chunk 裡 8 位元）；兩邊的名單要一致、客端上每台敵機都要移動，另外照常比對位置和毀損。會印出兩台電腦的流量和每幀模擬成本。
+
+### 房間裡的版本
+
+- 房間廣播的最後是主機的遊戲版本。0.2 以前的主機送的是較短的廣播，仍然收得到，版本顯示成「< 0.2」。客端在協定 stamp 和遊戲資料雜湊都和自己相同時，才把房間標成可加入。
+- 不能加入的房間，地圖欄改顯示 `VERSION x.y.z`（版本相同但資料不同時顯示 `DIFFERENT GAME DATA`）。按 Join 不會連線，直接顯示雙方的版本。主機比較新時，房間列表的對話框有 **Download**（打開 Release 頁面）；直接輸入 IP 的面板則寫出下載位置。主機比較舊時，提示主機要更新。
+- 能不能一起玩仍然由協定 stamp（`code/multplyr_wire.h` 的 `MC2NET-12`）決定，版本字串只用來顯示。網路訊息有任何改動時，都要更新 stamp。`unit_netlayout` 會對所有訊息與封包結構的大小算出雜湊，大小變了而 stamp 沒變就失敗：先更新 stamp，再改 `tests/unit/test_netlayout.cpp` 的 `kStamp` 和 `kCurrent`（所有平台同一個值：大小在不同系統上不一樣，跨平台就無法連線）。大小不變的改動（例如 chunk 內的位元配置）仍要手動更新 stamp。
