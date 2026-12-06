@@ -29,7 +29,7 @@
 ### 測試
 
 - `unit_net`（CTest）：本機開主機與客端，互傳 1000 個可靠封包（順序與內容）、64 KB 分片、廣播、房間探索（廣播與直接 IP）、本機網卡列舉（每個位址都能被直接 IP 查到）、連不上時的逾時。
-- `scripts/run_net_test.py game`：在同一台機器開兩個遊戲實例，用腳本操作主選單 → 開房／加入 → 任務整備 → 開始遊戲，進入 WetWork 作戰；比對兩邊的擊毀與失能狀態、擊殺數及位置。
+- `scripts/run_net_test.py game`：在同一台機器開兩個遊戲實例，用腳本操作主選單 → 開房／加入 → 任務整備 → 開始遊戲，進入 WetWork 作戰。客端下移動命令（`MCMSG_PlayerOrder`），主機要印出 `[net] order ... from commander 1`，客端的單位要真的移動；比對兩邊的擊毀與失能狀態、擊殺數及位置。
 - `scripts/run_net_test.py game --scenario version`：主機假裝成 9.9.9 版、協定也不同；客端的房間列表要顯示「VERSION 9.9.9」，按 Join 要跳出版本對話框，而且不能連上。
 - `scripts/run_net_test.py game --scenario gamemods`：主機開啟 Mod 入門範本，它的武器資料表屬於權威部分（F9）；客端沒有 Mod。客端可以加入並看到遊戲 Mod 不同的提示，主機看到誰不同，主機按「開始」都不能開始任務。（`--scenario away` 測另一邊：主機的貼圖 Mod 只有客端部分，不提示、照常開始。）
 - `scripts/run_net_test.py game --scenario rejoin`：客端進入整備後，從簡報的 System 選單離開房間，再加入一次並整備；兩邊都要載入兩台整備好的機甲（不能沿用舊的整備）。

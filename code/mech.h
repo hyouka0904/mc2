@@ -407,6 +407,9 @@ class BattleMech : public Mover {
 		int32_t             ItemLocationToInvLocation[MAX_MOVER_INVENTORY_ITEMS];
 		
 		float				damageAfterDisabled;			// Stores damaged inflicted after disabled.
+		// LAN clients: critical spaces their own destroyBodyLocation hit before
+		// the host's critical hit chunk for that space came in (one bit per space)
+		unsigned short		localDestroyHits[NUM_BODY_LOCATIONS];
 															// Once we reach the threshold, BLOW the mech for real!!
 															
 		int32_t             numArmorComponents;

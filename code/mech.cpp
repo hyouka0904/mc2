@@ -1216,6 +1216,7 @@ void BattleMech::init (bool create) {
 	lowestWeaponNodeID = -2;
 	
 	damageAfterDisabled = 0.0f;
+	memset(localDestroyHits, 0, sizeof(localDestroyHits));
 	
 	for (long l = 0; l < 6; l++)
 		rotateValues[l] = 0;
@@ -6803,6 +6804,8 @@ void BattleMech::destroyBodyLocation (long bodyLocation) {
 		if (!body[bodyLocation].criticalSpaces[curSpace].hit)
 			if (body[bodyLocation].criticalSpaces[curSpace].inventoryID != 255) {
 					body[bodyLocation].criticalSpaces[curSpace].hit = true;
+					if (MPlayer && !MPlayer->isServer())
+						localDestroyHits[bodyLocation] |= (unsigned short)(1 << curSpace);
 					hitInventoryItem(body[bodyLocation].criticalSpaces[curSpace].inventoryID);
 				//}
 			}
@@ -6915,10 +6918,27 @@ void BattleMech::calcCriticalHit (long hitLocation) {
 
 void BattleMech::handleCriticalHit (long bodyLocation, long criticalSpace) {
 
-	if (criticalSpace == 15)
+	if ((bodyLocation < 0) || (bodyLocation >= NUM_BODY_LOCATIONS))
+		return;
+	if (criticalSpace == 15) {
 		destroyBodyLocation(bodyLocation);
-	else
-		hitInventoryItem(body[bodyLocation].criticalSpaces[criticalSpace].inventoryID);
+		return;
+	}
+	if (criticalSpace >= NumLocationCriticalSpaces[bodyLocation])
+		return;
+
+	//------------------------------------------------------------------
+	// Mark the space hit as the host did, or destroying the location
+	// later hits the item a second time. The host only rolls critical
+	// hits while the location stands, so when this client destroyed the
+	// location first, that already counted as this hit.
+	unsigned short spaceBit = (unsigned short)(1 << criticalSpace);
+	if (localDestroyHits[bodyLocation] & spaceBit) {
+		localDestroyHits[bodyLocation] &= (unsigned short)~spaceBit;
+		return;
+	}
+	body[bodyLocation].criticalSpaces[criticalSpace].hit = true;
+	hitInventoryItem(body[bodyLocation].criticalSpaces[criticalSpace].inventoryID);
 }
 
 //---------------------------------------------------------------------------

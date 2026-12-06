@@ -126,6 +126,7 @@ AWAY = (330, 28)              # room: Away / I'm back
 SYSTEM = (702, 28)            # room: System menu
 SYSTEM_CLOSE = (402, 379)     # System menu: Close
 MAP_INFO = (700, 175)         # room: Map Info
+CLIENT_MOVE_TO = (300, 200)   # mission: terrain up and left of the screen centre
 MAP_INFO_CLOSE = (555, 436)   # Map Info dialog: Close
 UNLIMITED_AMMO = (519, 425)   # room: Unlimited Ammo check box (host)
 TUTORIAL_YES = (255, 338)     # new modes' tutorial question: Yes
@@ -264,7 +265,7 @@ def load_state(path):
 
 
 def check(host_dir, client_dir, host_status, client_status, logistics=False, away=False, rejoin=False,
-          abort=False, mission=False):
+          abort=False, mission=False, client_order=False):
     problems = []
     host_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
     client_log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
@@ -382,6 +383,17 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
     if k_common and h_kills[k_common[-1]] != c_kills[k_common[-1]]:
         problems.append("kills differ at %d: host %s client %s" %
                         (k_common[-1], h_kills[k_common[-1]], c_kills[k_common[-1]]))
+    if client_order:
+        # the client's own order goes through the host (sendPlayerOrder,
+        # handlePlayerOrder) and its units move on both machines
+        if "[net] order " not in host_log or " from commander 1 " not in host_log:
+            problems.append("host never got an order from the client")
+        client_team = {i: u for i, u in h_units[common[0]].items() if u[4] == 1}
+        moved = [i for i in client_team
+                 if i in h_units[last] and math.hypot(h_units[last][i][0] - client_team[i][0],
+                                                      h_units[last][i][1] - client_team[i][1]) >= 100]
+        if not moved:
+            problems.append("the client's units did not move (%d tracked)" % len(client_team))
     print("  %d seconds compared, %d units knocked out, max distance %.0f, kills %s" %
           (len(common), knocked_out, worst[0], " ".join(h_kills.get(last, [])[:2])))
     return problems
@@ -1003,7 +1015,12 @@ def main():
             client, client_dir = start("client", join_room_script() + prepare_mech(2200), STRESS_CLIENT_FRAMES,
                                        game_dir, out, args.renderer, display, dict(STRESS_ENV))
         else:
-            client, client_dir = start("client", join_room_script() + prepare_mech(2200), CLIENT_FRAMES, game_dir, out,
+            script = join_room_script() + prepare_mech(2200)
+            if args.scenario == "battle":
+                # the client's mission runs from about frame 6700: select its
+                # units (E: all on screen) and send them across the terrain
+                script += ["7300 key E"] + click(7330, *CLIENT_MOVE_TO)
+            client, client_dir = start("client", script, CLIENT_FRAMES, game_dir, out,
                                        args.renderer, display, {})
         if hostlost:
             # a crash, not a goodbye: the client only notices the silence
@@ -1060,7 +1077,7 @@ def main():
         problems = check_hostlost(client_dir, statuses["client"])
     else:
         problems = check(host_dir, client_dir, statuses["host"], statuses["client"], logistics, away, rejoin,
-                         abort, args.scenario in ("mission", "stress"))
+                         abort, args.scenario in ("mission", "stress"), args.scenario == "battle")
         if coop:
             problems += check_coop(host_dir, client_dir)
         if args.scenario == "ammo":

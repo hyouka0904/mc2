@@ -762,6 +762,14 @@ void MultiPlayer::handlePlayerOrder (NETPLAYER sender, MCMSG_PlayerOrder* msg) {
 	}
 	else
 		mover->handleTacticalOrder(order);
+	// once per player, so the battle test sees a client's order arrive
+	static bool logged[MAX_MC_PLAYERS] = {};
+	const long cid = findPlayer(sender);
+	if ((cid >= 0) && (cid < MAX_MC_PLAYERS) && !logged[cid]) {
+		logged[cid] = true;
+		printf("[net] order %d from commander %ld for unit %d\n", (int)order.code, cid, (int)msg->moverIndex);
+		fflush(stdout);
+	}
 }
 
 //---------------------------------------------------------------------------

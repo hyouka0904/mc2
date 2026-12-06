@@ -123,6 +123,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-06）
 
+- 再量覆蓋率後補測試：對戰情境加上客端下移動命令（主機收到命令、客端單位移動）。這個測試抓到聯機不同步：主機送來的致命傷在客端沒有把那一格標成已命中，客端之後自己摧毀部位時同一個零件會再扣一次，引擎提早壞掉，客端比主機早停機或主機根本沒停機（大約每 4–6 場一次）。修正：客端收到致命傷時照主機標記已命中；如果客端已經先摧毀那個部位，這次致命傷就當作已經算過。對戰情境連跑 8 場都通過，ctest 33/33，全套 e2e 24 項通過。
 - 完善測試（e6c06a8、f8ba733）：記憶體流程 `memory_missions`、`memory_rooms`（只跑 GL；GPU 的增加來自 SDL Vulkan 描述子池）；`unit_stuff` 跑原版 Stuff 自我測試和 GameOS 檔案函式（25 項）。修掉 `FileStream`／`DynamicMemoryStream::WriteBytes` 沒覆寫基底、`FileStream::Close` 重複釋放、`"rwb"` 開檔模式、檔案路徑不轉 `\`、`NotationFile` 的除錯 PAUSE；照原版註解讓 ABL 指定速度時機甲依步行／跑步速度選動作。聯機位置比對跳過機器卡住後的第一秒。ctest 33/33，全套 23 項通過。之前的遊玩記憶體洩漏、ASan＋UBSan 修正見 `git log`。
 - CI 縮短（c0f0bbb、3f62973、859c980）：e2e 分 3 片、mc2srcdata 依上游 commit 快取、建置產物先上傳再跑單元測試、地圖在背景產生；Windows 改 Ninja＋sccache、vcpkg 快取。整體 11.6 → 9.2 分鐘（Linux 建置 3:08＋e2e 4:51；macOS 8:09；Windows 9:08 最長，其中建置 422 秒，sccache 第一次是冷的）。`net-effects` 在 CI 偶發主機結束碼 1：找到原因是測試腳本隨機挑 Xvfb 顯示編號，撞到同時在跑的另一個測試時，遊戲會接到別人的 X 伺服器，對方結束時遊戲跟著以 1 結束（已確認 X 斷線的結束碼是 1）；改用 `Xvfb -displayfd` 由伺服器自己挑空號，失敗時印出的 log 也包含 X 斷線和 crash 行。全套 e2e 23 項通過。
 - L4 中文輸入法：輸入框有焦點時開 SDL3 文字輸入，輸入法送出的中文進框（ASCII 照舊走按鍵），沒有輸入框要求就關掉；玩家名稱、部隊名稱改成允許輸入法（依路線圖）；Windows manifest 設 UTF-8 程式碼頁；輸入腳本 `text`、流程 `mp_player_prefs_ime`（英文、繁中通過）、`unit_win_manifest`（只在 Windows）。順便修了流程測試裡開房間的流程共用 27015 埠、同時跑會互相搶（改成各自隨機埠）。ctest 33/33。
