@@ -55,9 +55,9 @@ PY = sys.executable
 
 # Seconds each job usually takes on a CI runner (4 CPUs), to balance shards
 # and start the long ones first. Unknown jobs count as 50.
-TYPICAL = {"smoke-gl": 35, "smoke-gpu": 35, "shots-gl": 40, "shots-gpu": 85,
-           "flows-gl": 80, "flows-gpu": 160, "net-stress": 60, "net-version": 15,
-           "net-tutorial": 25}
+TYPICAL = {"smoke-gl": 31, "smoke-gpu": 32, "shots-gl": 32, "shots-gpu": 102,
+           "flows-gl": 107, "flows-gpu": 150, "net-stress": 62, "net-solo": 58,
+           "net-version": 11, "net-tutorial": 22, "net-gamemods": 25}
 
 
 # Mesa's software renderers start a thread per CPU in every game; one each

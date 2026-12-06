@@ -65,18 +65,7 @@ jobs:
           cmake --build build -j"$(nproc)"
           ccache --show-stats | head -20
 
-      - name: Unit and tool tests
-        run: ctest --test-dir build --output-on-failure
-
-      - name: No SDL2 / shared SDL3 left in the binaries; OpenGL only in the game
-        run: |
-          for b in build/mc2 build/out/text_tool/text_tool; do
-            if ldd "$b" | grep -i sdl; then echo "unexpected SDL shared library in $b"; exit 1; fi
-          done
-          for b in build/out/data_tools/*; do
-            if ldd "$b" | grep -iE 'libGL|libOpenGL|libGLEW'; then echo "unexpected OpenGL library in $b"; exit 1; fi
-          done
-
+      # Before the unit tests, so the e2e shards start sooner
       - name: Upload binaries
         if: matrix.build_type == 'RelWithDebInfo'
         uses: actions/upload-artifact@v4
@@ -94,6 +83,18 @@ jobs:
             build/out/tools/mc2mod/mc2mod
             build/shaders_out/
 
+      - name: Unit and tool tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: No SDL2 / shared SDL3 left in the binaries; OpenGL only in the game
+        run: |
+          for b in build/mc2 build/out/text_tool/text_tool; do
+            if ldd "$b" | grep -i sdl; then echo "unexpected SDL shared library in $b"; exit 1; fi
+          done
+          for b in build/out/data_tools/*; do
+            if ldd "$b" | grep -iE 'libGL|libOpenGL|libGLEW'; then echo "unexpected OpenGL library in $b"; exit 1; fi
+          done
+
   e2e:
     # The game data, then every end-to-end test headless (Xvfb + Mesa:
     # OpenGL on llvmpipe, SDL3 GPU on lavapipe with validation layers):
@@ -107,16 +108,35 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
 
+      # The game data changes rarely: keep a checkout (without .git) per
+      # upstream commit instead of fetching 1.7 GB of LFS files every run.
+      - name: Game data revision
+        id: srcdata
+        run: echo "sha=$(git ls-remote https://github.com/alariq/mc2srcdata HEAD | cut -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the game data
+        id: srcdata-cache
+        uses: actions/cache@v4
+        with:
+          path: mc2srcdata
+          key: mc2srcdata-${{ steps.srcdata.outputs.sha }}
+
       - name: Checkout game data
+        if: steps.srcdata-cache.outputs.cache-hit != 'true'
         uses: actions/checkout@v4
         with:
           repository: alariq/mc2srcdata
+          ref: ${{ steps.srcdata.outputs.sha }}
           path: mc2srcdata
           lfs: true
+
+      - name: Drop the data checkout's git folder (not cached)
+        if: steps.srcdata-cache.outputs.cache-hit != 'true'
+        run: rm -rf mc2srcdata/.git
 
       - uses: actions/download-artifact@v4
         with:
@@ -141,8 +161,8 @@ jobs:
           scripts/prepare_game_dir.sh build mc2srcdata game
           python3 scripts/build_language_pack.py game --all
 
-      - name: End-to-end tests (shard ${{ matrix.shard }} of 2)
-        run: python3 scripts/run_e2e.py game --srcdata mc2srcdata --out e2e --shard ${{ matrix.shard }}/2
+      - name: End-to-end tests (shard ${{ matrix.shard }} of 3)
+        run: python3 scripts/run_e2e.py game --srcdata mc2srcdata --out e2e --shard ${{ matrix.shard }}/3
 
       - name: Upload captures and logs
         if: always()
@@ -211,6 +231,15 @@ jobs:
       VCPKG_DEFAULT_TRIPLET: x64-windows-static-md
     steps:
       - uses: actions/checkout@v4
+
+      # vcpkg keeps the packages it built as archives; restoring them turns
+      # the install into an unpack
+      - name: Restore the vcpkg archives
+        uses: actions/cache@v4
+        with:
+          path: ~\AppData\Local\vcpkg\archives
+          key: vcpkg-x64-windows-static-md-zlib-glew-freetype-${{ hashFiles('.github/workflows/ci.yml') }}
+          restore-keys: vcpkg-x64-windows-static-md-zlib-glew-freetype-
 
       - name: Install dependencies
         shell: pwsh
