@@ -634,6 +634,7 @@ void MultiPlayer::updateSessionScan (void) {
 			NETLOG(1, "found room \"%s\" at %s", beacon.name, room.address.c_str());
 		}
 		MC2Session& s = sessionList[index];
+		const MC2Session before = s;
 		memset(&s, 0, sizeof(MC2Session));
 		CopyString(s.name, beacon.name, MAXLEN_SESSION_NAME);
 		CopyString(s.map, beacon.map, MAXLEN_MAP_NAME);
@@ -650,7 +651,7 @@ void MultiPlayer::updateSessionScan (void) {
 		}
 		// The game part of the host's mods (F9): rooms stay joinable, the
 		// game cannot start until it matches; client-only mods never count
-		if (room.payload.size() >= sizeof(NetBeacon)) {
+		if (room.payload.size() >= offsetof(NetBeacon, gameMode)) {
 			char mods[sizeof(beacon.mods) + 1];
 			CopyString(mods, beacon.mods, sizeof(mods));
 			CopyString(s.mods, mods, sizeof(s.mods));
@@ -660,6 +661,14 @@ void MultiPlayer::updateSessionScan (void) {
 				NETLOG(1, "room \"%s\" uses other game mods (%s; ours: %s)", beacon.name,
 					s.mods[0] ? s.mods : "none", ours.empty() ? "none" : ours.c_str());
 			}
+		}
+		// The room's game mode (F13), for the room list
+		if (room.payload.size() >= sizeof(NetBeacon)) {
+			s.modeKnown = true;
+			s.gameMode = (char)beacon.gameMode;
+			s.missionType = (char)beacon.missionType;
+			if (newRoom || !before.modeKnown || before.gameMode != s.gameMode || before.missionType != s.missionType)
+				NETLOG(1, "room \"%s\" mode %d type %d", beacon.name, s.gameMode, s.missionType);
 		}
 		// The data hash only depends on the installed data, so once is enough.
 		static unsigned int localDataHash = ComputeDataHash();
@@ -782,6 +791,8 @@ void MultiPlayer::refreshDiscoveryInfo (void) {
 	CopyString(beacon.gameVersion, NetGameVersion(), sizeof(beacon.gameVersion));
 	CopyString(beacon.mods, gos_ModsGameSummary().c_str(), sizeof(beacon.mods));
 	beacon.modsHash = gos_ModsGameHash();
+	beacon.gameMode = (unsigned char)missionSettings.gameMode;
+	beacon.missionType = (unsigned char)missionSettings.missionType;
 	net->setDiscoveryPayload(&beacon, sizeof(beacon));
 }
 

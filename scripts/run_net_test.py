@@ -247,6 +247,18 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
     return proc, work
 
 
+def check_room_mode(client_dir, mode):
+    """The room list learns the room's game mode from the host's answer (F13):
+    coop::GameMode, 0 for the original game, 1 for co-op."""
+    log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
+    found = re.findall(r'\[net\] room "[^"]*" mode (\d+) type (\d+)', log)
+    if not found:
+        return ["client: the room list did not get the room's game mode"]
+    if int(found[-1][0]) != mode:
+        return ["client: the room list shows game mode %s, expected %d" % (found[-1][0], mode)]
+    return []
+
+
 def check_match_stats(client_dir):
     """Hold-Tab stats panel (F12) on the client: it opens and closes with Tab
     and lists both players with the numbers the host sent."""
@@ -1199,9 +1211,9 @@ def main():
         problems = check(host_dir, client_dir, statuses["host"], statuses["client"], logistics, away, rejoin,
                          abort, args.scenario in ("mission", "stress"), args.scenario == "battle")
         if args.scenario == "battle":
-            problems += check_match_stats(client_dir)
+            problems += check_match_stats(client_dir) + check_room_mode(client_dir, 0)
         if coop:
-            problems += check_coop(host_dir, client_dir)
+            problems += check_coop(host_dir, client_dir) + check_room_mode(client_dir, 1)
         if args.scenario == "ammo":
             problems += check_ammo(host_dir, client_dir)
         if args.scenario == "classic_ammo":

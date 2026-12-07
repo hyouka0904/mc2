@@ -204,6 +204,21 @@ public:
 private:
     void renderLobbyAction(aButton& button, int labelId, int xOffset, int yOffset);
     void renderHoverLabel();
+    // F13: the room's game mode, a list in the map-name row (host picks,
+    // the others see it). Picking a mode loads its first map.
+    void renderModeSelector();
+    bool updateModeSelector();   // true: the click was the selector's
+    long currentModeKey();
+    GUI_RECT modeBoxRect();
+    GUI_RECT modeListRect(const GUI_RECT& box);
+    bool modeListOpen = false;
+    long modeCount = -1;         // -1: not read yet
+    long modeKeys[16];
+    char modeMaps[16][64];
+    long modeBoxWidth = 0;       // the widest mode name
+    bool modeSwallowRelease = false; // the click's release is ours too
+    char modeKeyMap[64] = "";   // the map currentModeKey() last read
+    long modeKeyCached = 0;
     void renderTeamDrops(int playerCount);
     bool prepareLoadout();
     bool preparationValid();

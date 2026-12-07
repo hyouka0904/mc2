@@ -13,6 +13,7 @@ MPGameBrowser.cpp			: Implementation of the MPGameBrowser component.
 #include "../res/resource.h"
 #include "lanaddresses.h"
 #include"multplyr.h"
+#include "coop/coopconfig.h"
 #include"mechbayscreen.h"
 #include "net/gos_net.h"
 #include "update/gos_update.h"
@@ -563,6 +564,7 @@ aGameListItem& aGameListItem::operator=( const aGameListItem& src )
 	gameName = src.gameName;
 	numPlayers = src.numPlayers;
 	mapName = src.mapName;
+	modeName = src.modeName;
 	latency = src.latency;
 	allTechRect = src.allTechRect;
 	gameNameRect = src.gameNameRect;
@@ -575,6 +577,7 @@ aGameListItem& aGameListItem::operator=( const aGameListItem& src )
 	addChild(&gameName);
 	addChild(&numPlayers);
 	addChild(&mapName);
+	addChild(&modeName);
 	addChild(&latency);
 	addChild(&allTechRect);
 	addChild(&gameNameRect);
@@ -710,12 +713,18 @@ long aGameListItem::init( FitIniFile* file, const char* blockName )
 
 	pingIcon.init( file, "Static1" );
 
+	// the mode at the right end of the room name column (F13)
+	modeName.init(file, "Text0");
+	modeName.setAlignment(1);
+	modeName.resize(gameNameRect.globalRight() - 6 - modeName.globalX(), (long)modeName.height());
+
 	aObject::init(0, 0, width, height);
 	
 	addChild(&allTechGraphic);
 	addChild(&gameName);
 	addChild(&numPlayers);
 	addChild(&mapName);
+	addChild(&modeName);
 	addChild(&latency);
 	addChild(&allTechRect);
 	addChild(&gameNameRect);
@@ -740,6 +749,12 @@ void aGameListItem::setSessionInfo( MC2Session* pSession )
 	else
 		mapName.setText( pSession->map );
 	
+	if ( pSession->modeKnown )
+		modeName.setText( pSession->gameMode == coop::MODE_COOP ? IDS_MP_LM_COOP
+			: IDS_MP_LM_TYPE0 + pSession->missionType );
+	else
+		modeName.setText( "" );
+
 	char tmp[256];
 	sprintf( tmp, "%d/%d", pSession->numPlayers, pSession->maxPlayers );
 	numPlayers.setText( tmp );
@@ -805,6 +820,7 @@ void aGameListItem::update()
 	gameName.setState(getState());
 	numPlayers.setState(getState());
 	mapName.setState(getState());
+	modeName.setState(getState());
 	latency.setState(getState());
 	aListItem::update();
 }

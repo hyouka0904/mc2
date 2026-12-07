@@ -33,6 +33,8 @@ language pack (zh-TW, ...):
   mech_swap      'Mech lab: drag a weapon onto one of the same shape to swap
   mp_connection_back  Multiplayer connection type: Back, and System -> Back to
                  main menu without the leave-room question
+  mp_mode          host a room alone, pick co-op in the room's mode list;
+                 LOAD MAP then lists only co-op maps
   mp_player_prefs  host a room alone, Player Preferences: name, base and
                  stripe colours, insignia, Accept; options.cfg keeps them
   mp_player_prefs_ime  the player name typed with an input method (Chinese)
@@ -728,6 +730,17 @@ FLOWS["debug_keys_off"] = {
     "script": ["1 move 512 300"] + combo(300, "X") + combo(400, "Z") + combo(500, "W"),
     "frames": 700,
     "forbid": ["Saved game", "Loaded game", "[debug] cheat win"],
+}
+# Room game mode list (F13): the host opens it in the map name row, picks
+# co-op (the last mode), the room loads the mode's first map (No to the
+# mode's tutorial question), and LOAD MAP lists that mode's maps only
+FLOWS["mp_mode"] = {
+    "args": [],
+    "env": {"MC2_NET_TEST_PORT": "0"},
+    "script": host_room() + click(1300, 755, 72) + ["1340 move 755 205"] + click(1400, 755, 205) +
+              click(1500, 399, 338) + click(1600, 700, 120),
+    "frames": 1900,
+    "expect": ["[room] mode 60155 map coop01", "[room] map list: 1 headings"],
 }
 # Hold-Tab match stats panel (F12): shown while Tab is held, gone on release;
 # Q switches the control panel tab (it was Tab)

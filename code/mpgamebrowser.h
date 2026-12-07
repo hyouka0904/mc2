@@ -68,6 +68,7 @@ protected:
 	aStyle3TextListItem gameName;
 	aStyle3TextListItem numPlayers;
 	aStyle3TextListItem mapName;
+	aStyle3TextListItem modeName;	// F13: the room's game mode, right in the name column
 	aTextListItem latency;
 	aRect allTechRect;
 	aRect gameNameRect;

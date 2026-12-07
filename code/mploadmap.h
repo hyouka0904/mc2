@@ -48,6 +48,16 @@ public:
 
 	static void			getMapNameFromFile( const char* pFileName, char* pBuffer, long bufferLength );
 
+	// F13: a map's game mode is its heading in the map list: IDS_MP_LM_COOP
+	// for co-op maps, otherwise IDS_MP_LM_TYPE0 + its MissionType (0 when
+	// the file cannot be read or is not a multiplayer map).
+	static long			mapModeKey( const char* pFileName );
+	// The modes the map list offers (Multi.csv, then loose multiplayer
+	// maps), each with its first map. Returns how many.
+	static long			listModes( long* keys, char (*firstMaps)[64], long maxModes );
+	// Only list maps of this mode (0: every map).
+	void				setModeFilter( long key ) { modeFilter = key; }
+
 
 
 
@@ -64,6 +74,7 @@ private:
 	EString					selMapName;
 
 	bool					bIsSingle;
+	long					modeFilter;
 
 
 

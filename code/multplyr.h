@@ -234,6 +234,9 @@ typedef struct _MC2Session {
 	bool			compatible;		// same network protocol and game data as ours
 	bool			modsDiffer;		// the host's mods change the game differently than ours (game part)
 	char			mods[96];		// the host's mods with a game part ("" = none)
+	bool			modeKnown;		// the host sent its game mode (F13; not before MC2NET-14)
+	char			gameMode;		// coop::GameMode
+	char			missionType;	// the map's MissionType
 } MC2Session;
 
 // Why a room cannot be joined, for the error dialog: false when it can.

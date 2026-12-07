@@ -35,6 +35,10 @@ typedef struct _NetBeacon {
 	// player sees or hears are left out.
 	char			mods[96];
 	unsigned int	modsHash;
+	// Added in MC2NET-14 (F13): the room's game mode for the room list:
+	// coop::GameMode and the map's MissionType.
+	unsigned char	gameMode;
+	unsigned char	missionType;
 } NetBeacon;
 #define NET_BEACON_MIN_SIZE		offsetof(NetBeacon, gameVersion)
 

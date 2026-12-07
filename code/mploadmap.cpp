@@ -46,6 +46,7 @@ MPLoadMap::MPLoadMap()
 
 	status = RUNNING;
 	helpTextArrayID = 6;
+	modeFilter = 0;
 }
 
 MPLoadMap::~MPLoadMap()
@@ -165,6 +166,14 @@ void MPLoadMap::seedDialog( bool bSeedSingle )
 	else 
 	{
 		seedFromFile( "Multi" );
+		long headings = 0;
+		for ( int i = 0; i < mapList.GetItemCount(); i++ )
+		{
+			const long id = mapList.GetItem( i )->getID();
+			headings += id == IDS_MP_LM_COOP || (id >= IDS_MP_LM_TYPE0 && id <= IDS_MP_LM_TYPE0 + 9);
+		}
+		fprintf( stderr, "[room] map list: %ld headings, %ld lines (mode %ld)\n", headings,
+			(long)mapList.GetItemCount(), modeFilter );
 	}
 
 	statics[18].setTexture( (unsigned long)NULL );
@@ -190,6 +199,8 @@ void MPLoadMap::addFile( const char* pFileName, bool bSeedSingle )
 			bool bSingleResult = (bSingle != 0);
 			if ( (result == NO_ERR) && (bSingleResult == bSeedSingle) )
 			{
+				if ( !bSeedSingle && modeFilter && mapModeKey( pFileName ) != modeFilter )
+					return;	// another game mode (F13)
 
 				char* pExt = (char*)strstr( pFileName, ".fit" );
 				if ( !pExt  )
@@ -259,6 +270,77 @@ void MPLoadMap::addFile( const char* pFileName, bool bSeedSingle )
 			}
 		}
 	}
+}
+
+long MPLoadMap::mapModeKey( const char* pFileName )
+{
+	char name[256];
+	snprintf( name, sizeof(name), "%s", pFileName );
+	if ( char* ext = strstr( name, ".fit" ) )
+		*ext = '\0';
+	else if ( char* ext2 = strstr( name, ".FIT" ) )
+		*ext2 = '\0';
+	FullPathFileName path;
+	path.init( missionPath, name, ".fit" );
+	FitIniFile file;
+	if ( NO_ERR != file.open( path ) || NO_ERR != file.seekBlock( "MissionSettings" ) )
+		return 0;
+	unsigned long single = 0;
+	if ( NO_ERR != file.readIdULong( "IsSinglePlayer", single ) || single )
+		return 0;	// not a multiplayer map
+	unsigned long type = 0;
+	file.readIdULong( "MissionType", type );
+	char gameMode[32] = "";
+	file.readIdString( "GameMode", gameMode, 31 );
+	return coop::ModeFromName( gameMode ) == coop::MODE_COOP ? IDS_MP_LM_COOP : IDS_MP_LM_TYPE0 + (long)type;
+}
+
+long MPLoadMap::listModes( long* keys, char (*firstMaps)[64], long maxModes )
+{
+	// the maps the dialog lists: Multi.csv, then the loose multiplayer .fit
+	// files (the new modes' maps)
+	long count = 0;
+	auto add = [&]( const char* fileName )
+	{
+		const long key = mapModeKey( fileName );
+		if ( !key || count >= maxModes )
+			return;
+		for ( long i = 0; i < count; i++ )
+			if ( keys[i] == key )
+				return;
+		keys[count] = key;
+		snprintf( firstMaps[count], 64, "%.63s", fileName );
+		if ( char* ext = strstr( firstMaps[count], ".fit" ) )
+			*ext = '\0';
+		count++;
+	};
+	FullPathFileName path;
+	path.init( missionPath, "Multi", ".csv" );
+	CSVFile csv;
+	if ( NO_ERR == csv.open( path ) )
+	{
+		char fileName[255];
+		for ( int row = 1; NO_ERR == csv.readString( row, 1, fileName, 255 ); row++ )
+		{
+			path.init( missionPath, fileName, ".fit" );
+			if ( fileExists( path ) )
+				add( fileName );
+		}
+	}
+	char findString[512];
+	snprintf( findString, sizeof(findString), "%s*.fit", missionPath );
+	WIN32_FIND_DATA findResult;
+	HANDLE searchHandle = FindFirstFile( findString, &findResult );
+	if ( searchHandle != INVALID_HANDLE_VALUE )
+	{
+		do
+		{
+			if ( (findResult.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 )
+				add( findResult.cFileName );
+		} while ( FindNextFile( searchHandle, &findResult ) != 0 );
+	}
+	FindClose( searchHandle );
+	return count;
 }
 
 void MPLoadMap::seedFromFile( const char* pFileName )
