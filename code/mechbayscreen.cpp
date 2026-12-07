@@ -287,7 +287,7 @@ void MechBayScreen::render(int xOffset, int yOffset)
 		// what to do instead.
 		GUI_RECT panel = { 18 + xOffset, 58 + yOffset, 536 + xOffset, 292 + yOffset };
 		drawRect( panel, 0xff000000 );
-		drawEmptyRect( panel, 0xff005392, 0xff005392 );
+		drawEmptyRect( panel, 0xff925300, 0xff925300 );
 		GUI_RECT money = { 440 + xOffset, 4 + yOffset, 612 + xOffset, 40 + yOffset };
 		drawRect( money, 0xff000000 );
 		char hint[512];

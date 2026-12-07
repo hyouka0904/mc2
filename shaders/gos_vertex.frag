@@ -14,7 +14,7 @@ GOS_SAMPLER(0) uniform sampler2D tex1;
 
 void main(void)
 {
-    PREC vec4 c = Color;
+    PREC vec4 c = Color.bgra;	// D3D colours are BGRA in memory (as gos_tex_vertex)
 #ifdef ENABLE_TEXTURE1
     c *= texture(tex1, Texcoord);
 #endif

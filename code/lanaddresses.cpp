@@ -52,7 +52,7 @@ void RenderLanAddressList(aText& line)
 
     const GUI_RECT bounds = {left, top, left + width, top + height};
     drawRect(bounds, 0xf0000000);
-    drawEmptyRect(bounds, 0xff1e94ff, 0xff1e94ff); // orange (BGR)
+    drawEmptyRect(bounds, 0xffff941e, 0xffff941e); // orange
     long y = top + padding;
     for (size_t i = 0; i < itfs.size(); ++i, y += rowHeight) {
         // The default-route address comes first: brighter than the rest.

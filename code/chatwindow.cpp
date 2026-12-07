@@ -314,7 +314,7 @@ void ChatWindow::render( int xOffset, int yOffset )
         rect.right += xOffset;
         rect.top += yOffset;
         rect.bottom += yOffset;
-        drawRect(rect, target == audience ? 0xff23495a : 0xff151b20);
+        drawRect(rect, target == audience ? 0xff5a4923 : 0xff201b15);
         char label[132];
         if (!row && target >= 0 && !validRecipient())
             cLoadString(IDS_MP_CHAT_RECIPIENT_MISSING, label, sizeof(label) - 1);

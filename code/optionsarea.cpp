@@ -1536,11 +1536,11 @@ void OptionsGamePlay::renderTextButton( const GUI_RECT& r, const char* text, boo
 {
 	const long mx = userInput->getMouseX(), my = userInput->getMouseY();
 	const bool hovered = clickable && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
-	// Colors as the check box labels; geometry colors are BGR
+	// Colors as the check box labels
 	const DWORD foreground = hovered ? 0xffffb14a : clickable ? 0xffff941e : 0xff858585;
 	if ( clickable )
 	{
-		const DWORD border = hovered ? 0xff4ab1ff : 0xff1e94ff;
+		const DWORD border = hovered ? 0xffffb14a : 0xffff941e;
 		drawEmptyRect( r, border, border );
 	}
 	DWORD width, height;
@@ -1744,7 +1744,7 @@ void OptionsMods::button( const GUI_RECT& r, const char* s, bool clickable )
 {
 	const bool hovered = clickable && pointIn( r );
 	const DWORD foreground = hovered ? 0xffffb14a : clickable ? 0xffff941e : 0xff858585;
-	const DWORD border = hovered ? 0xff4ab1ff : clickable ? 0xff1e94ff : 0xff858585;
+	const DWORD border = hovered ? 0xffffb14a : clickable ? 0xffff941e : 0xff858585;
 	drawEmptyRect( r, border, border );
 	DWORD width, height;
 	font.getSize( width, height, s );
@@ -1766,21 +1766,21 @@ void OptionsMods::render()
 
 	// the list
 	GUI_RECT list = { area.left + 8, area.top + 31, area.right - 8, area.top + 34 + VISIBLE_ROWS * ROW_HEIGHT };
-	drawEmptyRect( list, 0xff1e94ff, 0xff1e94ff );
+	drawEmptyRect( list, 0xffff941e, 0xffff941e );
 	for ( int i = firstRow; i < (int)mods.size() && i < firstRow + VISIBLE_ROWS; i++ )
 	{
 		const gos_ModInfo& m = mods[i];
 		const GUI_RECT r = rowRect( i );
 		if ( i == selected )
-			drawRect( r, 0xff082a4a );
+			drawRect( r, 0xff4a2a08 );
 		const bool usable = m.problem.empty() && canChange();
 		const bool on = m.id.empty() ? false : isOn( m.id );
 		GUI_RECT box = { r.left + 2, r.top + 2, r.left + 14, r.top + 14 };
-		drawEmptyRect( box, usable ? 0xff1e94ff : 0xff858585, usable ? 0xff1e94ff : 0xff858585 );
+		drawEmptyRect( box, usable ? 0xffff941e : 0xff858585, usable ? 0xffff941e : 0xff858585 );
 		if ( on )
 		{
 			GUI_RECT tick = { box.left + 3, box.top + 3, box.right - 2, box.bottom - 2 };
-			drawRect( tick, usable ? 0xff1e94ff : 0xff858585 );
+			drawRect( tick, usable ? 0xffff941e : 0xff858585 );
 		}
 		text( inLanguage( m.names, m.name ).c_str(), r.left + 22, r.top + 2, 300, 14, m.problem.empty() ? white : grey );
 		text( m.version.c_str(), r.left + 330, r.top + 2, 70, 14, grey );
@@ -1995,7 +1995,7 @@ void OptionsHotKeys::renderPadButton( int which )
 	const long mx = userInput->getMouseX(), my = userInput->getMouseY();
 	const bool hovered = !bShowDlg && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
 	const DWORD foreground = hovered ? 0xffffb14a : 0xffff941e;
-	const DWORD border = hovered ? 0xff4ab1ff : 0xff1e94ff;
+	const DWORD border = hovered ? 0xffffb14a : 0xffff941e;
 	drawEmptyRect( r, border, border );
 	DWORD width, height;
 	padFont.getSize( width, height, text );

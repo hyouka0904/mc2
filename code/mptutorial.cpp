@@ -11,9 +11,9 @@
 #include <algorithm>
 #include <cstdio>
 
-// Untextured geometry takes BGR colours, text ARGB (see renderHoverLabel).
-static const DWORD kFrameBGR = 0xff00d0ff;		// yellow frame
-static const DWORD kBorderBGR = 0xff1e94ff;		// orange border
+// Frame and border colours (ARGB, as the text).
+static const DWORD kFrame = 0xffffd000;		// yellow frame
+static const DWORD kBorder = 0xffff941e;		// orange border
 static const DWORD kText = 0xffffffff;
 static const DWORD kHint = 0xffb0b0b0;
 static const DWORD kLabel = 0xffff941e;			// orange label
@@ -124,7 +124,7 @@ void ModeTutorial::render()
 		const GUI_RECT screen = {0, 0, Environment.screenWidth, Environment.screenHeight};
 		drawRect(screen, 0x90000000);
 		drawRect(kAskBox, 0xf0000000);
-		drawEmptyRect(kAskBox, kBorderBGR, kBorderBGR);
+		drawEmptyRect(kAskBox, kBorder, kBorder);
 		cLoadString(IDS_TUTORIAL_ASK, text, sizeof(text) - 1);
 		const int w = kAskBox.right - kAskBox.left - 40;
 		font.render(text, kAskBox.left + 20, kAskBox.top + 24, w, 90, kText, false, 0);
@@ -133,7 +133,7 @@ void ModeTutorial::render()
 		{
 			const GUI_RECT& b = kAskButtons[i];
 			const bool hover = Inside(b, mx, my);
-			const DWORD border = hover ? 0xff4ab1ff : kBorderBGR;
+			const DWORD border = hover ? 0xffffb14a : kBorder;
 			drawEmptyRect(b, border, border);
 			cLoadString(kAskLabels[i], text, sizeof(text) - 1);
 			DWORD tw, th;
@@ -160,8 +160,8 @@ void ModeTutorial::render()
 	drawRect({0, frame.top, frame.left, frame.bottom}, dim);
 	drawRect({frame.right, frame.top, sw, frame.bottom}, dim);
 	if (framed) {
-		drawEmptyRect(frame, kFrameBGR, kFrameBGR);
-		drawEmptyRect({frame.left - 1, frame.top - 1, frame.right + 1, frame.bottom + 1}, kFrameBGR, kFrameBGR);
+		drawEmptyRect(frame, kFrame, kFrame);
+		drawEmptyRect({frame.left - 1, frame.top - 1, frame.right + 1, frame.bottom + 1}, kFrame, kFrame);
 	}
 
 	// the card: under the frame, else above it, else in the middle
@@ -183,7 +183,7 @@ void ModeTutorial::render()
 		left = (sw - width) / 2;
 	const GUI_RECT card = {left, top, left + width, top + height};
 	drawRect(card, 0xf0000000);
-	drawEmptyRect(card, kBorderBGR, kBorderBGR);
+	drawEmptyRect(card, kBorder, kBorder);
 	font.render(text, left + padding, top + padding, inner, textH + 4, kText, false, 0);
 	font.render(hint, left + padding, top + 2 * padding + textH + 4, inner, hintH + 4, kHint, false, 0);
 }
@@ -192,7 +192,7 @@ void ModeTutorial::renderButton(bool enabled)
 {
 	const GUI_RECT b = {kButtonLeft, kButtonTop, kButtonRight, kButtonBottom};
 	const bool hover = enabled && Inside(b, userInput->getMouseX(), userInput->getMouseY());
-	const DWORD border = !enabled ? 0xff858585 : hover ? 0xff4ab1ff : kBorderBGR;
+	const DWORD border = !enabled ? 0xff858585 : hover ? 0xffffb14a : kBorder;
 	drawEmptyRect(b, border, border);
 	char text[64];
 	cLoadString(IDS_TUTORIAL_BUTTON, text, sizeof(text) - 1);

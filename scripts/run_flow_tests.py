@@ -294,12 +294,12 @@ FLOWS["mp_player_prefs"] = {
               # keypad: no digit while Num Lock is off, digits once it is on
               ["1624 key Keypad 7", "1628 key Numlock", "1632 key Keypad 4", "1636 key Keypad 2",
                "1640 key Return"] +
-              click(1660, 418, 315) +                       # base colour: red
-              click(1700, 215, 450) + click(1740, 395, 315) +  # stripe colour: yellow
+              click(1660, 418, 315) +                       # base colour: blue
+              click(1700, 215, 450) + click(1740, 395, 315) +  # stripe colour: cyan
               click(1780, 350, 232) + click(1830, 250, 290) +  # insignia list, another one
               click(1900, 730, 566),                        # Accept
     "frames": 2200,
-    # saved in options.cfg (the colours are the palette's red and yellow)
+    # saved in options.cfg (the colours are the palette's blue and cyan)
     "expect_cfg": {"PlayerName0": "tester42", "BaseColor": "4281282792",
                    "Highlightcolor": "4281395176", "InsigniaFile": "icon054.tga"},
 }

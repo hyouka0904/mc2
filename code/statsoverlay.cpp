@@ -41,19 +41,13 @@ const DWORD kSelfColor = 0xffffe080;
 const DWORD kSelfRowColor = 0x2effd040;
 const DWORD kHeaderColor = 0xffcfe3f3;
 
-// The untextured quad shader (gos_vertex.frag) shows vertex colours with red
-// and blue swapped; swap them here so the panel shows the colours above.
-DWORD QuadColor (DWORD argb) {
-	return((argb & 0xff00ff00) | ((argb & 0x00ff0000) >> 16) | ((argb & 0x000000ff) << 16));
-}
-
 void Fill (long x, long y, long w, long h, DWORD color) {
 	GUI_RECT r = { x, y, x + w, y + h };
-	drawRect(r, QuadColor(color));
+	drawRect(r, color);
 }
 
-// Player colours (MPlayer->colors) go straight to drawRect, as the room and
-// the results screen draw them.
+// Player colours (MPlayer->colors), as the room and the results screen draw
+// them.
 void FillPlayerColor (long x, long y, long w, long h, DWORD color) {
 	GUI_RECT r = { x, y, x + w, y + h };
 	drawRect(r, color | 0xff000000);
@@ -184,7 +178,7 @@ void DrawSinglePlayer (aFont& font) {
 	const long x = (sw - w) / 2;
 	const long y = sh / 5;
 	Fill(x, y, w, h, kPanelColor);
-	drawEmptyRect(GUI_RECT{ x, y, x + w, y + h }, QuadColor(kBorderColor), QuadColor(kBorderColor));
+	drawEmptyRect(GUI_RECT{ x, y, x + w, y + h }, kBorderColor, kBorderColor);
 
 	TimeText(buf, sizeof(buf));
 	Text(font, buf, x + pad, y + pad, w - 2 * pad, kHeaderColor, 1);
@@ -230,7 +224,7 @@ void DrawMultiplayer (aFont& font) {
 	}
 	const long h = pad + rowH + rowH + numTeams * rowH + numRows * rowH + pad;
 	Fill(x, y, w, h, kPanelColor);
-	drawEmptyRect(GUI_RECT{ x, y, x + w, y + h }, QuadColor(kBorderColor), QuadColor(kBorderColor));
+	drawEmptyRect(GUI_RECT{ x, y, x + w, y + h }, kBorderColor, kBorderColor);
 
 	char buf[160];
 	ModeText(buf, sizeof(buf));

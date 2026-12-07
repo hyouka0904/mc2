@@ -293,7 +293,7 @@ void LogisticsMenu::render()
 	GUI_RECT screen = { 0, 0, Environment.screenWidth, Environment.screenHeight };
 	drawRect( screen, kDimColor );
 	drawRect( panel, 0xec000000 );
-	drawEmptyRect( panel, 0xff0066c6, 0xff0066c6 );	// orange (BGR)
+	drawEmptyRect( panel, 0xffc66600, 0xffc66600 );	// orange
 
 	LogisticsScreen::render( 0, 0 );
 

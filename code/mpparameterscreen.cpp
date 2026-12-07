@@ -522,7 +522,7 @@ void MPParameterScreen::renderHoverLabel()
     const long top = button->globalTop() - height - 2;
     const GUI_RECT bounds = {left, top, left + width, top + height};
     drawRect(bounds, 0xe0000000);
-    drawEmptyRect(bounds, 0xff1e94ff, 0xff1e94ff); // BGR orange
+    drawEmptyRect(bounds, 0xffff941e, 0xffff941e); // orange
     // A region exactly as wide as the measured text wraps the last word.
     hoverLabelFont.render(text, left + padding, top + padding, width + 16, height - 2 * padding,
                           0xffffffff, false, 0);
@@ -540,11 +540,7 @@ void MPParameterScreen::renderLobbyAction(aButton& button, int labelId, int xOff
     if (auto* loadMap = getButton(MP_LOAD_MAP))
         loadMap->drawAdditiveArtwork(bounds, foreground);
     else
-    {
-        // Untextured geometry uses BGR vertex colors.
-        const DWORD border = hovered ? 0xff4ab1ff : enabled ? 0xff1e94ff : foreground;
-        drawEmptyRect(bounds, border, border);
-    }
+        drawEmptyRect(bounds, foreground, foreground);
 
     char label[64];
     cLoadString(labelId, label, sizeof(label));
@@ -614,8 +610,7 @@ void MPParameterScreen::renderModeSelector()
     const long x = userInput->getMouseX(), y = userInput->getMouseY();
     const bool host = MPlayer->isHost() && !MPlayer->missionSettings.inProgress;
     const bool hovered = host && x >= box.left && x < box.right && y >= box.top && y < box.bottom;
-    // drawRect takes BGR colours (see renderLobbyAction)
-    const DWORD border = !host ? 0xff858585 : (hovered || modeListOpen) ? 0xff4ab1ff : 0xff1e94ff;
+    const DWORD border = !host ? 0xff858585 : (hovered || modeListOpen) ? 0xffffb14a : 0xffff941e;
     drawRect(box, 0xe0000000);
     drawEmptyRect(box, border, border);
     char text[128];
@@ -639,12 +634,12 @@ void MPParameterScreen::renderModeSelector()
     {
         const GUI_RECT row = {list.left, list.top + i * rowHeight, list.right, list.top + (i + 1) * rowHeight};
         const bool over = x >= row.left && x < row.right && y >= row.top && y < row.bottom;
-        drawRect(row, over ? 0xff00306a : 0xf0000000);
+        drawRect(row, over ? 0xff6a3000 : 0xf0000000);
         cLoadString(modeKeys[i], text, sizeof(text) - 1);
         hoverLabelFont.render(text, row.left + padding, row.top + 3, row.right - row.left - padding,
                               rowHeight - 3, modeKeys[i] == key ? 0xffffd040 : 0xffff941e, false, 0);
     }
-    drawEmptyRect(list, 0xff1e94ff, 0xff1e94ff);
+    drawEmptyRect(list, 0xffff941e, 0xffff941e);
 }
 
 bool MPParameterScreen::updateModeSelector()
