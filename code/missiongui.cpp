@@ -390,7 +390,7 @@ void MissionInterfaceManager::init (void)
 	bDrawHotKeys = 0;
 	bShowMatchStats = 0;
 	// The index constants (missiongui.h) must name these commands.
-	gosASSERT( commands[OBJECTVIES_COMMAND_KEY].function == &MissionInterfaceManager::showObjectives );
+	gosASSERT( commands[OBJECTVIES_COMMAND_KEY].function == static_cast<COMMAND>( &MissionInterfaceManager::showObjectives ) );
 	gosASSERT( commands[NEXT_TAB_COMMAND_INDEX].function == &MissionInterfaceManager::switchTab );
 	gosASSERT( commands[PREV_TAB_COMMAND_INDEX].function == &MissionInterfaceManager::reverseSwitchTab );
 	gosASSERT( commands[INFO_COMMAND_INDEX].function == &MissionInterfaceManager::infoCommand );
