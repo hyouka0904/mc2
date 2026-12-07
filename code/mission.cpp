@@ -205,6 +205,7 @@ extern bool KillAmbientLight;
 extern GameLog* CombatLog;
 #ifndef FINAL
 float CheatHitDamage = 0.0f;
+extern bool DebugKeysEnabled;
 #endif
 
 bool neverEndingStory = false;
@@ -404,7 +405,7 @@ long Mission::update (void)
 		if (forcedFrameRate != -1.0f)
 			frameLength /= forcedFrameRate;
 
-		if ((missionLineChanged + 50) < turn)
+		if (DebugKeysEnabled && ((missionLineChanged + 50) < turn))
 		{
 			#ifndef FINAL
 			if (userInput->getKeyDown(KEY_X) && userInput->ctrl() && !userInput->alt() && !userInput->shift())
@@ -747,6 +748,10 @@ long Mission::update (void)
 #ifndef FINAL
 		bool cheatWin = (userInput->getKeyDown(KEY_W) && userInput->shift() && userInput->ctrl() && userInput->alt());
 		bool cheatLose = (userInput->getKeyDown(KEY_L) && userInput->shift() && userInput->ctrl() && userInput->alt()); 
+		if (!DebugKeysEnabled)
+			cheatWin = cheatLose = false;
+		if (cheatWin || cheatLose)
+			fprintf(stderr, "[debug] cheat %s\n", cheatWin ? "win" : "lose");
 		if (cheatWin)
 			scenarioResult = mis_PLAYER_WIN_BIG;
 		else if (cheatLose)

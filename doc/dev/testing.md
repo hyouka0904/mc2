@@ -150,6 +150,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `load_game` | Load Game must list the save from `campaign`; loading it enters the logistics screens |
 | `solo_mission` | Solo Mission must list completed missions; selecting one enters the briefing, 'Mech bay and pilot screens |
 | `salvage` | Load the `campaign` save, win mission 2 (the first with salvage): the salvage screen (take a 'mech), the debriefing, a pilot promotion and Pilot Review; `After_Mission_mc2_02.fit` must be written |
+| `debug_keys_off` | mc2_01: without `MC2_DEBUG_KEYS` (as players run the game) the in-mission save, load and win debug keys must do nothing |
 | `quick_save` | With hotkeys: Quick Load before any save exists (the mouse must not stay locked), then Quick Save and Quick Load; the log must contain `Saved game` / `Loaded game` |
 | `mech_designs` | Title menu → 'Mech Designs: modify the Atlas, save the design as "test", Back; `designs/test.var` must exist in the user folder |
 | `mech_swap` | Title menu → 'Mech Designs → Atlas: drag the ER laser onto the LRM rack; the two must trade places (log `mech lab: swapped`) |

@@ -155,6 +155,7 @@ def main():
     xvfb, display = start_xvfb(args.screen)
     env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1",
                MC2_NO_DIALOGS="1", MC2_NO_MOVIES="1",  # frames independent of the movie files
+               MC2_DEBUG_KEYS="1",  # campaign_screens wins its mission with Ctrl+Alt+Shift+W
                MC2_USER_DIR=prepare_user_dir(game_dir, os.path.join(out_dir, "UserDir")))
     # the tutorial rows host a LAN room: a port of its own, so that runs in
     # parallel (run_e2e.py: gl and gpu) do not meet on the default one

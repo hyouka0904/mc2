@@ -148,6 +148,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `load_game` | Load Game 要列出 `campaign` 留下的存檔，讀檔後進入後勤畫面 |
 | `solo_mission` | Solo Mission 要列出已完成的任務，選取後進入簡報、機甲庫、駕駛員畫面 |
 | `salvage` | 讀 `campaign` 留下的存檔，打贏第二關（第一個有戰利品的任務）：戰利品畫面（拿一台機甲）、任務報告、駕駛員升級、駕駛員檢視；必須寫出 `After_Mission_mc2_02.fit` |
+| `debug_keys_off` | mc2_01：不設 `MC2_DEBUG_KEYS`（玩家的情況）按任務中存檔、讀檔、直接獲勝的除錯鍵，都不能有反應 |
 | `quick_save` | 用快捷鍵：沒有存檔時先 Quick Load（滑鼠不能被鎖住），再 Quick Save、Quick Load；記錄檔要有 `Saved game` / `Loaded game` |
 | `mech_designs` | 主選單 → 機甲設計：改裝 Atlas、存成「test」、返回；使用者資料夾裡要有 `designs/test.var` |
 | `mech_swap` | 主選單 → 機甲設計 → Atlas：把 ER 雷射拖到 LRM 上，兩者要互換位置（log 有 `mech lab: swapped`） |

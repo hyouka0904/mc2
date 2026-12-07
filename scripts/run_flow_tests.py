@@ -720,6 +720,15 @@ FLOWS["quick_save"] = {
     "frames": 700,
     "expect": ["Saved game", "Loaded game"],
 }
+# Without MC2_DEBUG_KEYS (as players run the game) the debug keys do
+# nothing, as in the original's release build
+FLOWS["debug_keys_off"] = {
+    "args": ["-mission", "mc2_01"],
+    "env": {"MC2_DEBUG_KEYS": "0"},
+    "script": ["1 move 512 300"] + combo(300, "X") + combo(400, "Z") + combo(500, "W"),
+    "frames": 700,
+    "forbid": ["Saved game", "Loaded game", "[debug] cheat win"],
+}
 # Pause menu after a box selection: Quick Save, Quick Load, Options ->
 # Accept, Exit -> Yes (the first click after a drag was ignored, and
 # Options -> Accept crashed in a mission started with -mission)
@@ -1069,8 +1078,11 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     # a capture every 100 frames shows where a flow went wrong
     captures = list(range(100, frames + 1, 100))
     per_language = flow.get("by_language", {}).get(language or "en", {})
+    # MC2_DEBUG_KEYS: the original's debug keys (quick save, damage) that
+    # flows use; players do not have them
     env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
-               MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir, **flow.get("env", {}))
+               MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir, MC2_DEBUG_KEYS="1")
+    env.update(flow.get("env", {}))
     env.update(per_language.get("env", {}))
     if env.get("MC2_NET_TEST_PORT") == "0":
         # rooms of flows running at the same time must not share a port

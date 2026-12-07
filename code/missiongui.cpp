@@ -146,6 +146,14 @@ extern GameObjectPtr DebugGameObject[3];
 extern float CheatHitDamage;
 #endif
 
+// The original game left the debug and cheat keys out of its release
+// build (FINAL). They work only with MC2_DEBUG_KEYS=1 here (tests use them).
+static bool InitDebugKeys (void) {
+	const char* v = getenv("MC2_DEBUG_KEYS");
+	return(v && v[0] && strcmp(v, "0"));
+}
+bool DebugKeysEnabled = InitDebugKeys();
+
 float MissionInterfaceManager::pauseWndVelocity = -50.f;
 
 //--------------------------------------------------------------------------------------
@@ -309,6 +317,39 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 		KEY_PAUSE,		-1, -1,						true,		&MissionInterfaceManager::toggleNetPause, 0, -1
 
 };
+
+// Commands the original release build compiled out (their bodies are
+// under #ifndef FINAL)
+bool MissionInterfaceManager::isDebugCommand (COMMAND function) {
+	static const COMMAND debug[] = {
+		&MissionInterfaceManager::rotateLightLeft, &MissionInterfaceManager::rotateLightRight,
+		&MissionInterfaceManager::rotateLightUp, &MissionInterfaceManager::rotateLightDown,
+		&MissionInterfaceManager::drawTerrain, &MissionInterfaceManager::drawOverlays,
+		&MissionInterfaceManager::drawBuildings, &MissionInterfaceManager::showGrid,
+		&MissionInterfaceManager::recalcLights, &MissionInterfaceManager::drawClouds,
+		&MissionInterfaceManager::drawFog, &MissionInterfaceManager::usePerspective,
+		&MissionInterfaceManager::toggleGUI, &MissionInterfaceManager::drawTGLShapes,
+		&MissionInterfaceManager::drawWaterEffects, &MissionInterfaceManager::recalcWater,
+		&MissionInterfaceManager::drawShadows, &MissionInterfaceManager::changeLighting,
+		&MissionInterfaceManager::quickDebugInfo, &MissionInterfaceManager::setGameObjectWindow,
+		&MissionInterfaceManager::pageGameObjectWindow1, &MissionInterfaceManager::pageGameObjectWindow2,
+		&MissionInterfaceManager::pageGameObjectWindow3, &MissionInterfaceManager::rotateObjectLeft,
+		&MissionInterfaceManager::rotateObjectRight, &MissionInterfaceManager::jumpToDebugGameObject1,
+		&MissionInterfaceManager::jumpToDebugGameObject2, &MissionInterfaceManager::jumpToDebugGameObject3,
+		&MissionInterfaceManager::toggleDebugWins, &MissionInterfaceManager::showMovers,
+		&MissionInterfaceManager::cullPathAreas, &MissionInterfaceManager::teleport,
+		&MissionInterfaceManager::globalMapLog, &MissionInterfaceManager::brainDead,
+		&MissionInterfaceManager::goalPlan, &MissionInterfaceManager::enemyGoalPlan,
+		&MissionInterfaceManager::showVictim, &MissionInterfaceManager::damageObject1,
+		&MissionInterfaceManager::damageObject2, &MissionInterfaceManager::damageObject3,
+		&MissionInterfaceManager::damageObject4, &MissionInterfaceManager::damageObject5,
+		&MissionInterfaceManager::damageObject6, &MissionInterfaceManager::damageObject0,
+	};
+	for (size_t i = 0; i < sizeof(debug) / sizeof(debug[0]); i++)
+		if (function == debug[i])
+			return(true);
+	return(false);
+}
 
 extern bool drawTerrainGrid;
 extern long 	turn;				//What frame of the scenario is it?
@@ -688,7 +729,7 @@ void MissionInterfaceManager::update (void)
     }
 	
 	//Call handleWeaponHit for each selected Mech!
-	if (CheatCommand != -1)
+	if ((CheatCommand != -1) && DebugKeysEnabled)
 	{
 		Team* pTeam = Team::home;
 		for (long i = 0; i < pTeam->getRosterSize(); i++)
@@ -1770,6 +1811,8 @@ int MissionInterfaceManager::update( bool leftClickedClick, bool rightClickedCli
 				continue;
 			
 			// got this far, call the command
+			if ( !DebugKeysEnabled && isDebugCommand( commands[i].function ) )
+				continue;
 			if ( commands[i].key != -1 )
 				userInput->setMouseCursor(bLOS ? commands[i].cursorLOS : commands[i].cursor);
 

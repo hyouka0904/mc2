@@ -109,6 +109,7 @@ public:
 
 		static Command		commands[MAX_COMMAND];
 		static long			OldKeys[MAX_COMMAND];
+		static bool			isDebugCommand( COMMAND function );
 
 		long terrainLineChanged;
 
