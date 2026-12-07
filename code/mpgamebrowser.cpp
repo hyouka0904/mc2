@@ -6,6 +6,7 @@ MPGameBrowser.cpp			: Implementation of the MPGameBrowser component.
 //===========================================================================//
 \*************************************************************************************************/
 
+#include <algorithm>
 #include"mpgamebrowser.h"
 #include"prefs.h"
 #include"inifile.h"
@@ -72,6 +73,7 @@ int MPGameBrowser::indexOfButtonWithID(int id)
 void MPGameBrowser::init(FitIniFile* file)
 {
 	LogisticsScreen::init( *file, "Static", "Text", "Rect", "Button" );
+	filterFont.init( IDS_MP_PARAM_QUICKSTART_FONT );
 
 	if ( buttonCount )
 	{
@@ -193,7 +195,49 @@ void MPGameBrowser::render(int xOffset, int yOffset )
 		return;
 	}
 	if ( !bHosting && !xOffset && !yOffset )
+	{
+		renderFilter();
 		RenderLanAddressList( ipText );
+	}
+}
+
+GUI_RECT MPGameBrowser::filterRect()
+{
+	aButton* host = getButton( FIRST_BUTTON_ID + 2 );
+	const long top = host ? host->globalTop() : 420, bottom = host ? host->globalBottom() : 455;
+	const long right = (host ? host->globalLeft() : 280) - 10;
+	return GUI_RECT{ std::max( 70L, right - 200 ), top, right, bottom };
+}
+
+void MPGameBrowser::renderFilter()
+{
+	const GUI_RECT r = filterRect();
+	const long x = userInput->getMouseX(), y = userInput->getMouseY();
+	const bool hovered = x >= r.left && x < r.right && y >= r.top && y < r.bottom;
+	const DWORD color = hovered ? 0xffffb14a : 0xffff941e;
+	drawRect( r, 0xe0000000 );
+	drawEmptyRect( r, color, color );
+	static const int names[FILTER_COUNT] = { IDS_MP_FILTER_ALL, IDS_MP_FILTER_VERSUS, IDS_MP_FILTER_COOP };
+	char fmt[64], name[64], text[160];
+	cLoadString( IDS_MP_BROWSER_FILTER, fmt, sizeof(fmt) - 1 );
+	cLoadString( names[modeFilter], name, sizeof(name) - 1 );
+	snprintf( text, sizeof(text), fmt, name );
+	DWORD width, height;
+	filterFont.getSize( width, height, text );
+	const long left = r.left + (r.right - r.left - (long)width) / 2;
+	const long top = r.top + (r.bottom - r.top - (long)height) / 2;
+	filterFont.render( text, left, top, r.right - left, r.bottom - top, color, false, 0 );
+}
+
+// Rooms whose mode is not known (hosts before MC2NET-14) show under All only.
+bool MPGameBrowser::showsSession( const MC2Session& session ) const
+{
+	if ( modeFilter == FILTER_ALL )
+		return true;
+	if ( !session.modeKnown )
+		return false;
+	const bool coopRoom = session.gameMode == coop::MODE_COOP;
+	return coopRoom == (modeFilter == FILTER_COOP);
 }
 
 void MPGameBrowser::render()
@@ -397,6 +441,19 @@ void MPGameBrowser::update()
 		return;
 	}
 
+	// F13: the mode filter button cycles All, Versus, Co-op
+	if ( userInput->isLeftClick() )
+	{
+		const GUI_RECT r = filterRect();
+		const long x = userInput->getMouseX(), y = userInput->getMouseY();
+		if ( x >= r.left && x < r.right && y >= r.top && y < r.bottom )
+		{
+			modeFilter = (modeFilter + 1) % FILTER_COUNT;
+			soundSystem->playDigitalSample( LOG_SELECT );
+			fprintf( stderr, "[browser] mode filter %d\n", modeFilter );
+		}
+	}
+
 	LogisticsScreen::update();
 	gameList.update();
 
@@ -444,7 +501,7 @@ void MPGameBrowser::update()
 		
 		for ( int i = 0; i < sessionCount; i++ )
 		{
-			if (pSessions[i].cancelled)
+			if (pSessions[i].cancelled || !showsSession( pSessions[i] ))
 				continue;
 			items[i].setSessionInfo( &pSessions[i] );
 			items[i].moveTo( templateItem.globalX(), templateItem.globalY() );
@@ -468,6 +525,13 @@ void MPGameBrowser::update()
 
 		}
 		gameList.SelectItem( oldSel );
+		// tests read what the filter left
+		static int loggedShown = -1, loggedCount = -1, loggedFilter = -1;
+		if ( gameList.GetItemCount() != loggedShown || sessionCount != loggedCount || modeFilter != loggedFilter )
+		{
+			loggedShown = gameList.GetItemCount(); loggedCount = sessionCount; loggedFilter = modeFilter;
+			fprintf( stderr, "[browser] listing %d of %ld rooms (filter %d)\n", loggedShown, sessionCount, modeFilter );
+		}
 
 		if ( oldHighlight != -1 && gameList.GetItem( oldHighlight ) )
 			gameList.GetItem( oldHighlight )->setState( aListItem::HIGHLITE );

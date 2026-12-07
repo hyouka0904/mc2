@@ -116,6 +116,13 @@ private:
 	long					oldScrollPos;
 
 	aText					ipText;		// this machine's LAN address(es)
+	// F13: which rooms the list shows (FILTER_*), a button left of Host Game
+	enum { FILTER_ALL, FILTER_VERSUS, FILTER_COOP, FILTER_COUNT };
+	int						modeFilter = FILTER_ALL;
+	aFont					filterFont;
+	GUI_RECT				filterRect();
+	void					renderFilter();
+	bool					showsSession( const MC2Session& session ) const;
 	int						ipRefresh;
 };
 

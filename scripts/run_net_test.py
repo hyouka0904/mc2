@@ -171,9 +171,16 @@ def host_room_script():
     return s + click(1050, *HOST_ACCEPT)
 
 
+BROWSER_FILTER = (170, 438)   # LAN browser: room mode filter (F13)
+
+
 def join_room_script():
-    return (click(600, *MP_BUTTON) + click(800, *LAN) + click(900, *LAN_BROWSER) +
-            click(1400, *FIRST_ROOM) + click(1450, *NEXT))
+    s = click(600, *MP_BUTTON) + click(800, *LAN) + click(900, *LAN_BROWSER)
+    # the co-op scenario switches the room list filter to Versus (its room
+    # disappears) and on to Co-op (it is back) before joining
+    for i in range(RUN.get("browser_filter_clicks", 0)):
+        s += click(1300 + 80 * i, *BROWSER_FILTER)
+    return s + click(1400, *FIRST_ROOM) + click(1450, *NEXT)
 
 
 def prepare_two_mechs(frame):
@@ -245,6 +252,17 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
     log = open(os.path.join(work, "game.log"), "w")
     proc = subprocess.Popen(cmd, cwd=game_dir, env=env, stdout=log, stderr=subprocess.STDOUT)
     return proc, work
+
+
+def check_browser_filter(client_dir):
+    """Room list mode filter (F13): Versus hides the co-op room, Co-op shows it."""
+    log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
+    problems = []
+    if not re.search(r"\[browser\] listing 0 of 1 rooms \(filter 1\)", log):
+        problems.append("client: the Versus filter did not hide the co-op room")
+    if not re.search(r"\[browser\] listing 1 of 1 rooms \(filter 2\)", log):
+        problems.append("client: the Co-op filter did not list the co-op room")
+    return problems
 
 
 def check_room_mode(client_dir, mode):
@@ -975,6 +993,8 @@ def main():
         version_test = args.scenario == "version"
         rejoin = args.scenario == "rejoin"
         coop = args.scenario == "coop"
+        if coop:
+            RUN["browser_filter_clicks"] = 2
         logistics = args.scenario in ("logistics", "rejoin", "coop")
         away = args.scenario == "away"
         abort = args.scenario == "abort"
@@ -1213,7 +1233,8 @@ def main():
         if args.scenario == "battle":
             problems += check_match_stats(client_dir) + check_room_mode(client_dir, 0)
         if coop:
-            problems += check_coop(host_dir, client_dir) + check_room_mode(client_dir, 1)
+            problems += (check_coop(host_dir, client_dir) + check_room_mode(client_dir, 1) +
+                         check_browser_filter(client_dir))
         if args.scenario == "ammo":
             problems += check_ammo(host_dir, client_dir)
         if args.scenario == "classic_ammo":
