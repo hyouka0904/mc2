@@ -729,6 +729,14 @@ FLOWS["debug_keys_off"] = {
     "frames": 700,
     "forbid": ["Saved game", "Loaded game", "[debug] cheat win"],
 }
+# Hold-Tab match stats panel (F12): shown while Tab is held, gone on release;
+# Q switches the control panel tab (it was Tab)
+FLOWS["match_stats"] = {
+    "args": ["-mission", "mc2_01"],
+    "script": ["1 move 512 300", "750 keydown Tab", "830 keyup Tab", "900 keydown Q", "906 keyup Q"],
+    "frames": 1000,
+    "expect": ["[stats] panel shown", "[stats] panel hidden", "[ui] control panel tab"],
+}
 # Pause menu after a box selection: Quick Save, Quick Load, Options ->
 # Accept, Exit -> Yes (the first click after a drag was ignored, and
 # Options -> Accept crashed in a mission started with -mission)

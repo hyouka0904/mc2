@@ -12,7 +12,7 @@
 
 #include <cstddef>
 
-#define MC2_NET_PROTOCOL_STAMP	"MC2NET-13"		// bump when the wire format changes
+#define MC2_NET_PROTOCOL_STAMP	"MC2NET-14"		// bump when the wire format changes
 
 #pragma pack(1)
 // Discovery answer payload (see GosNetSession::setDiscoveryPayload).
@@ -54,6 +54,9 @@ typedef struct _NetMoverUpdate {
 	short			losses[MAX_MC_PLAYERS];
 	int				resourcePoints[MAX_MC_PLAYERS];
 	unsigned char	leftSession;		// bit per commander
+	int				damageDealt[MAX_MC_PLAYERS];	// hold-Tab stats (F12), since MC2NET-14
+	int				damageTaken[MAX_MC_PLAYERS];
+	unsigned short	pingMs[MAX_MC_PLAYERS];			// host's round trip to each player (host itself 0)
 } NetMoverUpdate;
 
 typedef struct _NetMoverEntry {

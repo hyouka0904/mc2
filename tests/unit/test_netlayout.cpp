@@ -15,8 +15,8 @@
 #include <cstdio>
 #include <cstring>
 
-static const char* const kStamp = "MC2NET-13";
-static const uint32_t kCurrent = 0x3823ad07u;
+static const char* const kStamp = "MC2NET-14";
+static const uint32_t kCurrent = 0x409670d7u;
 
 TEST(net_layout_matches_the_protocol_stamp)
 {

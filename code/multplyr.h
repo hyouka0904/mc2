@@ -1603,6 +1603,11 @@ class MultiPlayer {
 		long update (void);
 		void updateAfterLogic (void);
 
+		// Round trip to a player in ms (hold-Tab stats, F12): the host measures
+		// it, clients show what the host last sent. 0 for the host itself.
+		long playerPingMs (long commanderId);
+		unsigned short		hostPingMs[MAX_MC_PLAYERS];
+
 		long beginSessionScan (char* ipAddress, bool persistent = true);
 
 		long endSessionScan (void);

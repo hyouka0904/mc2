@@ -401,6 +401,7 @@ long MultiPlayer:: setup (void) {
 void MultiPlayer::initUpdateFrequencies() {
 
 	pingUpdateFrequency = 1.0;
+	memset(hostPingMs, 0, sizeof(hostPingMs));
 	moverUpdateFrequency = 0.1f;
 	turretUpdateFrequency = 0.25f;
 	worldUpdateFrequency = 0.1f;
@@ -511,6 +512,20 @@ long MultiPlayer::update (void) {
 // After the frame's game logic: the host sends what changed in this frame
 // (new paths, weapon fire, hits) right away instead of with the next
 // frame's update, one frame less for everybody to see it.
+
+long MultiPlayer::playerPingMs (long commanderId) {
+
+	if ((commanderId < 0) || (commanderId >= MAX_MC_PLAYERS))
+		return(0);
+	if (!isServer())
+		return(hostPingMs[commanderId]);
+	const MC2Player& p = playerInfo[commanderId];
+	if (!net || !IsPresentPlayer(p) || (p.player == HOST_NETPLAYER))
+		return(0);
+	return((long)net->peerRoundTripMs(NetPlayerToPeer(p.player)));
+}
+
+//---------------------------------------------------------------------------
 
 void MultiPlayer::updateAfterLogic (void) {
 

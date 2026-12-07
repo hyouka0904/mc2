@@ -172,6 +172,8 @@ set(SOURCES
     "code/keyboardref.cpp"
     "code/mechicon.cpp"
     "code/missiongui.cpp"
+    "code/matchstats.cpp"
+    "code/statsoverlay.cpp"
     "code/mpconnectiontype.cpp"
     "code/lanaddresses.cpp"
     "code/logisticsmenu.cpp"

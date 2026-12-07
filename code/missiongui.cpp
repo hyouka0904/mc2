@@ -26,6 +26,7 @@
 // Include Files
 #ifndef MISSIONGUI_H
 #include"missiongui.h"
+#include "statsoverlay.h"
 #endif
 
 #ifndef OBJMGR_H
@@ -271,8 +272,8 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 		KEY_ESCAPE,			-1,	-1,						true,		&MissionInterfaceManager::togglePause, 0, 43234,
 		KEY_F1,				-1,	-1,					true,		&MissionInterfaceManager::toggleHotKeys, 0, -1,
 		KEY_P,			-1,	-1,						true,		&MissionInterfaceManager::toggleNetPause, 0, -1,
-		KEY_TAB,			-1,	-1,						true,		&MissionInterfaceManager::switchTab, 0, -1,
-		KEY_TAB | SHIFT,	-1,	-1,						true,		&MissionInterfaceManager::reverseSwitchTab, 0, -1,
+		KEY_Q,				-1,	-1,						true,		&MissionInterfaceManager::switchTab, 0, IDS_HOTKEY_NEXT_TAB,
+		KEY_Q | SHIFT,		-1,	-1,						true,		&MissionInterfaceManager::reverseSwitchTab, 0, IDS_HOTKEY_PREV_TAB,
 		KEY_I,				-1, -1,						true,		&MissionInterfaceManager::infoCommand, &MissionInterfaceManager::infoButtonReleased, 43219,
 		KEY_N,				-1, -1,						true,		&MissionInterfaceManager::gotoNextNavMarker, 0, -1,
 		KEY_MULTIPLY,  mState_UNCERTAIN_AIRSTRIKE, mState_AIRSTRIKE, true, &MissionInterfaceManager::sendAirstrike, 0, 43220,
@@ -314,7 +315,9 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 		KEY_EQUALS,			-1,	-1,				false,		&MissionInterfaceManager::zoomIn,0, -1,
 		ALT | KEY_PERIOD, -1, -1,						false, &MissionInterfaceManager::rotateObjectLeft, 0, -1,
 		ALT | KEY_COMMA, -1, -1,				false,	&MissionInterfaceManager::rotateObjectRight, 0, -1,
-		KEY_PAUSE,		-1, -1,						true,		&MissionInterfaceManager::toggleNetPause, 0, -1
+		KEY_PAUSE,		-1, -1,						true,		&MissionInterfaceManager::toggleNetPause, 0, -1,
+		// hold-Tab stats panel (F12); appended so saved keys keep their index
+		KEY_TAB,			-1, -1,						false,		&MissionInterfaceManager::showMatchStats, &MissionInterfaceManager::hideMatchStats, IDS_HOTKEY_MATCH_STATS
 
 };
 
@@ -385,6 +388,14 @@ void MissionInterfaceManager::init (void)
 	zoomChoice = 2;
 	memset( oldTargets, 0, sizeof( GameObject*) * MAX_ICONS );
 	bDrawHotKeys = 0;
+	bShowMatchStats = 0;
+	// The index constants (missiongui.h) must name these commands.
+	gosASSERT( commands[OBJECTVIES_COMMAND_KEY].function == &MissionInterfaceManager::showObjectives );
+	gosASSERT( commands[NEXT_TAB_COMMAND_INDEX].function == &MissionInterfaceManager::switchTab );
+	gosASSERT( commands[PREV_TAB_COMMAND_INDEX].function == &MissionInterfaceManager::reverseSwitchTab );
+	gosASSERT( commands[INFO_COMMAND_INDEX].function == &MissionInterfaceManager::infoCommand );
+	gosASSERT( commands[MATCH_STATS_COMMAND_INDEX].function == &MissionInterfaceManager::showMatchStats );
+
 	
 	hotKeyFont.init( IDS_HOT_KEY_FONT );
 	hotKeyHeaderFont.init( IDS_HOT_KEY_HEADER_FONT );
@@ -3098,6 +3109,9 @@ void MissionInterfaceManager::render (void)
 
 	controlGui.render( isPaused() && !isPausedWithoutMenu() );
 
+	if ( bShowMatchStats )
+		DrawMatchStatsOverlay( controlGui.getStatsFont() );
+
   /* 	if ( scenarioTime  < 7.0 )
    	{
    		long color = 0xff000000;
@@ -4706,16 +4720,35 @@ void	MissionInterfaceManager::swapResolutions()
 
 int MissionInterfaceManager::switchTab()
 {
+	fprintf( stderr, "[ui] control panel tab +1\n" );
 	controlGui.switchTabs(1);		
 	return 1;
 }
 
 int MissionInterfaceManager::reverseSwitchTab()
 {
+	fprintf( stderr, "[ui] control panel tab -1\n" );
 	controlGui.switchTabs(-1);		
 	return 1;
 }
 
+
+// Tab held: the match stats panel (F12). Called every frame while held.
+int MissionInterfaceManager::showMatchStats()
+{
+	if ( !bShowMatchStats )
+		LogMatchStats();
+	bShowMatchStats = 1;
+	return 1;
+}
+
+int MissionInterfaceManager::hideMatchStats()
+{
+	if ( bShowMatchStats )
+		fprintf( stderr, "[stats] panel hidden\n" );
+	bShowMatchStats = 0;
+	return 1;
+}
 
 int MissionInterfaceManager::infoCommand()
 {
@@ -5338,7 +5371,10 @@ int MissionInterfaceManager::loadHotKeys( FitIniFile& file )
 		{
 			char header[256];
 			sprintf( header, "Key%d", i );
-			file.readIdLong( header, commands[i].key );		
+			// A key the file lacks (added later, e.g. F12) keeps its default.
+			long key;
+			if ( NO_ERR == file.readIdLong( header, key ) )
+				commands[i].key = key;		
 		}
 
 		long tmp;
@@ -5346,6 +5382,11 @@ int MissionInterfaceManager::loadHotKeys( FitIniFile& file )
 		WAYPOINT_KEY = gosEnum_KeyIndex( tmp );
 
 		file.readIdBoolean( "UseLeftRightMouseProfile", useLeftRightMouseProfile );
+		// F12 moved the control panel tabs from Tab to Q; Tab now holds the stats panel.
+		if ( commands[NEXT_TAB_COMMAND_INDEX].key == KEY_TAB )
+			commands[NEXT_TAB_COMMAND_INDEX].key = OldKeys[NEXT_TAB_COMMAND_INDEX];
+		if ( commands[PREV_TAB_COMMAND_INDEX].key == (KEY_TAB | SHIFT) )
+			commands[PREV_TAB_COMMAND_INDEX].key = OldKeys[PREV_TAB_COMMAND_INDEX];
 		return 0;
 	}
 

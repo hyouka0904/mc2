@@ -47,7 +47,10 @@ enum COMMAND_KEY_INDEX
 	FORCE_FIRE_KEY = 11,
 	EJECT_COMMAND_INDEX = 27,
 	OBJECTVIES_COMMAND_KEY = 62,
-	INFO_COMMAND_INDEX = 68
+	NEXT_TAB_COMMAND_INDEX = 66,
+	PREV_TAB_COMMAND_INDEX = 67,
+	INFO_COMMAND_INDEX = 68,
+	MATCH_STATS_COMMAND_INDEX = 107
 	
 	
 };
@@ -57,7 +60,7 @@ extern UserHeapPtr guiHeap;
 void *gMalloc (long size);
 void gFree (void *me);
 
-#define MAX_COMMAND 107
+#define MAX_COMMAND 108
 //--------------------------------------------------------------------------------------
 class MissionInterfaceManager
 {
@@ -161,6 +164,7 @@ public:
 		bool						bPausedWithoutMenu;
 		bool						bEnergyWeapons;
 		bool						bDrawHotKeys;
+		bool						bShowMatchStats;	// Tab held (F12)
 		// Screen size the interface was laid out for; a change in either
 		// dimension relayouts it.
 		long						resolutionX;
@@ -354,6 +358,8 @@ public:
 		int rotateLightDown();
 		int switchTab();
 		int reverseSwitchTab();
+		int showMatchStats();
+		int hideMatchStats();
 
 		int drawTerrain();
 		int drawOverlays();

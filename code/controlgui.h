@@ -242,6 +242,7 @@ class ControlGui
 		bool	getRepair();
 		bool	getGuardTower();
 		void	switchTabs( int direction );
+		aFont&	getStatsFont() { return guiFont; }	// hold-Tab stats panel (F12)
 		void	renderObjective( CObjective* pObjective, long xPos, long yPos, bool bDrawTotal );
 		void	renderMissionStatus( bool bRender){ renderStatusInfo = bRender; }		
 		

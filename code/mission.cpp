@@ -121,6 +121,7 @@
 #endif
 
 #include "../res/resource.h"
+#include "matchstats.h"
 
 #include<gameos.hpp>
 
@@ -2226,6 +2227,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	if (!ObjectManager)
 		Fatal(0, " Mission.init: unable to create ObjectManager ");
 	coop::ResetModifiers();	// new LAN modes (M2 S4): nothing carries over between missions
+	matchstats::Reset();	// hold-Tab stats (F12)
 	ObjectManager->init("object2", 716799, 3072000);
 	gosASSERT(result == NO_ERR);
 

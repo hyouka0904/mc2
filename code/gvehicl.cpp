@@ -8,6 +8,7 @@
 #ifndef MCLIB_H
 #include"mclib.h"
 #endif
+#include"matchstats.h"
 #include"coop/coopmission.h"
 #include"coop/modifiers.h"
 
@@ -4106,6 +4107,7 @@ long GroundVehicle::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 	if (!MPlayer && CantTouchThis && pilot->onHomeTeam())
 		return(NO_ERR);
 	coop::NoteDamageTaken(getCommanderId(), shotInfo->damage);	// co-op results (M3 C4)
+	matchstats::NoteHit(this, shotInfo->attackerWID, shotInfo->damage);	// hold-Tab stats (F12)
 
 	if (addMultiplayChunk)
 		MPlayer->addWeaponHitChunk(this, shotInfo);

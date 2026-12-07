@@ -22,6 +22,7 @@
 #ifndef MULTPLYR_H
 #include"multplyr.h"
 #include"multplyr_wire.h"
+#include"matchstats.h"
 #endif
 
 #ifndef TEAM_H
@@ -1199,6 +1200,10 @@ void MultiPlayer::sendMoverUpdate (void) {
 		hdr->resourcePoints[i] = playerInfo[i].resourcePoints;
 		if (playerInfo[i].leftSession)
 			hdr->leftSession |= (unsigned char)(1 << i);
+		hdr->damageDealt[i] = (int)matchstats::DamageDealt(i);
+		hdr->damageTaken[i] = (int)matchstats::DamageTaken(i);
+		long ping = playerPingMs(i);
+		hdr->pingMs[i] = (unsigned short)((ping > 65535) ? 65535 : ping);
 	}
 
 	double now = SyncNow();
@@ -1261,6 +1266,8 @@ void MultiPlayer::handleMoverUpdate (NETPLAYER sender, MCMSG_MoverUpdate* msg) {
 		playerInfo[i].resourcePoints = hdr.resourcePoints[i];
 		if (hdr.leftSession & (1 << i))
 			playerInfo[i].leftSession = true;
+		matchstats::SetFromHost(i, hdr.damageDealt[i], hdr.damageTaken[i]);
+		hostPingMs[i] = hdr.pingMs[i];
 	}
 	const unsigned char* data = (const unsigned char*)msg + sizeof(NetMoverUpdate);
 	for (long i = 0; i < hdr.numEntries; i++) {

@@ -247,6 +247,20 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
     return proc, work
 
 
+def check_match_stats(client_dir):
+    """Hold-Tab stats panel (F12) on the client: it opens and closes with Tab
+    and lists both players with the numbers the host sent."""
+    log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
+    if "[stats] panel shown" not in log or "[stats] panel hidden" not in log:
+        return ["client: the stats panel did not open and close with Tab"]
+    rows = re.findall(r"\[stats\] player (\d+) kills -?\d+ losses -?\d+ dealt (\d+) taken (\d+) ping (\d+)", log)
+    if len(rows) < 2:
+        return ["client: stats panel lists %d players" % len(rows)]
+    # (the two can differ: hits on and from turrets have no player)
+    print("  stats panel: " + ", ".join("player %s dealt %s taken %s ping %s" % r for r in rows))
+    return []
+
+
 CONTACT_VISUAL = 5  # code/dcontact.h
 
 
@@ -1121,8 +1135,11 @@ def main():
                 # and resume the battle for everybody (Pause key, requestPause)
                 script += click(7380, *SUPPORT_TAB) + click(7420, *AIR_STRIKE) + click(7450, *CLIENT_STRIKE_AT)
                 script += ["7650 key Pause", "7800 key Pause"]
+                # hold Tab: the match stats panel (F12) with the host's numbers
+                script += ["7500 keydown Tab", "7540 keyup Tab"]
             client, client_dir = start("client", script, CLIENT_FRAMES, game_dir, out,
-                                       args.renderer, display, {})
+                                       args.renderer, display, {},
+                                       captures="7530,%d" % (CLIENT_FRAMES - 10) if args.scenario == "battle" else None)
         if hostlost:
             # a crash, not a goodbye: the client only notices the silence
             state = os.path.join(host_dir, "state.txt")
@@ -1181,6 +1198,8 @@ def main():
     else:
         problems = check(host_dir, client_dir, statuses["host"], statuses["client"], logistics, away, rejoin,
                          abort, args.scenario in ("mission", "stress"), args.scenario == "battle")
+        if args.scenario == "battle":
+            problems += check_match_stats(client_dir)
         if coop:
             problems += check_coop(host_dir, client_dir)
         if args.scenario == "ammo":
