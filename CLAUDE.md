@@ -13,6 +13,7 @@ MechCommander 2 source port: original game code on a reimplemented GameOS layer 
 - Push only to the assigned `claude/...` branch. Merging into `dev` needs the user's OK each time; never push `master` or tags; no PR unless asked.
 - Prefer the original game's behaviour unless something is a confirmed bug.
 - When the user reports a **new feature** (not a bug and not a change to an existing feature), do not implement it in the same pass. Write it as a deliverable task in `doc/BACKLOG_ZH.md` (format there) and wait until the user picks it. Delete a task from the file once done; put its F number in the commit subject. Bugs and changes are fixed as usual; ask when unsure which it is.
+- `doc/KEYS_ZH.md` is the key table (keyboard, mouse, gamepad, debug keys). Update it in the same commit whenever a key binding changes.
 - After a test pre-release is published (Release workflow run by hand), update the test-version download link at the top of `README.md` and `README.zh-TW.md` to the new tag without being asked. Do it only once the release exists.
 - Roadmap work stops at each milestone in `doc/ROADMAP_MULTIPLAYER_ZH.md` until the user reports real-machine test results.
 - Save tokens: read only the `doc/dev/*.md` page you need (index: `doc/DEVELOPMENT.md`) and the roadmap by section (`grep -n '^#' <file>`, then read the range), not whole.

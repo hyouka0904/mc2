@@ -17,6 +17,7 @@
 其他文件：
 
 - 各功能在程式碼的位置：[code-map.md](code-map.md)
+- 按鍵表（鍵盤、滑鼠、手把、除錯鍵）：[KEYS_ZH.md](KEYS_ZH.md)
 - Mod 格式、工具與程式介面：[modding.zh-TW.md](modding.zh-TW.md)
 - 語言包與翻譯：[localization.zh-TW.md](localization.zh-TW.md)
 - 聯機模式與中文補丁的工作清單：[ROADMAP_MULTIPLAYER_ZH.md](ROADMAP_MULTIPLAYER_ZH.md)

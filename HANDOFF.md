@@ -1,7 +1,7 @@
 # 交接資訊（HANDOFF）
 
 > 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/code-map.md)，計畫看 [ROADMAP](doc/ROADMAP_MULTIPLAYER_ZH.md)（各里程碑在 `doc/roadmap/`）。
-> 最後更新：2026-12-06
+> 最後更新：2026-12-07
 
 ## 任務目標
 
@@ -127,8 +127,9 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan＋UBSan：見 `doc/dev/testing.zh-TW.md`「記憶體與未定義行為檢查」（Debug、`-fno-sanitize-recover`，執行加 `ASAN_OPTIONS=detect_leaks=0`；同時跑太多聯機情境會記憶體不足，一次 3 個）。
 
-## 最近一次結果（2026-12-06）
+## 最近一次結果（2026-12-07）
 
+- 新增按鍵表 `doc/KEYS_ZH.md`（任務命令、選取編隊、鏡頭、介面、滑鼠兩種模式、手把、選單、除錯鍵），CLAUDE.md 規定改按鍵時同一個提交更新它。整理時發現：本專案沒有定義 `FINAL`，原版只在開發版有效的除錯鍵（直接獲勝、資源點 100000、瞬移、作弊等）目前都能用，要不要關掉待使用者決定。
 - 聯機延遲：客端下命令到收到主機的新移動資料，測試環境（每幀 33 ms）由 66–231 ms（平均約 130）降到 66–99 ms（平均約 77）。改法：客端送命令後立刻送出（不等下一幀）；主機收到命令後 1 秒內每幀送單位更新（只送有變的單位）；主機在每幀遊戲邏輯跑完後就送出這幀的變化（新路徑、開火、命中），而不是下一幀開頭。量測：`MC2_NET_LATENCY_LOG=1` 時客端印 `[net] order latency N ms`。
 - 對戰不同步修好：零件資料的停用門檻（`MasterComponent::disableLevel`）原版從來沒設定，讀到的是記憶體殘留值（-120、0、127…每台每次不同），所以同一發引擎致命傷有的機器讓機甲停機、有的不會（約 1/10 場）。改成 1（零件生命值都是 1，被打中一次就停用）。`MC2_NET_DEBUG_COMBAT=1` 印每次命中、零件受損、部位摧毀、癱瘓原因（`[combat]`）。修正後對戰 9 場全過、門檻全為 1；全套 e2e 25 項通過，ctest 33/33。
 - F10 手把：在 GameOS 層把手把轉成滑鼠和鍵盤（遊戲邏輯不變），SDL3 gamepad、熱插拔，多支手把一起算。配置照使用者同意的那套（README「手把」）。游標用左搖桿，死區 0.2、平方曲線，速度 100% 是滿推一秒走完畫面高度。選項 > 快捷鍵清單下方兩個按鈕：手把開關、游標速度 50／75／100／150／200%（`options.cfg` 的 `UseGamepad`、`GamepadCursorSpeed`）。輸入腳本加 `pad`、`paddown`、`padup`、`padaxis`。流程 `gamepad`（只用手把從主選單進第一關、選取、移動、護衛、強制開火、捲動縮放、暫停、選單中止）、`gamepad_options`。限制：玩家改過快捷鍵時手把仍按預設鍵；左右鍵操作模式（選項「LEFT-CLICK/RIGHT-CLICK」）下 B 是下命令，A 選取。
