@@ -119,8 +119,10 @@ void ModeText (char* out, size_t size) {
 	char mode[128];
 	if (MPlayer->missionSettings.gameMode != 0)
 		cLoadString(IDS_MP_LM_COOP, mode, sizeof(mode));
-	else
+	else if ((MPlayer->missionSettings.missionType >= 0) && (MPlayer->missionSettings.missionType < kMissionTypeNames))
 		cLoadString(IDS_MP_LM_TYPE0 + MPlayer->missionSettings.missionType, mode, sizeof(mode));
+	else
+		mode[0] = '\0';
 	snprintf(out, size, "%s  -  %s", mode, MPlayer->missionSettings.name);
 }
 

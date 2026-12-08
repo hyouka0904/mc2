@@ -127,17 +127,21 @@ void UpdateCoopMission()
 	// every machine: tell the players how long the extraction has left
 	const float left = CoopExtractionLeft();
 	static const float kWarnings[] = {300.0f, 240.0f, 180.0f, 120.0f, 60.0f, 30.0f, 10.0f};
+	// the smallest step the time left is under: an extraction shorter than
+	// the first steps is announced once, not once per step it starts below
+	float step = -1.0f;
 	for (float w : kWarnings)
-		if (left > 0.0f && left <= w && (g.lastWarning < 0.0f || g.lastWarning > w)) {
-			g.lastWarning = w;
-			char format[256], text[256];
-			cLoadString(IDS_COOP_EXTRACT_LEFT, format, 255);
-			snprintf(text, sizeof(text), format, (int)(left + 0.5f));
-			if (ControlGui::instance)
-				ControlGui::instance->setChatText("", text, 0xf0000000, 0);
-			fprintf(stderr, "[coop] extraction: %d seconds left\n", (int)(left + 0.5f));
-			break;
-		}
+		if (left > 0.0f && left <= w)
+			step = w;
+	if (step > 0.0f && (g.lastWarning < 0.0f || g.lastWarning > step)) {
+		g.lastWarning = step;
+		char format[256], text[256];
+		cLoadString(IDS_COOP_EXTRACT_LEFT, format, 255);
+		snprintf(text, sizeof(text), format, (int)(left + 0.5f));
+		if (ControlGui::instance)
+			ControlGui::instance->setChatText("", text, 0xf0000000, 0);
+		fprintf(stderr, "[coop] extraction: %d seconds left\n", (int)(left + 0.5f));
+	}
 	// the host: the reward of the resupply objective
 	if (MPlayer && !MPlayer->isServer())
 		return;

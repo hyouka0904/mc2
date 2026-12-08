@@ -82,7 +82,8 @@ long MPParameterScreen::currentModeKey()
     // a client without the map: what the host told us
     if (MPlayer->missionSettings.gameMode == coop::MODE_COOP)
         return IDS_MP_LM_COOP;
-    return IDS_MP_LM_TYPE0 + MPlayer->missionSettings.missionType;
+    const long type = MPlayer->missionSettings.missionType;
+    return (type >= 0 && type < kMissionTypeNames) ? IDS_MP_LM_TYPE0 + type : 0;
 }
 
 GUI_RECT MPParameterScreen::modeBoxRect()

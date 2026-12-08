@@ -350,6 +350,8 @@ typedef struct _MissionSettings {
 // The M2+ modes (coop::GameMode other than MODE_CLASSIC). Everything new is
 // gated on this; the original multiplayer game keeps its own rules.
 inline bool IsNewGameMode (const MissionSettings& s) { return s.gameMode != 0; }
+// Map types with a name (IDS_MP_LM_TYPE0..9); a host may send any number
+const long kMissionTypeNames = 10;
 
 typedef struct _CompressedMech {
 	bool			lastMech;

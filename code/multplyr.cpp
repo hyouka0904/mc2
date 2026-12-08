@@ -511,9 +511,6 @@ long MultiPlayer::update (void) {
 }
 
 //---------------------------------------------------------------------------
-// After the frame's game logic: the host sends what changed in this frame
-// (new paths, weapon fire, hits) right away instead of with the next
-// frame's update, one frame less for everybody to see it.
 
 long MultiPlayer::playerPingMs (long commanderId) {
 
@@ -528,6 +525,9 @@ long MultiPlayer::playerPingMs (long commanderId) {
 }
 
 //---------------------------------------------------------------------------
+// After the frame's game logic: the host sends what changed in this frame
+// (new paths, weapon fire, hits) right away instead of with the next
+// frame's update, one frame less for everybody to see it.
 
 void MultiPlayer::updateAfterLogic (void) {
 
@@ -616,6 +616,9 @@ void MultiPlayer::updateSessionScan (void) {
 		memcpy(&beacon, room.payload.data(), (room.payload.size() < sizeof(NetBeacon)) ? room.payload.size() : sizeof(NetBeacon));
 		if (memcmp(beacon.magic, "MC2S", 4) != 0)
 			continue;
+		// a room's texts come off the wire: the logs below print them
+		beacon.name[sizeof(beacon.name) - 1] = '\0';
+		beacon.map[sizeof(beacon.map) - 1] = '\0';
 		// The same host can answer twice (LAN broadcast and loopback).
 		long index = -1;
 		bool sameAddress = false;
@@ -665,7 +668,9 @@ void MultiPlayer::updateSessionScan (void) {
 			}
 		}
 		// The room's game mode (F13), for the room list
-		if (room.payload.size() >= sizeof(NetBeacon)) {
+		// (a mode or map type this build has no name for counts as unknown)
+		if ((room.payload.size() >= sizeof(NetBeacon)) && (beacon.gameMode < coop::MODE_COUNT)
+			&& (beacon.missionType < kMissionTypeNames)) {
 			s.modeKnown = true;
 			s.gameMode = (char)beacon.gameMode;
 			s.missionType = (char)beacon.missionType;
