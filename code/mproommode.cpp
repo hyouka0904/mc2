@@ -1,0 +1,209 @@
+//===========================================================================//
+// MPParameterScreen parts this port added to the multiplayer room: the game
+// mode selector in the map row (F13) and the team's drops under the player
+// list (new LAN modes). The rest of the room is mpparameterscreen.cpp.
+//===========================================================================//
+
+#include <algorithm>
+#include "mpparameterscreen.h"
+#include "userinput.h"
+#include "../res/resource.h"
+#include "multplyr.h"
+#include "multplyr_wire.h"
+#include "logisticsdata.h"
+#include "gamesound.h"
+#include "coop/coopconfig.h"
+#include "mploadmap.h"
+
+#define MP_LOAD_MAP 101
+
+// New LAN modes (M2 S2): everybody's drop under the player list, kept up
+// to date by the NetLoadout messages (multplyr_coop.cpp).
+void MPParameterScreen::renderTeamDrops(int playerCount)
+{
+    const int left = 30, right = 485, bottom = 410;
+    int y = 86 + playerCount * 41 + 8;	// below the player rows
+    if (y > bottom - 40)
+        return;
+    aFont& font = textObjects[11].font;
+    const int line = (int)font.height() + 2;
+    char text[512];
+    cLoadString(IDS_COOP_TEAM_DROPS, text, sizeof(text) - 1);
+    font.render(text, left, y, right - left, line, 0xffc66600, false, 0);
+    y += line + 4;
+    char format[256];
+    cLoadString(IDS_COOP_DROP_SUMMARY, format, sizeof(format) - 1);
+    long count = 0;
+    const MC2Player* players = MPlayer->getPlayers(count);
+    for (long i = 0; i < count && y + line <= bottom; ++i)
+    {
+        const NetLoadout* drop = MPlayer->getLoadout(players[i].commanderID);
+        if (!drop)
+            continue;
+        snprintf(text, sizeof(text), format, players[i].name, (int)drop->numMechs, drop->dropWeight, drop->budgetLeft);
+        font.render(text, left, y, right - left, line, players[i].ready ? 0xff00ff00 : 0xffffffff, false, 0);
+        y += line;
+        // the 'Mechs and their pilots, as many as fit on one line
+        EString mechs;
+        for (int m = 0; m < drop->numMechs; ++m)
+        {
+            if (m)
+                mechs += ", ";
+            mechs += drop->mechs[m].variantName;
+            if (drop->mechs[m].pilotName[0])
+            {
+                mechs += " (";
+                mechs += drop->mechs[m].pilotName;
+                mechs += ")";
+            }
+        }
+        if (mechs.Length() && y + line <= bottom)
+        {
+            font.render(mechs, left + 16, y, right - left - 16, line, 0xff9a9a9a, false, 0);
+            y += line;
+        }
+        y += 4;
+    }
+}
+
+// F13: the room's game mode is the heading its map has in the map list.
+long MPParameterScreen::currentModeKey()
+{
+    const char* map = MPlayer->missionSettings.map;
+    if (!map[0])
+        return 0;
+    if (strcmp(modeKeyMap, map) != 0)
+    {
+        snprintf(modeKeyMap, sizeof(modeKeyMap), "%.63s", map);
+        modeKeyCached = MPLoadMap::mapModeKey(map);
+    }
+    if (modeKeyCached)
+        return modeKeyCached;
+    // a client without the map: what the host told us
+    if (MPlayer->missionSettings.gameMode == coop::MODE_COOP)
+        return IDS_MP_LM_COOP;
+    return IDS_MP_LM_TYPE0 + MPlayer->missionSettings.missionType;
+}
+
+GUI_RECT MPParameterScreen::modeBoxRect()
+{
+    if (modeCount < 0)
+    {
+        modeCount = MPLoadMap::listModes(modeKeys, modeMaps, 16);
+        char text[128];
+        for (long i = 0; i < modeCount; i++)
+        {
+            cLoadString(modeKeys[i], text, sizeof(text) - 1);
+            modeBoxWidth = std::max(modeBoxWidth, (long)hoverLabelFont.width(text) + 8);
+        }
+    }
+    // the box as wide as the mode's name, so the map name keeps its room
+    char text[128];
+    cLoadString(currentModeKey(), text, sizeof(text) - 1);
+    const long width = std::min((long)hoverLabelFont.width(text) + 8 + 14, 170L);
+    long right = textObjects[1].globalRight();
+    if (aButton* loadMap = getButton(MP_LOAD_MAP))
+        right = loadMap->globalRight();
+    const long height = hoverLabelFont.height() + 6;
+    const long top = textObjects[1].globalTop() - 2;
+    return GUI_RECT{right - width, top, right, top + height};
+}
+
+// The open list, under the box and right-aligned with it.
+GUI_RECT MPParameterScreen::modeListRect(const GUI_RECT& box)
+{
+    const long width = std::max(modeBoxWidth, box.right - box.left);
+    return GUI_RECT{box.right - width, box.bottom, box.right, box.bottom + modeCount * (box.bottom - box.top)};
+}
+
+void MPParameterScreen::renderModeSelector()
+{
+    const long key = currentModeKey();
+    if (!key)
+        return;
+    const GUI_RECT box = modeBoxRect();
+    const long x = userInput->getMouseX(), y = userInput->getMouseY();
+    const bool host = MPlayer->isHost() && !MPlayer->missionSettings.inProgress;
+    const bool hovered = host && x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+    const DWORD border = !host ? 0xff858585 : (hovered || modeListOpen) ? 0xffffb14a : 0xffff941e;
+    drawRect(box, 0xe0000000);
+    drawEmptyRect(box, border, border);
+    char text[128];
+    cLoadString(key, text, sizeof(text) - 1);
+    const long padding = 4, rowHeight = box.bottom - box.top;
+    const DWORD textColor = host ? 0xffff941e : 0xffc0c0c0;
+    hoverLabelFont.render(text, box.left + padding, box.top + 3, box.right - box.left - padding - 14,
+                          rowHeight - 3, textColor, false, 0);
+    // the map name ends where the box starts (for the others too)
+    textObjects[1].resize(std::max(0L, box.left - 4 - textObjects[1].globalLeft()), (long)textObjects[1].height());
+    if (!host)
+        return;
+    // a small down arrow
+    const long ax = box.right - 9, ay = box.top + rowHeight / 2 - 2;
+    for (long i = 0; i < 4; i++)
+        drawRect(GUI_RECT{ax - 4 + i, ay + i, ax + 4 - i, ay + i + 1}, border);
+    if (!modeListOpen)
+        return;
+    const GUI_RECT list = modeListRect(box);
+    for (long i = 0; i < modeCount; i++)
+    {
+        const GUI_RECT row = {list.left, list.top + i * rowHeight, list.right, list.top + (i + 1) * rowHeight};
+        const bool over = x >= row.left && x < row.right && y >= row.top && y < row.bottom;
+        drawRect(row, over ? 0xff6a3000 : 0xf0000000);
+        cLoadString(modeKeys[i], text, sizeof(text) - 1);
+        hoverLabelFont.render(text, row.left + padding, row.top + 3, row.right - row.left - padding,
+                              rowHeight - 3, modeKeys[i] == key ? 0xffffd040 : 0xffff941e, false, 0);
+    }
+    drawEmptyRect(list, 0xffff941e, 0xffff941e);
+}
+
+bool MPParameterScreen::updateModeSelector()
+{
+    if (modeSwallowRelease)
+    {
+        // a button under the list would take the release as its click (a
+        // dialog that opened meanwhile may have had the release)
+        const bool held = userInput->getMouseLeftButtonState() != MC2_MOUSE_UP;
+        if (userInput->leftMouseReleased() || !held)
+            modeSwallowRelease = false;
+        if (held || userInput->leftMouseReleased())
+            return true;
+    }
+    const bool host = MPlayer->isHost() && !MPlayer->missionSettings.inProgress;
+    const long key = currentModeKey();
+    if (!host || !key)
+    {
+        modeListOpen = false;
+        return false;
+    }
+    const GUI_RECT box = modeBoxRect();
+    const long x = userInput->getMouseX(), y = userInput->getMouseY();
+    if (!userInput->isLeftClick())
+        return modeListOpen;
+    if (!modeListOpen)
+    {
+        if (x < box.left || x >= box.right || y < box.top || y >= box.bottom)
+            return false;
+        modeListOpen = true;
+        modeSwallowRelease = true;
+        soundSystem->playDigitalSample(LOG_SELECT);
+        return true;
+    }
+    modeListOpen = false;
+    modeSwallowRelease = true;
+    const GUI_RECT list = modeListRect(box);
+    if (x >= list.left && x < list.right && y >= list.top && y < list.bottom)
+    {
+        const long row = (y - list.top) / (box.bottom - box.top);
+        if (row < modeCount && modeKeys[row] != key)
+        {
+            soundSystem->playDigitalSample(LOG_SELECT);
+            // the mode's first map; LOAD MAP then lists the mode's maps
+            fprintf(stderr, "[room] mode %ld map %s\n", modeKeys[row], modeMaps[row]);
+            LogisticsData::instance->setCurrentMission(modeMaps[row]);
+            setMission(modeMaps[row]);
+            resetCheckBoxes();
+        }
+    }
+    return true;
+}

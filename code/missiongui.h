@@ -62,6 +62,9 @@ void gFree (void *me);
 
 #define MAX_COMMAND 108
 //--------------------------------------------------------------------------------------
+// MC2_DEBUG_KEYS=1 turns on the debug and cheat keys (missionguikeys.cpp)
+extern bool DebugKeysEnabled;
+
 class MissionInterfaceManager
 {
 	//-------------------------------------------------------------------
