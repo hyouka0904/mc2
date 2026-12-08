@@ -479,14 +479,23 @@ void MPGameBrowser::update()
 	}
 
 	// Keep the selected and highlighted rooms, not their rows: the filter,
-	// the sort order and rooms coming and going move the rows
-	// (items[i] always shows session i)
-	const aListItem* oldSel = gameList.GetSelectedItem() != -1 ? gameList.GetItem( gameList.GetSelectedItem() ) : NULL;
-	const aListItem* oldHighlight = NULL;
+	// the sort order and rooms coming and going move the rows. Rooms are
+	// known by their session id: items[i] shows session i, and a room that
+	// stops answering moves the ones after it up a slot.
+	bool hadSel = false, hadHighlight = false;
+	unsigned long oldSel = 0, oldHighlight = 0;
+	if ( gameList.GetSelectedItem() != -1 )
+	{
+		hadSel = true;
+		oldSel = ((aGameListItem*)gameList.GetItem( gameList.GetSelectedItem() ))->getSession()->handle.Data1;
+	}
 	for ( int i = 0; i < gameList.GetItemCount(); i++ )
 	{
 		if ( gameList.GetItem( i )->getState() == aListItem::HIGHLITE )
-			oldHighlight = gameList.GetItem( i );
+		{
+			hadHighlight = true;
+			oldHighlight = ((aGameListItem*)gameList.GetItem( i ))->getSession()->handle.Data1;
+		}
 	}
 
 	helpTextID = 0;
@@ -529,7 +538,7 @@ void MPGameBrowser::update()
 		}
 		long newSel = -1;
 		for ( int i = 0; i < gameList.GetItemCount(); i++ )
-			if ( gameList.GetItem( i ) == oldSel )
+			if ( hadSel && ((aGameListItem*)gameList.GetItem( i ))->getSession()->handle.Data1 == oldSel )
 				newSel = i;
 		gameList.SelectItem( newSel );
 		static const aListItem* loggedSel = NULL;
@@ -548,7 +557,7 @@ void MPGameBrowser::update()
 		}
 
 		for ( int i = 0; i < gameList.GetItemCount(); i++ )
-			if ( oldHighlight && gameList.GetItem( i ) == oldHighlight )
+			if ( hadHighlight && ((aGameListItem*)gameList.GetItem( i ))->getSession()->handle.Data1 == oldHighlight )
 				gameList.GetItem( i )->setState( aListItem::HIGHLITE );
 	}
 
