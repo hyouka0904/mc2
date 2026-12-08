@@ -15,9 +15,12 @@ gosRenderer::drawText).
 
 L10N_ERRORS = ("[l10n] non-ASCII game file path", "[pilot] no picture", "[l10n] text overflow")
 
+# An input script whose wait or button was never met tested nothing after it
+SCRIPT_ERRORS = ("input script: still held",)
+
 
 def l10n_problems(text, who=""):
     """One problem per offending log line (at most five)."""
-    lines = [l.strip() for l in text.splitlines() if any(e in l for e in L10N_ERRORS)]
+    lines = [l.strip() for l in text.splitlines() if any(e in l for e in L10N_ERRORS + SCRIPT_ERRORS)]
     prefix = who + ": " if who else ""
     return [prefix + "log has " + l for l in lines[:5]]

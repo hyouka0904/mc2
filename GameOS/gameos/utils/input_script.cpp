@@ -128,6 +128,33 @@ bool parse(const std::string& text, std::vector<Event>& out, std::string* error)
                 e.key += " " + tok[i];
             e.type = Type::Text;
             events.push_back(e);
+        } else if (action == "wait") {
+            if (tok.size() < 3)
+                return fail("expected 'wait <text>'");
+            e.key = tok[2];
+            for (size_t i = 3; i < tok.size(); ++i)
+                e.key += " " + tok[i];
+            e.type = Type::Wait;
+            events.push_back(e);
+        } else if (action == "buttons") {
+            if (tok.size() != 2)
+                return fail("expected 'buttons'");
+            e.type = Type::ListButtons;
+            events.push_back(e);
+        } else if (action == "button") {
+            long id;
+            if (tok.size() != 3 || !to_int(tok[2], 0, 0x7FFFFFFF, id))
+                return fail("expected 'button <id>'");
+            e.type = Type::PointAtButton;
+            e.button = (int)id;
+            events.push_back(e);
+            Event press;
+            press.frame = e.frame + 10;
+            press.type = Type::ButtonDown;
+            events.push_back(press);
+            press.frame += 2;
+            press.type = Type::ButtonUp;
+            events.push_back(press);
         } else {
             return fail("unknown action '" + action + "'");
         }
@@ -157,12 +184,43 @@ bool load_file(const std::string& path, std::vector<Event>& out, std::string* er
     return true;
 }
 
-std::vector<Event> Player::take(uint32_t frame)
+std::vector<Event> Player::take(uint32_t frame, Ready ready)
 {
     std::vector<Event> due;
-    while (next_ < events_.size() && events_[next_].frame <= frame)
-        due.push_back(events_[next_++]);
+    held_ = false;
+    while (next_ < events_.size() && events_[next_].frame + delay_ <= frame) {
+        Event& e = events_[next_];
+        if (e.type == Type::Wait || e.type == Type::PointAtButton) {
+            if (ready && !ready(e)) {
+                // held: everything after it moves back a frame
+                delay_ = frame - e.frame + 1;
+                held_ = true;
+                break;
+            }
+            delay_ = frame - e.frame;
+        }
+        due.push_back(e);
+        ++next_;
+    }
     return due;
+}
+
+const Event* Player::nextWait(size_t* index) const
+{
+    for (size_t i = next_; i < events_.size(); ++i)
+        if (events_[i].type == Type::Wait) {
+            *index = i;
+            return &events_[i];
+        }
+    return nullptr;
+}
+
+bool Player::hasHolds() const
+{
+    for (const Event& e : events_)
+        if (e.type == Type::Wait || e.type == Type::PointAtButton)
+            return true;
+    return false;
 }
 
 } // namespace input_script

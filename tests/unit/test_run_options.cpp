@@ -248,6 +248,67 @@ TEST(input_script_player_hands_out_due_events_once)
     CHECK(p.finished());
 }
 
+static bool g_ready = false;
+static bool test_ready(Event& e)
+{
+    if (e.type == Type::PointAtButton) {
+        e.x = 100;
+        e.y = 50;
+    }
+    return g_ready;
+}
+
+TEST(input_script_parses_wait_and_button)
+{
+    std::vector<Event> ev;
+    REQUIRE(input_script::parse("10 wait [room] mode 2\n20 button 101\n", ev, nullptr));
+    REQUIRE(ev.size() == (size_t)4);
+    CHECK(ev[0].type == Type::Wait);
+    CHECK(ev[0].key == "[room] mode 2");
+    CHECK(ev[1].type == Type::PointAtButton);
+    CHECK_EQ(ev[1].button, 101);
+    CHECK(ev[2].type == Type::ButtonDown && ev[2].frame == 30u);
+    CHECK(ev[3].type == Type::ButtonUp && ev[3].frame == 32u);
+    CHECK(!input_script::parse("10 wait\n", ev, nullptr));
+    CHECK(!input_script::parse("10 button x\n", ev, nullptr));
+}
+
+TEST(input_script_holds_move_later_events_back)
+{
+    std::vector<Event> ev;
+    REQUIRE(input_script::parse("10 wait ready\n12 key A\n", ev, nullptr));
+    input_script::Player p(ev);
+    CHECK(p.hasHolds());
+    size_t index = 99;
+    REQUIRE(p.nextWait(&index) != nullptr);
+    CHECK_EQ(index, (size_t)0);
+    g_ready = false;
+    CHECK(p.take(10, test_ready).empty());
+    CHECK(p.take(11, test_ready).empty());
+    CHECK(p.take(12, test_ready).empty());   // still held, the key with it
+    CHECK_EQ(p.delay(), 3u);
+    g_ready = true;
+    CHECK_EQ(p.take(13, test_ready).size(), (size_t)1);   // the wait
+    CHECK_EQ(p.delay(), 3u);
+    CHECK(p.nextWait(&index) == nullptr);
+    CHECK(p.take(14, test_ready).empty());
+    CHECK_EQ(p.take(15, test_ready).size(), (size_t)1);   // the key, 2 frames after the wait
+}
+
+TEST(input_script_button_fills_in_its_position)
+{
+    std::vector<Event> ev;
+    REQUIRE(input_script::parse("5 button 7\n", ev, nullptr));
+    input_script::Player p(ev);
+    g_ready = true;
+    const std::vector<Event> due = p.take(5, test_ready);
+    REQUIRE(due.size() == (size_t)1);
+    CHECK_EQ(due[0].x, 100);
+    CHECK_EQ(due[0].y, 50);
+    CHECK(p.take(14, test_ready).empty());
+    CHECK_EQ(p.take(15, test_ready).size(), (size_t)1);
+}
+
 TEST(run_options_windowed_flag)
 {
     Options o;

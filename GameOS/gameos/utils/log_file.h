@@ -33,4 +33,11 @@ void stop();
 // Path of the current log, empty when none
 std::string path();
 
+// Test scripts ('wait' in -input-script): after watch(text), seen() turns
+// true once a line holding text is printed. An empty text stops watching.
+// Needs the copy running (start() succeeded).
+void watch(const std::string& text);
+bool seen();
+bool running();
+
 } // namespace log_file

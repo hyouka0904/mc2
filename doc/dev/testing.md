@@ -104,7 +104,7 @@ A few GameOS-level command-line options make every run produce pixel-identical f
 | `-capture-frames a,b,c` | Read back the back buffer at those frames (counting from 1) and save PNGs |
 | `-capture-dir <dir>` | Screenshot output folder |
 | `-exit-after <n>` | Exit after frame `<n>` (default: the last capture frame) |
-| `-input-script <file>` | Replay mouse / keyboard events from a script and ignore real input meanwhile (format in `GameOS/gameos/utils/input_script.h`) |
+| `-input-script <file>` | Replay mouse / keyboard events from a script and ignore real input meanwhile (format in `GameOS/gameos/utils/input_script.h`). `wait <text>` holds the script until the game prints a line with that text; `button <id>` holds it until a button with that GUI id is shown, then clicks its middle; `buttons` prints the shown buttons' ids. A hold moves every later event and `-exit-after` back by the frames it held (captures stay at their frame numbers) |
 | `-perf-csv <file>` | One line per frame: frame number, wall time (ms), draw calls, pipeline state changes, distinct pipelines seen, main thread CPU time (ms) |
 | `-datapath <dir>` | Game directory (the one containing `data/`) |
 | `-version` | Print the version and exit |

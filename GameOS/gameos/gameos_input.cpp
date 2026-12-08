@@ -443,3 +443,56 @@ gosEnum_KeyStatus __stdcall gos_GetKeyStatus(gosEnum_KeyIndex index)
     return KEY_FREE;
 }
 
+
+// ---- buttons for test scripts (gos_script.h) --------------------------------
+
+#include "gos_script.h"
+#include <unordered_map>
+#include <string>
+
+namespace {
+struct ScriptButton { float fx, fy; };   // the middle, as a fraction of the screen
+std::unordered_map<long, ScriptButton> g_scriptButtons[2];   // this frame, the last
+}
+
+void gos_ScriptNoteButton(long id, float left, float top, float right, float bottom)
+{
+    if (!input::isScriptedInput() || Environment.screenWidth <= 0 || Environment.screenHeight <= 0)
+        return;
+    // the first one drawn wins when two share an id
+    g_scriptButtons[0].emplace(id, ScriptButton{(left + right) * 0.5f / Environment.screenWidth,
+                                                (top + bottom) * 0.5f / Environment.screenHeight});
+}
+
+bool gos_ScriptButtonCentre(long id, int* x, int* y)
+{
+    for (const auto& frame : g_scriptButtons) {
+        auto it = frame.find(id);
+        if (it != frame.end()) {
+            *x = (int)(it->second.fx * Environment.drawableWidth);
+            *y = (int)(it->second.fy * Environment.drawableHeight);
+            return true;
+        }
+    }
+    return false;
+}
+
+void gos_ScriptListButtons()
+{
+    std::string line = "[input] buttons";
+    for (const auto& b : g_scriptButtons[0]) {
+        char item[64];
+        snprintf(item, sizeof(item), " %ld@%d,%d", b.first, (int)(b.second.fx * Environment.drawableWidth),
+                 (int)(b.second.fy * Environment.drawableHeight));
+        line += item;
+    }
+    fprintf(stderr, "%s\n", line.c_str());
+}
+
+void gos_ScriptNewFrame()
+{
+    if (!input::isScriptedInput())
+        return;
+    g_scriptButtons[1].swap(g_scriptButtons[0]);
+    g_scriptButtons[0].clear();
+}

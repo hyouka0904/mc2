@@ -113,15 +113,13 @@ from collections import defaultdict
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 from run_screenshot_tests import FAST_ARGS, FIXED_ARGS, start_xvfb  # noqa: E402
-from run_flow_tests import FORBIDDEN, click  # noqa: E402
+from run_flow_tests import FORBIDDEN, MAIN_MENU_IDS, button, click, wait  # noqa: E402
 from log_checks import l10n_problems  # noqa: E402
 
-MP_BUTTON = (402, 264)        # main menu: Multiplayer
-LAN = (406, 150)              # connection type: Local network
-LAN_BROWSER = (597, 398)      # LAN panel: Go to LAN browser
-HOST_GAME = (597, 447)        # LAN panel: Host game
 HOST_NAME_EDIT = (297, 219)   # host dialog
-HOST_ACCEPT = (550, 437)
+# GUI ids (input script 'button'): connection type and LAN panel
+# (code/mpconnectiontype.cpp), the host dialog's accept (code/mphostgame.cpp)
+LAN_ID, LAN_BROWSER_ID, HOST_GAME_ID, HOST_ACCEPT_ID = 1000012, 1000200, 1000201, 7
 NEXT = (722, 566)             # browser Join and logistics Next
 START_GAME = (643, 488)       # room: Start game
 FIRST_ROOM = (200, 116)       # LAN browser list
@@ -165,17 +163,23 @@ CLIENT_FRAMES = 9500
 
 
 def host_room_script():
-    s = click(600, *MP_BUTTON) + click(800, *LAN) + click(900, *HOST_GAME)
+    s = button(600, MAIN_MENU_IDS["multiplayer"]) + button(800, LAN_ID) + button(900, HOST_GAME_ID)
     s += click(1000, *HOST_NAME_EDIT)
     s += ["1010 key R", "1014 key O", "1018 key O", "1022 key M"]
-    return s + click(1050, *HOST_ACCEPT)
+    return s + button(1050, HOST_ACCEPT_ID)
 
 
 BROWSER_FILTER = (170, 438)   # LAN browser: room mode filter (F13)
 
 
+def lan_browser(frame):
+    """Main menu to the LAN browser, then hold until the host's room is listed."""
+    return (button(frame, MAIN_MENU_IDS["multiplayer"]) + button(frame + 200, LAN_ID) +
+            button(frame + 300, LAN_BROWSER_ID) + wait(frame + 340, "[browser] listing 1 of 1 rooms"))
+
+
 def join_room_script():
-    s = click(600, *MP_BUTTON) + click(800, *LAN) + click(900, *LAN_BROWSER)
+    s = lan_browser(600)
     # the co-op scenario selects the room, switches the room list filter to
     # Versus (its room disappears, and the selection with it) and on to
     # Co-op (it is back) before joining
@@ -1140,8 +1144,7 @@ def main():
             # leave from the briefing, join again at 2600, prepare at 3800
             script = (join_room_script() + click(1600, *PREPARE) + click(1900, *SYSTEM) +
                       click(2000, *MENU_MAIN) + click(2150, *LEAVE_YES) +
-                      [e for f, xy in ((2600, MP_BUTTON), (2800, LAN), (2900, LAN_BROWSER),
-                                       (3400, FIRST_ROOM), (3450, NEXT)) for e in click(f, *xy)] +
+                      lan_browser(2600) + click(3400, *FIRST_ROOM) + click(3450, *NEXT) +
                       prepare_mech(3800))
             client, client_dir = start("client", script, 10500, game_dir, out, args.renderer, display, {},
                                        captures="1960,2060,3500,3900,5000")

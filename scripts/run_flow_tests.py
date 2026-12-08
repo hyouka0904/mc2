@@ -106,7 +106,7 @@ from concurrent.futures import ThreadPoolExecutor
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 from run_screenshot_tests import FAST_ARGS, FIXED_ARGS, start_xvfb  # noqa: E402
-from log_checks import L10N_ERRORS  # noqa: E402
+from log_checks import L10N_ERRORS, SCRIPT_ERRORS  # noqa: E402
 
 
 def combo(frame, key):
@@ -123,9 +123,24 @@ def click(frame, x, y):
     return ["%d move %d %d" % (frame - 10, x, y), "%d click left" % frame]
 
 
+def button(frame, button_id):
+    """Click the button with that GUI id, pressed at `frame` like click().
+    The script holds until the button is shown, and later events move back
+    by as many frames (input script 'button')."""
+    return ["%d button %d" % (frame - 10, button_id)]
+
+
+def wait(frame, text):
+    """Hold the script at `frame` until the game prints a line with text."""
+    return ["%d wait %s" % (frame, text)]
+
+
 # Window coordinates (800x600) of the buttons the flows use
 MAIN_MENU = {"campaign": (402, 138), "load": (402, 180), "solo": (402, 306),
              "options": (402, 349), "encyclopedia": (402, 391), "exit": (402, 476)}
+# GUI ids of the main menu buttons (input script 'button'; code/mainmenu.cpp)
+MAIN_MENU_IDS = {"campaign": 90, "load": 91, "multiplayer": 93, "options": 95,
+                 "encyclopedia": 96, "exit": 97, "solo": 98}
 DIALOG_YES = (474, 394)      # quit / abort confirmation
 NEXT = (730, 564)            # logistics screens: Next / Launch
 PAUSE = {"quick_save": (728, 156), "quick_load": (728, 182), "options": (728, 208),
@@ -143,7 +158,7 @@ LEAVE_DIALOG_YES = (499, 396)
 
 
 def menu(frame, name):
-    return click(frame, *MAIN_MENU[name])
+    return button(frame, MAIN_MENU_IDS[name])
 
 
 FLOWS = OrderedDict()
@@ -948,7 +963,7 @@ FLOWS["memory_rooms"] = {
 
 # a misspelt key in a script would silently test nothing
 FORBIDDEN = ["STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation",
-             "input script: unknown key"] + list(L10N_ERRORS)
+             "input script: unknown key"] + list(L10N_ERRORS) + list(SCRIPT_ERRORS)
 
 
 def print_thumbnails(work):

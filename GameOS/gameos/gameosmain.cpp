@@ -7,6 +7,7 @@
 
 #include <SDL3/SDL.h>
 #include "gos_input.h"
+#include "gos_script.h"
 
 #include "utils/camera.h"
 #include "render/render_device.h"
@@ -17,6 +18,7 @@
 #include "utils/log_file.h"
 #include "platform_clock.h"
 
+#include <algorithm>
 #include <vector>
 #include <chrono>
 #include <thread>
@@ -169,11 +171,42 @@ static void apply_script_event(const input_script::Event& e)
     case input_script::Type::PadAxis:
         input::scriptedPadAxis(e.button, e.value);
         break;
+    case input_script::Type::Wait:
+        fprintf(stderr, "[input] waited for '%s'\n", e.key.c_str());
+        break;
+    case input_script::Type::PointAtButton:
+        fprintf(stderr, "[input] button %d at %d,%d\n", e.button, e.x, e.y);
+        input::scriptedMouseMove(e.x, e.y);
+        break;
+    case input_script::Type::ListButtons:
+        gos_ScriptListButtons();
+        break;
     case input_script::Type::Text:
         fprintf(stderr, "[input] text '%s'%s\n", e.key.c_str(), input::textInputActive() ? "" : " (no edit box asked for text)");
         input::handleTextInput(e.key.c_str());
         break;
     }
+}
+
+// Whether a script's wait or button can happen now (input_script::Player)
+static bool script_event_ready(input_script::Event& e)
+{
+    if (e.type == input_script::Type::Wait)
+        return log_file::seen();
+    if (e.type == input_script::Type::PointAtButton)
+        return gos_ScriptButtonCentre(e.button, &e.x, &e.y);
+    return true;
+}
+
+// Watches the log for the script's next wait (from when the one before it was met)
+static void watch_next_wait(const input_script::Player& player, size_t& watched)
+{
+    size_t index = (size_t)-1;
+    const input_script::Event* next = player.nextWait(&index);
+    if (index == watched)
+        return;
+    watched = index;
+    log_file::watch(next ? next->key : std::string());
 }
 
 // Reads the back buffer of the frame just drawn and saves it as PNG.
@@ -381,6 +414,13 @@ int main(int argc, char** argv)
         input::setScriptedInput(true);
     }
     input_script::Player script_player(std::move(script_events));
+    size_t script_watched = (size_t)-1;
+    if (script_player.hasHolds() && !log_file::running()) {
+        fprintf(stderr, "error: %s: 'wait' needs the log file (MC2_NO_LOG_FILE is set or the user folder cannot be written)\n",
+                run_opts.input_script.c_str());
+        return 2;
+    }
+    watch_next_wait(script_player, script_watched);
 
     FILE* perf_csv = NULL;
     if (!run_opts.perf_csv.empty()) {
@@ -490,8 +530,9 @@ int main(int argc, char** argv)
 			timing::sleep(10*1000000);
 		}
 
-        for (const input_script::Event& e : script_player.take(frame_number))
+        for (const input_script::Event& e : script_player.take(frame_number, script_event_ready))
             apply_script_event(e);
+        watch_next_wait(script_player, script_watched);
 
         if(gos_RenderGetEnableDebugDrawCalls()) {
             gos_RenderUpdateDebugInput();
@@ -506,6 +547,7 @@ int main(int argc, char** argv)
         graphics::make_current_context(ctx);
         if (run_opts.draw_captures_only)
             gos_render::device()->setSkipDraws(!run_opts.should_capture(frame_number));
+        gos_ScriptNewFrame();
         draw_screen();
         if (run_opts.should_capture(frame_number))
             capture_frame(win, run_opts, frame_number);
@@ -519,8 +561,16 @@ int main(int argc, char** argv)
         }
 
         g_exit |= gosExitGameOS();
-        if (run_opts.exit_after_frame && frame_number >= run_opts.exit_after_frame)
+        // a script held by its waits gets those frames back, up to as many
+        // again as -exit-after (a wait that is never met still ends the run)
+        if (run_opts.exit_after_frame
+            && frame_number >= run_opts.exit_after_frame + std::min(script_player.delay(), run_opts.exit_after_frame)) {
+            if (const input_script::Event* held = script_player.held())
+                fprintf(stderr, "input script: still held at frame %u by '%s %s' when the run ended\n", held->frame,
+                        held->type == input_script::Type::Wait ? "wait" : "button",
+                        held->type == input_script::Type::Wait ? held->key.c_str() : std::to_string(held->button).c_str());
             g_exit = true;
+        }
 
         if (platform_clock::is_fixed()) {
             platform_clock::advance_frame();

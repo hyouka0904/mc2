@@ -67,6 +67,7 @@ struct Stream {
     int saved = -1;    // the original stream
     int reader = -1;   // read end of the pipe now behind fd
     bool lineStart = true;
+    std::string line;  // the line so far, while watching
     std::thread thread;
 };
 
@@ -79,6 +80,10 @@ Stream g_streams[2];
 std::atomic<bool> g_running{false};
 std::chrono::steady_clock::time_point g_start;
 bool g_atexit = false;
+std::mutex g_watchMutex;
+std::string g_watch;
+std::atomic<bool> g_watching{false};
+std::atomic<bool> g_seen{false};
 bool g_crashHandler = false;
 
 bool isLogName(const std::string& n)
@@ -121,6 +126,29 @@ void toFile(Stream& s, const char* p, size_t n)
     }
 }
 
+// Looks for the watched text in each finished line
+void checkWatch(Stream& s, const char* p, size_t n)
+{
+    std::lock_guard<std::mutex> lock(g_watchMutex);
+    if (g_watch.empty()) {
+        s.line.clear();
+        return;
+    }
+    while (n > 0) {
+        const char* nl = (const char*)memchr(p, '\n', n);
+        const size_t part = nl ? (size_t)(nl - p) : n;
+        if (s.line.size() < 8192)
+            s.line.append(p, part);
+        if (!nl)
+            return;
+        if (s.line.find(g_watch) != std::string::npos)
+            g_seen = true;
+        s.line.clear();
+        p += part + 1;
+        n -= part + 1;
+    }
+}
+
 void pump(Stream* s)
 {
     char buf[4096];
@@ -130,6 +158,8 @@ void pump(Stream* s)
             break;
         writeAll(s->saved, buf, (size_t)n);
         toFile(*s, buf, (size_t)n);
+        if (g_watching)
+            checkWatch(*s, buf, (size_t)n);
     }
 }
 
@@ -425,6 +455,26 @@ std::string path()
 {
     std::lock_guard<std::mutex> lock(g_mutex);
     return g_running ? g_path : std::string();
+}
+
+void watch(const std::string& text)
+{
+    std::lock_guard<std::mutex> lock(g_watchMutex);
+    g_watch = text;
+    g_seen = false;
+    for (Stream& s : g_streams)
+        s.line.clear();
+    g_watching = !text.empty();
+}
+
+bool seen()
+{
+    return g_seen;
+}
+
+bool running()
+{
+    return g_running;
 }
 
 } // namespace log_file

@@ -104,7 +104,7 @@ SDL3 GPU 後端在沒有 GPU 的環境使用 Mesa 的軟體 Vulkan（lavapipe）
 | `-capture-frames a,b,c` | 在指定幀（從 1 起算）讀回 back buffer 存成 PNG |
 | `-capture-dir <dir>` | 截圖輸出目錄 |
 | `-exit-after <n>` | 第 `<n>` 幀後結束（預設為最後一個截圖幀） |
-| `-input-script <file>` | 依腳本重播滑鼠／鍵盤事件，期間忽略真實輸入（格式見 `GameOS/gameos/utils/input_script.h`） |
+| `-input-script <file>` | 依腳本重播滑鼠／鍵盤事件，期間忽略真實輸入（格式見 `GameOS/gameos/utils/input_script.h`）。`wait <文字>` 讓腳本停住，直到遊戲印出含這段文字的一行；`button <id>` 停住直到該 GUI id 的按鈕出現，再點它的中央；`buttons` 印出畫面上按鈕的 id。停住幾幀，後面的事件和 `-exit-after` 就往後順延幾幀（截圖幀號不變） |
 | `-perf-csv <file>` | 每幀寫一行統計：幀號、實際耗時（毫秒）、draw call 數、管線狀態切換次數、出現過的不同管線數、主執行緒 CPU 時間（毫秒） |
 | `-datapath <dir>` | 指定遊戲目錄（含 `data/` 的目錄） |
 | `-version` | 顯示版本後結束 |
