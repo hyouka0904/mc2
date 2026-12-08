@@ -235,6 +235,7 @@ set(SOURCES
     "code/gen/genmap.cpp"
     "code/coop/modifiers.cpp"
     "code/coop/coophooks.cpp"
+    "code/coop/gamerules.cpp"
     "code/coop/tutorial.cpp"
     "code/mc2movie.cpp"
     )

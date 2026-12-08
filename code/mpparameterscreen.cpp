@@ -31,6 +31,7 @@ extern bool quitGame;
 #include"gamesound.h"
 #endif
 #include"coop/coopconfig.h"
+#include"coop/gamerules.h"
 #include"multplyr_wire.h"
 
 #define	MP_PLAYER_PREFS 120
@@ -300,7 +301,7 @@ void MPParameterScreen::begin()
 			const char* first = "mc2_m01";
 			if ( gos_Env(GosEnv::NET_TEST_MAP) && gos_Env(GosEnv::NET_TEST_MAP)[0] )	// tests: a fixed map in any mode
 				first = gos_Env(GosEnv::NET_TEST_MAP);
-			else if ( IsNewGameMode( MPlayer->missionSettings ) )
+			else if ( coop::NewModeRoom() )
 			{
 				const char* modeMap = coop::Coop().modes[MPlayer->missionSettings.gameMode].defaultMap;
 				FullPathFileName modeMapPath;
@@ -396,7 +397,7 @@ void MPParameterScreen::render(int xOffset, int yOffset )
 		if ( pFocus )
 			pFocus->render();
 
-		if ( IsNewGameMode( MPlayer->missionSettings ) && !dialogUp )
+		if ( coop::NewModeRoom() && !dialogUp )
 		{
 			renderTeamDrops( playerCount );
 			tutorial.renderButton( !tutorial.active() && !MPlayer->missionSettings.inProgress );
@@ -542,7 +543,7 @@ bool MPParameterScreen::prepareLoadout()
     {
         // M3 C3: a new-mode map may bring its own shop instead of the faction's
         char mapShop[64];
-        if (IsNewGameMode(MPlayer->missionSettings) &&
+        if (coop::NewModeRoom() &&
             coop::MapPurchaseFile(MPlayer->missionSettings.map, mapShop, sizeof(mapShop)))
             LogisticsData::instance->setPurchaseFile(mapShop);
         else
@@ -646,7 +647,7 @@ bool MPParameterScreen::canStartGame()
 
     long count = 0;
     const auto* players = MPlayer->getPlayers(count);
-    if (IsNewGameMode(MPlayer->missionSettings))
+    if (coop::NewModeRoom())
     {
         // M2 S5: the new modes may start alone and need no opposing team
         const coop::GameMode mode = (coop::GameMode)MPlayer->missionSettings.gameMode;
@@ -1033,7 +1034,7 @@ void MPParameterScreen::setMission( const char* fileName, bool resetData )
 			}
 			MPlayer->missionSettings.gameMode = mode;
 		}
-		if ( IsNewGameMode( MPlayer->missionSettings ) )
+		if ( coop::NewModeRoom() )
 		{
 			// the mode's room size (data/coop/coop_modes.fit) within the map's
 			const int modeMax = coop::Coop().modes[MPlayer->missionSettings.gameMode].maxPlayers;
@@ -1259,7 +1260,7 @@ void MPParameterScreen::update()
 	// M2 S6: the new modes' tutorial; the original game never gets here.
 	// While it shows, the room keeps updating but gets no mouse or keys.
 	bool tutorialInput = false;
-	if ( IsNewGameMode( MPlayer->missionSettings ) && !bMapInfoDlg && !bHostLeftDlg && !bErrorDlg
+	if ( coop::NewModeRoom() && !bMapInfoDlg && !bHostLeftDlg && !bErrorDlg
 		&& !bShowNoMapDlg && !bBootDlg && !bDisconnectDlg && !bLoading )
 	{
 		const int mode = MPlayer->missionSettings.gameMode;
@@ -1279,7 +1280,7 @@ void MPParameterScreen::update()
 			tutorialInput = tutorial.active();
 		}
 	}
-	else if ( !IsNewGameMode( MPlayer->missionSettings ) )
+	else if ( !coop::NewModeRoom() )
 		tutorial.close();
 
 	if ( bMapInfoDlg )

@@ -14,6 +14,7 @@ InfoWindow.cpp			: Implementation of the InfoWindow component.
 #include"team.h"
 #include"txmmgr.h"
 #include"estring.h"
+#include"coop/gamerules.h"
 
 long InfoWindow::SCROLLLEFT = 0;
 long InfoWindow::SCROLLRIGHT = 0;
@@ -672,7 +673,7 @@ void InfoWindow::drawScrollingStuff()
 			else
 			{
 				ammo[i] += pUnit->getWeaponShots( curWeapon );
-				if ( MPlayer && IsNewGameMode( MPlayer->missionSettings ) )
+				if ( coop::ShowsLowAmmo() )
 				{
 					const float level = pUnit->getWeaponAmmoLevel( curWeapon );
 					lowAmmo[i] = lowAmmo[i] || ( level >= 0.0f && level <= 0.2f );

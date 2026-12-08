@@ -14,7 +14,7 @@
 #endif
 #include"matchstats.h"
 #include"coop/coopmission.h"
-#include"coop/modifiers.h"
+#include"coop/gamerules.h"
 
 #ifndef GAMEOBJ_H
 #include"gameobj.h"
@@ -3512,7 +3512,7 @@ void BattleMech::updateHeat (void)
 		if (inventory[weaponIndex].readyTime > scenarioTime) {
 			//------------------------------------------
 			// Weapon is recycling, so apply the heat...
-			heatChange += (inventory[weaponIndex].heatPerSec * frameLength) * coop::UnitScale(getWatchID(), coop::STAT_HEAT);
+			heatChange += coop::WeaponHeat(getWatchID(), inventory[weaponIndex].heatPerSec * frameLength);
 		}
 
 	//-------------------------------------------------------------------
@@ -7213,11 +7213,7 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 	// New LAN modes (M2 S4): damage the unit takes. The host scales the
 	// shot before it goes into the hit chunk; clients have no modifiers.
 	WeaponShotInfo coopShot;
-	if (coop::Active()) {
-		coopShot = *shotInfo;
-		coopShot.damage = coop::ScaleDamage(coopShot.damage, coop::Multiplier(getWatchID(), coop::STAT_DAMAGE_TAKEN));
-		shotInfo = &coopShot;
-	}
+	shotInfo = coop::DamageTaken(getWatchID(), shotInfo, coopShot);
 	
 	if ((getTeam() && Team::noPain[getTeamId()]) || localInvulnerable)
 		return(NO_ERR);

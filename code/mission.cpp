@@ -16,6 +16,7 @@
 #endif
 #include"coop/modifiers.h"
 #include"coop/coophooks.h"
+#include"coop/gamerules.h"
 #include"coop/coopmission.h"
 #include"coop/coopconfig.h"
 #include"gen/genmap.h"
@@ -2003,12 +2004,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	// same way: the room's mode, the map and the players being loaded.
 	bool coopEnemies = false;
 	int coopPlayers = 0;
-	if (MPlayer && (loadType == MISSION_LOAD_MP_LOGISTICS) && IsNewGameMode(MPlayer->missionSettings)
-		&& (missionFile->seekBlock("MissionSettings") == NO_ERR)) {
-		char modeName[32] = "";
-		if ((missionFile->readIdString("GameMode", modeName, 31) == NO_ERR)
-			&& (coop::ModeFromName(modeName) == (coop::GameMode)MPlayer->missionSettings.gameMode))
-			coopEnemies = true;
+	if ((loadType == MISSION_LOAD_MP_LOGISTICS) && coop::MapBringsEnemies(missionFile)) {
+		coopEnemies = true;
 		for (long i = 0; i < MAX_MC_PLAYERS; i++)
 			if (commandersToLoad[i][0] > -1)
 				coopPlayers++;

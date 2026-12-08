@@ -11,7 +11,7 @@
 #ifndef MCLIB_H
 #include"mclib.h"
 #endif
-#include"coop/modifiers.h"
+#include"coop/gamerules.h"
 
 #ifndef GAMEOBJ_H
 #include"gameobj.h"
@@ -172,8 +172,7 @@ void WeaponShotInfo::init (GameObjectWatchID _attackerWID, long _masterId, float
 	}
 
 	// New LAN modes (M2 S4): the attacker's damage. Only the host has modifiers.
-	if (coop::Active() && _attackerWID)
-		damage = coop::ScaleDamage(damage, coop::Multiplier(_attackerWID, coop::STAT_DAMAGE_DEALT));
+	damage = coop::DamageDealt(_attackerWID, damage);
 
 	Assert((damage >= 0.0) && (damage <= 255.0), (long)damage, " WeaponShotInfo.init: damage out of range ");
 	if (MPlayer && MPlayer->isServer()) {
