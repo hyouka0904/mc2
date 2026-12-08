@@ -109,6 +109,11 @@ void handleGamepadEvent(const SDL_Event* event)
     if (!g_enabled || isScriptedInput())
         return;
     if (event->type == SDL_EVENT_GAMEPAD_ADDED) {
+        // a pad opened when the option was switched on still sends its
+        // "added" event; opening it again would list it twice
+        for (SDL_Gamepad* p : g_pads)
+            if (SDL_GetGamepadID(p) == event->gdevice.which)
+                return;
         if (SDL_Gamepad* p = SDL_OpenGamepad(event->gdevice.which)) {
             g_pads.push_back(p);
             fprintf(stderr, "[gamepad] connected: %s\n", SDL_GetGamepadName(p));
