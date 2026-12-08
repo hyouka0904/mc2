@@ -619,14 +619,14 @@ void MPParameterScreen::renderModeSelector()
     const DWORD textColor = host ? 0xffff941e : 0xffc0c0c0;
     hoverLabelFont.render(text, box.left + padding, box.top + 3, box.right - box.left - padding - 14,
                           rowHeight - 3, textColor, false, 0);
+    // the map name ends where the box starts (for the others too)
+    textObjects[1].resize(std::max(0L, box.left - 4 - textObjects[1].globalLeft()), (long)textObjects[1].height());
     if (!host)
         return;
     // a small down arrow
     const long ax = box.right - 9, ay = box.top + rowHeight / 2 - 2;
     for (long i = 0; i < 4; i++)
         drawRect(GUI_RECT{ax - 4 + i, ay + i, ax + 4 - i, ay + i + 1}, border);
-    // the map name ends where the box starts
-    textObjects[1].resize(std::max(0L, box.left - 4 - textObjects[1].globalLeft()), (long)textObjects[1].height());
     if (!modeListOpen)
         return;
     const GUI_RECT list = modeListRect(box);
