@@ -479,7 +479,12 @@ long TacticalOrder::pack (MoverGroupPtr group, MoverPtr point) {
 			case 0:
 				//------
 				// Mover
-				tempData |= ((MoverPtr)curTarget)->getNetRosterIndex();
+				{
+				// -1: not in the net roster (single player, where the packed
+				// order is not sent); OR-ing it in set every bit
+				const long rosterIndex = ((MoverPtr)curTarget)->getNetRosterIndex();
+				tempData |= (rosterIndex < 0) ? 0 : rosterIndex;
+				}
 				tempData <<= TACORDERCHUNK_TARGETTYPE_BITS;
 
 				tempData |= 0;
