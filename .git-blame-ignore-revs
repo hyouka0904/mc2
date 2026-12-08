@@ -1,0 +1,3 @@
+# Bulk formatting commits for git blame --ignore-revs-file (git config blame.ignoreRevsFile .git-blame-ignore-revs)
+# style: convert sources to LF and pin line endings in .gitattributes
+4beaf5365c906a34c2f5158675b2ff18a4244dd0

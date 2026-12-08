@@ -89,6 +89,8 @@ Without a GPU, the SDL3 GPU backend uses Mesa's software Vulkan (lavapipe): `sud
 
 ### Screenshot comparison tests (deterministic mode)
 
+Besides the comparison, `PIXEL_CHECKS` in `scripts/run_screenshot_tests.py` checks single pixels of colours the project draws itself (ARGB through the untextured `gos_vertex` path): a red/blue swap fails even under `--update`.
+
 A few GameOS-level command-line options make every run produce pixel-identical frames:
 
 | Option | Effect |

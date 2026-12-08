@@ -49,6 +49,31 @@ FIXED_ARGS = ["-fixedstep", "33", "-seed", "1", "-windowed"]
 FAST_ARGS = FIXED_ARGS + ["-draw-captures-only"]
 
 
+# Colours the project draws itself (drawRect, the untextured gos_vertex
+# path), checked pixel by pixel: the screens are written in ARGB, and a
+# shader or code that swaps red and blue (the gos_vertex.frag bug, or BGR
+# constants written to hide it) fails here even when --update would take it.
+# image: [((x, y), (r, g, b), what)]
+PIXEL_CHECKS = {
+    "tutorial_card": [((21, 90), (255, 208, 0), "tutorial frame, ARGB 0xffffd000 (yellow)"),
+                      ((100, 136), (255, 148, 30), "tutorial card border, ARGB 0xffff941e (orange)")],
+}
+
+
+def pixel_problems(name, path):
+    checks = PIXEL_CHECKS.get(name)
+    if not checks:
+        return []
+    with compare_screenshots.Image.open(path) as img:
+        img = img.convert("RGB")
+        problems = []
+        for (x, y), want, what in checks:
+            got = img.getpixel((x, y))
+            if max(abs(a - b) for a, b in zip(got, want)) > 8:
+                problems.append("%s: pixel %d,%d is %s, expected %s (%s)" % (name, x, y, got, want, what))
+        return problems
+
+
 def prepare_user_dir(game_dir, user_dir):
     """A fresh user data directory (MC2_USER_DIR) with the low settings
     preset, which the golden images were made with; a first launch without
@@ -206,6 +231,9 @@ def main():
                 src = os.path.join(tmp, "capture_%06d.png" % frame)
                 if os.path.exists(src):
                     shutil.move(src, os.path.join(out_dir, name + ".png"))
+                    for p in pixel_problems(name, os.path.join(out_dir, name + ".png")):
+                        print("  FAIL: " + p)
+                        failed = True
                 else:
                     print("  FAIL: %s (frame %d) was not captured" % (name, frame))
                     failed = True

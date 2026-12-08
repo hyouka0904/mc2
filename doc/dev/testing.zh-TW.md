@@ -89,6 +89,8 @@ SDL3 GPU 後端在沒有 GPU 的環境使用 Mesa 的軟體 Vulkan（lavapipe）
 
 ### 截圖比對測試（決定性模式）
 
+除了比對整張圖，`scripts/run_screenshot_tests.py` 的 `PIXEL_CHECKS` 逐點檢查專案自己畫的顏色（ARGB，經過無貼圖的 `gos_vertex`）：紅藍對調時即使用 `--update` 也會失敗。
+
 遊戲支援幾個 GameOS 層的命令列參數，讓每次執行都產生逐像素相同的畫面：
 
 | 參數 | 作用 |
