@@ -87,6 +87,10 @@ MC2_SMOKE_ARGS="-renderer gpu" scripts/smoke_test.sh game mc2_01 60
 
 SDL3 GPU 後端在沒有 GPU 的環境使用 Mesa 的軟體 Vulkan（lavapipe）：`sudo apt-get install mesa-vulkan-drivers vulkan-validationlayers`。
 
+### 環境變數
+
+遊戲讀的每個 `MC2_*` 變數都列在 `GameOS/include/gos_env.h`（`GOS_ENV_LIST`，附用途），程式一律用 `gos_Env(GosEnv::名稱)` 讀。ctest `env_vars`（`scripts/check_env_vars.py`）在遊戲程式直接 `getenv("MC2_...")`，或腳本、workflow、文件用了清單沒有的變數時失敗。大多是測試或除錯用；`MC2_GAME_MODE` 會改變房間規則（只給測試用）。
+
 ### 截圖比對測試（決定性模式）
 
 除了比對整張圖，`scripts/run_screenshot_tests.py` 的 `PIXEL_CHECKS` 逐點檢查專案自己畫的顏色（ARGB，經過無貼圖的 `gos_vertex`）：紅藍對調時即使用 `--update` 也會失敗。

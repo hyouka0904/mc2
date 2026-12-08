@@ -2,6 +2,7 @@
 // Copyright (C) Microsoft Corporation. All rights reserved.                 //
 //===========================================================================//
 
+#include "gos_env.h"
 #ifndef MC2MOVIE_H
 #include"mc2movie.h"
 #endif
@@ -135,7 +136,7 @@ void MC2Movie::init (const char *MC2Name, RECT mRect, bool useWaveFile)
 	// MC2_NO_MOVIES=1: every movie counts as finished at once. Screenshot
 	// tests set it so their frames do not depend on the movie files (Git
 	// LFS clips or placeholders of a different length).
-	static const bool noMovies = getenv("MC2_NO_MOVIES") && atoi(getenv("MC2_NO_MOVIES")) != 0;
+	static const bool noMovies = gos_Env(GosEnv::NO_MOVIES) && atoi(gos_Env(GosEnv::NO_MOVIES)) != 0;
 	if (noMovies)
 		return;
 

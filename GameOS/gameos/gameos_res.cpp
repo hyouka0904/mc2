@@ -1,4 +1,5 @@
 #include "gameos.hpp"
+#include "gos_env.h"
 #include "strres.h"
 #include "gos_language.h"
 #include "mods/gos_mods.h"
@@ -135,7 +136,7 @@ HSTRRES __stdcall gos_OpenResourceDLL(char const* FileName, const char** strings
         return NULL;
     }
     if (!language)
-        language = getenv("MC2_LANGUAGE");
+        language = gos_Env(GosEnv::LANGUAGE);
     auto initLocalized = reinterpret_cast<void (*)(const char*)>(
         DL_LoadFunction(module, "initStringResourcesForLanguage"));
     // an installed language pack, or English (gos_language.h)
@@ -202,7 +203,7 @@ const char* __stdcall gos_GetEnglishResourceString(HSTRRES handle, DWORD id)
 static bool markUntranslated()
 {
     static const bool on = [] {
-        const char* v = getenv("MC2_L10N_MARK");
+        const char* v = gos_Env(GosEnv::L10N_MARK);
         return v && *v && strcmp(v, "0") != 0;
     }();
     return on;

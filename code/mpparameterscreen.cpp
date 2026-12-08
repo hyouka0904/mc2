@@ -8,6 +8,7 @@ MPParameterScreen.cpp			: Implementation of the MPParameterScreen component.
 \*************************************************************************************************/
 
 #include <algorithm>
+#include "gos_env.h"
 #include <string>
 #include"mpparameterscreen.h"
 #include"prefs.h"
@@ -297,8 +298,8 @@ void MPParameterScreen::begin()
 		if ( !strlen( MPlayer->missionSettings.map ) )
 		{
 			const char* first = "mc2_m01";
-			if ( getenv( "MC2_NET_TEST_MAP" ) && getenv( "MC2_NET_TEST_MAP" )[0] )	// tests: a fixed map in any mode
-				first = getenv( "MC2_NET_TEST_MAP" );
+			if ( gos_Env(GosEnv::NET_TEST_MAP) && gos_Env(GosEnv::NET_TEST_MAP)[0] )	// tests: a fixed map in any mode
+				first = gos_Env(GosEnv::NET_TEST_MAP);
 			else if ( IsNewGameMode( MPlayer->missionSettings ) )
 			{
 				const char* modeMap = coop::Coop().modes[MPlayer->missionSettings.gameMode].defaultMap;
@@ -1215,7 +1216,7 @@ void MPParameterScreen::setMission( const char* fileName, bool resetData )
 			missionFile.readIdString( "GameMode", gameMode, 31 );
 			coop::GameMode mode = coop::ModeFromName( gameMode );
 			if ( mode == coop::MODE_CLASSIC )
-				mode = coop::ModeFromName( getenv( "MC2_GAME_MODE" ) );
+				mode = coop::ModeFromName( gos_Env(GosEnv::GAME_MODE) );
 			if ( MPlayer->missionSettings.gameMode != mode )
 			{
 				printf( "[net] game mode %s (map %s)\n", coop::ModeName( mode ), fileName );

@@ -1,4 +1,5 @@
 #include "gameos.hpp"
+#include "gos_env.h"
 
 #ifdef LINUX_BUILD
 #include <cstdarg>
@@ -78,7 +79,7 @@ int __cdecl InternalFunctionPause( const char* fmt, ... )
     // A PAUSE is a warning the game carries on from (e.g. a quick save from
     // another build): unattended runs (MC2_NO_DIALOGS) must not stop on it
     // in Debug builds.
-    return enter_debugger && !getenv("MC2_NO_DIALOGS");
+    return enter_debugger && !gos_Env(GosEnv::NO_DIALOGS);
 
 }
 void __cdecl InternalFunctionSpew( const char* Group, const char* fmt, ... )

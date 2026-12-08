@@ -12,6 +12,7 @@
 #  unit_update        update check: versions, release JSON, update.ini, local HTTP
 #  unit_savelayout    in-mission save structures keep their sizes
 #  unit_netlayout     LAN wire structures match the protocol stamp
+#  env_vars           every MC2_* variable is listed in gos_env.h and read through gos_Env
 #  unit_coopconfig    new LAN modes' settings (data/coop)
 #  unit_modifiers     new LAN modes' stat multipliers and status effects
 #  translations       every language pack: language.ini, names, placeholders, file names
@@ -205,6 +206,8 @@ find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_FOUND)
     add_test(NAME translations
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_translations.py --self-test)
+    add_test(NAME env_vars
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_env_vars.py ${CMAKE_SOURCE_DIR})
     add_test(NAME shader_validation
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/validate_shaders.py ${CMAKE_SOURCE_DIR}/shaders)
     set_tests_properties(shader_validation PROPERTIES SKIP_RETURN_CODE 77)

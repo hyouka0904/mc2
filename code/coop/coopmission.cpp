@@ -2,6 +2,7 @@
 // Co-op missions (ROADMAP M3): what a co-op map asks for beyond the original
 // objectives. See coopmission.h.
 #include "coop/coopmission.h"
+#include "gos_env.h"
 #include "coop/coophooks.h"
 
 #include "mclib.h"
@@ -52,7 +53,7 @@ CoopResult g_result;
 void TestObjectives()
 {
 	static double next = 0.0;
-	const char* every = getenv("MC2_COOP_TEST_OBJECTIVES");
+	const char* every = gos_Env(GosEnv::COOP_TEST_OBJECTIVES);
 	if (!every || !Team::home)
 		return;
 	if (scenarioTime < 1.0f)

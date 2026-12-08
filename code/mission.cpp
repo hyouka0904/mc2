@@ -10,6 +10,7 @@
 
 //----------------------------------------------------------------------------------
 // Include Files
+#include "gos_env.h"
 #ifndef MCLIB_H
 #include"mclib.h"
 #endif
@@ -346,7 +347,7 @@ struct SimProfile {
 	float start = -1.0f;
 	bool on (void) {
 		if (every < 0) {
-			const char* s = getenv("MC2_PROFILE_SIM");
+			const char* s = gos_Env(GosEnv::PROFILE_SIM);
 			every = s ? atol(s) : 0;
 		}
 		return every > 0;

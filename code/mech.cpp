@@ -8,6 +8,7 @@
 // Copyright (C) Microsoft Corporation. All rights reserved.                 //
 //===========================================================================//
 
+#include "gos_env.h"
 #ifndef MCLIB_H
 #include"mclib.h"
 #endif
@@ -6619,7 +6620,7 @@ bool BattleMech::hitInventoryItem (long itemIndex, bool setupOnly) {
 		return false;
 
 	(inventory[itemIndex].health)--;
-	static const bool debugCombat = getenv("MC2_NET_DEBUG_COMBAT") != NULL;
+	static const bool debugCombat = gos_Env(GosEnv::NET_DEBUG_COMBAT) != NULL;
 	if (debugCombat && MPlayer && !setupOnly)
 		fprintf(stderr, "[combat] %.2f unit %ld item %ld health %d form %d mhealth %ld dlevel %d dis %d\n", scenarioTime,
 			getNetRosterIndex(), itemIndex, (int)inventory[itemIndex].health,
@@ -6794,7 +6795,7 @@ void BattleMech::destroyBodyLocation (long bodyLocation) {
 
 	if (body[bodyLocation].damageState == IS_DAMAGE_DESTROYED)
 		return;
-	if (MPlayer && getenv("MC2_NET_DEBUG_COMBAT"))
+	if (MPlayer && gos_Env(GosEnv::NET_DEBUG_COMBAT))
 		fprintf(stderr, "[combat] %.2f unit %ld destroy loc %ld\n", scenarioTime, getNetRosterIndex(), bodyLocation);
 
 
@@ -7244,7 +7245,7 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 		return(NO_ERR);
 
 	numWeaponHitsHandled++;
-	if (MPlayer && getenv("MC2_NET_DEBUG_COMBAT"))
+	if (MPlayer && gos_Env(GosEnv::NET_DEBUG_COMBAT))
 		fprintf(stderr, "[combat] %.2f unit %ld hit %.2f loc %ld armor %.1f is %.1f dis %d fallen %d\n", scenarioTime,
 			getNetRosterIndex(), shotInfo->damage, shotInfo->hitLocation, armor[shotInfo->hitLocation].curArmor,
 			body[MechArmorToBodyLocation[shotInfo->hitLocation]].curInternalStructure, isDisabled() ? 1 : 0, fallen ? 1 : 0);

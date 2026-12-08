@@ -1,4 +1,5 @@
 #include "lanaddresses.h"
+#include "gos_env.h"
 
 #include "mclib.h"
 #include "asystem.h"
@@ -12,7 +13,7 @@
 std::string LanAddressSummary()
 {
     // screenshot tests: the same text on every machine
-    if (const char* fixed = getenv("MC2_TEST_LAN_ADDRESS"))
+    if (const char* fixed = gos_Env(GosEnv::TEST_LAN_ADDRESS))
         return fixed;
     const std::vector<gosNetInterface> itfs = gos_NetLocalInterfaces();
     if (itfs.empty())

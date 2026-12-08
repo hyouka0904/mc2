@@ -8,6 +8,7 @@
 // Copyright (C) Microsoft Corporation. All rights reserved.                 //
 //===========================================================================//
 
+#include "gos_env.h"
 #ifndef MCLIB_h
 #include"mclib.h"
 #endif
@@ -6400,7 +6401,7 @@ void Mover::disable (unsigned long cause)
 	// Immediately begin shutting down, then disable...
 	if (!isDisabled()) 
 	{
-		if (MPlayer && getenv("MC2_NET_DEBUG_COMBAT"))
+		if (MPlayer && gos_Env(GosEnv::NET_DEBUG_COMBAT))
 			fprintf(stderr, "[combat] %.2f unit %ld disabled cause %lu\n", scenarioTime, getNetRosterIndex(), cause);
 		if (pilot)
 			pilot->handleAlarm(PILOT_ALARM_VEHICLE_INCAPACITATED, cause);

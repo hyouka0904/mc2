@@ -1,4 +1,5 @@
 #include "gameos.hpp"
+#include "gos_env.h"
 #include "toolos.hpp"
 #include "memorymanager.hpp" // gos_Heap
 #include <stdio.h>
@@ -609,7 +610,7 @@ bool __stdcall gos_GetUserDataDirectory(char* user_dir, const int len)
     if (cached.empty()) {
         std::string dir;
         std::vector<std::string> legacy;
-        if (const char* env = SDL_getenv("MC2_USER_DIR")) {
+        if (const char* env = gos_Env(GosEnv::USER_DIR)) {
             dir = env;
         } else {
             char* pref = SDL_GetPrefPath("", "MechCommander2");

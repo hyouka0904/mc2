@@ -6,6 +6,7 @@
 // Copyright (C) Microsoft Corporation. All rights reserved.                 //
 //===========================================================================//
 
+#include "gos_env.h"
 #ifndef MCLIB_H
 #include"mclib.h"
 #endif
@@ -253,12 +254,12 @@ void ShutdownNetworking (void) {
 // Tests pretend to be another release with MC2_NET_TEST_VERSION and
 // MC2_NET_TEST_PROTOCOL (scripts/run_net_test.py --scenario version).
 static const char* NetProtocolStamp (void) {
-	static const char* stamp = getenv("MC2_NET_TEST_PROTOCOL") ? getenv("MC2_NET_TEST_PROTOCOL") : NetWireStamp();
+	static const char* stamp = gos_Env(GosEnv::NET_TEST_PROTOCOL) ? gos_Env(GosEnv::NET_TEST_PROTOCOL) : NetWireStamp();
 	return(stamp);
 }
 
 static const char* NetGameVersion (void) {
-	static const char* version = getenv("MC2_NET_TEST_VERSION") ? getenv("MC2_NET_TEST_VERSION") : MC2_VERSION;
+	static const char* version = gos_Env(GosEnv::NET_TEST_VERSION) ? gos_Env(GosEnv::NET_TEST_VERSION) : MC2_VERSION;
 	return(version);
 }
 #define HOST_NETPLAYER			((NETPLAYER)1)
@@ -281,7 +282,7 @@ static double NetNow (void) {
 static int NetLogLevel (void) {
 	static int level = -1;
 	if (level < 0) {
-		const char* env = getenv("MC2_NET_LOG");
+		const char* env = gos_Env(GosEnv::NET_LOG);
 		level = env ? atoi(env) : 1;
 	}
 	return(level);
@@ -544,7 +545,7 @@ static unsigned short NetPort()
 {
 	static unsigned short port = 0;
 	if (!port) {
-		const char* env = getenv("MC2_NET_TEST_PORT");
+		const char* env = gos_Env(GosEnv::NET_TEST_PORT);
 		long p = env ? atol(env) : 0;
 		port = (p > 1024 && p < 65536) ? (unsigned short)p : (unsigned short)GOS_NET_DEFAULT_PORT;
 	}
@@ -854,7 +855,7 @@ bool MultiPlayer::hostSession (char* sessionName, char* playerName, long mxPlaye
 		missionSettings.maxPlayers = (char)mxPlayers;
 	// The new modes have no menu entry yet (M2 is framework only): tests pick
 	// one with MC2_GAME_MODE=coop|rogue_assault|rogue_defense|versus.
-	missionSettings.gameMode = coop::ModeFromName(getenv("MC2_GAME_MODE"));
+	missionSettings.gameMode = coop::ModeFromName(gos_Env(GosEnv::GAME_MODE));
 	if (missionSettings.gameMode != coop::MODE_CLASSIC)
 		printf("[net] game mode %s\n", coop::ModeName((coop::GameMode)missionSettings.gameMode));
 
@@ -1299,7 +1300,7 @@ static long trafficEvery = -1;
 static void noteTraffic (const void* data, int dataSize, int recipients) {
 
 	if (trafficEvery < 0) {
-		const char* s = getenv("MC2_NET_TRAFFIC");
+		const char* s = gos_Env(GosEnv::NET_TRAFFIC);
 		trafficEvery = s ? atol(s) : 0;
 	}
 	if (trafficEvery <= 0 || recipients <= 0)
@@ -2318,7 +2319,7 @@ void MultiPlayer::calcDropZones (char dropZonesCID[MAX_MC_PLAYERS], char hqs[MAX
 				players[n++] = (char)i;
 	// The battle net test (MC2_NET_TEST_CHARGE) needs the first zones, which
 	// lie close together, to see a fight within its time
-	if (!missionName || getenv("MC2_NET_TEST_CHARGE") || !PickSpawnZones(missionName, players, (int)n, dropZonesCID))
+	if (!missionName || gos_Env(GosEnv::NET_TEST_CHARGE) || !PickSpawnZones(missionName, players, (int)n, dropZonesCID))
 		for (long i = 0; i < n; i++)
 			dropZonesCID[i] = players[i];
 	for (long i = 0; i < MAX_TEAMS; i++)

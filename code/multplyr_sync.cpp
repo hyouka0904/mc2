@@ -8,6 +8,7 @@
 // Copyright (C) Microsoft Corporation. All rights reserved.                 //
 //===========================================================================//
 
+#include "gos_env.h"
 #ifndef MCLIB_H
 #include"mclib.h"
 #include "toolos.hpp"
@@ -296,7 +297,7 @@ void MultiPlayer::addToMoverRoster (MoverPtr mover) {
 	// out indices from there, so a small game uses the high ones
 	static long first = -1;
 	if (first < 0) {
-		const char* s = getenv("MC2_NET_TEST_ROSTER_START");
+		const char* s = gos_Env(GosEnv::NET_TEST_ROSTER_START);
 		first = s ? atol(s) : 0;
 		if ((first < 0) || (first >= MAX_MULTIPLAYER_MOVERS))
 			first = 0;
@@ -1283,7 +1284,7 @@ void MultiPlayer::handleMoverUpdate (NETPLAYER sender, MCMSG_MoverUpdate* msg) {
 		if ((e.flags & 2) && (e.move != lastMoveReceived[e.index])) {
 			lastMoveReceived[e.index] = e.move;
 			if (orderSentAt[e.index] > 0.0) {
-				static const bool logLatency = getenv("MC2_NET_LATENCY_LOG") != NULL;
+				static const bool logLatency = gos_Env(GosEnv::NET_LATENCY_LOG) != NULL;
 				const double ms = (SyncNow() - orderSentAt[e.index]) * 1000.0;
 				if (logLatency && (ms < 3000.0))
 					fprintf(stderr, "[net] order latency %.0f ms\n", ms);
@@ -1577,7 +1578,7 @@ long MultiPlayer::updateServer (void) {
 	// host's units at the other teams' units after 10 seconds, so the
 	// test sees combat without driving the host's mouse.
 	static bool charged = false;
-	if (!charged && (scenarioTime > 10.0f) && getenv("MC2_NET_TEST_CHARGE")) {
+	if (!charged && (scenarioTime > 10.0f) && gos_Env(GosEnv::NET_TEST_CHARGE)) {
 		charged = true;
 		Stuff::Vector3D goal;
 		goal.Zero();
@@ -1685,7 +1686,7 @@ void MultiPlayer::logState (void) {
 	static long lastSecond = -1;
 	if (!checked) {
 		checked = true;
-		const char* path = getenv("MC2_NET_STATEFILE");
+		const char* path = gos_Env(GosEnv::NET_STATEFILE);
 		if (path && path[0])
 			file = fopen(path, "w");
 	}
@@ -1710,7 +1711,7 @@ void MultiPlayer::logState (void) {
 			mover->isDestroyed() ? 1 : 0, mover->isDisabled() ? 1 : 0, mover->getTeamId(),
 			Team::home ? mover->getContactStatus(Team::home->getId(), true) : -1L, ammo);
 	}
-	if (getenv("MC2_NET_DEBUG_COMBAT") && (second % 10 == 0))
+	if (gos_Env(GosEnv::NET_DEBUG_COMBAT) && (second % 10 == 0))
 		for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++) {
 			MoverPtr mover = moverRoster[i];
 			if (!mover || !mover->getPilot())

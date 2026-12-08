@@ -1,4 +1,5 @@
 #include "gameos.hpp"
+#include "gos_env.h"
 #include "gos_render.h"
 #include <stdio.h>
 #include <time.h>
@@ -319,7 +320,7 @@ int main(int argc, char** argv)
     }
     // Copy everything printed into <user dir>/logs (players send it with bug
     // reports); MC2_NO_LOG_FILE=1 turns it off
-    if (!SDL_getenv("MC2_NO_LOG_FILE")) {
+    if (!gos_Env(GosEnv::NO_LOG_FILE)) {
         char log_dir[1024];
         if (gos_GetUserDataDirectory(log_dir, sizeof(log_dir)))
             log_file::start(std::string(log_dir) + "/logs");
@@ -333,7 +334,7 @@ int main(int argc, char** argv)
 #ifndef PLATFORM_WINDOWS
     // Real dialogs only when someone can answer them: not in deterministic or
     // scripted runs, and not when MC2_NO_DIALOGS is set (CI, test scripts).
-    if (!run_opts.fixed_step_us && run_opts.input_script.empty() && !SDL_getenv("MC2_NO_DIALOGS"))
+    if (!run_opts.fixed_step_us && run_opts.input_script.empty() && !gos_Env(GosEnv::NO_DIALOGS))
         platform_set_message_box_handler(sdl_message_box);
 #endif
     if (run_opts.has_seed)
@@ -453,7 +454,7 @@ int main(int argc, char** argv)
     // Look for a newer release in the background; the main menu shows it.
     // Never in deterministic or scripted runs (tests).
     // MC2_UPDATE_URL (a test server) checks in every kind of run.
-    const bool update_test = SDL_getenv("MC2_UPDATE_URL") != NULL;
+    const bool update_test = gos_Env(GosEnv::UPDATE_URL) != NULL;
     char user_dir[1024];
     if (gos_GetUserDataDirectory(user_dir, sizeof(user_dir))) {
         // The options screen keeps "receive test versions" in update.ini

@@ -22,6 +22,7 @@
 // the end of the frame and drawn from there afterwards.
 
 #include "render/render_device.h"
+#include "gos_env.h"
 #include "gos_mods.h"
 #include "render/shader_params.h"
 
@@ -493,7 +494,7 @@ void GpuShader::apply() { dev_->setCurrent(this); }
 
 bool GpuDevice::init()
 {
-    const bool debug = SDL_getenv("MC2_GPU_DEBUG") != nullptr;
+    const bool debug = gos_Env(GosEnv::GPU_DEBUG) != nullptr;
     if (!loadManifest("shaders/compiled")) {
         fprintf(stderr, "SDL3 GPU: shaders/compiled/shaders.txt is missing: build the project with "
                         "glslangValidator and spirv-val installed (see doc/dev/building.md)\n");

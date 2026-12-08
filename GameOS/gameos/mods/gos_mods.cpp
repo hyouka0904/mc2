@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "gos_mods.h"
+#include "gos_env.h"
 
 #include "mod_system.h"
 
@@ -288,7 +289,7 @@ void gos_CheckGamePath(const char* path)
 static void logModFile(const char* game_path, const mc2mod::Overlay::Entry& e)
 {
     static const bool on = [] {
-        const char* v = getenv("MC2_TEST_MOD_FILES");
+        const char* v = gos_Env(GosEnv::TEST_MOD_FILES);
         return v && *v && strcmp(v, "0") != 0;
     }();
     if (!on)

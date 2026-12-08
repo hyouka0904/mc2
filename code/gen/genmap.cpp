@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Generated maps (ROADMAP M4): see genmap.h.
 #include "gen/genmap.h"
+#include "gos_env.h"
 
 #include "mclib.h"
 #include "move.h"
@@ -87,7 +88,7 @@ void BuildMoveData()
 
 void TrackUnits()
 {
-	static const char* every = getenv("MC2_TRACK_UNITS");
+	static const char* every = gos_Env(GosEnv::TRACK_UNITS);
 	static float next = 0.0f;
 	if (!every || !ObjectManager || scenarioTime < next)
 		return;

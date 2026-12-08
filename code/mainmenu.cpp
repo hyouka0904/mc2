@@ -6,6 +6,7 @@ MainMenu.cpp			: Implementation of the MainMenu component.
 //===========================================================================//
 \*************************************************************************************************/
 
+#include "gos_env.h"
 #ifdef LINUX_BUILD
 #include "platform_windows.h"
 struct DDSURFACEDESC2 {
@@ -179,7 +180,7 @@ int MainMenu::init( FitIniFile& file )
 void MainMenu::begin()
 {
 	// Tests compare these over repeated missions / rooms (memory must not grow)
-	if ( getenv( "MC2_MEM_REPORT" ) )
+	if ( gos_Env(GosEnv::MEM_REPORT) )
 		fprintf( stderr, "[mem] main menu: %zu bytes allocated\n", gos_AllocatedBytes() );
 	status = RUNNING;
 	promptToQuit = 0;

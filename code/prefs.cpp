@@ -3,6 +3,7 @@
 //===========================================================================//
 
 #include <cstdlib>
+#include "gos_env.h"
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -130,7 +131,7 @@ std::string preferredLanguage()
 	if (file >> language)
 		return gos_LanguageInstalled(language.c_str()) ? language : GOS_DEFAULT_LANGUAGE;
 
-	const char* environment = std::getenv("MC2_LANGUAGE");
+	const char* environment = gos_Env(GosEnv::LANGUAGE);
 	if (environment && gos_LanguageInstalled(environment))
 		return environment;
 	return GOS_DEFAULT_LANGUAGE;

@@ -24,6 +24,7 @@
 
 //--------------------------------------------------------------------------------------
 // Include Files
+#include "gos_env.h"
 #ifndef MISSIONGUI_H
 #include"missiongui.h"
 #include "statsoverlay.h"
@@ -150,7 +151,7 @@ extern float CheatHitDamage;
 // The original game left the debug and cheat keys out of its release
 // build (FINAL). They work only with MC2_DEBUG_KEYS=1 here (tests use them).
 static bool InitDebugKeys (void) {
-	const char* v = getenv("MC2_DEBUG_KEYS");
+	const char* v = gos_Env(GosEnv::DEBUG_KEYS);
 	return(v && v[0] && strcmp(v, "0"));
 }
 bool DebugKeysEnabled = InitDebugKeys();

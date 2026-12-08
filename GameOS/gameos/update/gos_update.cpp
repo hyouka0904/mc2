@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "gos_update.h"
+#include "gos_env.h"
 
 #include <cctype>
 #include <chrono>
@@ -1355,7 +1356,7 @@ void runCheckBody(const Config& cfg)
 
 bool disabledByEnvironment()
 {
-    const char* e = getenv("MC2_NO_UPDATE_CHECK");
+    const char* e = gos_Env(GosEnv::NO_UPDATE_CHECK);
     return e && *e && strcmp(e, "0") != 0;
 }
 
@@ -1368,7 +1369,7 @@ void startCheck(const Config& config)
     c.started = true;
     Config cfg = config;
     // With a test server (MC2_UPDATE_URL) development builds check too.
-    const char* testUrl = getenv("MC2_UPDATE_URL");
+    const char* testUrl = gos_Env(GosEnv::UPDATE_URL);
     const bool testing = config.url.empty() && testUrl && *testUrl;
     if (testing)
         cfg.url = testUrl;

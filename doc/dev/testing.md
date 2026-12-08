@@ -87,6 +87,10 @@ MC2_SMOKE_ARGS="-renderer gpu" scripts/smoke_test.sh game mc2_01 60
 
 Without a GPU, the SDL3 GPU backend uses Mesa's software Vulkan (lavapipe): `sudo apt-get install mesa-vulkan-drivers vulkan-validationlayers`.
 
+### Environment variables
+
+Every `MC2_*` variable the game reads is listed, with its purpose, in `GameOS/include/gos_env.h` (`GOS_ENV_LIST`) and read through `gos_Env(GosEnv::NAME)`. ctest `env_vars` (`scripts/check_env_vars.py`) fails on a direct `getenv("MC2_...")` in game code and on a variable a script, workflow or document sets that is not listed. Most are test or debugging hooks; `MC2_GAME_MODE` changes the rules of a room (tests only).
+
 ### Screenshot comparison tests (deterministic mode)
 
 Besides the comparison, `PIXEL_CHECKS` in `scripts/run_screenshot_tests.py` checks single pixels of colours the project draws itself (ARGB through the untextured `gos_vertex` path): a red/blue swap fails even under `--update`.

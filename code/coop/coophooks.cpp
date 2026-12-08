@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Game side of the new LAN modes' status effects (code/coop/modifiers.h).
 #include "coop/coophooks.h"
+#include "gos_env.h"
 #include "coop/modifiers.h"
 
 #include "gameobj.h"
@@ -39,7 +40,7 @@ static void TestBurn()
 	if (scenarioTime < appliedAt)
 		appliedAt = -1.0f;		// a new mission
 	if (appliedAt >= 0.0f || scenarioTime < 20.0f || !MPlayer || !IsNewGameMode(MPlayer->missionSettings)
-		|| !getenv("MC2_COOP_TEST_BURN"))
+		|| !gos_Env(GosEnv::COOP_TEST_BURN))
 		return;
 	appliedAt = scenarioTime;
 	StatusEffect burn;
@@ -97,7 +98,7 @@ static void TestSupply()
 	static float doneAt = -1.0f;
 	if (scenarioTime < doneAt)
 		doneAt = -1.0f;
-	const char* when = getenv("MC2_COOP_TEST_SUPPLY");
+	const char* when = gos_Env(GosEnv::COOP_TEST_SUPPLY);
 	if (doneAt >= 0.0f || !when || !MPlayer || !IsNewGameMode(MPlayer->missionSettings)
 		|| scenarioTime < (float)atof(when))
 		return;

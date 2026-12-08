@@ -19,6 +19,7 @@
 //
 // Saves and settings live in the user directory and are never touched.
 #include "gos_update.h"
+#include "gos_env.h"
 #include "utils/log_file.h"
 
 #include <cctype>
@@ -2084,7 +2085,7 @@ void launchPendingRestart()
     if (!in.restart || in.relaunch.empty())
         return;
     in.restart = false;
-    if (getenv("MC2_TEST_NO_RELAUNCH")) {
+    if (gos_Env(GosEnv::TEST_NO_RELAUNCH)) {
         // test scripts check that the game would restart, without a second game
         fprintf(stderr, "restart: would start %s\n", in.relaunch.c_str());
         return;

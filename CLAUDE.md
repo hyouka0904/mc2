@@ -31,7 +31,7 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 ```
 
 - Copy a fresh `build/mc2` and `build/out/res/libmc2res_64.so` into the game directory before end-to-end tests; on Linux the library must be named `libmc2res.so` there (the game loads that name).
-- `MC2_NO_DIALOGS=1` turns dialogs into stderr; `MC2_USER_DIR` gives a fresh user folder. Flow tests fail on `STOP`, `FATAL`, `ASSERT`, `MSGBOX`, `Segmentation` and translated file names (`scripts/log_checks.py`) in the log. Release builds have no `SPEW`; use `fprintf(stderr, ...)` for messages tests check.
+- `MC2_NO_DIALOGS=1` turns dialogs into stderr; `MC2_USER_DIR` gives a fresh user folder. Every `MC2_*` variable is listed in `GameOS/include/gos_env.h` and read with `gos_Env(GosEnv::NAME)`; ctest `env_vars` enforces it. Flow tests fail on `STOP`, `FATAL`, `ASSERT`, `MSGBOX`, `Segmentation` and translated file names (`scripts/log_checks.py`) in the log. Release builds have no `SPEW`; use `fprintf(stderr, ...)` for messages tests check.
 - Unit tests use `tests/framework/mc2test.h` and `mc2_add_unit_test(...)`. Debug builds define `_ARMOR`.
 - Build options, deterministic mode, CI and packaging: `doc/dev/building.md`, `doc/dev/testing.md` (tests, CI), `doc/dev/releases.md` (packages).
 

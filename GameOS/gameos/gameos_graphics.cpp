@@ -1,4 +1,5 @@
 #include <vector>
+#include "gos_env.h"
 #include <map>
 #include <algorithm>
 #include <cstdlib>
@@ -2317,7 +2318,7 @@ static void reportTextOverflow(const char* text, int count, const gosFont* font,
                                int regionWidth, int regionHeight)
 {
     static const bool on = [] {
-        const char* v = getenv("MC2_L10N_MARK");
+        const char* v = gos_Env(GosEnv::L10N_MARK);
         return v && *v && strcmp(v, "0") != 0;
     }();
     if (!on || regionWidth <= 0 || !font)
@@ -2865,7 +2866,7 @@ void __stdcall gos_TextDraw( const char *Message, ... )
     // test sees which text is on the screen
     static std::vector<std::string> show = [] {
         std::vector<std::string> parts;
-        const char* v = getenv("MC2_TEST_SHOW_TEXT");
+        const char* v = gos_Env(GosEnv::TEST_SHOW_TEXT);
         for (std::string rest = v ? v : ""; !rest.empty();) {
             const size_t bar = rest.find('|');
             if (bar)
