@@ -1822,6 +1822,10 @@ class MultiPlayer {
 
 		void applyNewModeRules (void);
 		// new LAN modes (multplyr_coop.cpp)
+		// The logistics data holds a preparation for the room's current map,
+		// budget and faction (set by the room, MPParameterScreen). When false
+		// the local drop is reported empty with the whole budget left.
+		bool localPreparationCurrent = false;
 		void sendLoadoutIfChanged (void);
 		void handleLoadout (NETPLAYER sender, const unsigned char* data, int size);
 		void clearLoadouts (long commanderID = -1);	// -1: everybody's

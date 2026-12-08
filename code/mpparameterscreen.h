@@ -222,6 +222,7 @@ private:
     void renderTeamDrops(int playerCount);
     bool prepareLoadout();
     bool preparationValid();
+    bool preparationCurrent();
     // Ready shows only while the player is in the room, back from a valid
     // preparation and not away.
     void setPresent(bool present);

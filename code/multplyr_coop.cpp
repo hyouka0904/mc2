@@ -29,8 +29,12 @@ static void BuildLocalLoadout (MultiPlayer* mp, NetLoadout& out) {
 	out.commanderID = (char)mp->commanderID;
 	MC2Player* me = mp->getPlayerInfo(mp->commanderID);
 	out.ready = (me && me->ready) ? 1 : 0;
-	if (!LogisticsData::instance)
+	if (!mp->localPreparationCurrent || !LogisticsData::instance) {
+		// not prepared for this map and budget yet: what the logistics
+		// data holds belongs to another map or budget
+		out.budgetLeft = me ? me->cBills : 0;
 		return;
+	}
 	out.budgetLeft = LogisticsData::instance->getCBills();
 	out.dropWeight = LogisticsData::instance->getCurrentDropWeight();
 	EList<LogisticsMech*, LogisticsMech*> force;

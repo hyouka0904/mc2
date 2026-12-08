@@ -744,6 +744,7 @@ bool MPParameterScreen::prepareLoadout()
         preparationFaction = faction;
         hasPreparation = true;
     }
+    MPlayer->localPreparationCurrent = true;	// the logistics screens come next
     cancelPreparation();
     return true;
 }
@@ -785,13 +786,22 @@ void MPParameterScreen::completePreparation()
     MPlayer->sendPlayerUpdate(0, 5, MPlayer->commanderID);
 }
 
-bool MPParameterScreen::preparationValid()
+// The logistics data holds a preparation for the current map revision,
+// budget and faction (the teammate panel reports it, multplyr_coop.cpp).
+bool MPParameterScreen::preparationCurrent()
 {
     const auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID);
     const int faction = player->faction >= 0 && player->faction < 4 ? player->faction : 0;
-    return preparedOk && hasPreparation
+    return hasPreparation
+        && preparationRevision == MPlayer->missionSettings.preparationRevision
+        && preparationBudget == player->cBills && preparationFaction == faction;
+}
+
+bool MPParameterScreen::preparationValid()
+{
+    const auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID);
+    return preparedOk && preparationCurrent()
         && player->preparedRevision == MPlayer->missionSettings.preparationRevision
-        && preparationBudget == player->cBills && preparationFaction == faction
         && preparationTeam == player->team;
 }
 
@@ -1267,6 +1277,7 @@ void MPParameterScreen::update()
 
 	if ( MPlayer->commanderID < 0 )  // don't do anything until we've been initalized
 		return;
+	MPlayer->localPreparationCurrent = preparationCurrent();
 
 	if ( VERSION_STATUS_UNKNOWN == MPlayer->getVersionStatus() )
 	{
