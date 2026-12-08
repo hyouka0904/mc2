@@ -478,12 +478,15 @@ void MPGameBrowser::update()
 		}
 	}
 
-	int oldSel = gameList.GetSelectedItem();
-	int oldHighlight = -1;
+	// Keep the selected and highlighted rooms, not their rows: the filter,
+	// the sort order and rooms coming and going move the rows
+	// (items[i] always shows session i)
+	const aListItem* oldSel = gameList.GetSelectedItem() != -1 ? gameList.GetItem( gameList.GetSelectedItem() ) : NULL;
+	const aListItem* oldHighlight = NULL;
 	for ( int i = 0; i < gameList.GetItemCount(); i++ )
 	{
 		if ( gameList.GetItem( i )->getState() == aListItem::HIGHLITE )
-			oldHighlight = i;
+			oldHighlight = gameList.GetItem( i );
 	}
 
 	helpTextID = 0;
@@ -524,7 +527,18 @@ void MPGameBrowser::update()
 			}
 
 		}
-		gameList.SelectItem( oldSel );
+		long newSel = -1;
+		for ( int i = 0; i < gameList.GetItemCount(); i++ )
+			if ( gameList.GetItem( i ) == oldSel )
+				newSel = i;
+		gameList.SelectItem( newSel );
+		static const aListItem* loggedSel = NULL;
+		const aListItem* sel = newSel != -1 ? gameList.GetItem( newSel ) : NULL;
+		if ( sel != loggedSel )
+		{
+			loggedSel = sel;
+			fprintf( stderr, "[browser] selected %s\n", sel ? ((aGameListItem*)sel)->getSessionName() : "none" );
+		}
 		// tests read what the filter left
 		static int loggedShown = -1, loggedCount = -1, loggedFilter = -1;
 		if ( gameList.GetItemCount() != loggedShown || sessionCount != loggedCount || modeFilter != loggedFilter )
@@ -533,8 +547,9 @@ void MPGameBrowser::update()
 			fprintf( stderr, "[browser] listing %d of %ld rooms (filter %d)\n", loggedShown, sessionCount, modeFilter );
 		}
 
-		if ( oldHighlight != -1 && gameList.GetItem( oldHighlight ) )
-			gameList.GetItem( oldHighlight )->setState( aListItem::HIGHLITE );
+		for ( int i = 0; i < gameList.GetItemCount(); i++ )
+			if ( oldHighlight && gameList.GetItem( i ) == oldHighlight )
+				gameList.GetItem( i )->setState( aListItem::HIGHLITE );
 	}
 
 	long sel = gameList.GetSelectedItem();

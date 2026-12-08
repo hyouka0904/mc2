@@ -176,8 +176,11 @@ BROWSER_FILTER = (170, 438)   # LAN browser: room mode filter (F13)
 
 def join_room_script():
     s = click(600, *MP_BUTTON) + click(800, *LAN) + click(900, *LAN_BROWSER)
-    # the co-op scenario switches the room list filter to Versus (its room
-    # disappears) and on to Co-op (it is back) before joining
+    # the co-op scenario selects the room, switches the room list filter to
+    # Versus (its room disappears, and the selection with it) and on to
+    # Co-op (it is back) before joining
+    if RUN.get("browser_filter_clicks"):
+        s += click(1250, *FIRST_ROOM)
     for i in range(RUN.get("browser_filter_clicks", 0)):
         s += click(1300 + 80 * i, *BROWSER_FILTER)
     return s + click(1400, *FIRST_ROOM) + click(1450, *NEXT)
@@ -262,6 +265,10 @@ def check_browser_filter(client_dir):
         problems.append("client: the Versus filter did not hide the co-op room")
     if not re.search(r"\[browser\] listing 1 of 1 rooms \(filter 2\)", log):
         problems.append("client: the Co-op filter did not list the co-op room")
+    # the selection follows the room, not its row
+    sel = re.findall(r"\[browser\] selected (.*)", log)
+    if len(sel) < 3 or sel[0] == "none" or sel[1] != "none" or sel[2] == "none":
+        problems.append("client: room selection %s, expected the room, none (hidden), the room" % sel)
     return problems
 
 
