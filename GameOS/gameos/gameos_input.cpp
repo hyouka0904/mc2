@@ -449,6 +449,7 @@ gosEnum_KeyStatus __stdcall gos_GetKeyStatus(gosEnum_KeyIndex index)
 #include "gos_script.h"
 #include <unordered_map>
 #include <string>
+#include <cstdio>
 
 namespace {
 struct ScriptButton { float fx, fy; };   // the middle, as a fraction of the screen

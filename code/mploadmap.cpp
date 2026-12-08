@@ -312,6 +312,8 @@ long MPLoadMap::listModes( long* keys, char (*firstMaps)[64], long maxModes )
 		snprintf( firstMaps[count], 64, "%.63s", fileName );
 		if ( char* ext = strstr( firstMaps[count], ".fit" ) )
 			*ext = '\0';
+		else if ( char* ext2 = strstr( firstMaps[count], ".FIT" ) )
+			*ext2 = '\0';
 		count++;
 	};
 	FullPathFileName path;
@@ -338,8 +340,8 @@ long MPLoadMap::listModes( long* keys, char (*firstMaps)[64], long maxModes )
 			if ( (findResult.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 )
 				add( findResult.cFileName );
 		} while ( FindNextFile( searchHandle, &findResult ) != 0 );
+		FindClose( searchHandle );
 	}
-	FindClose( searchHandle );
 	return count;
 }
 

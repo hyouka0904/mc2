@@ -198,7 +198,9 @@ void MultiPlayer::handleAmmoUpdate (NETPLAYER sender, const unsigned char* data,
 		MoverPtr mover = moverRoster[e.index];
 		if (!mover || !mover->getExists())
 			continue;
-		const long types = (e.numTypes < mover->getNumAmmoTypes()) ? e.numTypes : mover->getNumAmmoTypes();
+		long types = (e.numTypes < mover->getNumAmmoTypes()) ? e.numTypes : mover->getNumAmmoTypes();
+		if (types > NET_AMMO_TYPES)
+			types = NET_AMMO_TYPES;
 		for (long t = 0; t < types; t++)
 			if (mover->getAmmoTypeTotal(t) != (long)e.amount[t])
 				mover->setAmmoTypeTotal(t, e.amount[t]);

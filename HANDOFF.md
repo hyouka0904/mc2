@@ -130,6 +130,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ## 最近一次結果（2026-12-08）
 
 - 架構整理（使用者要求照報告全部改，之後繼續修 bug）：A6 換行統一，C/C++ 原始碼與 CMake 全部改 LF（`.gitattributes`），遊戲資料、著色器、測試存檔、`res/strings/original/`、`thirdparty/` 保持原樣。`.git-blame-ignore-revs` 記錄這個提交。A7 截圖測試加逐點顏色檢查（`PIXEL_CHECKS`：教學框黃、卡片框橘），紅藍對調會失敗。A5 連線 stamp 改成 `NetWireStamp()` = `MC2NET-14.<結構大小雜湊 16 位元>`（目前 `MC2NET-14.98f5`），大小一變自動不同，不必再手動改 stamp；`unit_netlayout` 只留一個 `kCurrent`。舊測試版（送 `MC2NET-14`）不能和新版一起玩。A4 所有 `MC2_*` 環境變數集中在 `GameOS/include/gos_env.h`（32 個，附用途），程式用 `gos_Env(GosEnv::X)` 讀；ctest `env_vars` 檢查（直接 getenv 或清單外的變數會失敗）。A3 本專案加的程式移出原作大檔：房間模式選擇器和隊友整備清單到 `code/mproommode.cpp`，除錯鍵開關和 Tab 統計指令到 `code/missionguikeys.cpp`，行為不變。A2 原作檔案（mover、mech、gvehicl、gameobj、mission、infowindow）和房間不再自己查 `IsNewGameMode`／`coop::Active`，一律呼叫 `code/coop/gamerules.h`（經典模式回傳原值）。A1 輸入腳本加 `wait <文字>`（等遊戲印出該行）、`button <id>`（等按鈕出現再點中央）、`buttons`（列出按鈕 id）；停住幾幀，後面事件和 `-exit-after` 就順延幾幀（最多再加一倍，仍停住就印 `input script: still held`，測試判失敗）。主選單、LAN 開房／加入改用按鈕 id，客端等 `[browser] listing 1 of 1 rooms` 才點房間。
+- 修 bug（架構整理後）：F12 統計和合作結算把打在已摧毀單位上的傷害也算進去（現在在 `isDestroyed()` 之後才記）；含 `%` 的顯示文字（更新下載進度「(45%)」、按鈕文字、任務目標）被當成 `gos_TextDraw` 的格式字串（ASan 抓到，改成 `"%s"`）；彈藥更新封包的 `numTypes` 沒限制在 `NET_AMMO_TYPES` 內；`listModes` 不認大寫 `.FIT`。ASan 版跑全部流程無錯；聯機 battle、coop、logistics 在 ASan 版因太慢對不上時間而失敗（一般版通過）。
 - 測試版 v0.1.2-test.81（dev 291a982）已發布，README 連結已更新。
 - 修：客端房間的地圖名稱沒讓出模式框的位置（只有房主有），長地圖名稱跑到框底下。
 - 修（UBSan，`support_repair` 流程）：`TacticalOrder::pack` 把單人遊戲的名冊編號 -1 OR 進打包資料再左移（未定義，且把前面的欄位全設成 1）；名冊外的目標改打包成 0。單人不送打包資料，行為不變。

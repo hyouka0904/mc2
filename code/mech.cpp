@@ -7220,8 +7220,6 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 
 	if (!MPlayer && CantTouchThis && pilot->onHomeTeam())
 		return(NO_ERR);
-	coop::NoteDamageTaken(getCommanderId(), shotInfo->damage);	// co-op results (M3 C4)
-	matchstats::NoteHit(this, shotInfo->attackerWID, shotInfo->damage);	// hold-Tab stats (F12)
 
 	//-----------------
 	// FOR DEBUGGING...
@@ -7239,6 +7237,10 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 	// the object list...
 	if (isDestroyed())
 		return(NO_ERR);
+	// co-op results (M3 C4) and hold-Tab stats (F12): hits that count, not
+	// shots into a wreck
+	coop::NoteDamageTaken(getCommanderId(), shotInfo->damage);
+	matchstats::NoteHit(this, shotInfo->attackerWID, shotInfo->damage);
 
 	numWeaponHitsHandled++;
 	if (MPlayer && gos_Env(GosEnv::NET_DEBUG_COMBAT))

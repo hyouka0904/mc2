@@ -4102,8 +4102,6 @@ long GroundVehicle::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 
 	if (!MPlayer && CantTouchThis && pilot->onHomeTeam())
 		return(NO_ERR);
-	coop::NoteDamageTaken(getCommanderId(), shotInfo->damage);	// co-op results (M3 C4)
-	matchstats::NoteHit(this, shotInfo->attackerWID, shotInfo->damage);	// hold-Tab stats (F12)
 
 	if (addMultiplayChunk)
 		MPlayer->addWeaponHitChunk(this, shotInfo);
@@ -4115,6 +4113,10 @@ long GroundVehicle::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 
 	if (isDestroyed())
 		return(NO_ERR);
+	// co-op results (M3 C4) and hold-Tab stats (F12): hits that count, not
+	// shots into a wreck
+	coop::NoteDamageTaken(getCommanderId(), shotInfo->damage);
+	matchstats::NoteHit(this, shotInfo->attackerWID, shotInfo->damage);
 
 	numWeaponHitsHandled++;
 	//	MPlayer->addWeaponHitChunk(this, shotInfo);
