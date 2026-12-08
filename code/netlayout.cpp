@@ -3,6 +3,8 @@
 
 #include "multplyr_wire.h"
 
+#include <cstdio>
+
 uint32_t NetLayoutHash()
 {
     // Order matters only in that it must not change; add new structures at
@@ -69,7 +71,12 @@ uint32_t NetLayoutHash()
     return h;
 }
 
-const char* NetLayoutStamp()
+const char* NetWireStamp()
 {
-    return MC2_NET_PROTOCOL_STAMP;
+    static char stamp[16];
+    if (!stamp[0]) {
+        const uint32_t h = NetLayoutHash();
+        std::snprintf(stamp, sizeof(stamp), "%s.%04x", MC2_NET_PROTOCOL_STAMP, (unsigned)((h >> 16) ^ (h & 0xffff)));
+    }
+    return stamp;
 }

@@ -129,7 +129,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-08）
 
-- 架構整理（使用者要求照報告全部改，之後繼續修 bug）：A6 換行統一，C/C++ 原始碼與 CMake 全部改 LF（`.gitattributes`），遊戲資料、著色器、測試存檔、`res/strings/original/`、`thirdparty/` 保持原樣。`.git-blame-ignore-revs` 記錄這個提交。A7 截圖測試加逐點顏色檢查（`PIXEL_CHECKS`：教學框黃、卡片框橘），紅藍對調會失敗。
+- 架構整理（使用者要求照報告全部改，之後繼續修 bug）：A6 換行統一，C/C++ 原始碼與 CMake 全部改 LF（`.gitattributes`），遊戲資料、著色器、測試存檔、`res/strings/original/`、`thirdparty/` 保持原樣。`.git-blame-ignore-revs` 記錄這個提交。A7 截圖測試加逐點顏色檢查（`PIXEL_CHECKS`：教學框黃、卡片框橘），紅藍對調會失敗。A5 連線 stamp 改成 `NetWireStamp()` = `MC2NET-14.<結構大小雜湊 16 位元>`（目前 `MC2NET-14.98f5`），大小一變自動不同，不必再手動改 stamp；`unit_netlayout` 只留一個 `kCurrent`。舊測試版（送 `MC2NET-14`）不能和新版一起玩。
 - 測試版 v0.1.2-test.81（dev 291a982）已發布，README 連結已更新。
 - 修：客端房間的地圖名稱沒讓出模式框的位置（只有房主有），長地圖名稱跑到框底下。
 - 修（UBSan，`support_repair` 流程）：`TacticalOrder::pack` 把單人遊戲的名冊編號 -1 OR 進打包資料再左移（未定義，且把前面的欄位全設成 1）；名冊外的目標改打包成 0。單人不送打包資料，行為不變。

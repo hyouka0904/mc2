@@ -245,6 +245,7 @@ void ShutdownNetworking (void) {
 // play together. Network ids (NETPLAYER): 1 = host, 2 + n = host peer n.
 //***************************************************************************
 
+#include "netlayout.h"
 #include <chrono>
 #include <cstddef>
 
@@ -252,7 +253,7 @@ void ShutdownNetworking (void) {
 // Tests pretend to be another release with MC2_NET_TEST_VERSION and
 // MC2_NET_TEST_PROTOCOL (scripts/run_net_test.py --scenario version).
 static const char* NetProtocolStamp (void) {
-	static const char* stamp = getenv("MC2_NET_TEST_PROTOCOL") ? getenv("MC2_NET_TEST_PROTOCOL") : MC2_NET_PROTOCOL_STAMP;
+	static const char* stamp = getenv("MC2_NET_TEST_PROTOCOL") ? getenv("MC2_NET_TEST_PROTOCOL") : NetWireStamp();
 	return(stamp);
 }
 
