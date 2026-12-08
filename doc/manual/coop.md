@@ -7,8 +7,9 @@
 ## Starting a co-op mission
 
 1. Main menu → **Multiplayer** → **Local Network** → **Host Game**, as for a skirmish.
-2. In the room, press **Load Map** and pick a map under **Co-op Missions** (for now "Carver V: Mining Base"). Picking a co-op map turns the room into a co-op room; picking any other map turns it back into a skirmish.
+2. In the room, open the mode box at the end of the map name row (top right) and pick **Co-op Missions**. The room loads the mode's first map (for now "Carver V: Mining Base"), and **Load Map** then lists the co-op maps only. Picking another mode turns the room back into a skirmish. To find a co-op room, set the room list's **Show** button (left of Host Game) to **Co-op**.
 3. The first time you enter a co-op room, the game asks whether you want the tutorial: Yes, No or Don't ask again. The **Tutorial** button at the bottom left of the room shows it again at any time.
+   It walks through the room (players, team drops, mode and map, Prepare, Start Game) and the mission (objectives, the stats panel, ammo, results).
 4. Once the others have joined, everyone presses **Prepare** to buy mechs and assign pilots, then **Ready** to return to the room. When everyone is ready, the host presses **Start Game**. The host may also start alone.
 
 ## Co-op room rules

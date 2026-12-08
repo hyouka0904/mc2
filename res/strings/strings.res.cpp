@@ -3435,6 +3435,8 @@ StringResRecord StringRecords[] = {
 	{ IDS_MP_FILTER_ALL, "ALL MODES" },
 	{ IDS_MP_FILTER_VERSUS, "VERSUS" },
 	{ IDS_MP_FILTER_COOP, "CO-OP" },
+	{ IDS_TUTORIAL_COOP_MODE, "GAME MODE AND MAP: the host picks the mode in the box at the end of the map name; LOAD MAP then lists that mode's maps. The other players see the choice here." },
+	{ IDS_TUTORIAL_COOP_STATS, "Hold Tab in the mission to see every player's kills, losses, damage dealt and taken, and ping. Q switches the tabs of the control panel at the bottom left. Both keys can be changed in Options." },
 	{ IDS_STRING26018, "Host IP Address" },
 	{ IDS_MP_PARAMETERS_LOCK_GAME_HELP, "LOCK GAME     Prevent players from joining the game. Only the host can select Lock Game." },
 	{ IDS_VEHICLE_DESCRIPTION_23, "Placeholder text:  The VTOL is a large flying transport capable of carrying the Repair Vehicle and other units summoned for reinforcements and repair.  It has a large bay door that opens and allows vehicles to roll out.  VTOLs may be destroyed either during travel or on the ground.  If the VTOL is destroyed while the summoned vehicle is rolling out then the vehicle is destroyed as well.  If the VTOL is destroyed after the summoned vehicle has rolled out, the vehicle is not affected by the VTOL's destruction.\n" },

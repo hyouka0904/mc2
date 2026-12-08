@@ -5,7 +5,8 @@ FITini
 // 800x600 window pixels. Text: the string resource. Next: "click" (a click
 // or Enter). W = 0 or H = 0: no frame, the card shows in the middle. The
 // frames fit the room of one player (the team drops move down as players
-// join).
+// join). The game mode and map row: the mode box's width follows its
+// name, so the frame takes the whole row.
 
 [Step0]
 st Screen = "room"
@@ -27,6 +28,15 @@ st Next = "click"
 
 [Step2]
 st Screen = "room"
+l X = 508
+l Y = 60
+l W = 270
+l H = 24
+l Text = 60207
+st Next = "click"
+
+[Step3]
+st Screen = "room"
 l X = 666
 l Y = 532
 l W = 132
@@ -34,7 +44,7 @@ l H = 66
 l Text = 60137
 st Next = "click"
 
-[Step3]
+[Step4]
 st Screen = "room"
 l X = 510
 l Y = 466
@@ -43,7 +53,7 @@ l H = 44
 l Text = 60138
 st Next = "click"
 
-[Step4]
+[Step5]
 st Screen = "room"
 l X = 0
 l Y = 0
@@ -52,7 +62,16 @@ l H = 0
 l Text = 60156
 st Next = "click"
 
-[Step5]
+[Step6]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60208
+st Next = "click"
+
+[Step7]
 st Screen = "room"
 l X = 0
 l Y = 0
@@ -61,7 +80,7 @@ l H = 0
 l Text = 60157
 st Next = "click"
 
-[Step6]
+[Step8]
 st Screen = "room"
 l X = 0
 l Y = 0

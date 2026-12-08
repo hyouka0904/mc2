@@ -2260,3 +2260,5 @@ IDS_MP_BROWSER_FILTER	顯示：%s
 IDS_MP_FILTER_ALL	全部模式
 IDS_MP_FILTER_VERSUS	對戰
 IDS_MP_FILTER_COOP	合作
+IDS_TUTORIAL_COOP_MODE	遊戲模式和地圖：房主在地圖名稱右邊的框選模式，之後「載入地圖」只會列出這個模式的地圖。其他玩家在這裡看到房主的選擇。
+IDS_TUTORIAL_COOP_STATS	任務中按住 Tab，可以看到每位玩家的擊毀、損失、造成和受到的傷害，以及 ping。Q 切換左下控制面板的分頁。兩個鍵都能在選項中更改。

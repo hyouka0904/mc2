@@ -930,8 +930,8 @@ def run_tutorial(game_dir, out, renderer, display, deadline):
             problems.append("%s exit status %s" % (name, status))
         logs[name] = [l.strip() for l in open(os.path.join(work, "game.log"), errors="replace")
                       if l.startswith("[tutorial]")]
-    want = ["[tutorial] ask coop", "[tutorial] coop step 1/7", "[tutorial] coop step 2/7",
-            "[tutorial] coop step 3/7", "[tutorial] coop skipped", "[tutorial] coop step 1/7",
+    want = ["[tutorial] ask coop", "[tutorial] coop step 1/9", "[tutorial] coop step 2/9",
+            "[tutorial] coop step 3/9", "[tutorial] coop skipped", "[tutorial] coop step 1/9",
             "[tutorial] coop skipped"]
     if logs["tutorial_a"] != want:
         problems.append("run a: tutorial log %s, expected %s" % (logs["tutorial_a"], want))
