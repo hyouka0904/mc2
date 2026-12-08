@@ -188,7 +188,7 @@ void aButton::render()
 			gos_TextStringLength( &width, &height, buffer );
 			const long textTop = (data.textRect.top + data.textRect.bottom) / 2 - height / 2 + 1 + data.textOffsetY;
 			gos_TextSetPosition(textLeft, textTop);
-			gos_TextDraw( buffer );
+			gos_TextDraw( "%s", buffer );
 
 			if ( data.outlineText )
 			{

@@ -84,12 +84,12 @@ void GameDebugWindow::render (void) {
 	for (long i = linePos; i < MAX_DEBUG_WINDOW_LINES; i++) {
 		gos_TextSetPosition(pos[0] + 5, curY);
 		curY += fontHeight;
-		gos_TextDraw(textBuffer[i]);
+		gos_TextDraw("%s", textBuffer[i]);
 	}
 	for (int i = 0; i < linePos; i++) {
 		gos_TextSetPosition(pos[0] + 5, curY);
 		curY += fontHeight;
-		gos_TextDraw(textBuffer[i]);
+		gos_TextDraw("%s", textBuffer[i]);
 	}
 }
 

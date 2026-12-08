@@ -2250,7 +2250,7 @@ objective_status_type CObjectives::Status() {
 	gos_TextSetAttributes( guiFont, color, 1.0, false, true, false, false, 0 );	
 	gos_TextSetPosition(xPos + 2 * fontWidth, yPos );
 
-	gos_TextDraw( (const char*)m_description );
+	gos_TextDraw( "%s", (const char*)m_description );
 
 }*/
 

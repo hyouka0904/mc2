@@ -515,7 +515,7 @@ void DEBUGWINS_renderSpecialWindows (void) {
 	gos_TextSetRegion(0, 0, Environment.screenWidth, Environment.screenHeight );
 	gos_TextSetPosition(15, 10);
 	if (DebugStatusBarOpen && DebugStatusBarString[0])
-		gos_TextDraw(DebugStatusBarString);
+		gos_TextDraw("%s", DebugStatusBarString);
 	if (DebugScoreBoardOpen) {
 		if (MPlayer) {
 			long curY = Environment.screenHeight - 390;
@@ -523,7 +523,7 @@ void DEBUGWINS_renderSpecialWindows (void) {
 				char s[256];
 				sprintf(s, "Team %d score = %d", i, MPlayer->teamScore[i]);
 				gos_TextSetPosition(Environment.screenWidth - 380, curY);
-				gos_TextDraw(s);
+				gos_TextDraw("%s", s);
 				curY += 10;
 			}
 			curY += 10;
@@ -537,7 +537,7 @@ void DEBUGWINS_renderSpecialWindows (void) {
 						MPlayer->playerInfo[i].kills,
 						MPlayer->playerInfo[i].losses);
 					gos_TextSetPosition(Environment.screenWidth - 380, curY);
-					gos_TextDraw(s);
+					gos_TextDraw("%s", s);
 					curY += 10;
 				}
 			}
