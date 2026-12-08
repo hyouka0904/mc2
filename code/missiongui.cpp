@@ -5319,7 +5319,8 @@ int MissionInterfaceManager::loadHotKeys( FitIniFile& file )
 				commands[i].key = key;		
 		}
 
-		long tmp;
+		// a file without it keeps the current key (tmp was read uninitialised)
+		long tmp = WAYPOINT_KEY;
 		file.readIdLong( "WayPointKey", tmp );
 		WAYPOINT_KEY = gosEnum_KeyIndex( tmp );
 
