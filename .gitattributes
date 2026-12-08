@@ -1,0 +1,13 @@
+# Sources are LF. The original sources were CRLF; they were converted in one
+# commit (listed in .git-blame-ignore-revs). Game data, shaders, test saves
+# and the frozen upstream resource script keep their bytes: no attribute.
+*.cpp           text eol=lf
+*.c             text eol=lf
+*.h             text eol=lf
+*.hpp           text eol=lf
+*.inl           text eol=lf
+*.cmake         text eol=lf
+CMakeLists.txt  text eol=lf
+# vendored code and the frozen upstream .rc stay as they came
+thirdparty/**           -text
+res/strings/original/** -text
