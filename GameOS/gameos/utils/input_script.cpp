@@ -136,6 +136,11 @@ bool parse(const std::string& text, std::vector<Event>& out, std::string* error)
                 e.key += " " + tok[i];
             e.type = Type::Wait;
             events.push_back(e);
+        } else if (action == "quit") {
+            if (tok.size() != 2)
+                return fail("expected 'quit'");
+            e.type = Type::Quit;
+            events.push_back(e);
         } else if (action == "buttons") {
             if (tok.size() != 2)
                 return fail("expected 'buttons'");

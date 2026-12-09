@@ -7,10 +7,12 @@
 
 #include <string>
 
-void gos_ScriptNoteButton(long id, float left, float top, float right, float bottom);
+// A disabled button is noted too (the click log names it), but 'button <id>'
+// holds until the button is enabled.
+void gos_ScriptNoteButton(long id, float left, float top, float right, float bottom, bool enabled = true);
 
-// The window position of the middle of a button shown in this or the last
-// frame. False when no button with that id is shown.
+// The window position of the middle of an enabled button shown in this or
+// the last frame. False when no enabled button with that id is shown.
 bool gos_ScriptButtonCentre(long id, int* x, int* y);
 
 // Prints the buttons shown in the last frame: "[input] buttons id@x,y ..."

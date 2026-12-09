@@ -183,6 +183,10 @@ static void apply_script_event(const input_script::Event& e)
     case input_script::Type::ListButtons:
         gos_ScriptListButtons();
         break;
+    case input_script::Type::Quit:
+        fprintf(stderr, "[input] quit\n");
+        g_exit = true;
+        break;
     case input_script::Type::Text:
         fprintf(stderr, "[input] text '%s'%s\n", e.key.c_str(), input::textInputActive() ? "" : " (no edit box asked for text)");
         input::handleTextInput(e.key.c_str());

@@ -273,6 +273,15 @@ TEST(input_script_parses_wait_and_button)
     CHECK(!input_script::parse("10 button x\n", ev, nullptr));
 }
 
+TEST(input_script_parses_quit)
+{
+    std::vector<Event> ev;
+    REQUIRE(input_script::parse("10 wait done\n20 quit\n", ev, nullptr));
+    REQUIRE(ev.size() == (size_t)2);
+    CHECK(ev[1].type == Type::Quit && ev[1].frame == 20u);
+    CHECK(!input_script::parse("10 quit now\n", ev, nullptr));
+}
+
 TEST(input_script_holds_move_later_events_back)
 {
     std::vector<Event> ev;

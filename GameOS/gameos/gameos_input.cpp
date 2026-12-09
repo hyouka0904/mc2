@@ -461,12 +461,14 @@ struct ScriptButtonRect { long id; float l, t, r, b; };
 std::vector<ScriptButtonRect> g_scriptButtonRects[2];
 }
 
-void gos_ScriptNoteButton(long id, float left, float top, float right, float bottom)
+void gos_ScriptNoteButton(long id, float left, float top, float right, float bottom, bool enabled)
 {
     if (!input::isScriptedInput() || Environment.screenWidth <= 0 || Environment.screenHeight <= 0)
         return;
     const float w = (float)Environment.screenWidth, h = (float)Environment.screenHeight;
     g_scriptButtonRects[0].push_back(ScriptButtonRect{id, left / w, top / h, right / w, bottom / h});
+    if (!enabled)
+        return;
     // the first one drawn wins when two share an id
     g_scriptButtons[0].emplace(id, ScriptButton{(left + right) * 0.5f / Environment.screenWidth,
                                                 (top + bottom) * 0.5f / Environment.screenHeight});

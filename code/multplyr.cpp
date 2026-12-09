@@ -228,6 +228,10 @@ void ResetNetworking (void) {
 
 void ShutdownNetworking (void) {
 
+	// say goodbye: without it the others notice only after ENet's timeout
+	// (about ten seconds) that this game was closed
+	if (MPlayer)
+		MPlayer->closeSession();
 	gos_NetGlobalShutdown();
 
 }
@@ -1886,8 +1890,11 @@ void MultiPlayer::handlePlayerUpdate (NETPLAYER sender, MCMSG_PlayerUpdate* msg)
         info.preparedRevision = in.preparedRevision;
         info.loadoutCost = in.loadoutCost;
         info.away = in.away;
+        const bool wasReady = info.ready;
         info.ready = in.ready && in.preparedRevision == missionSettings.preparationRevision &&
             in.loadoutCost >= 0 && in.loadoutCost <= info.cBills;
+        if (info.ready != wasReady)
+            NETLOG(1, "commander %ld %s", cid, info.ready ? "ready" : "not ready");
 		if ((in.team >= 0) && (in.team < MAX_TEAMS) && (in.team != info.team))
 			setPlayerTeam(cid, in.team);
 		if ((in.baseColor[BASECOLOR_PREFERENCE] != info.baseColor[BASECOLOR_PREFERENCE])

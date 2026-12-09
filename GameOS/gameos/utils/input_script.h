@@ -29,6 +29,9 @@
 //                                 GUI id is shown, then point at its middle
 //                                 and click it (press 10 frames later,
 //                                 release 2 after that)
+//   <frame> quit                  end the run after this frame, as
+//                                 -exit-after does (tests: right after a
+//                                 wait, so a run takes no longer than it must)
 //
 // A wait or button that holds the script moves every later event (and
 // -exit-after) back by as many frames as it held, so frame numbers after it
@@ -43,7 +46,7 @@
 
 namespace input_script {
 
-enum class Type { Move, ButtonDown, ButtonUp, KeyDown, KeyUp, Text, PadDown, PadUp, PadAxis, Wait, PointAtButton, ListButtons };
+enum class Type { Move, ButtonDown, ButtonUp, KeyDown, KeyUp, Text, PadDown, PadUp, PadAxis, Wait, PointAtButton, ListButtons, Quit };
 
 struct Event {
     uint32_t frame = 0;

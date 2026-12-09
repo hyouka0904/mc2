@@ -150,6 +150,7 @@ AIR_STRIKE_ID = 100           # support tab: air strike button
 FIRST_ROOM = (200, 116)       # LAN browser list
 CLIENT_MOVE_TO = (300, 200)   # mission: terrain up and left of the screen centre
 CLIENT_STRIKE_AT = (400, 250)  # mission: where the client's air strike lands
+START_GAME = (643, 488)       # room: Start game while disabled (must do nothing)
 PAUSE_ABORT = (728, 234)      # in-mission pause menu: Abort
 DIALOG_YES = (474, 394)       # abort confirmation: Yes
 
@@ -170,6 +171,20 @@ HOST_FRAMES = 15000
 MISSION_STARTED = "[net] mission setup 4 from commander 0"
 GROUPSPEED_FRAMES = 8600
 CLIENT_FRAMES = 9500
+# Scenarios where the host starts as soon as both players are ready, the
+# client leaves a set time after its mission started and the host once the
+# client has gone; the frame counts above are only limits for them
+QUICK_SCENARIOS = ("battle", "ammo", "classic_ammo", "mission", "stress", "groupspeed")
+# frames of mission the client plays (they used to run from about frame 5500
+# to the end of the run)
+MISSION_PLAY_FRAMES = {"stress": 9500, "groupspeed": 3200}
+
+
+def play_mission(frame, scenario, actions=()):
+    """Client: hold at frame until its mission started, then the actions
+    (frame offsets from then) and leave after the scenario's mission time."""
+    return (wait(frame, MISSION_STARTED) + ["%d %s" % (frame + offset, action) for offset, action in actions] +
+            ["%d quit" % (frame + MISSION_PLAY_FRAMES.get(scenario, 4000))])
 
 
 def host_room_script():
@@ -1036,15 +1051,22 @@ def main():
         effects = args.scenario == "effects"
         genmap = args.scenario == "genmap"
         gamemods = args.scenario == "gamemods"
-        # Try starting before preparation, then give both players time to finish.
-        start_frame = 7900 if logistics else 6700
+        # Try starting before preparation (a click on the disabled button),
+        # then start: 'button' holds until Start is enabled, that is until
+        # both players are ready. Scenarios whose client changes its state
+        # on a timeline keep a fixed start.
+        quick = args.scenario in QUICK_SCENARIOS
+        prepare_at = 4800 if args.scenario in ("coop", "ammo", "mission", "stress") else 1700
+        start_frame = 7900 if logistics else prepare_at + 1300 if quick else 6700
         # co-op: the budget shrinks when the client joins (about frame 2400
         # here, past 3000 on CI), which unreadies a drop prepared before
         # battle: resource points for the client's air strike (+1000 a click)
         rp_clicks = ([e for f in range(1150, 1350, 10) for e in button(f, RP_UP_ID)]
                      if args.scenario == "battle" else [])
-        host_preparation = (host_room_script() + rp_clicks + button(1500, START_GAME_ID) +
-                            prepare_mech(4800 if args.scenario in ("coop", "ammo", "mission", "stress") else 1700) +
+        # (the new modes may start alone: wait for the client to be ready)
+        host_preparation = (host_room_script() + rp_clicks + click(1500, *START_GAME) +
+                            prepare_mech(prepare_at) +
+                            (wait(start_frame - 50, "[net] commander 1 ready") if quick else []) +
                             button(start_frame, START_GAME_ID))
         if effects:
             # alone with burning units: the mission ends by itself, then Next
@@ -1072,14 +1094,14 @@ def main():
             host, host_dir = start("host", script, 11000, game_dir, out, args.renderer, display,
                                    {"MC2_GAME_MODE": "coop"}, captures="3300,6000,8750,9800,10900")
         elif gamemods:
-            # both Start clicks fall after both players prepared
-            script = host_room_script() + prepare_mech(1700) + button(4600, START_GAME_ID) + button(5200, START_GAME_ID)
+            # Start holds until both players are ready
+            script = host_room_script() + prepare_mech(1700) + button(3000, START_GAME_ID)
             host, host_dir = start("host", script, 6500, game_dir, out, args.renderer, display,
                                    {"MC2_NET_LOG": "2"}, captures="5300",
                                    user_text={"mods.cfg": "[mods]\nstarter_kit = on\n"})
         elif away:
             # the first Start falls while the client is away and must do nothing
-            script = (host_room_script() + prepare_mech(1700) + button(5600, START_GAME_ID) +
+            script = (host_room_script() + prepare_mech(1700) + click(5600, *START_GAME) +
                       button(9000, START_GAME_ID))
             host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display,
                                    {"MC2_NET_LOG": "2"}, captures="5500,8000",
@@ -1119,11 +1141,13 @@ def main():
                 env.update({"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "gen_stress"})
                 env.update(STRESS_ENV)
                 frames = STRESS_HOST_FRAMES
-            script = host_preparation
+            # the client's goodbye ends the run (the frame count is a limit)
+            script = host_preparation + wait(start_frame + 100, "[net] peer 0 disconnected") + \
+                ["%d quit" % (start_frame + 130)]
             if args.scenario == "classic_ammo":
-                script = host_room_script() + button(1300, UNLIMITED_AMMO_ID) + host_preparation[len(host_room_script()):]
+                script = host_room_script() + button(1300, UNLIMITED_AMMO_ID) + script[len(host_room_script()):]
             host, host_dir = start("host", script, frames, game_dir, out, args.renderer,
-                                   display, env, captures="1350,%d" % (frames - 10))
+                                   display, env, captures="1350")
         host_log = os.path.join(host_dir, "game.log")
         while time.time() < deadline and host.poll() is None:
             if "[net] hosting" in open(host_log, errors="replace").read():
@@ -1180,33 +1204,37 @@ def main():
             client, client_dir = start("client", script, 10500, game_dir, out, args.renderer, display, {},
                                        captures="2180,3650,4490,5500,5900,7700")
         elif args.scenario == "groupspeed":
-            # the mission runs from about frame 6700: select both mechs, run
-            script = (join_room_script() + prepare_two_mechs(2200) + ["7300 key E"] +
-                      button(7330, RUN_BUTTON_ID) + click(7360, *CLIENT_MOVE_TO))
+            # once the mission runs: select both mechs, run
+            script = (join_room_script() + prepare_two_mechs(2200) +
+                      play_mission(4100, "groupspeed", ((1900, "key E"), (1920, "button %d" % RUN_BUTTON_ID),
+                                                        (1950, "move %d %d" % CLIENT_MOVE_TO),
+                                                        (1960, "click left"))))
             client, client_dir = start("client", script, GROUPSPEED_FRAMES, game_dir, out, args.renderer,
-                                       display, {"MC2_TRACK_UNITS": "1"}, captures="7400")
+                                       display, {"MC2_TRACK_UNITS": "1"})
         elif args.scenario == "stress":
-            client, client_dir = start("client", join_room_script() + prepare_mech(2200), STRESS_CLIENT_FRAMES,
+            client, client_dir = start("client", join_room_script() + prepare_mech(2200) +
+                                       play_mission(3500, "stress"), STRESS_CLIENT_FRAMES,
                                        game_dir, out, args.renderer, display, dict(STRESS_ENV))
         else:
             script = join_room_script() + prepare_mech(2200)
             if args.scenario == "battle":
-                # hold from frame 6000 until the client's mission has started
-                # (about frame 6700; later on slow builds), then act at once:
+                # hold until the client's mission has started, then act at once:
                 # depending on who hits first the battle can end within a few
                 # hundred frames. Select the units (E: all on screen) and send
                 # them across the terrain, pause and resume the battle for
                 # everybody (Pause key, requestPause), call an air strike from
                 # the support tab (it lands after the battle ends) and hold
                 # Tab: the match stats panel (F12) with the host's numbers.
-                script += wait(6000, MISSION_STARTED)
-                script += ["6100 key E"] + click(6130, *CLIENT_MOVE_TO)
-                script += ["6140 key Pause", "6180 key Pause"]
-                script += button(6200, SUPPORT_TAB_ID) + button(6220, AIR_STRIKE_ID) + click(6240, *CLIENT_STRIKE_AT)
-                script += ["6260 keydown Tab", "6300 keyup Tab"]
+                script += play_mission(3500, "battle", (
+                    (100, "key E"), (120, "move %d %d" % CLIENT_MOVE_TO), (130, "click left"),
+                    (140, "key Pause"), (180, "key Pause"),
+                    (190, "button %d" % SUPPORT_TAB_ID), (210, "button %d" % AIR_STRIKE_ID),
+                    (230, "move %d %d" % CLIENT_STRIKE_AT), (240, "click left"),
+                    (260, "keydown Tab"), (300, "keyup Tab")))
+            else:
+                script += play_mission(3500, args.scenario)
             client, client_dir = start("client", script, CLIENT_FRAMES, game_dir, out,
-                                       args.renderer, display, {},
-                                       captures="%d" % (CLIENT_FRAMES - 10) if args.scenario == "battle" else None)
+                                       args.renderer, display, {})
         if hostlost:
             # a crash, not a goodbye: the client only notices the silence
             state = os.path.join(host_dir, "state.txt")

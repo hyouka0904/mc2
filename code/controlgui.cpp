@@ -1476,7 +1476,7 @@ void ControlButton::render()
 	if ( state != HIDDEN )
 	{
 		// test scripts click buttons by id (gos_script.h)
-		gos_ScriptNoteButton( ID, location[0].x, location[0].y, location[2].x, location[2].y );
+		gos_ScriptNoteButton( ID, location[0].x, location[0].y, location[2].x, location[2].y, state != DISABLED );
 		unsigned long gosID = mcTextureManager->get_gosTextureHandle( data->textureHandle );
 		gos_SetRenderState( gos_State_Texture, gosID ); 
 		gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_AlphaInvAlpha);

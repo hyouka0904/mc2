@@ -57,7 +57,7 @@ scripts/run_e2e.py game --list --shard 1/3                   # CI 第一組會�
 
 `scripts/run_e2e.py` 會自己找出所有測試：`--renderers`（預設 `gl,gpu`）每個繪圖後端的冒煙測試、截圖比對、UI 流程，以及 `run_net_test.SCENARIOS` 的每個聯機情境。所以新增流程或情境不用改任何清單，本機和 CI 都會跑到（`classic_ammo` 曾經存在卻從沒在 CI 跑過）。各項共用 CPU（`--jobs`，預設全部；一個聯機情境算兩個）。每個聯機情境用自己的 UDP 埠（`MC2_NET_TEST_PORT`），可以同時跑。`net-genmap` 和 `net-stress` 需要產生的地圖：有 `--srcdata` 時在背景佔一顆 CPU 產生，其他項目照常先跑，只有這兩項等它；沒有地圖時這兩項記為略過，整體算失敗。每項留下 `<out>/<項目>.log` 和 `<out>/<項目>/`，失敗時印出記錄檔最後 40 行。`--shard I/N` 依各項在 CI 上的一般耗時（`TYPICAL`）分組。
 
-速度：截圖、流程、聯機腳本都加 `-draw-captures-only`，遊戲每幀照樣跑完繪圖程式，但只有要截圖的幀真的畫出來（Mesa 軟體繪圖時，繪圖約佔一幀的 80%）。有沒有這個選項截圖都逐位元組相同（20 張基準圖），`--draw-every-frame` 可關掉。聯機腳本另加 `-frame-pace 3`：主機和客端按幀數執行輸入腳本，幀時間沒有下限的話，忙碌的機器上兩邊會差很多。`run_e2e.py` 設 `LP_NUM_THREADS=1`，Mesa 不會在每個遊戲裡為每顆 CPU 開一條繪圖執行緒。4 核機器上全部約 8 分鐘。
+速度：截圖、流程、聯機腳本都加 `-draw-captures-only`，遊戲每幀照樣跑完繪圖程式，但只有要截圖的幀真的畫出來、送上畫面（Mesa 軟體繪圖時，繪圖約佔一幀的 80%）。有沒有這個選項截圖都逐位元組相同（20 張基準圖），`--draw-every-frame` 可關掉。聯機腳本另加 `-frame-pace 3`：主機和客端按幀數執行輸入腳本，幀時間沒有下限的話，忙碌的機器上兩邊會差很多。`QUICK_SCENARIOS` 的情境裡，主機等客端準備好（`[net] commander 1 ready`）就開局，客端在任務開始後跑固定幀數（`MISSION_PLAY_FRAMES`）就離開，主機收到客端道別就結束；幀數只是上限。`run_e2e.py` 設 `LP_NUM_THREADS=1`，Mesa 不會在每個遊戲裡為每顆 CPU 開一條繪圖執行緒。4 核機器上全部約 8 分鐘。
 
 翻譯：每次都有一半用語言包跑。gpu 冒煙測試和 gpu 流程用語言包（gl 維持英文，所以每個流程英文、翻譯各跑一次），每個聯機情境的客端用語言包（沒有客端時是主機），順便測混合語言的房間。這些項目輪流使用遊戲目錄裡的語言包，語言變多不會增加項目，腳本裡也不寫任何語言（語言包見 [doc/localization.zh-TW.md](../localization.zh-TW.md)）。這些遊戲另設 `MC2_L10N_MARK=1`：還沒翻譯的文字會變成 `「...」`，同樣不是 ASCII（數字和本身是檔名的文字不變）。遊戲資料一律用 ASCII 命名、以遊戲目錄為基準，每次找遊戲檔都經過 `gos_ModResolvePath`，相對路徑裡有非 ASCII 位元組就記 `[l10n] non-ASCII game file path: ...`。每套測試看到這行、`[pilot] no picture` 或 `[l10n] text overflow: ...` 就失敗（`scripts/log_checks.py`）：這些遊戲裡，翻譯文字放不進它的區域時（有一個字比區域寬，或換行後的行數超過區域放得下的）遊戲會記這一行；英文和還沒翻譯的文字維持原版排版，不檢查。只檢查測試走得到的畫面。所以只要把顯示文字當成檔名，不論有沒有翻譯，程式一跑到測試就會失敗；繁中駕駛員圖片就曾經用中文名稱去找，遊戲因此結束。原始碼裡有、遊戲目錄卻沒有的語言包會記為略過，整體算失敗：
 
@@ -104,7 +104,7 @@ SDL3 GPU 後端在沒有 GPU 的環境使用 Mesa 的軟體 Vulkan（lavapipe）
 | `-capture-frames a,b,c` | 在指定幀（從 1 起算）讀回 back buffer 存成 PNG |
 | `-capture-dir <dir>` | 截圖輸出目錄 |
 | `-exit-after <n>` | 第 `<n>` 幀後結束（預設為最後一個截圖幀） |
-| `-input-script <file>` | 依腳本重播滑鼠／鍵盤事件，期間忽略真實輸入（格式見 `GameOS/gameos/utils/input_script.h`）。`wait <文字>` 讓腳本停住，直到遊戲印出含這段文字的一行；`button <id>` 停住直到該 GUI id 的按鈕出現，再點它的中央；`buttons` 印出畫面上按鈕的 id。停住幾幀，後面的事件和 `-exit-after` 就往後順延幾幀（截圖幀號不變）。腳本的每次點擊都會在 log 記下點到的按鈕：`[input] click 0 at x,y on button <id>`（畫面上有別的按鈕同 id 時加 `(id shared)`），可以用來把測試腳本裡的座標換成按鈕 id。測試腳本點按鈕一律用 id，只有清單列、地形和 id 重複的按鈕還用座標。 |
+| `-input-script <file>` | 依腳本重播滑鼠／鍵盤事件，期間忽略真實輸入（格式見 `GameOS/gameos/utils/input_script.h`）。`wait <文字>` 讓腳本停住，直到遊戲印出含這段文字的一行；`button <id>` 停住直到該 GUI id 的按鈕出現而且可以按，再點它的中央；`quit` 結束這次執行（接在 `wait` 後面，跑完該做的就結束）；`buttons` 印出畫面上按鈕的 id。停住幾幀，後面的事件和 `-exit-after` 就往後順延幾幀（截圖幀號不變）。腳本的每次點擊都會在 log 記下點到的按鈕：`[input] click 0 at x,y on button <id>`（畫面上有別的按鈕同 id 時加 `(id shared)`），可以用來把測試腳本裡的座標換成按鈕 id。測試腳本點按鈕一律用 id，只有清單列、地形和 id 重複的按鈕還用座標。 |
 | `-perf-csv <file>` | 每幀寫一行統計：幀號、實際耗時（毫秒）、draw call 數、管線狀態切換次數、出現過的不同管線數、主執行緒 CPU 時間（毫秒） |
 | `-datapath <dir>` | 指定遊戲目錄（含 `data/` 的目錄） |
 | `-version` | 顯示版本後結束 |

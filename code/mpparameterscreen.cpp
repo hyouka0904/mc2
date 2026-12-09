@@ -487,8 +487,9 @@ void MPParameterScreen::renderLobbyAction(aButton& button, int labelId, int xOff
     const GUI_RECT bounds = {button.globalLeft() + xOffset, button.globalTop() + yOffset,
                              button.globalRight() + xOffset, button.globalBottom() + yOffset};
     // drawn here instead of by the button: test scripts find it by id (gos_script.h)
-    gos_ScriptNoteButton(button.getID(), (float)bounds.left, (float)bounds.top, (float)bounds.right, (float)bounds.bottom);
     const bool enabled = button.isEnabled();
+    gos_ScriptNoteButton(button.getID(), (float)bounds.left, (float)bounds.top, (float)bounds.right, (float)bounds.bottom,
+                         enabled);
     const bool hovered = enabled && xOffset == 0 && yOffset == 0 &&
                          button.pointInside(userInput->getMouseX(), userInput->getMouseY());
     const DWORD foreground = hovered ? 0xffffb14a : enabled ? 0xffff941e : 0xff858585;
