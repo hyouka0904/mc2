@@ -141,20 +141,24 @@ MAIN_MENU = {"campaign": (402, 138), "load": (402, 180), "solo": (402, 306),
 # GUI ids of the main menu buttons (input script 'button'; code/mainmenu.cpp)
 MAIN_MENU_IDS = {"campaign": 90, "load": 91, "multiplayer": 93, "options": 95,
                  "encyclopedia": 96, "exit": 97, "solo": 98}
-DIALOG_YES = (474, 394)      # quit / abort confirmation
+DIALOG_YES = (474, 394)      # quit / abort confirmation (its id is shared)
 NEXT = (730, 564)            # logistics screens: Next / Launch
 PAUSE = {"quick_save": (728, 156), "quick_load": (728, 182), "options": (728, 208),
          "abort": (728, 234), "exit": (728, 262)}
-OPTIONS_ACCEPT = (570, 544)
-OPTIONS_CANCEL = (230, 544)
-OPTIONS_TABS = {"mods": (643, 144)}
 MODS_ROW_BOX = [(114, 197), (114, 215)]  # check boxes of the first rows
 MODS_APPLY = (632, 432)
-OK_DIALOG = {"cancel": (300, 398), "ok": (498, 398)}  # LogisticsOKDialog
-SYSTEM_BUTTON = (702, 28)    # logistics screens: top right System button
-SYSTEM_MENU = {"options": (402, 211), "encyclopedia": (402, 253), "designs": (402, 295),
-               "main": (402, 337), "close": (402, 379)}
-LEAVE_DIALOG_YES = (499, 396)
+OK_DIALOG = {"cancel": (300, 398), "ok": (498, 398)}  # LogisticsOKDialog (ids shared)
+# GUI ids (input script 'button'), found with the log of a scripted click
+# ("[input] click 0 at x,y on button <id>"). NEXT is button 50 except on
+# the salvage and pilot review screens, where its id is shared
+NEXT_ID = 50
+OPTIONS_ACCEPT_ID = 7
+OPTIONS_CANCEL_ID = 8
+OPTIONS_TAB_IDS = {"mods": 204}
+SYSTEM_BUTTON_ID = 57        # logistics screens: top right System button
+SYSTEM_MENU_IDS = {"main": 97, "close": 94}
+LEAVE_DIALOG_YES_ID = 7
+LOAD_ACCEPT_ID = 7           # Load Game list / campaign start: Load, Accept
 
 
 def menu(frame, name):
@@ -169,7 +173,7 @@ FLOWS = OrderedDict()
 FLOWS["options"] = {
     "args": [],
     "script": menu(600, "options") + click(700, 300, 144) + click(800, 480, 144) +
-              click(900, 580, 144) + click(1000, 166, 144) + click(1100, *OPTIONS_ACCEPT),
+              click(900, 580, 144) + click(1000, 166, 144) + button(1100, OPTIONS_ACCEPT_ID),
     "frames": 1200,
     "expect_cfg": {"ResolutionX": "800", "ResolutionY": "600"},
 }
@@ -178,7 +182,7 @@ FLOWS["options"] = {
 FLOWS["gamepad_options"] = {
     "args": [],
     "script": menu(600, "options") + click(700, 510, 144) + click(800, 200, 423) +
-              click(860, 400, 423) + click(910, *OPTIONS_ACCEPT),
+              click(860, 400, 423) + button(910, OPTIONS_ACCEPT_ID),
     "frames": 1000,
     "expect_cfg": {"UseGamepad": "FALSE", "GamepadCursorSpeed": "150"},
 }
@@ -227,9 +231,9 @@ FLOWS["mech_swap"] = {
 
 FLOWS["campaign"] = {
     "args": [],
-    "script": menu(600, "campaign") + click(710, 550, 436) + combo(1300, "W") +
-              click(1700, 710, 536) + click(1910, *NEXT) + click(2110, *NEXT) +
-              click(2310, *NEXT) + click(2510, *NEXT),
+    "script": menu(600, "campaign") + button(710, LOAD_ACCEPT_ID) + combo(1300, "W") +
+              click(1700, 710, 536) + button(1910, NEXT_ID) + button(2110, NEXT_ID) +
+              button(2310, NEXT_ID) + button(2510, NEXT_ID),
     "frames": 3000,
     "expect_files": ["savegame/After_Mission_mc2_01.fit"],
 }
@@ -237,10 +241,10 @@ FLOWS["campaign"] = {
 # saved and the title menu shows
 FLOWS["main_menu"] = {
     "args": [],
-    "script": menu(600, "campaign") + click(710, 550, 436) + combo(1300, "W") +
-              click(1700, 710, 536) + click(1910, *NEXT) + click(2110, *NEXT) +
-              click(2210, *SYSTEM_BUTTON) + click(2310, *SYSTEM_MENU["main"]) +
-              click(2420, *LEAVE_DIALOG_YES),
+    "script": menu(600, "campaign") + button(710, LOAD_ACCEPT_ID) + combo(1300, "W") +
+              click(1700, 710, 536) + button(1910, NEXT_ID) + button(2110, NEXT_ID) +
+              button(2210, SYSTEM_BUTTON_ID) + button(2310, SYSTEM_MENU_IDS["main"]) +
+              button(2420, LEAVE_DIALOG_YES_ID),
     "frames": 2700,
     "expect_files": ["savegame/Autosave.fit"],
 }
@@ -248,14 +252,14 @@ FLOWS["main_menu"] = {
 FLOWS["load_game"] = {
     "args": [],
     "seed_from": "campaign",
-    "script": menu(600, "load") + click(710, 550, 436) + click(910, *NEXT),
+    "script": menu(600, "load") + button(710, LOAD_ACCEPT_ID) + button(910, NEXT_ID),
     "frames": 1200,
 }
 # Back to the main menu from the 'mech bay, then Load Game and on to the 'mech
 # bay again: it used to draw the mech of the game it had left (freed memory)
 FLOWS["load_after_leaving"] = dict(FLOWS["main_menu"], frames=4100,
-    script=FLOWS["main_menu"]["script"] + menu(2800, "load") + click(3000, 550, 436) +
-           click(3200, *NEXT) + click(3400, *NEXT) + click(3600, *NEXT) + click(3800, *NEXT),
+    script=FLOWS["main_menu"]["script"] + menu(2800, "load") + button(3000, LOAD_ACCEPT_ID) +
+           button(3200, NEXT_ID) + button(3400, NEXT_ID) + button(3600, NEXT_ID) + button(3800, NEXT_ID),
     expect_files=[])
 # Solo mission lists the completed campaign mission; Accept opens its
 # briefing, then the 'mech bay and pilot screens
@@ -265,8 +269,8 @@ FLOWS["load_after_leaving"] = dict(FLOWS["main_menu"], frames=4100,
 FLOWS["salvage"] = {
     "args": [],
     "seed_from": "campaign",
-    "script": menu(600, "load") + click(710, 550, 436) + click(910, *NEXT) +
-              click(1110, *NEXT) + click(1310, *NEXT) + click(1510, *NEXT) + combo(1900, "W") +
+    "script": menu(600, "load") + button(710, LOAD_ACCEPT_ID) + button(910, NEXT_ID) +
+              button(1110, NEXT_ID) + button(1310, NEXT_ID) + button(1510, NEXT_ID) + combo(1900, "W") +
               click(2300, 710, 536) + click(2500, *NEXT) + click(2700, *NEXT) +
               click(2900, 418, 266) + click(3000, 704, 490) + click(3200, 704, 544),
     "frames": 3600,
@@ -275,16 +279,16 @@ FLOWS["salvage"] = {
 FLOWS["solo_mission"] = {
     "args": [],
     "seed_from": "campaign",
-    "script": menu(600, "solo") + click(710, 720, 560) + click(1010, *NEXT) +
-              click(1210, *NEXT) + click(1410, *NEXT),
+    "script": menu(600, "solo") + click(710, 720, 560) + button(1010, NEXT_ID) +
+              button(1210, NEXT_ID) + button(1410, NEXT_ID),
     "frames": 1900,
 }
 # Multiplayer connection type: Back returns to the main menu; System > Back
 # to main menu goes straight there (no room to leave yet)
 FLOWS["mp_connection_back"] = {
     "args": [],
-    "script": click(600, 402, 264) + click(900, 69, 565) + click(1300, 402, 264) +
-              click(1600, *SYSTEM_BUTTON) + click(1800, *SYSTEM_MENU["main"]),
+    "script": menu(600, "multiplayer") + button(900, 51) + menu(1300, "multiplayer") +
+              button(1600, SYSTEM_BUTTON_ID) + button(1800, SYSTEM_MENU_IDS["main"]),
     "frames": 2200,
     "expect": ["mp: connection type: back to the main menu",
                "menu: back to the main menu (nothing to leave)"],
@@ -292,17 +296,18 @@ FLOWS["mp_connection_back"] = {
 # Hosting a LAN room alone (no client): main menu -> Multiplayer -> Local
 # network -> Host game "ROOM" (the room shows from about frame 1100)
 def host_room(frame=600):
-    s = click(frame, 402, 264) + click(frame + 200, 406, 150) + click(frame + 300, 597, 447)
-    s += click(frame + 400, 297, 219)
+    s = (menu(frame, "multiplayer") + button(frame + 200, 1000012) +   # Local network
+         button(frame + 300, 1000201))                                  # Host game
+    s += click(frame + 400, 297, 219)                                   # room name
     s += ["%d key %s" % (frame + 410 + 4 * i, k) for i, k in enumerate("ROOM")]
-    return s + click(frame + 450, 550, 437)
+    return s + button(frame + 450, 7)                                   # Accept
 
 
-ROOM_PLAYER_PREFS = (516, 28)
+ROOM_PLAYER_PREFS_ID = 120   # room: player preferences
 FLOWS["mp_player_prefs"] = {
     "args": [],
     "env": {"MC2_NET_TEST_PORT": "0"},
-    "script": host_room() + click(1300, *ROOM_PLAYER_PREFS) +
+    "script": host_room() + button(1300, ROOM_PLAYER_PREFS_ID) +
               click(1500, 250, 108) + ["1505 key End"] +
               ["%d key Backspace" % (1510 + 5 * i) for i in range(16)] +
               ["%d key %s" % (1595 + 5 * i, k) for i, k in enumerate("TESTER")] +
@@ -325,7 +330,7 @@ FLOWS["mp_player_prefs"] = {
 FLOWS["mp_player_prefs_ime"] = {
     "args": [],
     "env": {"MC2_NET_TEST_PORT": "0"},
-    "script": host_room() + click(1300, *ROOM_PLAYER_PREFS) +
+    "script": host_room() + button(1300, ROOM_PLAYER_PREFS_ID) +
               click(1500, 250, 108) + ["1505 key End"] +
               ["%d key Backspace" % (1510 + 5 * i) for i in range(16)] +
               ["%d key %s" % (1595 + 5 * i, k) for i, k in enumerate("TESTER")] +
@@ -633,11 +638,11 @@ FLOWS["rain_mission"] = {
 # A newer release on a local server (MC2_UPDATE_URL): the main menu shows
 # the notice; clicking it opens the update dialog, Later closes it
 UPDATE_NOTICE = (117, 500)
-DIALOG_NO = (326, 394)
+DIALOG_NO_ID = 8
 FLOWS["update_notice"] = {
     "args": [],
     "update_release": "9.9.9",
-    "script": click(1200, *UPDATE_NOTICE) + click(1400, *DIALOG_NO),
+    "script": click(1200, *UPDATE_NOTICE) + button(1400, DIALOG_NO_ID),
     "frames": 1600,
     "expect": ["update check: version 9.9.9 is available", "[update] dialog 1 for 9.9.9",
                "[update] dialog 1: no"],
@@ -693,7 +698,7 @@ FLOWS["update_bad_package"] = {
     "update_package": True,
     "bad_sum": True,
     "script": click(1200, *UPDATE_NOTICE) + click(1400, *DIALOG_YES_LEFT) +
-              click(1900, *DIALOG_NO),
+              button(1900, DIALOG_NO_ID),
     "frames": 2100,
     "expect": ["[update] dialog 1: yes", "checksum does not match", "[update] dialog 3 for 9.9.9",
                "[update] dialog 3: no"],
@@ -707,7 +712,7 @@ SAVES = os.path.join(REPO, "tests", "saves")
 FLOWS["old_campaign_save"] = {
     "args": [],
     "seed_dir": "*/After_Mission_mc2_01.fit",
-    "script": menu(600, "load") + click(710, 550, 436) + click(910, *NEXT),
+    "script": menu(600, "load") + button(710, LOAD_ACCEPT_ID) + button(910, NEXT_ID),
     "frames": 1200,
     "expect": ["[save] campaign save loaded (format 10004): ", " 3 mechs, 80000 C-Bills"],
     "forbid": ["[save] save game:"],
@@ -774,7 +779,7 @@ FLOWS["pause_menu"] = {
                "610 up left", "700 key Escape"] +
               click(750, *PAUSE["quick_save"]) + click(850, *PAUSE["quick_load"]) +
               ["1000 key Escape"] + click(1050, *PAUSE["options"]) +
-              click(1200, *OPTIONS_ACCEPT) + ["1300 key Escape"] +
+              button(1200, OPTIONS_ACCEPT_ID) + ["1300 key Escape"] +
               click(1350, *PAUSE["exit"]) + click(1450, *DIALOG_YES),
     "frames": 1700,
     "expect": ["Saved game", "Loaded game"],
@@ -796,15 +801,15 @@ FLOWS["mods_tab"] = {
     "args": [],
     "user_files": MODS_PACKAGES,
     "env": {"MC2_TEST_NO_RELAUNCH": "1"},
-    "script": menu(600, "options") + click(700, *OPTIONS_TABS["mods"]) +
-              click(800, *MODS_ROW_BOX[0]) + click(900, *OPTIONS_ACCEPT) +   # asks
+    "script": menu(600, "options") + button(700, OPTIONS_TAB_IDS["mods"]) +
+              click(800, *MODS_ROW_BOX[0]) + button(900, OPTIONS_ACCEPT_ID) +   # asks
               click(1000, *OK_DIALOG["cancel"]) +                           # go back
               click(1100, *MODS_APPLY) + click(1200, *OK_DIALOG["cancel"]) +  # not now
-              click(1300, *OPTIONS_CANCEL) + click(1400, *OK_DIALOG["ok"]) +  # discard
-              menu(1500, "options") + click(1600, *OPTIONS_TABS["mods"]) +
+              button(1300, OPTIONS_CANCEL_ID) + click(1400, *OK_DIALOG["ok"]) +  # discard
+              menu(1500, "options") + button(1600, OPTIONS_TAB_IDS["mods"]) +
               click(1700, *MODS_ROW_BOX[0]) + click(1800, *MODS_ROW_BOX[0]) +  # off, on again
-              click(1900, *OPTIONS_ACCEPT) +                                # no question
-              menu(2000, "options") + click(2100, *OPTIONS_TABS["mods"]) +
+              button(1900, OPTIONS_ACCEPT_ID) +                                # no question
+              menu(2000, "options") + button(2100, OPTIONS_TAB_IDS["mods"]) +
               click(2200, *MODS_ROW_BOX[0]) + click(2300, *MODS_APPLY) +
               click(2400, *OK_DIALOG["ok"]),                                 # restart
     "frames": 2600,
@@ -925,16 +930,16 @@ def memory_flat(skip=2, per_round=64 * 1024):
 
 def campaign_round(t):
     """New campaign, win the first mission, results, back to the main menu."""
-    return (menu(t + 600, "campaign") + click(t + 710, 550, 436) + combo(t + 1300, "W") +
-            click(t + 1700, 710, 536) + click(t + 1910, *NEXT) + click(t + 2110, *NEXT) +
-            click(t + 2210, *SYSTEM_BUTTON) + click(t + 2310, *SYSTEM_MENU["main"]) +
-            click(t + 2420, *LEAVE_DIALOG_YES))
+    return (menu(t + 600, "campaign") + button(t + 710, LOAD_ACCEPT_ID) + combo(t + 1300, "W") +
+            click(t + 1700, 710, 536) + button(t + 1910, NEXT_ID) + button(t + 2110, NEXT_ID) +
+            button(t + 2210, SYSTEM_BUTTON_ID) + button(t + 2310, SYSTEM_MENU_IDS["main"]) +
+            button(t + 2420, LEAVE_DIALOG_YES_ID))
 
 
 def room_round(t):
     """Host a LAN room, then System > Back to main menu > Yes."""
-    return (host_room(t + 600) + click(t + 1300, *SYSTEM_BUTTON) +
-            click(t + 1400, *SYSTEM_MENU["main"]) + click(t + 1500, *LEAVE_DIALOG_YES))
+    return (host_room(t + 600) + button(t + 1300, SYSTEM_BUTTON_ID) +
+            button(t + 1400, SYSTEM_MENU_IDS["main"]) + button(t + 1500, LEAVE_DIALOG_YES_ID))
 
 
 # The memory flows run on the GL renderer only: SDL's Vulkan backend grows its

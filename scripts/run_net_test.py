@@ -120,28 +120,36 @@ HOST_NAME_EDIT = (297, 219)   # host dialog
 # GUI ids (input script 'button'): connection type and LAN panel
 # (code/mpconnectiontype.cpp), the host dialog's accept (code/mphostgame.cpp)
 LAN_ID, LAN_BROWSER_ID, HOST_GAME_ID, HOST_ACCEPT_ID = 1000012, 1000200, 1000201, 7
-NEXT = (722, 566)             # browser Join and logistics Next
-START_GAME = (643, 488)       # room: Start game
+# GUI ids (input script 'button': it waits until the button is shown, then
+# clicks its middle). Found with the log of a scripted click ("on button <id>")
+NEXT_ID = 50                  # browser Join and logistics Next
+START_GAME_ID = 50            # room: Start game
+PREPARE_ID = 221              # room: Prepare
+BACK_ID = 51                  # briefing: Back
+AWAY_ID = 222                 # room: Away / I'm back
+SYSTEM_ID = 57                # room: System menu
+SYSTEM_CLOSE_ID = 94          # System menu: Close
+MENU_MAIN_ID = 97             # System menu: Back to main menu
+LEAVE_YES_ID = 7              # "Leave the room?" dialog: Yes
+MAP_INFO_ID = 121             # room: Map Info
+MAP_INFO_CLOSE_ID = 7         # Map Info dialog: Close
+RP_UP_ID = 204                # room: resource points up arrow
+UNLIMITED_AMMO_ID = 216       # room: Unlimited Ammo check box (host)
+TUTORIAL_BUTTON_ID = 1000303  # room (new modes): Tutorial
+TUTORIAL_YES_ID = 1000300     # new modes' tutorial question: Yes
+TUTORIAL_NEVER_ID = 1000302   # ... Don't ask again
+PURCHASE_TAB_ID = 54          # mech bay: purchase
+BUY_ID = 52                   # purchase screen: buy
+ADD_ID = 52                   # mech bay: add to deployment
+ASSIGN_ID = 62                # pilot screen: assign
+RUN_BUTTON_ID = 5             # mission: run
+SUPPORT_TAB_ID = 14           # mission: control panel support tab
+AIR_STRIKE_ID = 100           # support tab: air strike button
+
+# Screen positions: list rows, terrain, and buttons whose id is shared
 FIRST_ROOM = (200, 116)       # LAN browser list
-PREPARE = (722, 566)          # room: Prepare
-BACK = (65, 566)              # briefing: Back
-AWAY = (330, 28)              # room: Away / I'm back
-SYSTEM = (702, 28)            # room: System menu
-SYSTEM_CLOSE = (402, 379)     # System menu: Close
-MAP_INFO = (700, 175)         # room: Map Info
-RUN_BUTTON = (720, 492)       # mission: run
 CLIENT_MOVE_TO = (300, 200)   # mission: terrain up and left of the screen centre
-RP_UP = (766, 283)            # room: resource points up arrow
-SUPPORT_TAB = (78, 405)       # mission: control panel support tab
-AIR_STRIKE = (24, 458)        # support tab: air strike button
 CLIENT_STRIKE_AT = (400, 250)  # mission: where the client's air strike lands
-MAP_INFO_CLOSE = (555, 436)   # Map Info dialog: Close
-UNLIMITED_AMMO = (519, 425)   # room: Unlimited Ammo check box (host)
-TUTORIAL_YES = (255, 338)     # new modes' tutorial question: Yes
-TUTORIAL_NEVER = (545, 338)   # ... Don't ask again
-TUTORIAL_BUTTON = (58, 449)   # room (new modes): Tutorial
-MENU_MAIN = (400, 337)        # System menu: Back to main menu
-LEAVE_YES = (497, 397)        # "Leave the room?" dialog: Yes
 PAUSE_ABORT = (728, 234)      # in-mission pause menu: Abort
 DIALOG_YES = (474, 394)       # abort confirmation: Yes
 
@@ -189,25 +197,34 @@ def join_room_script():
         s += click(1250, *FIRST_ROOM)
     for i in range(RUN.get("browser_filter_clicks", 0)):
         s += click(1300 + 80 * i, *BROWSER_FILTER)
-    return s + click(1400, *FIRST_ROOM) + click(1450, *NEXT)
+    return s + click(1400, *FIRST_ROOM) + button(1450, NEXT_ID)
+
+
+def run_actions(frame, actions):
+    """One action every 100 frames: a button id, or an (x, y) list row."""
+    events = []
+    for i, action in enumerate(actions):
+        at = frame + 100 * i
+        events += click(at, *action) if isinstance(action, tuple) else button(at, action)
+    return events
 
 
 def prepare_two_mechs(frame):
     """Buy an Atlas and a Bushwacker (top and fifth of the purchase list),
     deploy both and give each a pilot."""
-    actions = (PREPARE, NEXT, (660, 278),                    # briefing -> purchase
-               (619, 104), (400, 78), (619, 264), (400, 78), NEXT,
-               (625, 104), (437, 78), (625, 104), (437, 78), NEXT,  # deploy both
-               (635, 105), (441, 78), (635, 105), (441, 78), NEXT)  # two pilots
-    return [event for i, xy in enumerate(actions) for event in click(frame + 100 * i, *xy)]
+    actions = (PREPARE_ID, NEXT_ID, PURCHASE_TAB_ID,         # briefing -> purchase
+               (619, 104), BUY_ID, (619, 264), BUY_ID, NEXT_ID,
+               (625, 104), ADD_ID, (625, 104), ADD_ID, NEXT_ID,  # deploy both
+               (635, 105), ASSIGN_ID, (635, 105), ASSIGN_ID, NEXT_ID)  # two pilots
+    return run_actions(frame, actions)
 
 
 def prepare_mech(frame):
-    actions = (PREPARE, NEXT,                   # briefing -> mech bay
-               (660, 278), (619, 104), (400, 78), NEXT,  # purchase a mech
-               (625, 104), (437, 78), NEXT,             # add it to deployment
-               (635, 105), (441, 78), NEXT)             # assign a pilot, return
-    return [event for i, xy in enumerate(actions) for event in click(frame + 100 * i, *xy)]
+    actions = (PREPARE_ID, NEXT_ID,             # briefing -> mech bay
+               PURCHASE_TAB_ID, (619, 104), BUY_ID, NEXT_ID,  # purchase a mech
+               (625, 104), ADD_ID, NEXT_ID,             # add it to deployment
+               (635, 105), ASSIGN_ID, NEXT_ID)          # assign a pilot, return
+    return run_actions(frame, actions)
 
 
 def start(name, script, frames, game_dir, out, renderer, display, extra_env, captures=None,
@@ -924,10 +941,10 @@ def run_tutorial(game_dir, out, renderer, display, deadline):
     problems = []
     env = {"MC2_GAME_MODE": "coop"}
     runs = (
-        ("tutorial_a", host_room_script() + click(1450, *TUTORIAL_YES) + ["1600 key Return"] +
-         click(1700, 400, 300) + ["1800 key Escape"] + click(1900, *TUTORIAL_BUTTON) +
+        ("tutorial_a", host_room_script() + button(1450, TUTORIAL_YES_ID) + ["1600 key Return"] +
+         click(1700, 400, 300) + ["1800 key Escape"] + button(1900, TUTORIAL_BUTTON_ID) +
          ["2000 key Escape"], 2200, "1400,1550,1650,1750,1850,1950,2100", None),
-        ("tutorial_b", host_room_script() + click(1450, *TUTORIAL_NEVER), 1700, "1400,1550", None),
+        ("tutorial_b", host_room_script() + button(1450, TUTORIAL_NEVER_ID), 1700, "1400,1550", None),
         ("tutorial_c", host_room_script(), 1700, "1550", "tutorial_b"),
     )
     logs = {}
@@ -1024,16 +1041,16 @@ def main():
         # co-op: the budget shrinks when the client joins (about frame 2400
         # here, past 3000 on CI), which unreadies a drop prepared before
         # battle: resource points for the client's air strike (+1000 a click)
-        rp_clicks = ([e for f in range(1150, 1350, 10) for e in click(f, *RP_UP)]
+        rp_clicks = ([e for f in range(1150, 1350, 10) for e in button(f, RP_UP_ID)]
                      if args.scenario == "battle" else [])
-        host_preparation = (host_room_script() + rp_clicks + click(1500, *START_GAME) +
+        host_preparation = (host_room_script() + rp_clicks + button(1500, START_GAME_ID) +
                             prepare_mech(4800 if args.scenario in ("coop", "ammo", "mission", "stress") else 1700) +
-                            click(start_frame, *START_GAME))
+                            button(start_frame, START_GAME_ID))
         if effects:
             # alone with burning units: the mission ends by itself, then Next
             # on the stats screen (the end is not known in advance: try twice)
-            script = (host_room_script() + prepare_mech(1700) + click(3200, *START_GAME) +
-                      click(9000, *NEXT) + click(10500, *NEXT))
+            script = (host_room_script() + prepare_mech(1700) + button(3200, START_GAME_ID) +
+                      button(9000, NEXT_ID) + button(10500, NEXT_ID))
             host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display,
                                    {"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_BURN": "1"},
                                    captures="6500,8900,11900")
@@ -1041,7 +1058,7 @@ def main():
             # alone on the generated map (scripts/genmap_poc.py): the mission
             # runs from about frame 5700 while the enemy mech walks round the
             # ridge; the game exits at the end
-            script = host_room_script() + prepare_mech(1700) + click(3200, *START_GAME)
+            script = host_room_script() + prepare_mech(1700) + button(3200, START_GAME_ID)
             host, host_dir = start("host", script, GENMAP_FRAMES, game_dir, out, args.renderer, display,
                                    {"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "gen_poc",
                                     "MC2_TRACK_UNITS": "5"},
@@ -1049,21 +1066,21 @@ def main():
         elif solo:
             # alone: prepare, start at 3200 (the mission runs from about 5700),
             # end it at 8700 and leave the stats screen at 9900
-            script = (host_room_script() + prepare_mech(1700) + click(3200, *START_GAME) +
+            script = (host_room_script() + prepare_mech(1700) + button(3200, START_GAME_ID) +
                       ["8600 key Escape"] + click(8700, *PAUSE_ABORT) + click(8800, *DIALOG_YES) +
-                      click(9900, *NEXT))
+                      button(9900, NEXT_ID))
             host, host_dir = start("host", script, 11000, game_dir, out, args.renderer, display,
                                    {"MC2_GAME_MODE": "coop"}, captures="3300,6000,8750,9800,10900")
         elif gamemods:
             # both Start clicks fall after both players prepared
-            script = host_room_script() + prepare_mech(1700) + click(4600, *START_GAME) + click(5200, *START_GAME)
+            script = host_room_script() + prepare_mech(1700) + button(4600, START_GAME_ID) + button(5200, START_GAME_ID)
             host, host_dir = start("host", script, 6500, game_dir, out, args.renderer, display,
                                    {"MC2_NET_LOG": "2"}, captures="5300",
                                    user_text={"mods.cfg": "[mods]\nstarter_kit = on\n"})
         elif away:
             # the first Start falls while the client is away and must do nothing
-            script = (host_room_script() + prepare_mech(1700) + click(5600, *START_GAME) +
-                      click(9000, *START_GAME))
+            script = (host_room_script() + prepare_mech(1700) + button(5600, START_GAME_ID) +
+                      button(9000, START_GAME_ID))
             host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display,
                                    {"MC2_NET_LOG": "2"}, captures="5500,8000",
                                    mods=("blue_main_menu.mc2mod",))
@@ -1076,7 +1093,7 @@ def main():
         elif abort:
             # the mission runs from about frame 9200; Next on the stats screen
             script = (host_preparation + ["10600 key Escape"] + click(10700, *PAUSE_ABORT) +
-                      click(10800, *DIALOG_YES) + click(11800, *NEXT))
+                      click(10800, *DIALOG_YES) + button(11800, NEXT_ID))
             host, host_dir = start("host", script, 13000, game_dir, out, args.renderer, display, {},
                                    captures="10750,10850,11700,12900")
         elif hostlost:
@@ -1104,7 +1121,7 @@ def main():
                 frames = STRESS_HOST_FRAMES
             script = host_preparation
             if args.scenario == "classic_ammo":
-                script = host_room_script() + click(1300, *UNLIMITED_AMMO) + host_preparation[len(host_room_script()):]
+                script = host_room_script() + button(1300, UNLIMITED_AMMO_ID) + host_preparation[len(host_room_script()):]
             host, host_dir = start("host", script, frames, game_dir, out, args.renderer,
                                    display, env, captures="1350,%d" % (frames - 10))
         host_log = os.path.join(host_dir, "game.log")
@@ -1119,7 +1136,7 @@ def main():
             statuses["host"] = host.wait(timeout=max(1, deadline - time.time()))
             # the original game keeps its two-player rule
             classic, classic_dir = start("classic", host_room_script() + prepare_mech(1700) +
-                                         click(3200, *START_GAME), 4200, game_dir, out, args.renderer,
+                                         button(3200, START_GAME_ID), 4200, game_dir, out, args.renderer,
                                          display, {}, captures="3400")
             statuses["classic"] = classic.wait(timeout=max(1, deadline - time.time()))
         elif version_test:
@@ -1131,15 +1148,15 @@ def main():
         elif away:
             # Map Info keeps the players visible behind it (capture 3500)
             script = (join_room_script() + prepare_mech(2200) +
-                      click(3400, *MAP_INFO) + click(3550, *MAP_INFO_CLOSE) +
-                      click(3700, *AWAY) + click(6200, *AWAY) +
-                      click(6600, *SYSTEM) + click(7000, *SYSTEM_CLOSE))
+                      button(3400, MAP_INFO_ID) + button(3550, MAP_INFO_CLOSE_ID) +
+                      button(3700, AWAY_ID) + button(6200, AWAY_ID) +
+                      button(6600, SYSTEM_ID) + button(7000, SYSTEM_CLOSE_ID))
             client, client_dir = start("client", script, 11000, game_dir, out, args.renderer, display, {},
                                        captures="3500,3600,3900,6400,6800")
         elif abort:
             # the client runs 300-500 frames behind the host and shows the
             # stats screen from about frame 11600
-            client, client_dir = start("client", join_room_script() + prepare_mech(2200) + click(12000, *NEXT),
+            client, client_dir = start("client", join_room_script() + prepare_mech(2200) + button(12000, NEXT_ID),
                                        12800, game_dir, out, args.renderer, display, {},
                                        captures="10000,11900,12700")
         elif hostlost:
@@ -1147,17 +1164,17 @@ def main():
                                        args.renderer, display, {}, captures="13000,13990")
         elif rejoin:
             # leave from the briefing, join again at 2600, prepare at 3800
-            script = (join_room_script() + click(1600, *PREPARE) + click(1900, *SYSTEM) +
-                      click(2000, *MENU_MAIN) + click(2150, *LEAVE_YES) +
-                      lan_browser(2600) + click(3400, *FIRST_ROOM) + click(3450, *NEXT) +
+            script = (join_room_script() + button(1600, PREPARE_ID) + button(1900, SYSTEM_ID) +
+                      button(2000, MENU_MAIN_ID) + button(2150, LEAVE_YES_ID) +
+                      lan_browser(2600) + click(3400, *FIRST_ROOM) + button(3450, NEXT_ID) +
                       prepare_mech(3800))
             client, client_dir = start("client", script, 10500, game_dir, out, args.renderer, display, {},
                                        captures="1960,2060,3500,3900,5000")
         elif logistics:
             script = (join_room_script() + prepare_mech(2200) +
-                      click(3850, *PREPARE) + click(4200, *BACK) +
-                      click(4700, *PREPARE) + click(5000, *NEXT) +
-                      click(5300, *NEXT) + click(5600, *NEXT))
+                      button(3850, PREPARE_ID) + button(4200, BACK_ID) +
+                      button(4700, PREPARE_ID) + button(5000, NEXT_ID) +
+                      button(5300, NEXT_ID) + button(5600, NEXT_ID))
             # The host starts at its frame 7900, about 6800 here; loading takes
             # another ~2500 frames
             client, client_dir = start("client", script, 10500, game_dir, out, args.renderer, display, {},
@@ -1165,7 +1182,7 @@ def main():
         elif args.scenario == "groupspeed":
             # the mission runs from about frame 6700: select both mechs, run
             script = (join_room_script() + prepare_two_mechs(2200) + ["7300 key E"] +
-                      click(7330, *RUN_BUTTON) + click(7360, *CLIENT_MOVE_TO))
+                      button(7330, RUN_BUTTON_ID) + click(7360, *CLIENT_MOVE_TO))
             client, client_dir = start("client", script, GROUPSPEED_FRAMES, game_dir, out, args.renderer,
                                        display, {"MC2_TRACK_UNITS": "1"}, captures="7400")
         elif args.scenario == "stress":
@@ -1185,7 +1202,7 @@ def main():
                 script += wait(6000, MISSION_STARTED)
                 script += ["6100 key E"] + click(6130, *CLIENT_MOVE_TO)
                 script += ["6140 key Pause", "6180 key Pause"]
-                script += click(6200, *SUPPORT_TAB) + click(6220, *AIR_STRIKE) + click(6240, *CLIENT_STRIKE_AT)
+                script += button(6200, SUPPORT_TAB_ID) + button(6220, AIR_STRIKE_ID) + click(6240, *CLIENT_STRIKE_AT)
                 script += ["6260 keydown Tab", "6300 keyup Tab"]
             client, client_dir = start("client", script, CLIENT_FRAMES, game_dir, out,
                                        args.renderer, display, {},
