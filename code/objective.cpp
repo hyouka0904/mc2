@@ -1698,7 +1698,7 @@ bool CObjective::Read( FitIniFile* missionFile, int objectiveNum, int version, i
 
 	m_markerText[0] = 0;
 
-	bool tmp;
+	bool tmp = false; // an objective without the entry shows no marker
 	result = sReadIdBoolean(missionFile, "DisplayMarker", tmp);
 	if ( tmp )
 	{
