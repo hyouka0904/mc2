@@ -12,7 +12,9 @@
 //---------------------------------------------------------------------------
 typedef unsigned char* MemoryPtr;
 size_t LZDecomp (MemoryPtr dest, MemoryPtr src, size_t srcLen);
-size_t LZCompress (MemoryPtr dest,  MemoryPtr src, size_t len);
+// level: zlib's 0-9, -1 its default (6); files keep the default, caches in
+// memory take 1 (much faster, a little larger)
+size_t LZCompress (MemoryPtr dest,  MemoryPtr src, size_t len, int level = -1);
 
 //---------------------------------------------------------------------------
 #endif

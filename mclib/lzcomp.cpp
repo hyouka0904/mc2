@@ -78,7 +78,7 @@ static unsigned char		tag_LZCHashBuf[sizeof(Hash) * MaxMax + 1024];
 // LZ Compress Routine
 // Takes a pointer to dest buffer, a pointer to source buffer and len of source.
 // returns length of compressed image.
-long LZCompress (MemoryPtr dest, MemoryPtr src, unsigned long srcLen)
+long LZCompress (MemoryPtr dest, MemoryPtr src, unsigned long srcLen, int)
 {
 	long result = 0;
 
@@ -528,14 +528,14 @@ CompressDone:
 // LZ Compress Routine
 // Takes a pointer to dest buffer, a pointer to source buffer and len of source.
 // returns length of compressed image.
-size_t LZCompress (MemoryPtr dest, MemoryPtr src, size_t srcLen)
+size_t LZCompress (MemoryPtr dest, MemoryPtr src, size_t srcLen, int level)
 {
     int ret, flush;
     unsigned have;
     z_stream strm;
     unsigned char in[CHUNK];
     unsigned char out[CHUNK];
-    int compression_level = -1; // tradeoff between speed/memeory used = to 6, available 0 - 9
+    int compression_level = level; // tradeoff between speed/memeory used = to 6, available 0 - 9
 
     /* allocate deflate state */
     strm.zalloc = Z_NULL;

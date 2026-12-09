@@ -51,7 +51,9 @@ bool encode_rgb(const uint8_t* rgba, int width, int height, int stride,
 
     uLongf zlen = compressBound((uLong)raw.size());
     std::vector<uint8_t> z(zlen);
-    if (compress2(z.data(), &zlen, raw.data(), (uLong)raw.size(), 6) != Z_OK)
+    // level 1: test runs write a capture every 100 frames, and level 6 made
+    // the encoding a quarter of a flow test's time for files a little smaller
+    if (compress2(z.data(), &zlen, raw.data(), (uLong)raw.size(), 1) != Z_OK)
         return false;
     z.resize(zlen);
 
