@@ -8,6 +8,7 @@ MPParameterScreen.cpp			: Implementation of the MPParameterScreen component.
 \*************************************************************************************************/
 
 #include <algorithm>
+#include "gos_script.h"
 #include "gos_env.h"
 #include <string>
 #include"mpparameterscreen.h"
@@ -485,6 +486,8 @@ void MPParameterScreen::renderLobbyAction(aButton& button, int labelId, int xOff
 {
     const GUI_RECT bounds = {button.globalLeft() + xOffset, button.globalTop() + yOffset,
                              button.globalRight() + xOffset, button.globalBottom() + yOffset};
+    // drawn here instead of by the button: test scripts find it by id (gos_script.h)
+    gos_ScriptNoteButton(button.getID(), (float)bounds.left, (float)bounds.top, (float)bounds.right, (float)bounds.bottom);
     const bool enabled = button.isEnabled();
     const bool hovered = enabled && xOffset == 0 && yOffset == 0 &&
                          button.pointInside(userInput->getMouseX(), userInput->getMouseY());

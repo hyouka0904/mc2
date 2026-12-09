@@ -449,17 +449,24 @@ gosEnum_KeyStatus __stdcall gos_GetKeyStatus(gosEnum_KeyIndex index)
 #include "gos_script.h"
 #include <unordered_map>
 #include <string>
+#include <vector>
 #include <cstdio>
 
 namespace {
 struct ScriptButton { float fx, fy; };   // the middle, as a fraction of the screen
 std::unordered_map<long, ScriptButton> g_scriptButtons[2];   // this frame, the last
+// every shown button with its rectangle (fractions of the screen), for
+// telling which button a scripted click hit
+struct ScriptButtonRect { long id; float l, t, r, b; };
+std::vector<ScriptButtonRect> g_scriptButtonRects[2];
 }
 
 void gos_ScriptNoteButton(long id, float left, float top, float right, float bottom)
 {
     if (!input::isScriptedInput() || Environment.screenWidth <= 0 || Environment.screenHeight <= 0)
         return;
+    const float w = (float)Environment.screenWidth, h = (float)Environment.screenHeight;
+    g_scriptButtonRects[0].push_back(ScriptButtonRect{id, left / w, top / h, right / w, bottom / h});
     // the first one drawn wins when two share an id
     g_scriptButtons[0].emplace(id, ScriptButton{(left + right) * 0.5f / Environment.screenWidth,
                                                 (top + bottom) * 0.5f / Environment.screenHeight});
@@ -496,4 +503,30 @@ void gos_ScriptNewFrame()
         return;
     g_scriptButtons[1].swap(g_scriptButtons[0]);
     g_scriptButtons[0].clear();
+    g_scriptButtonRects[1].swap(g_scriptButtonRects[0]);
+    g_scriptButtonRects[0].clear();
+}
+
+std::string gos_ScriptButtonAt(int x, int y)
+{
+    if (Environment.drawableWidth <= 0 || Environment.drawableHeight <= 0)
+        return std::string();
+    const float fx = (float)x / Environment.drawableWidth, fy = (float)y / Environment.drawableHeight;
+    // the last frame is complete; the current one may be half drawn
+    const std::vector<ScriptButtonRect>& rects =
+        g_scriptButtonRects[1].empty() ? g_scriptButtonRects[0] : g_scriptButtonRects[1];
+    long hit = 0;
+    bool found = false;
+    for (auto it = rects.rbegin(); it != rects.rend(); ++it)   // drawn last = on top
+        if (fx >= it->l && fx < it->r && fy >= it->t && fy < it->b) {
+            hit = it->id;
+            found = true;
+            break;
+        }
+    if (!found)
+        return std::string();
+    int shown = 0;
+    for (const auto& r : rects)
+        shown += r.id == hit;
+    return " on button " + std::to_string(hit) + (shown > 1 ? " (id shared)" : "");
 }

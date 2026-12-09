@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include "gos_script.h"
 #include "mptutorial.h"
 
 #include "mclib.h"
@@ -23,6 +24,10 @@ static const GUI_RECT kAskBox = {170, 200, 630, 370};
 static const GUI_RECT kAskButtons[3] = {
 	{185, 322, 325, 354}, {330, 322, 470, 354}, {475, 322, 615, 354}};	// yes, no, never
 static const int kAskLabels[3] = {IDS_TUTORIAL_YES, IDS_TUTORIAL_NO, IDS_TUTORIAL_NEVER};
+// Ids for test scripts (gos_script.h): these buttons are drawn here, not
+// by aButton. Yes, No, Don't ask again, then the room's Tutorial button.
+static const long kAskScriptIds[3] = {1000300, 1000301, 1000302};
+static const long kTutorialButtonScriptId = 1000303;
 
 static bool Inside(const GUI_RECT& r, long x, long y)
 {
@@ -132,6 +137,7 @@ void ModeTutorial::render()
 		for (int i = 0; i < 3; ++i)
 		{
 			const GUI_RECT& b = kAskButtons[i];
+			gos_ScriptNoteButton(kAskScriptIds[i], (float)b.left, (float)b.top, (float)b.right, (float)b.bottom);
 			const bool hover = Inside(b, mx, my);
 			const DWORD border = hover ? 0xffffb14a : kBorder;
 			drawEmptyRect(b, border, border);
@@ -191,6 +197,7 @@ void ModeTutorial::render()
 void ModeTutorial::renderButton(bool enabled)
 {
 	const GUI_RECT b = {kButtonLeft, kButtonTop, kButtonRight, kButtonBottom};
+	gos_ScriptNoteButton(kTutorialButtonScriptId, (float)b.left, (float)b.top, (float)b.right, (float)b.bottom);
 	const bool hover = enabled && Inside(b, userInput->getMouseX(), userInput->getMouseY());
 	const DWORD border = !enabled ? 0xff858585 : hover ? 0xffffb14a : kBorder;
 	drawEmptyRect(b, border, border);
