@@ -94,10 +94,21 @@ jobs:
           path: mc2srcdata
           lfs: true
 
+      # Downloaded .deb files, renewed weekly (scripts/ci_apt_install.sh)
+      - name: Week of the apt package cache
+        id: aptweek
+        run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the apt packages
+        uses: actions/cache@v4
+        with:
+          path: ~/apt-archives
+          key: apt-release-${{ steps.aptweek.outputs.week }}
+          restore-keys: apt-release-
+
       - name: Install dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          scripts/ci_apt_install.sh ~/apt-archives \
             build-essential cmake git libglew-dev libgl-dev zlib1g-dev \
             libfreetype-dev fontconfig fonts-dejavu-core fonts-noto-cjk \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \

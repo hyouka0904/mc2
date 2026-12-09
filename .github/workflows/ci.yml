@@ -30,10 +30,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Downloaded .deb files, renewed weekly (scripts/ci_apt_install.sh)
+      - name: Week of the apt package cache
+        id: aptweek
+        run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the apt packages
+        uses: actions/cache@v4
+        with:
+          path: ~/apt-archives
+          key: apt-build-${{ steps.aptweek.outputs.week }}
+          restore-keys: apt-build-
+
       - name: Install dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          scripts/ci_apt_install.sh ~/apt-archives \
             build-essential cmake git libglew-dev libgl-dev zlib1g-dev \
             libfreetype-dev fontconfig fonts-dejavu-core \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
@@ -143,10 +154,21 @@ jobs:
           name: mc2-linux-build
           path: build
 
+      # Downloaded .deb files, renewed weekly (scripts/ci_apt_install.sh)
+      - name: Week of the apt package cache
+        id: aptweek
+        run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the apt packages
+        uses: actions/cache@v4
+        with:
+          path: ~/apt-archives
+          key: apt-e2e-${{ steps.aptweek.outputs.week }}
+          restore-keys: apt-e2e-
+
       - name: Install runtime dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          scripts/ci_apt_install.sh ~/apt-archives \
             libglew2.2 libfreetype6 libxkbcommon0 \
             libopengl0 libgl1 libglx0 libglx-mesa0 libgl1-mesa-dri \
             libvulkan1 mesa-vulkan-drivers vulkan-validationlayers \
