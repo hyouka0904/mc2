@@ -106,7 +106,7 @@ from concurrent.futures import ThreadPoolExecutor
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 from run_screenshot_tests import FAST_ARGS, FIXED_ARGS, start_xvfb  # noqa: E402
-from log_checks import L10N_ERRORS, SCRIPT_ERRORS  # noqa: E402
+from log_checks import L10N_ERRORS, SANITIZER_ERRORS, SCRIPT_ERRORS  # noqa: E402
 
 
 def combo(frame, key):
@@ -963,7 +963,7 @@ FLOWS["memory_rooms"] = {
 
 # a misspelt key in a script would silently test nothing
 FORBIDDEN = ["STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation",
-             "input script: unknown key"] + list(L10N_ERRORS) + list(SCRIPT_ERRORS)
+             "input script: unknown key"] + list(L10N_ERRORS) + list(SCRIPT_ERRORS) + list(SANITIZER_ERRORS)
 
 
 def print_thumbnails(work):

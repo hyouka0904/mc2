@@ -88,7 +88,7 @@ def installed_languages(game_dir):
                   if all(os.path.isfile(os.path.join(base, c, f)) for f in ("language.ini", "strings.tsv")))
 
 
-def all_jobs(game_dir, out, renderers, smoke_seconds):
+def all_jobs(game_dir, out, renderers, smoke_seconds, frame_pace=3):
     jobs = []
     packs = installed_languages(game_dir)
     turn = [0]
@@ -121,9 +121,12 @@ def all_jobs(game_dir, out, renderers, smoke_seconds):
         # each pack's own screens (tests/golden/l10n/<code>), as players see them
         jobs.append(Job("shots-" + code, [PY, script("run_screenshot_tests.py"), game_dir,
                                           os.path.join(out, "shots-" + code), "--language", code]))
+    # a slower frame pace (sanitizer builds) makes the LAN games longer
+    net_timeout = 900 * max(1, frame_pace) // 3
     for s in run_net_test.SCENARIOS:
         jobs.append(Job("net-" + s, [PY, script("run_net_test.py"), game_dir, "--scenario", s,
-                                     "--out", os.path.join(out, "net-" + s), "--timeout", "900"] +
+                                     "--out", os.path.join(out, "net-" + s), "--timeout", str(net_timeout),
+                                     "--frame-pace", str(frame_pace)] +
                                     (["--language", next_language()] if packs else []),
                         cpus=1 if s in ("solo", "effects", "genmap", "tutorial") else 2,
                         needs_maps=s in run_net_test.NEEDS_GENERATED_MAPS))
@@ -223,13 +226,15 @@ def main():
     ap.add_argument("--only", help="comma separated job name patterns")
     ap.add_argument("--shard", default="1/1")
     ap.add_argument("--smoke-seconds", type=int, default=30)
+    ap.add_argument("--frame-pace", type=int, default=3,
+                    help="LAN tests: milliseconds each frame lasts at least (sanitizer builds: about 15)")
     ap.add_argument("--list", action="store_true", help="print the selected jobs and exit")
     args = ap.parse_args()
 
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out or tempfile.mkdtemp(prefix="mc2e2e-"))
     renderers = [r for r in args.renderers.split(",") if r]
-    jobs = all_jobs(game_dir, out, renderers, args.smoke_seconds)
+    jobs = all_jobs(game_dir, out, renderers, args.smoke_seconds, args.frame_pace)
     if args.only:
         pats = args.only.split(",")
         jobs = [j for j in jobs if any(fnmatch.fnmatch(j.name, p) for p in pats)]

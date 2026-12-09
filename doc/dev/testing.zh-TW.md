@@ -218,6 +218,7 @@ cmake --build build-asan -j
 ```
 
 - 執行時加 `ASAN_OPTIONS=detect_leaks=0`。原版有刻意不釋放的靜態記憶體池，所以 `unit_stuff` 的洩漏報告可以忽略。
+- 聯機測試要放慢每幀節奏：`run_e2e.py <遊戲> --only 'net-*' --frame-pace 15`（或 `run_net_test.py --frame-pace 15`）。兩個遊戲都照幀數腳本操作，靠「每幀至少幾毫秒」保持同步；預設 3 毫秒時，比較慢的 sanitizer 版會落後幾百幀，點擊落在戰鬥結束之後。每個測試看到 log 裡有 sanitizer 報告也會失敗（`scripts/log_checks.py`）。
 - Debug 版也會檢查 assert，遇到 PAUSE 會中斷，除非設定了 `MC2_NO_DIALOGS`。`-fno-sanitize-recover` 讓第一個未定義行為就以結束碼 1 結束遊戲，測試會因此失敗。
 - 對齊也會檢查：`MCMSG_*` 訊息是 packed，裡面的結構成員（`MC2Player`、`MissionSettings`、`CompressedMech`）要用 `memcpy` 複製。
 - 遊戲以結束碼 1 結束但 log 裡沒有報告時，用 `gdb -batch -ex 'catch syscall exit_group' -ex run -ex bt` 執行（在遊戲目錄放一個叫 `mc2` 的包裝腳本，測試腳本就會用它）。

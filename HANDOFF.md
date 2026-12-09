@@ -129,6 +129,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-08）
 
+- 聯機測試可在 ASan 版跑：`--frame-pace`（`run_net_test.py`、`run_e2e.py`，預設 3，ASan 用 15）；原本 ASan 版 client 落後 host 幾百幀，操作落在戰鬥結束後。battle 的 client 腳本先等 `[net] mission setup 4 from commander 0` 才下指令。log 裡出現 sanitizer 報告一律判失敗。
 - 原作讀設定檔時傳入未初始化區域變數的 93 處宣告一律補成 0／false（檔案缺欄位時不再讀到垃圾值；有定義的行為不變）。聯機「上次送出」的玩家資料、房間設定、出戰配置、彈藥改用 memcpy 保存，逐位元組比對不再受結構填充影響。README 加註區網對戰要所有電腦同一版本。
 - macOS 拆成獨立工作流程（GitHub 的 macOS arm64 runner 常排不到，整個 run 就變紅）：CI 的 macOS 建置移到 `ci-macos.yml`；Release 的 macOS 移到 `release-macos.yml`，標籤由 `release.yml` 呼叫並等待，測試版發佈後才啟動它、排到 runner 再把 dmg 和校驗碼補進同一個 release。dispatch 路徑要下次發測試版才會實際跑到。
 - 修 bug（第三輪）：`loadHotKeys` 讀 `WayPointKey` 時，熱鍵檔沒有這一項就用未初始化的值當按鍵（現在保留目前的按鍵）。啟動時已插上的手把會被開兩次（開啟手把選項時一次、SDL 的「已連接」事件又一次），拔掉只關一次，清單留下失效項目；現在已在清單的手把不再重開（無實體手把，只跑了 `gamepad` 流程）。聯機「載入地圖」列戰役存檔的關卡時，存檔缺 `Group`／`CompletedMissions` 會用未初始化的值當關卡數（現在當 0）。任務目標缺 `DisplayMarker` 時用未初始化的值決定要不要顯示地圖標記（現在不顯示）。任務後把機甲放回庫存時，塗裝三色的順序被轉了一圈（`getPaintScheme` 回傳 亮色1、亮色2、底色）；庫存的顏色目前沒用來繪製，畫面不變。

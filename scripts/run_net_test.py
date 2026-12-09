@@ -158,6 +158,8 @@ SCENARIOS = ("battle", "logistics", "version", "away", "rejoin", "abort", "hostl
 NEEDS_GENERATED_MAPS = ("genmap", "stress")
 
 HOST_FRAMES = 15000
+# the host has loaded the mission; the game starts once every player has
+MISSION_STARTED = "[net] mission setup 4 from commander 0"
 GROUPSPEED_FRAMES = 8600
 CLIENT_FRAMES = 9500
 
@@ -964,6 +966,9 @@ def main():
     ap.add_argument("--out", default=None, help="logs, state files and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds for the whole test")
     ap.add_argument("--scenario", choices=SCENARIOS, default="battle")
+    ap.add_argument("--frame-pace", type=int, default=3,
+                    help="milliseconds each frame lasts at least, so both games keep in step; "
+                         "sanitizer builds need more (about 15)")
     ap.add_argument("--port", type=int, default=0,
                     help="UDP port of the room (default: a random one from 28000)")
     ap.add_argument("--draw-every-frame", action="store_true",
@@ -980,7 +985,7 @@ def main():
     RUN["port"] = args.port or random.randrange(28000, 32000, 2)
     # Both games follow frame-numbered scripts: they must keep the same pace
     # even when other jobs load the machine (a frame needs about 1.5 ms)
-    RUN["args"] = FIXED_ARGS if args.draw_every_frame else FAST_ARGS + ["-frame-pace", "3"]
+    RUN["args"] = FIXED_ARGS if args.draw_every_frame else FAST_ARGS + ["-frame-pace", str(args.frame_pace)]
     game_dir = os.path.abspath(args.game_dir)
     out = os.path.abspath(args.out) if args.out else tempfile.mkdtemp(prefix="mc2net-")
     os.makedirs(out, exist_ok=True)
@@ -1169,8 +1174,10 @@ def main():
         else:
             script = join_room_script() + prepare_mech(2200)
             if args.scenario == "battle":
-                # the client's mission runs from about frame 6700: select its
+                # the client's mission runs from about frame 6700 (later on
+                # slow builds: hold there until it has started): select its
                 # units (E: all on screen) and send them across the terrain
+                script += wait(6700, MISSION_STARTED)
                 script += ["7300 key E"] + click(7330, *CLIENT_MOVE_TO)
                 # then call an air strike from the support tab (it lands after
                 # the battle ends at about frame 8100) and pause

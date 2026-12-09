@@ -18,6 +18,9 @@ L10N_ERRORS = ("[l10n] non-ASCII game file path", "[pilot] no picture", "[l10n] 
 # An input script whose wait or button was never met tested nothing after it
 SCRIPT_ERRORS = ("input script: still held",)
 
+# Sanitizer builds (-DMC2_ENABLE_ASAN=ON, UBSan flags): any report fails the test
+SANITIZER_ERRORS = ("ERROR: AddressSanitizer", "ERROR: LeakSanitizer", ": runtime error: ")
+
 
 def l10n_problems(text, who=""):
     """One problem per offending log line (at most five)."""
