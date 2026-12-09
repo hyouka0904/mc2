@@ -1038,9 +1038,10 @@ long File::readLine (MemoryPtr buffer, long maxLength)
 		if (isOpen())
 		{
 			unsigned char *readAddress = (unsigned char *)fileImage+logicalPosition;
+			const unsigned long size = fileSize();
 
             //sebi support linux created files
-			while ((i<maxLength) && ((i+logicalPosition) < fileSize()) && readAddress[i]!='\r' && readAddress[i]!='\n' )
+			while ((i<maxLength) && ((i+logicalPosition) < size) && readAddress[i]!='\r' && readAddress[i]!='\n' )
 				i++;
 
 			memcpy( buffer, readAddress, i );

@@ -46,6 +46,9 @@
 CSVFile::CSVFile (void) : File()
 {
 	totalRows = totalCols = 0L;
+	cachedRow = 0;
+	cachedNextRow = 0;
+	cachedLine[0] = 0;
 }
 
 //---------------------------------------------------------------------------
@@ -177,6 +180,7 @@ long CSVFile::afterOpen (void)
 		totalRows = countRows();
 		totalCols = countCols();
 	}
+	cachedRow = 0;
 
 	return(NO_ERR);
 }
@@ -192,6 +196,7 @@ void CSVFile::atClose (void)
 	}
 
 	totalRows = totalCols = 0;
+	cachedRow = 0;
 }
 
 //---------------------------------------------------------------------------
@@ -689,17 +694,28 @@ long CSVFile::seekRowCol (DWORD row, DWORD col)
 	if ((row > totalRows) || (col > totalCols))
 		return -1;
 		
-	DWORD rowCount = 0;
-	
-	seek(0);		//Start at the top.
-	char tmp[2048];
-	
-	do
+	char* tmp = cachedLine;
+	if (!cachedRow || row < cachedRow)
 	{
-		rowCount++;
-		readLine((MemoryPtr)tmp,2047);
-	} while (rowCount != row);  
-	
+		DWORD rowCount = 0;
+
+		seek(0);		//Start at the top.
+
+		do
+		{
+			rowCount++;
+			readLine((MemoryPtr)tmp,2047);
+		} while (rowCount != row);
+	}
+	else if (row > cachedRow)
+	{
+		seek(cachedNextRow);	//on from the last row read
+		for (DWORD rowCount = cachedRow; rowCount != row; rowCount++)
+			readLine((MemoryPtr)tmp,2047);
+	}
+	cachedRow = row;
+	cachedNextRow = getLogicalPosition();
+
 	char *currentChk = tmp;
 	if (col)
 	{

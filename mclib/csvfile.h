@@ -48,6 +48,13 @@ class CSVFile : public File
 		
 		char dataBuffer[2048];
 
+		// The last row seekRowCol read and where the next one starts:
+		// reading cells row by row no longer reads the file from the top
+		// for every cell
+		DWORD cachedRow;
+		unsigned long cachedNextRow;
+		char cachedLine[2048];
+
 	// Member Functions
 	//------------------
 	protected:
