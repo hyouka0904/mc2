@@ -1174,21 +1174,22 @@ def main():
         else:
             script = join_room_script() + prepare_mech(2200)
             if args.scenario == "battle":
-                # the client's mission runs from about frame 6700 (later on
-                # slow builds: hold there until it has started): select its
-                # units (E: all on screen) and send them across the terrain
-                script += wait(6700, MISSION_STARTED)
-                script += ["7300 key E"] + click(7330, *CLIENT_MOVE_TO)
-                # then call an air strike from the support tab (it lands after
-                # the battle ends at about frame 8100) and pause
-                # and resume the battle for everybody (Pause key, requestPause)
-                script += click(7380, *SUPPORT_TAB) + click(7420, *AIR_STRIKE) + click(7450, *CLIENT_STRIKE_AT)
-                script += ["7650 key Pause", "7800 key Pause"]
-                # hold Tab: the match stats panel (F12) with the host's numbers
-                script += ["7500 keydown Tab", "7540 keyup Tab"]
+                # hold from frame 6000 until the client's mission has started
+                # (about frame 6700; later on slow builds), then act at once:
+                # depending on who hits first the battle can end within a few
+                # hundred frames. Select the units (E: all on screen) and send
+                # them across the terrain, pause and resume the battle for
+                # everybody (Pause key, requestPause), call an air strike from
+                # the support tab (it lands after the battle ends) and hold
+                # Tab: the match stats panel (F12) with the host's numbers.
+                script += wait(6000, MISSION_STARTED)
+                script += ["6100 key E"] + click(6130, *CLIENT_MOVE_TO)
+                script += ["6140 key Pause", "6180 key Pause"]
+                script += click(6200, *SUPPORT_TAB) + click(6220, *AIR_STRIKE) + click(6240, *CLIENT_STRIKE_AT)
+                script += ["6260 keydown Tab", "6300 keyup Tab"]
             client, client_dir = start("client", script, CLIENT_FRAMES, game_dir, out,
                                        args.renderer, display, {},
-                                       captures="7530,%d" % (CLIENT_FRAMES - 10) if args.scenario == "battle" else None)
+                                       captures="%d" % (CLIENT_FRAMES - 10) if args.scenario == "battle" else None)
         if hostlost:
             # a crash, not a goodbye: the client only notices the silence
             state = os.path.join(host_dir, "state.txt")
