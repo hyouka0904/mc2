@@ -49,4 +49,9 @@ std::string gos_LanguageSetting(const char* key, const char* fallback = "");
 bool gos_ParseLanguageIni(const std::string& text, gos_LanguageInfo* info,
                           std::vector<std::pair<std::string, std::string>>* ui);
 
+// Copies shown text (UTF-8) into a buffer of `size` bytes, always ending it,
+// and cuts a text that does not fit before a whole character, never inside
+// one (a translated name can be longer than the original's buffer).
+void gos_CopyText(char* dst, const char* src, size_t size);
+
 #endif // GOS_LANGUAGE_H

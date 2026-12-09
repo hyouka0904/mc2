@@ -251,6 +251,7 @@ void ShutdownNetworking (void) {
 //***************************************************************************
 
 #include "netlayout.h"
+#include "gos_language.h"
 #include <chrono>
 #include <cstddef>
 
@@ -792,7 +793,7 @@ void MultiPlayer::refreshDiscoveryInfo (void) {
 	memcpy(beacon.magic, "MC2S", 4);
 	CopyString(beacon.protocol, NetProtocolStamp(), sizeof(beacon.protocol));
 	CopyString(beacon.name, sessionName, MAXLEN_SESSION_NAME);
-	CopyString(beacon.map, missionSettings.name[0] ? missionSettings.name : missionSettings.map, MAXLEN_MAP_NAME);
+	gos_CopyText(beacon.map, missionSettings.name[0] ? missionSettings.name : missionSettings.map, MAXLEN_MAP_NAME);
 	beacon.maxPlayers = (unsigned char)missionSettings.maxPlayers;
 	beacon.numPlayers = (unsigned char)numActivePlayers();
 	beacon.locked = locked ? 1 : 0;

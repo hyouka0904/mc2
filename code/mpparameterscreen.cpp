@@ -34,6 +34,7 @@ extern bool quitGame;
 #include"coop/coopconfig.h"
 #include"coop/gamerules.h"
 #include"multplyr_wire.h"
+#include"gos_language.h"
 
 #define	MP_PLAYER_PREFS 120
 #define MAP_INFO		121
@@ -993,12 +994,11 @@ void MPParameterScreen::setMission( const char* fileName, bool resetData )
 			Assert( result == NO_ERR, 0, "couldn't find the missionName" );
 		}
 		
-		gosASSERT( strlen( missionName ) < MAXLEN_MAP_NAME );
-
 		// begin() passes missionSettings.map itself: copying onto itself is undefined
 		if ( fileName != MPlayer->missionSettings.map )
 			snprintf( MPlayer->missionSettings.map, sizeof(MPlayer->missionSettings.map), "%s", fileName );
-		strcpy( MPlayer->missionSettings.name, missionName );
+		// (a translated name can be longer than the buffer)
+		gos_CopyText( MPlayer->missionSettings.name, missionName, sizeof(MPlayer->missionSettings.name) );
 
 			
 		long readLong = 0;

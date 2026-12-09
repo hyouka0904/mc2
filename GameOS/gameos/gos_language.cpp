@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -90,6 +91,24 @@ bool readPack(const char* root, const std::string& folder, gos_LanguageInfo* inf
 }
 
 } // namespace
+
+void gos_CopyText(char* dst, const char* src, size_t size)
+{
+    if (!dst || !size)
+        return;
+    if (!src)
+        src = "";
+    size_t n = 0;
+    while (src[n] && n < size - 1)
+        n++;
+    // cut before the character whose bytes run past the buffer
+    if (src[n] && (static_cast<unsigned char>(src[n]) & 0xC0) == 0x80) {
+        while (n > 0 && (static_cast<unsigned char>(src[n]) & 0xC0) == 0x80)
+            n--;
+    }
+    memcpy(dst, src, n);
+    dst[n] = '\0';
+}
 
 bool gos_ParseLanguageIni(const std::string& text, gos_LanguageInfo* info,
                           std::vector<std::pair<std::string, std::string>>* ui)

@@ -42,6 +42,22 @@ void pack(const TempDir& t, const std::string& folder, const std::string& ini, b
 
 } // namespace
 
+TEST(copies_text_without_splitting_a_character)
+{
+    char buf[6];
+    gos_CopyText(buf, "abc", sizeof(buf));
+    CHECK(std::string(buf) == "abc");
+    gos_CopyText(buf, "abcdefgh", sizeof(buf));
+    CHECK(std::string(buf) == "abcde");
+    // two 3-byte characters: the second would end past the buffer
+    gos_CopyText(buf, "\xe4\xb8\x80\xe4\xba\x8c", sizeof(buf));
+    CHECK(std::string(buf) == "\xe4\xb8\x80");
+    gos_CopyText(buf, "ab\xe4\xb8\x80\xe4\xba\x8c", sizeof(buf));
+    CHECK(std::string(buf) == "ab\xe4\xb8\x80");
+    gos_CopyText(buf, nullptr, sizeof(buf));
+    CHECK(buf[0] == '\0');
+}
+
 TEST(parses_language_ini)
 {
     gos_LanguageInfo info;
