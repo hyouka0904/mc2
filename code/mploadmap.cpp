@@ -402,7 +402,7 @@ void MPLoadMap::seedFromCampaign()
 
 					 if ( NO_ERR == tmpFile.seekBlock( "General" ) )
 					 {
-						 long group, missions;
+						 long group = 0, missions = 0; // a save without them counts as new
 
 						tmpFile.readIdLong( "Group ", group );
 						if ( group > groupCount )
@@ -434,8 +434,8 @@ void MPLoadMap::seedFromCampaign()
 		 {
 			 findPath.init( savePath, newestFile, ".fit" );
 			 FitIniFile file;
-			 long group;
-			 long missions;
+			 long group = 0;
+			 long missions = 0;
 			 char campaignFileName[256];
 			 campaignFileName[0] = 0;
 			 if ( NO_ERR == file.open( findPath ) )
