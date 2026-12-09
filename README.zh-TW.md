@@ -4,7 +4,7 @@
 
 ## [⬇ 下載最新版](https://github.com/hyouka0904/mc2/releases/latest)
 
-**[⬇ 下載測試版（v0.1.2-test.90）](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.90)**
+**[⬇ 下載測試版（v0.1.2-test.93）](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.93)**
 
 **區網對戰要所有電腦版本相同。** 測試版通常不能和正式版或其他測試版一起玩：房間清單會標示版本不同，也無法加入。一起測試前請大家先更新到同一個版本。
 
