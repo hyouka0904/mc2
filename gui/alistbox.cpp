@@ -1370,7 +1370,7 @@ void aTextListItem::init( FitIniFile& file, const char* blockName )
 
 	aObject::init( x, y, width, height );
 
-	long color;
+	long color = 0;
 	file.readIdLong( "Color", color );
 	setColor( color );
 }
@@ -1405,7 +1405,7 @@ void aAnimTextListItem::init( FitIniFile& file, const char* blockName )
 
 	aObject::init( x, y, width, height );
 
-	long color;
+	long color = 0;
 	file.readIdLong( "Color", color );
 	setColor( color );
 

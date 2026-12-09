@@ -138,7 +138,7 @@ long FireType::init (FilePtr objFile, unsigned long fileSize) {
 	if (result != NO_ERR)
 		return(result);
 
-	unsigned long dmgLevel;
+	unsigned long dmgLevel = 0;
 	result = explFile.readIdULong("DmgLevel",dmgLevel);
 	if (result != NO_ERR)
 		return(result);
@@ -267,7 +267,7 @@ long ExplosionType::init (FilePtr objFile, unsigned long fileSize) {
 	if (result != NO_ERR)
 		return(result);
 
-	unsigned long dmgLevel;
+	unsigned long dmgLevel = 0;
 	result = explFile.readIdULong("DmgLevel",dmgLevel);
 	if (result != NO_ERR)
 		return(result);

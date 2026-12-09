@@ -1035,7 +1035,7 @@ void LogisticsVehicle::init( FitIniFile& file )
 
 	baseArmor = 0;
 
-	unsigned char pts;
+	unsigned char pts = 0;
 	for ( int i = 0; i < 5; i++ )
 	{
 		file.seekBlock( parts[i] );
@@ -1056,7 +1056,7 @@ void LogisticsVehicle::init( FitIniFile& file )
 		if ( NO_ERR == file.seekBlock( blockName ) )
 		{
 			
-			unsigned char fitID;
+			unsigned char fitID = 0;
 			file.readIdUChar( "MasterID", fitID );
 
 			LogisticsComponent* pComponent = LogisticsData::instance->getComponent( fitID );

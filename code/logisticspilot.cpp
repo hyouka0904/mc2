@@ -81,7 +81,7 @@ int LogisticsPilot::init( char* pilotFileName )
 	int result = pilotFile.seekBlock( "General" );
 	gosASSERT( result == 0 );
 
-	long tmp;
+	long tmp = 0;
 	result = pilotFile.readIdLong( "descIndex", tmp );
 	gosASSERT( result == NO_ERR );
 
@@ -126,7 +126,7 @@ int LogisticsPilot::init( char* pilotFileName )
 	{
 		for (int i = 0; i < NUM_SPECIALTY_SKILLS; i++) 
 		{
-			char tmpChar;
+			char tmpChar = 0;
 			result = pilotFile.readIdChar(SpecialtySkillsTable[i], tmpChar);
 			if (result == NO_ERR)
 				specialtySkills[i] = (tmpChar == 1);

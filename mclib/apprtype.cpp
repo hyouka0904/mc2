@@ -82,7 +82,7 @@ void AppearanceType::init (const char *fileName)
 	{
 		designerTypeBounds = true;
 		
-		long tmpy;
+		long tmpy = 0;
 		result = iniFile.readIdLong("UpperLeftX",tmpy);
 		if (result != NO_ERR)
 			STOP(("Cant find upperleftX type bounds in %s",iniName));
@@ -140,7 +140,7 @@ void AppearanceType::reinit (void)
 	{
 		designerTypeBounds = true;
 		
-		long tmpy;
+		long tmpy = 0;
 		result = iniFile.readIdLong("UpperLeftX",tmpy);
 		if (result != NO_ERR)
 			STOP(("Cant find upperleftX type bounds in %s",iniName));

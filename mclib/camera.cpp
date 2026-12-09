@@ -212,7 +212,7 @@ long Camera::init (FitIniFilePtr cameraFile )
 	result = cameraFile->readIdUChar("AmbientBlue",ambientBlue);
 	gosASSERT(result == NO_ERR);
 
-	unsigned char tmpUChar;
+	unsigned char tmpUChar = 0;
 	result = cameraFile->readIdUChar("TerrainShadowColorEnabled",tmpUChar);
 	if ((result != NO_ERR) || (0 == tmpUChar)) {
 		terrainShadowColorEnabled = false;
@@ -431,7 +431,7 @@ long Camera::init (FitIniFilePtr cameraFile )
 	gosASSERT(result == NO_ERR);
 
     // sebi
-    unsigned long tmp;
+    unsigned long tmp = 0;
 	result = cameraFile->readIdULong("FogColor", tmp);
     fogColor = (DWORD)tmp;
 	dayFogColor = fogColor;

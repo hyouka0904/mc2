@@ -185,7 +185,7 @@ long BuildingType::init (FilePtr objFile, unsigned long fileSize) {
 			return(result);
 	}
 
-	unsigned long dmgLevel;
+	unsigned long dmgLevel = 0;
 	result = bldgFile.readIdULong("DmgLevel",dmgLevel);
 	if (result != NO_ERR)
 		return(result);

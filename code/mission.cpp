@@ -1631,7 +1631,7 @@ bool Mission::calcComplexDropZones (char* missionName, char dropZoneCID[MAX_MC_P
 			char commanderID = -1;
 			result = missionFile->readIdChar("CommanderId", commanderID);
 			if (result != NO_ERR) {
-				long cID;
+				long cID = 0;
 				result = missionFile->readIdLong("CommanderId", cID);
 				gosASSERT(result == NO_ERR);
 				commanderID = (char)cID;
@@ -1868,7 +1868,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	if (result != NO_ERR)
 		BaseHeadShotElevation = 1.0f;
 
-	long forestMoveCost;
+	long forestMoveCost = 0;
 	result = gameSystemFile->readIdLong("ForestMoveCost", forestMoveCost);
 	gosASSERT(result == NO_ERR);
 
@@ -1892,7 +1892,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	if (result != NO_ERR)
 		godMode = 0;
 
-	unsigned char revealTacMap;
+	unsigned char revealTacMap = 0;
 	result = gameSystemFile->readIdUChar("RevealTacMap", revealTacMap);
 	if (result != NO_ERR)
 		revealTacMap = 0;
@@ -2101,7 +2101,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 				char commanderID = -1;
 				result = missionFile->readIdChar("CommanderId", commanderID);
 				if (result != NO_ERR) {
-					long cID;
+					long cID = 0;
 					result = missionFile->readIdLong("CommanderId", cID);
 					gosASSERT(result == NO_ERR);
 					commanderID = (char)cID;
@@ -2384,7 +2384,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	result = missionFile->seekBlock("Warriors");
 	gosASSERT(result == NO_ERR);
 
-	unsigned long numWarriors;
+	unsigned long numWarriors = 0;
 	result = missionFile->readIdULong("NumWarriors",numWarriors);
 	gosASSERT(result == NO_ERR);
 
@@ -2532,7 +2532,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 			result = missionFile->seekBlock(partName);
 			gosASSERT(result == NO_ERR);
-			unsigned long squadNum;
+			unsigned long squadNum = 0;
 			result = missionFile->readIdULong("squadNum", squadNum);
 			long squadIndex = 0;
 			for (squadIndex = 0; squadIndex < numSquads; squadIndex++)
@@ -2603,7 +2603,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 			// anything else in...
 			bool usingAlternate = false;
 			unsigned long realPilot = 0;
-			unsigned long squadNum;
+			unsigned long squadNum = 0;
 			result = missionFile->readIdULong("squadNum", squadNum);
 			parts[i].squadId = squadNum;
 			long squadIndex = 0;

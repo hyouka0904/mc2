@@ -2797,14 +2797,14 @@ void MissionInterfaceManager::init (FitIniFilePtr loader)
 	result = loader->readIdFloat("RotationDegPerSec",degPerSecRot);
 	gosASSERT(result == NO_ERR);
 	
-	float missionDragThreshold;
+	float missionDragThreshold = 0.0f;
 	result = loader->readIdFloat("MouseDragThreshold",missionDragThreshold);
 	gosASSERT(result == NO_ERR);
 
 	float newThreshold = missionDragThreshold / Environment.screenHeight;
 	userInput->setMouseDragThreshold(newThreshold);
 	
-	float missionDblClkThreshold;
+	float missionDblClkThreshold = 0.0f;
 	result = loader->readIdFloat("MouseDoubleClickThreshold",missionDblClkThreshold);
 	gosASSERT(result == NO_ERR);
 	
@@ -5314,7 +5314,7 @@ int MissionInterfaceManager::loadHotKeys( FitIniFile& file )
 			char header[256];
 			sprintf( header, "Key%d", i );
 			// A key the file lacks (added later, e.g. F12) keeps its default.
-			long key;
+			long key = 0;
 			if ( NO_ERR == file.readIdLong( header, key ) )
 				commands[i].key = key;		
 		}

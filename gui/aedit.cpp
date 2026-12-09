@@ -810,7 +810,7 @@ void aEdit::init( FitIniFile* file, const char* header )
 	
 	file->readIdLong( "Color", textColor );
 
-	long lfont;
+	long lfont = 0;
 	file->readIdLong( "Font", lfont );
 	font.init( lfont );
 

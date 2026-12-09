@@ -911,7 +911,7 @@ void LogisticsSaveDialog::updateMissionInfo()
 			statics[MAP_STATIC].setColor( 0 );
 
 
-		long cBills;
+		long cBills = 0;
 		file.readIdLong( "CBills", cBills );
 		cLoadString( IDS_DIALOG_CBILLS, tmp2, 255 );
 		sprintf( tmp, tmp2, cBills );
@@ -969,7 +969,7 @@ void LogisticsSaveDialog::setMission( const char* fileName)
 			file.readIdBoolean( "MissionNameUseResourceString", bRes );
 			if ( bRes )
 			{
-				unsigned long lRes;
+				unsigned long lRes = 0;
 				file.readIdULong( "MissionNameResourceStringID", lRes );
 				cLoadString( lRes, missionName, 255 );
 			}
@@ -1799,7 +1799,7 @@ void LogisticsMapInfoDialog::setMap( const char* pFileName )
 			file.readIdBoolean( "MissionNameUseResourceString", bRes );
 			if ( bRes )
 			{
-				unsigned long lRes;
+				unsigned long lRes = 0;
 				file.readIdULong( "MissionNameResourceStringID", lRes );
 				cLoadString( lRes, missionName, 255 );
 			}

@@ -182,7 +182,7 @@ long TerrainObjectType::init (FilePtr objFile, unsigned long fileSize) {
 		objectClass = TREE;
 	}
 
-	unsigned long dmgLevel;
+	unsigned long dmgLevel = 0;
 	result = bldgFile.readIdULong("DmgLevel",dmgLevel);
 	if (result != NO_ERR)
 		return(result);
@@ -196,7 +196,7 @@ long TerrainObjectType::init (FilePtr objFile, unsigned long fileSize) {
 	if (result != NO_ERR)	
 		collisionOffsetY = 0;
 
-	long setImpass;
+	long setImpass = 0;
 	result = bldgFile.readIdLong("SetImpassable",setImpass);
 	setImpassable = false;
 	if (result == NO_ERR)

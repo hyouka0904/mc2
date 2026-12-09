@@ -194,7 +194,7 @@ void MPLoadMap::addFile( const char* pFileName, bool bSeedSingle )
 	{
 		if ( NO_ERR == tmp.seekBlock( "MissionSettings" ) )
 		{
-			unsigned long bSingle;
+			unsigned long bSingle = 0;
 			long result = tmp.readIdULong( "IsSinglePlayer", bSingle );
 			bool bSingleResult = (bSingle != 0);
 			if ( (result == NO_ERR) && (bSingleResult == bSeedSingle) )
@@ -650,7 +650,7 @@ void MPLoadMap::updateMapInfo()
 			file.readIdBoolean( "MissionNameUseResourceString", bRes );
 			if ( bRes )
 			{
-				unsigned long lRes;
+				unsigned long lRes = 0;
 				file.readIdULong( "MissionNameResourceStringID", lRes );
 				cLoadString( lRes, missionName, 255 );
 			}
@@ -754,7 +754,7 @@ void MPLoadMap::getMapNameFromFile( const char* pFileName, char* missionName, lo
 	//Assert( result == NO_ERR, 0, "couldn't find the MissionNameUseResourceString" );
 	if ( bRes )
 	{
-		unsigned long lRes;
+		unsigned long lRes = 0;
 		result = file.readIdULong( "MissionNameResourceStringID", lRes );
 		Assert( result == NO_ERR, 0, "couldn't find the MissionNameResourceStringID" );
 		cLoadString( lRes, missionName, bufferLength );

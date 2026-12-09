@@ -366,12 +366,12 @@ void MissionBriefingScreen::begin()
 	long result = fitFile.seekBlock( "MissionSettings" );
 	Assert( result == NO_ERR, 0, "Coudln't find the mission settings block in the mission file" );
 
-	bool bRes;
+	bool bRes = false;
 	result = fitFile.readIdBoolean( "MissionNameUseResourceString", bRes );
 	Assert( result == NO_ERR, 0, "couldn't find the MissionNameUseResourceString" );
 	if ( bRes )
 	{
-		unsigned long ulRes;
+		unsigned long ulRes = 0;
 		result = fitFile.readIdULong( "MissionNameResourceStringID", ulRes );
 		Assert( result == NO_ERR, 0, "couldn't find the MissionNameResourceStringID" );
 		addItem(ulRes, 0xff005392, -1);
@@ -390,14 +390,14 @@ void MissionBriefingScreen::begin()
 
 	// put in primary objectives
 	fitFile.seekBlock( "Team0Objectives" );
-	unsigned long objectiveCount;
+	unsigned long objectiveCount = 0;
 	fitFile.readIdULong( "NumObjectives", objectiveCount );
 	bool bHasSecondary = 0;
 	int count = 0; 
 
 	fitFile.seekBlock( "Terrain" );
-	float terrainExtentX;
-	float terrainExtentY;
+	float terrainExtentX = 0.0f;
+	float terrainExtentY = 0.0f;
 	fitFile.readIdFloat( "TerrainMinX", terrainExtentX );
 	if ( !terrainExtentX )
 		terrainExtentX = 120 * 128;
@@ -497,8 +497,8 @@ void MissionBriefingScreen::begin()
 
 		if ( bPlayer )
 		{
-			float fX;
-			float fY;
+			float fX = 0.0f;
+			float fY = 0.0f;
 
 			fitFile.readIdFloat( "PositionX", fX );
 			fitFile.readIdFloat( "PositionY", fY );

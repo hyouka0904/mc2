@@ -101,7 +101,7 @@ long	aAnimation::init(FitIniFile* file, const char* headerName)
 				infos[i].color = 0xffffffff;
 
 			strToCheck.Format( "%s%s%ld%s", headerName, "Pos", i, "X" );
-			long tmp;
+			long tmp = 0;
 			file->readIdLong( strToCheck, tmp );
 			infos[i].positionX = tmp;
 

@@ -139,8 +139,8 @@ int MPPrefs::init( FitIniFile& file )
 		file.seekBlock( blockName );
 		file.readIdString( "FileName", blockName, 255);
 
-		long tmpX;
-		long tmpY;
+		long tmpX = 0;
+		long tmpY = 0;
 		file.readIdLong( "XLocation", tmpX );
 		file.readIdLong( "YLocation", tmpY );
 

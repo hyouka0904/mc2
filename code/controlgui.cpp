@@ -2731,7 +2731,7 @@ void ControlGui::swapResolutions( int resolutionX, int resolutionY )
 		Assert( 0, 0, "couldn't find the font block" );
 
 
-	long fontID;
+	long fontID = 0;
 	buttonFile.readIdLong( "HelpFont", fontID );
 	helpFont.init( fontID );
 
@@ -2750,7 +2750,7 @@ void ControlGui::swapResolutions( int resolutionX, int resolutionY )
 		Assert( 0, 0, "Control button block not found" );
 	}
 
-	long buttonCount;
+	long buttonCount = 0;
 	buttonFile.readIdLong( "ButtonCount", buttonCount );
 	Assert( buttonCount == 20, buttonCount, "wrong number of control buttons" );
 

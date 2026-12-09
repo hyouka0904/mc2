@@ -2759,7 +2759,7 @@ long BattleMech::init (FitIniFile* mechFile) {
 	if (result != NO_ERR)
 		return(result);
 
-	unsigned char heat;
+	unsigned char heat = 0;
 	result = mechFile->readIdUChar("HeatBuildUp", heat);
 	if (result != NO_ERR)
 		return(result);
@@ -2774,7 +2774,7 @@ long BattleMech::init (FitIniFile* mechFile) {
 	if (result != NO_ERR)
 		return(result);
 
-	unsigned char speed;	
+	unsigned char speed = 0;	
 	result = mechFile->readIdUChar("MaxRunSpeed", speed);
 	if (result != NO_ERR)
 		return(result);
@@ -2857,7 +2857,7 @@ long BattleMech::init (FitIniFile* mechFile) {
 	if (result != NO_ERR)
 		return(result);
 
-	unsigned char currentArmor;
+	unsigned char currentArmor = 0;
 	result = mechFile->readIdUChar("Head", currentArmor);
 	if (result != NO_ERR)
 		return(result);
@@ -3028,10 +3028,10 @@ long BattleMech::init (FitIniFile* mechFile) {
 		if (result != NO_ERR)
 			return(result);
 
-		long itemAmount;
+		long itemAmount = 0;
 		result = mechFile->readIdLong("Amount", itemAmount);
 		if (result != NO_ERR) {
-			unsigned char itemAmount2;
+			unsigned char itemAmount2 = 0;
 			result = mechFile->readIdUChar("Amount", itemAmount2);
 			if (result != NO_ERR)
 				return(result);
@@ -3069,13 +3069,13 @@ long BattleMech::init (FitIniFile* mechFile) {
 		if (result != NO_ERR)
 			return(result);
 
-		unsigned char caseHere;
+		unsigned char caseHere = 0;
 		result = mechFile->readIdUChar("CASE", caseHere);
 		if (result != NO_ERR)
 			return(result);
 		body[curLocation].CASE = caseHere ? true : false;
 
-		unsigned char internalStructure;
+		unsigned char internalStructure = 0;
 		result = mechFile->readIdUChar("CurInternalStructure", internalStructure);
 		if (result != NO_ERR)
 			return(result);

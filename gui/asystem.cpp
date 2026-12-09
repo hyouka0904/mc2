@@ -595,7 +595,7 @@ void aRect::init( FitIniFile* file, const char* blockName )
 	}
 
 
-	long left;
+	long left = 0;
 	if ( NO_ERR == file->readIdLong( "left", 	left ) )
 	{
 		long right, top, bottom;
@@ -677,7 +677,7 @@ void aText::init( FitIniFile* file, const char* header )
 		return;
 	}
 
-	long lfont;
+	long lfont = 0;
 	file->readIdLong( "Font", lfont );
 	font.init( lfont );
 
@@ -690,7 +690,7 @@ void aText::init( FitIniFile* file, const char* header )
 	
 	aObject::init( left, top, width, height );
 	
-	long color;
+	long color = 0;
 	file->readIdLong( "Color", color );
 	for ( int i = 0; i < 4; i++ )
 		location[i].argb = color;
@@ -699,7 +699,7 @@ void aText::init( FitIniFile* file, const char* header )
 
 	file->readIdLong( "Alignment", alignment );
 
-	long textID;
+	long textID = 0;
 	if ( NO_ERR == file->readIdLong( "TextID", textID ) )
 	{
 		//WAY too small.  Good crash.  Only crashes in profile.

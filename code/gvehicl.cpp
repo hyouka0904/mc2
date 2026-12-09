@@ -1085,7 +1085,7 @@ long GroundVehicle::init (FitIniFile* vehicleFile)
 
 		body[curLocation].CASE = false;
 
-		unsigned char internalStructure;
+		unsigned char internalStructure = 0;
 		result = vehicleFile->readIdUChar("CurInternalStructure", internalStructure);
 		if (result != NO_ERR)
 			return(result);
@@ -1106,7 +1106,7 @@ long GroundVehicle::init (FitIniFile* vehicleFile)
 		if (result != NO_ERR)
 			return(result);
 
-		unsigned char armorPts;
+		unsigned char armorPts = 0;
 
 		result = vehicleFile->readIdUChar("CurArmorPoints", armorPts);
 		if (result != NO_ERR)

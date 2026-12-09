@@ -1336,7 +1336,7 @@ void __stdcall InitializeGameEngine()
 	
 				mc2UseAsyncMouse = asyncMouse;
 	
-				long filterSetting;
+				long filterSetting = 0;
 				result = prefsFile->readIdLong("FilterState",filterSetting);
 				if (result == NO_ERR)
 				{
@@ -1357,7 +1357,7 @@ void __stdcall InitializeGameEngine()
 					}
 				}
 	
-                long tmp;
+                long tmp = 0;
 				result = prefsFile->readIdLong("TerrainTextureRes", tmp);
 				if (result != NO_ERR)
 					TERRAIN_TXM_SIZE = 64;

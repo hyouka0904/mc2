@@ -171,7 +171,7 @@ long LogisticsMissionInfo::init( FitIniFile& file )
 		}
 		groups[i].operationFileName = tmp;
 
-		long missionCount;
+		long missionCount = 0;
 		// read the number of missions in the group
 		file.readIdLong( "MissionCount", missionCount );
 
@@ -273,7 +273,7 @@ void LogisticsMissionInfo::readMissionInfo( FitIniFile& file, LogisticsMissionIn
 	//Assert( result == NO_ERR, 0, "couldn't find the MissionNameUseResourceString" );
 	if ( bRes )
 	{
-		unsigned long lRes;
+		unsigned long lRes = 0;
 		result = file.readIdULong( "MissionNameResourceStringID", lRes );
 		Assert( result == NO_ERR, 0, "couldn't find the MissionNameResourceStringID" );
 		cLoadString( lRes, missionName, 255 );
@@ -307,7 +307,7 @@ void LogisticsMissionInfo::readMissionInfo( FitIniFile& file, LogisticsMissionIn
 	
 	result = file.readIdLong( "ResourcePoints", pInfo->resourcePoints );
 	result = file.readIdLong("AdditionalCBills", pInfo->additionalCBills );
-	float fTmp;
+	float fTmp = 0.0f;
 	result = file.readIdFloat( "DropWeightLimit", fTmp );
 	if ( result != NO_ERR )
 		pInfo->dropWeight = 300;
@@ -377,7 +377,7 @@ long LogisticsMissionInfo::load( FitIniFile& file )
 		currentStage = groupCount-1;
 
 	// set completed missions
-	long count;
+	long count = 0;
 	file.readIdLong( "CompletedMissions", count );
 
 	char header[32];
@@ -740,7 +740,7 @@ void LogisticsMissionInfo::setSingleMission( const char* missionFileName )
 
 	readMissionInfo( missionFile, pInfo );
 
-	float fTmp;
+	float fTmp = 0.0f;
 	long result = missionFile.readIdFloat( "DropWeightLimit", fTmp );
 	pInfo->dropWeight = fTmp;
 

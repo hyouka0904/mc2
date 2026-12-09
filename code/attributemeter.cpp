@@ -135,7 +135,7 @@ void AttributeMeter::init( FitIniFile* file, const char* headerName )
 	{
 		file->readIdLong( "XLocation", outsideRect.left );
 		file->readIdLong( "YLocation", outsideRect.top );
-		long tmp;
+		long tmp = 0;
 		file->readIdLong( "Width", tmp );
 		outsideRect.right = outsideRect.left + tmp;
 		file->readIdLong( "Height", tmp );
@@ -150,7 +150,7 @@ void AttributeMeter::init( FitIniFile* file, const char* headerName )
 	file->readIdLong( "HelpDesc", helpID );
 
 
-	long tmp;
+	long tmp = 0;
 	if ( NO_ERR == file->readIdLong( "ColorMin", tmp ) )
 	{
 		colorMin = tmp;

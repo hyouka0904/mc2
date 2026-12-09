@@ -99,7 +99,7 @@ long VFXAppearanceType::loadIniFile (FilePtr apprFile, unsigned long fileSize)
 		result = VFXAppearanceFile.seekBlock(stateBlockName);
 		gosASSERT(result == NO_ERR);
 
-		unsigned char tempState;
+		unsigned char tempState = 0;
 		result = VFXAppearanceFile.readIdUChar("State", tempState);
 		gosASSERT(result == NO_ERR);
 			

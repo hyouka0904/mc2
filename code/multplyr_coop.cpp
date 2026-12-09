@@ -79,7 +79,7 @@ void MultiPlayer::sendLoadoutIfChanged (void) {
 	if (iAmHost)
 		handleLoadout(HOST_NETPLAYER_ID, (const unsigned char*)&now, sizeof(now));
 	else {
-		teamLoadouts[commanderID] = now;
+		memcpy(&teamLoadouts[commanderID], &now, sizeof(now)); // compared bytewise
 		sendMessage(MCGROUP_SERVER, &now, sizeof(now), true);
 	}
 }
@@ -107,13 +107,13 @@ void MultiPlayer::handleLoadout (NETPLAYER sender, const unsigned char* data, in
 		if ((cid < 0) || (cid >= MAX_MC_PLAYERS))
 			return;
 		msg.commanderID = (char)cid;
-		teamLoadouts[cid] = msg;
+		memcpy(&teamLoadouts[cid], &msg, sizeof(msg));
 		sendMessage(0, &msg, sizeof(msg), true);
 	}
 	else {
 		if ((msg.commanderID < 0) || (msg.commanderID >= MAX_MC_PLAYERS) || (msg.commanderID == commanderID))
 			return;
-		teamLoadouts[(int)msg.commanderID] = msg;
+		memcpy(&teamLoadouts[(int)msg.commanderID], &msg, sizeof(msg));
 	}
 	printf("[coop] loadout of commander %d: %d mechs, %d tons, %d C-Bills left\n",
 		(int)msg.commanderID, (int)msg.numMechs, msg.dropWeight, msg.budgetLeft);
@@ -175,7 +175,7 @@ void MultiPlayer::sendAmmoUpdate (void) {
 		}
 		if (!full && (memcmp(&e, &lastSent[i], sizeof(e)) == 0))
 			continue;
-		lastSent[i] = e;
+		memcpy(&lastSent[i], &e, sizeof(e)); // compared bytewise
 		entries[hdr->numEntries++] = e;
 	}
 	if (hdr->numEntries)

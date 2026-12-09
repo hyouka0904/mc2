@@ -1624,7 +1624,7 @@ void MoverDynamics::init (FitIniFilePtr dynamicsFile)
 		result = dynamicsFile->seekBlock("VehicleDynamics");
 		Assert(result == NO_ERR, result, " MoverDynamics.init: vehicle error 0 ");
 
-        long tmp;
+        long tmp = 0;
 		result = dynamicsFile->readIdLong("maxTurretYawRate", tmp);
         max.groundVehicle.turretYawRate = tmp;
 		Assert(result == NO_ERR, result, " MoverDynamics.init: vehicle error 1 ");

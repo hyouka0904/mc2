@@ -1417,6 +1417,8 @@ void MultiPlayer::syncLobbyState (void) {
 
 	if (iAmHost) {
 		applyNewModeRules();
+		// The last-sent copies are byte copies (memcpy, not assignment, which
+		// need not copy padding), so the byte compare only sees real changes
 		for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 			if ((playerInfo[i].commanderID < 0) || !playerInfo[i].player)
 				continue;
@@ -1856,7 +1858,7 @@ void MultiPlayer::sendPlayerUpdate (NETPLAYER receiver, long stage, long newComm
 	memcpy(&msg.info, &playerInfo[cid], sizeof(msg.info));
 	sendMessage(iAmHost ? receiver : MCGROUP_SERVER, &msg, sizeof(msg), true);
 	NETLOG(2, "send player update commander %ld ready %d team %d", cid, (int)msg.info.ready, (int)msg.info.team);
-	lastSentPlayerInfo[cid] = playerInfo[cid];
+	memcpy(&lastSentPlayerInfo[cid], &playerInfo[cid], sizeof(MC2Player));
 }
 
 //---------------------------------------------------------------------------
@@ -1903,7 +1905,7 @@ void MultiPlayer::handlePlayerUpdate (NETPLAYER sender, MCMSG_PlayerUpdate* msg)
 	memcpy(&playerInfo[cid], &msg->info, sizeof(playerInfo[cid]));
 	availableCIDs[cid] = false;
 	if (cid == commanderID) {
-		lastSentPlayerInfo[cid] = playerInfo[cid];
+		memcpy(&lastSentPlayerInfo[cid], &playerInfo[cid], sizeof(MC2Player));
 		myPlayer = playerInfo[cid].player;
 	}
 	RebuildPlayerList(this);
@@ -1939,7 +1941,7 @@ void MultiPlayer::sendMissionSettingsUpdate (NETPLAYER receiver) {
 	MCMSG_MissionSettingsUpdate msg;
 	memcpy(&msg.missionSettings, &missionSettings, sizeof(missionSettings));
 	sendMessage(receiver, &msg, sizeof(msg), true);
-	lastSentMissionSettings = missionSettings;
+	memcpy(&lastSentMissionSettings, &missionSettings, sizeof(MissionSettings));
 }
 
 //---------------------------------------------------------------------------

@@ -135,7 +135,7 @@ void InfoWindow::init( FitIniFile& file )
 	memset( buttonData, 0, sizeof( buttonData )); // sebi
 
 
-	long fontID;
+	long fontID = 0;
 	if ( NO_ERR != file.readIdLong( "InfoWndFont", fontID ) )
 	{
 		Assert( 0, 0,"couldn't find infoWndFont in button layout file" );

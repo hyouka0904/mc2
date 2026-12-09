@@ -16,7 +16,7 @@
   - 繁中補丁：2,108 條譯文、遊戲內語言切換。
   - 大廳修正：整備流程、聊天、System 選單、準備與暫離。
   - Mod Studio（F1–F4）、機甲設計（多人購買自訂配置）。
-- 最新測試版：[v0.1.2-test.80](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.80)（dev `0a20f4d`：M3＋G0＋聯機單位上限 255＋L4／L6＋F10 手把＋F11＋聯機延遲優化＋對戰不同步修正）。
+- 最新測試版：[v0.1.2-test.85](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.85)（dev `533d308`：M3＋G0＋聯機單位上限 255＋F10 手把＋F12 Tab 統計＋F13 房間模式＋架構整理 A1–A7＋四輪修 bug）。
 - 停止點 1＋U-a 實機測試通過（2026-11-30：雙機搜房對戰、中止任務回房間、房主斷線、各自語言訊息、區塊更新）。
 - 正式版 v0.1.1 已公開（master `9c04233`，2026-12-01）。
 - **M2 完成**（框架＋自動測試）：S1、S5、S4、S2、S3、S6。
@@ -129,6 +129,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-08）
 
+- 原作讀設定檔時傳入未初始化區域變數的 93 處宣告一律補成 0／false（檔案缺欄位時不再讀到垃圾值；有定義的行為不變）。聯機「上次送出」的玩家資料、房間設定、出戰配置、彈藥改用 memcpy 保存，逐位元組比對不再受結構填充影響。README 加註區網對戰要所有電腦同一版本。
 - macOS 拆成獨立工作流程（GitHub 的 macOS arm64 runner 常排不到，整個 run 就變紅）：CI 的 macOS 建置移到 `ci-macos.yml`；Release 的 macOS 移到 `release-macos.yml`，標籤由 `release.yml` 呼叫並等待，測試版發佈後才啟動它、排到 runner 再把 dmg 和校驗碼補進同一個 release。dispatch 路徑要下次發測試版才會實際跑到。
 - 修 bug（第三輪）：`loadHotKeys` 讀 `WayPointKey` 時，熱鍵檔沒有這一項就用未初始化的值當按鍵（現在保留目前的按鍵）。啟動時已插上的手把會被開兩次（開啟手把選項時一次、SDL 的「已連接」事件又一次），拔掉只關一次，清單留下失效項目；現在已在清單的手把不再重開（無實體手把，只跑了 `gamepad` 流程）。聯機「載入地圖」列戰役存檔的關卡時，存檔缺 `Group`／`CompletedMissions` 會用未初始化的值當關卡數（現在當 0）。任務目標缺 `DisplayMarker` 時用未初始化的值決定要不要顯示地圖標記（現在不顯示）。任務後把機甲放回庫存時，塗裝三色的順序被轉了一圈（`getPaintScheme` 回傳 亮色1、亮色2、底色）；庫存的顏色目前沒用來繪製，畫面不變。
 - 架構整理（使用者要求照報告全部改，之後繼續修 bug）：A6 換行統一，C/C++ 原始碼與 CMake 全部改 LF（`.gitattributes`），遊戲資料、著色器、測試存檔、`res/strings/original/`、`thirdparty/` 保持原樣。`.git-blame-ignore-revs` 記錄這個提交。A7 截圖測試加逐點顏色檢查（`PIXEL_CHECKS`：教學框黃、卡片框橘），紅藍對調會失敗。A5 連線 stamp 改成 `NetWireStamp()` = `MC2NET-14.<結構大小雜湊 16 位元>`（目前 `MC2NET-14.98f5`），大小一變自動不同，不必再手動改 stamp；`unit_netlayout` 只留一個 `kCurrent`。舊測試版（送 `MC2NET-14`）不能和新版一起玩。A4 所有 `MC2_*` 環境變數集中在 `GameOS/include/gos_env.h`（32 個，附用途），程式用 `gos_Env(GosEnv::X)` 讀；ctest `env_vars` 檢查（直接 getenv 或清單外的變數會失敗）。A3 本專案加的程式移出原作大檔：房間模式選擇器和隊友整備清單到 `code/mproommode.cpp`，除錯鍵開關和 Tab 統計指令到 `code/missionguikeys.cpp`，行為不變。A2 原作檔案（mover、mech、gvehicl、gameobj、mission、infowindow）和房間不再自己查 `IsNewGameMode`／`coop::Active`，一律呼叫 `code/coop/gamerules.h`（經典模式回傳原值）。A1 輸入腳本加 `wait <文字>`（等遊戲印出該行）、`button <id>`（等按鈕出現再點中央）、`buttons`（列出按鈕 id）；停住幾幀，後面事件和 `-exit-after` 就順延幾幀（最多再加一倍，仍停住就印 `input script: still held`，測試判失敗）。主選單、LAN 開房／加入改用按鈕 id，客端等 `[browser] listing 1 of 1 rooms` 才點房間。
@@ -168,4 +169,4 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ## 下一步
 
 1. F10 手把等實機確認：Windows 上 Xbox 手把和一支其他品牌手把；拔掉再插上可以繼續操作；只用手把從主選單進第一關、選取、移動、攻擊、暫停並離開。
-2. 等使用者 M3 實機回報（M3 問題優先修）。收到後才開始 M4 G1。請使用者用 test.80 測。
+2. 等使用者 M3 實機回報（M3 問題優先修）。收到後才開始 M4 G1。請使用者用 test.85 以後的版本測（所有電腦同一版）。

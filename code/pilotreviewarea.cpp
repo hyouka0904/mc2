@@ -124,7 +124,7 @@ void PilotReviewScreen::init(FitIniFile* file)
 		"PilotReviewText", "PilotReviewRect", "PilotReviewButton" );
 
 	file->seekBlock( "PilotReviewMisc" );
-	long tmp;
+	long tmp = 0;
 	file->readIdLong( "PilotReviewSmallSkip", tmp );
 
 	pilotListBox.setSpaceBetweenItems( tmp );

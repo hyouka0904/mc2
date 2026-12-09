@@ -385,7 +385,7 @@ void ForceGroupBar::init( FitIniFile& file, StaticInfo* pCoverIcon )
 	if ( !ForceGroupIcon::gosFontHandle )
 		ForceGroupIcon::gosFontHandle = new aFont;
 
-	long fontID;
+	long fontID = 0;
 	file.readIdLong( "IconFont", fontID );
 	ForceGroupIcon::gosFontHandle->init( fontID );
 

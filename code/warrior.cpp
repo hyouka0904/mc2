@@ -1130,7 +1130,7 @@ long MechWarrior::init (FitIniFile* warriorFile) {
 	{
 		for (i = 0; i < NUM_SPECIALTY_SKILLS; i++) 
 		{
-			char tmpChar;
+			char tmpChar = 0;
 			result = warriorFile->readIdChar(SpecialtySkillsTable[i], tmpChar);
 			if (result == NO_ERR)
 				specialtySkills[i] = (tmpChar == 1);
@@ -1199,7 +1199,7 @@ long MechWarrior::init (FitIniFile* warriorFile) {
 	if (result != NO_ERR)
 		return(result);
 			
-	char wnds;
+	char wnds = 0;
 	result = warriorFile->readIdChar("Wounds", wnds);
 	if (result != NO_ERR)
 		return(result);

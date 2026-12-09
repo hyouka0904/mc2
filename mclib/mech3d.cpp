@@ -501,7 +501,7 @@ void Mech3DAppearanceType::init (const char * fileName)
 			result = mechFile.readIdString("WeaponNodeName",weaponName,511);
 			gosASSERT(result == NO_ERR);
 			
-			long weaponType;
+			long weaponType = 0;
 			result = mechFile.readIdLong("WeaponType",weaponType);
 			gosASSERT(result == NO_ERR);
 			

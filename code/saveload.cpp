@@ -844,7 +844,7 @@ void Mission::load (const char *loadFileName)
 	if (result != NO_ERR)
 		BaseHeadShotElevation = 1.0f;
 
-	long forestMoveCost;
+	long forestMoveCost = 0;
 	result = gameSystemFile->readIdLong("ForestMoveCost", forestMoveCost);
 	gosASSERT(result == NO_ERR);
 		
@@ -864,7 +864,7 @@ void Mission::load (const char *loadFileName)
 	if (result != NO_ERR)
 		godMode = 0;
 
-	unsigned char revealTacMap;
+	unsigned char revealTacMap = 0;
 	result = gameSystemFile->readIdUChar("RevealTacMap", revealTacMap);
 	if (result != NO_ERR)
 		revealTacMap = 0;
@@ -992,7 +992,7 @@ void Mission::load (const char *loadFileName)
 	if (result != NO_ERR)
 		STOP(("Time Limit  missing from IN-Mission Save"));
 
-	long rps;
+	long rps = 0;
 	result = missionFile.readIdLong( "ResourcePoints"					, rps );
 	if (result != NO_ERR)
 		STOP(("Resource Points missing from IN-Mission Save"));

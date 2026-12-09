@@ -1637,7 +1637,7 @@ long LogisticsData::updateAvailability()
 	}
 
 	char tmp[32];
-	long component;
+	long component = 0;
 
 	bool bAll = 0;
 	file.readIdBoolean( "AllComponents", bAll );
@@ -1803,7 +1803,7 @@ void LogisticsData::appendAvailability(const char* pFileName, bool* availableArr
 	{
 
 		char tmp[32];
-		long component;
+		long component = 0;
 
 		bool bAll = 0;
 		file.readIdBoolean( "AllComponents", bAll );
@@ -2610,7 +2610,7 @@ int LogisticsData::addBuilding( long fitID, PacketFile& objectFile, float scale 
 					bIsTurret = true;
 			}
 		}
-		unsigned long tmp;
+		unsigned long tmp = 0;
 		file.readIdLong( "BuildingName", bldg.nameID );
 		file.readIdULong( "DmgLevel", tmp );
 		bldg.weight = tmp;

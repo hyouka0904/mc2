@@ -194,7 +194,7 @@ static bool MoverIsCaptured(const long pMoverWID, const long teamID)
 
 static long sReadIdFloat(FitIniFile* missionFile, const char *varName, float &value) {
 	long result = 0;
-	float tmpFloat;
+	float tmpFloat = 0.0f;
 	result = missionFile->readIdFloat((char *)varName, tmpFloat);
 	if (NO_ERR != result) {
 	} else {
@@ -205,7 +205,7 @@ static long sReadIdFloat(FitIniFile* missionFile, const char *varName, float &va
 
 static long sReadIdBoolean(FitIniFile* missionFile, const char *varName, bool &value) {
 	long result = 0;
-	bool tmpBool;
+	bool tmpBool = false;
 	result = missionFile->readIdBoolean((char *)varName, tmpBool);
 	if (NO_ERR != result) {
 	} else {
@@ -216,7 +216,7 @@ static long sReadIdBoolean(FitIniFile* missionFile, const char *varName, bool &v
 
 static long sReadIdWholeNum(FitIniFile* missionFile, const char *varName, int &value) {
 	long result = 0;
-	unsigned long tmpULong;
+	unsigned long tmpULong = 0;
 	result = missionFile->readIdULong((char *)varName, tmpULong);
 	if (NO_ERR != result) {
 	} else {
@@ -227,7 +227,7 @@ static long sReadIdWholeNum(FitIniFile* missionFile, const char *varName, int &v
 
 static long sReadIdLongInt(FitIniFile* missionFile, const char *varName, int &value) {
 	long result = 0;
-	long tmpLong;
+	long tmpLong = 0;
 	result = missionFile->readIdLong((char *)varName, tmpLong);
 	if (NO_ERR != result) {
 	} else {
@@ -333,7 +333,7 @@ void CBooleanArray::load (long alignment, FitIniFile *file)
 	{
 		EString tmpECStr;
 		EString element;
-		bool value;
+		bool value = false;
 	
 		long count = 0;
 		char stringName[1024];

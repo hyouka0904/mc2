@@ -956,12 +956,12 @@ void MPParameterScreen::setMission( const char* fileName, bool resetData )
 		result = missionFile.seekBlock( "MissionSettings" );
 		Assert( result == NO_ERR, 0, "Coudln't find the mission settings block in the mission file" );
 
-		bool bRes;
+		bool bRes = false;
 		result = missionFile.readIdBoolean( "MissionNameUseResourceString", bRes );
 		Assert( result == NO_ERR, 0, "couldn't find the MissionNameUseResourceString" );
 		if ( bRes )
 		{
-			unsigned long lRes;
+			unsigned long lRes = 0;
 			result = missionFile.readIdULong( "MissionNameResourceStringID", lRes );
 			Assert( result == NO_ERR, 0, "couldn't find the MissionNameResourceStringID" );
 			cLoadString( lRes, missionName, 255 );
@@ -988,7 +988,7 @@ void MPParameterScreen::setMission( const char* fileName, bool resetData )
 		MPlayer->missionSettings.defaultCBills = readLong;
 		if (MPlayer->isHost())
 			MPlayer->redistributeRP();
-		float fTmp;
+		float fTmp = 0.0f;
 		result = missionFile.readIdFloat( "DropWeightLimit", fTmp );
 		MPlayer->missionSettings.dropWeight = fTmp;
 		result = missionFile.readIdFloat( "TimeLimit", MPlayer->missionSettings.timeLimit );
@@ -1009,7 +1009,7 @@ void MPParameterScreen::setMission( const char* fileName, bool resetData )
 		result = missionFile.readIdBoolean( "ScoutCoptersEnabledDefault", MPlayer->missionSettings.scoutCopter );
 		result = missionFile.readIdBoolean( "RPsForMechsEnabledDefault", MPlayer->missionSettings.resourceForMechs );
 		result = missionFile.readIdString( "DownloadURL", MPlayer->missionSettings.url, 255 );
-		unsigned long lTmp;
+		unsigned long lTmp = 0;
 		if ( NO_ERR == missionFile.readIdULong( "MaximumNumberOfTeams", lTmp ) )
 			MPlayer->missionSettings.maxTeams = lTmp;
 		else
@@ -1042,7 +1042,7 @@ void MPParameterScreen::setMission( const char* fileName, bool resetData )
 				MPlayer->missionSettings.maxPlayers = modeMax;
 		}
 		
-		unsigned long tmp;
+		unsigned long tmp = 0;
 		result = missionFile.readIdULong( "MissionType", tmp );
 			MPlayer->missionSettings.missionType = tmp;
 

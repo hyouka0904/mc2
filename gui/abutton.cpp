@@ -351,7 +351,7 @@ void aButton::init( FitIniFile& buttonFile, const char* str, HGOSFONT3D font )
 	buttonFile.readIdLong( "TextDisabled", data.textColors[2] );
 	buttonFile.readIdBoolean( "Toggle", toggleButton );
 	buttonFile.readIdBoolean( "outline", data.outline );
-	long fontID;
+	long fontID = 0;
 	buttonFile.readIdLong( "Font", fontID );
 	if ( fontID )
 		data.textFont = aFont::loadFont( fontID, data.textSize );

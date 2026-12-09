@@ -1511,7 +1511,7 @@ void TerrainColorMap::getScaledColorMap (MemoryPtr bfr, long dWidth)
 
 static long sReadIdFloat(FitIniFile* missionFile, const char *varName, float &value) {
 	long result = 0;
-	float tmpFloat;
+	float tmpFloat = 0.0f;
 	result = missionFile->readIdFloat((char *)varName, tmpFloat);
 	if (NO_ERR != result) {
 	} else {
