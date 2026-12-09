@@ -201,6 +201,7 @@ private:
 public:
     void completePreparation();
     void cancelPreparation();
+    void followBudget();
 private:
     void renderLobbyAction(aButton& button, int labelId, int xOffset, int yOffset);
     void renderHoverLabel();

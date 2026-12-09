@@ -534,11 +534,27 @@ static bool canReadyForMap()
     return checkedMapExists && checkedMapGuid == MPlayer->missionSettings.mapGuid;
 }
 
+// The budget changed (the new modes share one between the players): a drop
+// the new budget still pays for stays prepared, with what is left moved by
+// the difference; otherwise the player prepares again.
+void MPParameterScreen::followBudget()
+{
+    const auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID);
+    if (!player || !hasPreparation || preparationBudget == player->cBills)
+        return;
+    const int spent = preparationBudget - LogisticsData::instance->getCBills();
+    if (spent < 0 || spent > player->cBills)
+        return;
+    LogisticsData::instance->addCBills(player->cBills - preparationBudget);
+    preparationBudget = player->cBills;
+}
+
 bool MPParameterScreen::prepareLoadout()
 {
     auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID);
     if (MPlayer->missionSettings.inProgress || !canReadyForMap())
         return false;
+    followBudget();
 
     const int faction = player->faction >= 0 && player->faction < 4 ? player->faction : 0;
     const auto revision = MPlayer->missionSettings.preparationRevision;
@@ -580,6 +596,7 @@ void MPParameterScreen::cancelPreparation()
 void MPParameterScreen::completePreparation()
 {
     auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID);
+    followBudget();
     const int remaining = LogisticsData::instance->getCBills();
     const int faction = player->faction >= 0 && player->faction < 4 ? player->faction : 0;
     // At least one mech in the drop with a pilot in it
@@ -1092,6 +1109,7 @@ void MPParameterScreen::update()
 
 	if ( MPlayer->commanderID < 0 )  // don't do anything until we've been initalized
 		return;
+	followBudget();
 	MPlayer->localPreparationCurrent = preparationCurrent();
 
 	if ( VERSION_STATUS_UNKNOWN == MPlayer->getVersionStatus() )

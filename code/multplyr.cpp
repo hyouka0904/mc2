@@ -1443,7 +1443,8 @@ void MultiPlayer::syncLobbyState (void) {
 // M2 S2: in the new modes every player has the same budget, a share of the
 // mode's BaseBudget that shrinks with the number of players
 // (data/coop/budget.csv), and the mode's drop tonnage. The host keeps them
-// so; a change unreadies prepared players (their budget no longer matches).
+// so; a prepared player whose drop the new budget still pays for stays
+// ready (MPParameterScreen::followBudget), others prepare again.
 
 void MultiPlayer::applyNewModeRules (void) {
 

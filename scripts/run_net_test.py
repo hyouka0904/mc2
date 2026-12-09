@@ -727,6 +727,18 @@ def check_coop(host_dir, client_dir):
     client_log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
     if "[coop] budget 900000 per player (2 players)" not in host_log:
         problems.append("host did not set the two-player budget")
+    else:
+        # the host prepared alone (1500000): the smaller two-player budget
+        # still pays for its drop, which stays with what is left moved by
+        # the difference
+        before, after = host_log.split("[coop] budget 900000 per player (2 players)", 1)
+        mine = r"\[coop\] loadout of commander 0: (\d+) mechs, \d+ tons, (\d+) C-Bills left"
+        was, now = re.findall(mine, before), re.findall(mine, after)
+        # (a slow host may prepare only after the client has joined)
+        if was and int(was[-1][0]) >= 1 and (not now or int(now[-1][0]) != int(was[-1][0]) or \
+                int(now[-1][1]) != int(was[-1][1]) - 600000):
+            problems.append("host's drop did not follow the smaller budget: %s -> %s"
+                            % (was[-1], now[-1] if now else None))
     got = re.findall(r"\[coop\] loadout of commander 1: (\d+) mechs", host_log)
     if not got or int(got[-1]) < 1:
         problems.append("host never received the client's drop")
@@ -1089,16 +1101,12 @@ def main():
         # start alone, so every scenario waits for the client)
         readiness = (("ready", "not ready", "ready", "not ready", "ready") if args.scenario in ("logistics", "coop")
                      else ("ready",))
-        # co-op: the budget shrinks when the client joins, which unreadies a
-        # drop prepared before: those hosts prepare once it has
-        budget_shrunk = (wait(prepare_at - 50, "per player (2 players)")
-                         if args.scenario in ("coop", "ammo", "mission", "stress", "groupspeed") else [])
         # battle: resource points for the client's air strike (+1000 a click)
         rp_clicks = ([e for f in range(1150, 1350, 10) for e in button(f, RP_UP_ID)]
                      if args.scenario == "battle" else [])
         # (the new modes may start alone: wait for the client to be ready)
         host_preparation = (host_room_script() + rp_clicks + click(1500, *START_GAME) +
-                            budget_shrunk + prepare_mech(prepare_at) +
+                            prepare_mech(prepare_at) +
                             [e for i, state in enumerate(readiness)
                              for e in wait(start_frame - 50 + i, "[net] commander 1 %s" % state)] +
                             button(start_frame, START_GAME_ID))
