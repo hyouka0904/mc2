@@ -220,7 +220,7 @@ cmake --build build-asan -j
 ```
 
 - Run with `ASAN_OPTIONS=detect_leaks=0`. The original code has static memory pools that are never freed, so `unit_stuff` leak reports are noise.
-- The LAN tests need a slower frame pace there: `run_e2e.py <game> --only 'net-*' --frame-pace 15` (or `run_net_test.py --frame-pace 15`). Both games follow frame-numbered scripts and keep in step by giving every frame at least that many milliseconds; at the default 3 ms the slower sanitizer game falls hundreds of frames behind and its clicks land after the battle. Every test also fails on a sanitizer report in the log (`scripts/log_checks.py`).
+- The LAN tests need a slower frame pace there: `run_e2e.py <game> --only 'net-*' --frame-pace 15` (or `run_net_test.py --frame-pace 15`). Both games follow frame-numbered scripts and keep in step by giving every frame at least that many milliseconds; at the default 3 ms the slower sanitizer game falls hundreds of frames behind and its clicks land after the battle. Keep the default `--jobs` (one per CPU): with twice as many sanitizer games as CPUs even 15 ms is not enough. Every test also fails on a sanitizer report in the log (`scripts/log_checks.py`).
 - The Debug build also checks asserts; it stops at PAUSE unless `MC2_NO_DIALOGS` is set. `-fno-sanitize-recover` makes the first undefined behaviour end the game with exit status 1, so a test fails on it.
 - Alignment is checked too: `MCMSG_*` messages are packed, so copy their struct members (`MC2Player`, `MissionSettings`, `CompressedMech`) with `memcpy`.
 - If a game exits with status 1 and no report in its log, run it under `gdb -batch -ex 'catch syscall exit_group' -ex run -ex bt` (a wrapper script named `mc2` in the game directory works for the test runners).
