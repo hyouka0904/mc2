@@ -128,7 +128,7 @@ def all_jobs(game_dir, out, renderers, smoke_seconds, frame_pace=3):
                                      "--out", os.path.join(out, "net-" + s), "--timeout", str(net_timeout),
                                      "--frame-pace", str(frame_pace)] +
                                     (["--language", next_language()] if packs else []),
-                        cpus=1 if s in ("solo", "effects", "genmap", "tutorial") else 2,
+                        cpus=1 if s in ("effects", "genmap") else 2,
                         needs_maps=s in run_net_test.NEEDS_GENERATED_MAPS))
     return jobs
 

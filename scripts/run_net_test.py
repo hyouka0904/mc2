@@ -61,9 +61,9 @@ dialog on the main menu (client/capture_*.png).
 --scenario solo: the host opens a co-op room (MC2_GAME_MODE=coop, a new
 mode with no menu entry yet) and starts alone, with no client at all. The
 mission must keep running (one team is not "last team standing"); after
-about 90 seconds the host ends it from the pause menu and returns to the
-room from the stats screen. Then an original-game room tries the same:
-Start must do nothing with one player.
+about 80 seconds the host ends it from the pause menu and returns to the
+room from the stats screen. Meanwhile an original-game room (another game on
+its own port) tries the same: Start must do nothing with one player.
 --scenario effects: as solo, but MC2_COOP_TEST_BURN=1 sets the host's units
 on fire (a damage-over-time status effect) 20 seconds in. They must burn
 down and the mission must end by itself with nobody winning.
@@ -245,12 +245,13 @@ def prepare_mech(frame):
 
 
 def start(name, script, frames, game_dir, out, renderer, display, extra_env, captures=None,
-          tutorials=False, user_from=None, mods=(), user_text=None):
+          tutorials=False, user_from=None, mods=(), user_text=None, port=None):
     """tutorials: keep the new modes' tutorial question (off for the other
     scenarios, it would cover the room); user_from: start with the user data
     of an earlier run (a restart); mods: packages (tests/golden/mods) put in
     the player's mods folder; user_text: {relative path: text} written into
-    the user folder (mods.cfg)."""
+    the user folder (mods.cfg); port: another room port, for a game that runs
+    beside this run's other games without meeting them."""
     work = os.path.join(out, name)
     shutil.rmtree(work, ignore_errors=True)
     user_dir = os.path.join(work, "User Data", "MechCommander2")
@@ -285,7 +286,7 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
     env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
                MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir,
                MC2_NET_STATEFILE=os.path.join(work, "state.txt"),
-               MC2_NET_TEST_PORT=str(RUN["port"]), **extra_env)
+               MC2_NET_TEST_PORT=str(port or RUN["port"]), **extra_env)
     if RUN["language"] and name.startswith(RUN["language_games"]):
         env["MC2_LANGUAGE"] = RUN["language"]
         env["MC2_L10N_MARK"] = "1"  # untranslated text counts as translated
@@ -657,6 +658,7 @@ def check_solo(host_dir, host_status):
 
 
 GENMAP_FRAMES = 12000
+GENMAP_PLAY = 4400
 
 
 def check_genmap(host_dir, host_status):
@@ -949,6 +951,15 @@ def check_classic_ammo(host_dir, client_dir):
     return problems
 
 
+def other_port():
+    """A room port no other game of this run uses."""
+    while True:
+        p = random.randrange(28000, 32000, 2)
+        if p not in RUN["ports"]:
+            RUN["ports"].append(p)
+            return p
+
+
 def run_tutorial(game_dir, out, renderer, display, deadline):
     """The co-op room's tutorial (M2 S6), alone in three game runs:
     a: the question, Yes, cards (Enter, a click), Esc skips; the Tutorial
@@ -965,9 +976,8 @@ def run_tutorial(game_dir, out, renderer, display, deadline):
         ("tutorial_c", host_room_script(), 1700, "1550", "tutorial_b"),
     )
     logs = {}
-    for name, script, frames, captures, user_from in runs:
-        proc, work = start(name, script, frames, game_dir, out, renderer, display, env,
-                           captures=captures, tutorials=True, user_from=user_from)
+
+    def finish(name, proc, work):
         try:
             status = proc.wait(timeout=max(1, deadline - time.time()))
         except subprocess.TimeoutExpired:
@@ -977,6 +987,20 @@ def run_tutorial(game_dir, out, renderer, display, deadline):
             problems.append("%s exit status %s" % (name, status))
         logs[name] = [l.strip() for l in open(os.path.join(work, "game.log"), errors="replace")
                       if l.startswith("[tutorial]")]
+
+    # a and b side by side (each on its own port), c once b is done
+    started = []
+    for name, script, frames, captures, user_from in runs:
+        if user_from:
+            for run in started:
+                finish(*run)
+            started = []
+        proc, work = start(name, script, frames, game_dir, out, renderer, display, env,
+                           captures=captures, tutorials=True, user_from=user_from,
+                           port=other_port() if started else None)
+        started.append((name, proc, work))
+    for run in started:
+        finish(*run)
     want = ["[tutorial] ask coop", "[tutorial] coop step 1/9", "[tutorial] coop step 2/9",
             "[tutorial] coop step 3/9", "[tutorial] coop skipped", "[tutorial] coop step 1/9",
             "[tutorial] coop skipped"]
@@ -1017,6 +1041,7 @@ def main():
         RUN["language_games"] = (("host", "tutorial") if args.scenario in ("effects", "genmap", "solo", "tutorial")
                                  else ("client",))
     RUN["port"] = args.port or random.randrange(28000, 32000, 2)
+    RUN["ports"] = [RUN["port"]]
     # Both games follow frame-numbered scripts: they must keep the same pace
     # even when other jobs load the machine (a frame needs about 1.5 ms)
     RUN["args"] = FIXED_ARGS if args.draw_every_frame else FAST_ARGS + ["-frame-pace", str(args.frame_pace)]
@@ -1037,7 +1062,7 @@ def main():
             print("  FAIL: " + p)
         print("PASS" if not problems else "FAILED")
         return 1 if problems else 0
-    host = client = None
+    host = client = classic = None
     host_dir = client_dir = None
     try:
         version_test = args.scenario == "version"
@@ -1057,21 +1082,23 @@ def main():
         # then start: 'button' holds until Start is enabled, that is until
         # both players are ready. Scenarios whose client changes its state
         # on a timeline keep a fixed start.
-        prepare_at = 4800 if args.scenario in ("coop", "ammo", "mission", "stress") else 1700
+        prepare_at = 1700
         start_frame = prepare_at + 1300
         # the client's readiness the host waits for before Start (logistics:
         # prepared, Prepare again, Back, Prepare, Next; the new modes may
         # start alone, so every scenario waits for the client)
         readiness = (("ready", "not ready", "ready", "not ready", "ready") if args.scenario in ("logistics", "coop")
                      else ("ready",))
-        # co-op: the budget shrinks when the client joins (about frame 2400
-        # here, past 3000 on CI), which unreadies a drop prepared before
+        # co-op: the budget shrinks when the client joins, which unreadies a
+        # drop prepared before: those hosts prepare once it has
+        budget_shrunk = (wait(prepare_at - 50, "per player (2 players)")
+                         if args.scenario in ("coop", "ammo", "mission", "stress") else [])
         # battle: resource points for the client's air strike (+1000 a click)
         rp_clicks = ([e for f in range(1150, 1350, 10) for e in button(f, RP_UP_ID)]
                      if args.scenario == "battle" else [])
         # (the new modes may start alone: wait for the client to be ready)
         host_preparation = (host_room_script() + rp_clicks + click(1500, *START_GAME) +
-                            prepare_mech(prepare_at) +
+                            budget_shrunk + prepare_mech(prepare_at) +
                             [e for i, state in enumerate(readiness)
                              for e in wait(start_frame - 50 + i, "[net] commander 1 %s" % state)] +
                             button(start_frame, START_GAME_ID))
@@ -1081,33 +1108,45 @@ def main():
             # alone with burning units: the mission ends by itself, then Next
             # on the stats screen ('button' holds until it is shown)
             script = (host_room_script() + prepare_mech(1700) + button(3200, START_GAME_ID) +
-                      button(9000, NEXT_ID))
+                      wait(3300, "[net] mission over") + button(3400, NEXT_ID) +
+                      wait(3500, "[net] room screen") + ["3600 quit"])
             host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display,
                                    {"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_BURN": "1"},
-                                   captures="6500,8900,11900")
+                                   captures="6000")
         elif genmap:
-            # alone on the generated map (scripts/genmap_poc.py): the mission
-            # runs from about frame 5700 while the enemy mech walks round the
-            # ridge; the game exits at the end
-            script = host_room_script() + prepare_mech(1700) + button(3200, START_GAME_ID)
+            # alone on the generated map (scripts/genmap_poc.py): the enemy
+            # mech walks round the ridge (it arrives about 110 s, some 3300
+            # frames, into the mission); the game quits GENMAP_PLAY frames in
+            script = (host_room_script() + prepare_mech(1700) + button(3200, START_GAME_ID) +
+                      wait(3300, MISSION_STARTED) + ["%d quit" % (3300 + GENMAP_PLAY)])
             host, host_dir = start("host", script, GENMAP_FRAMES, game_dir, out, args.renderer, display,
                                    {"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "gen_poc",
                                     "MC2_TRACK_UNITS": "5"},
-                                   captures="6000,%d" % (GENMAP_FRAMES - 10))
+                                   captures="6000,%d" % (3300 + GENMAP_PLAY - 10))
         elif solo:
-            # alone: prepare, start at 3200 (the mission runs from about 5700),
-            # end it at 8700 and leave the stats screen at 9900
+            # alone: prepare, start at 3200, end the mission some 2000 frames
+            # (80 s) after it started, leave the stats screen, quit in the room
             script = (host_room_script() + prepare_mech(1700) + button(3200, START_GAME_ID) +
-                      ["8600 key Escape"] + click(8700, *PAUSE_ABORT) + click(8800, *DIALOG_YES) +
-                      button(9900, NEXT_ID))
+                      wait(3300, MISSION_STARTED) + ["5300 key Escape"] + click(5400, *PAUSE_ABORT) +
+                      click(5500, *DIALOG_YES) + button(5600, NEXT_ID) +
+                      wait(5700, "[net] room screen") + ["5800 quit"])
             host, host_dir = start("host", script, 11000, game_dir, out, args.renderer, display,
-                                   {"MC2_GAME_MODE": "coop"}, captures="3300,6000,8750,9800,10900")
+                                   {"MC2_GAME_MODE": "coop"}, captures="3300,6000")
+            # the original game keeps its two-player rule (beside the solo
+            # run, on its own port)
+            classic, classic_dir = start("classic", host_room_script() + prepare_mech(1700) +
+                                         click(3200, *START_GAME), 3700, game_dir, out, args.renderer,
+                                         display, {}, captures="3400", port=other_port())
         elif gamemods:
             # both Start clicks fall after both players prepared and must do
-            # nothing (Start stays disabled: clicks by position)
-            script = host_room_script() + prepare_mech(1700) + click(4600, *START_GAME) + click(5200, *START_GAME)
+            # nothing (Start stays disabled: clicks by position); the host
+            # leaves once both were refused
+            script = (host_room_script() + prepare_mech(1700) + wait(2950, "[net] commander 1 ready") +
+                      click(3050, *START_GAME) + click(3150, *START_GAME) +
+                      wait(3200, "mp: start blocked: game mods differ") +
+                      wait(3201, "mp: start blocked: game mods differ") + ["3300 quit"])
             host, host_dir = start("host", script, 6500, game_dir, out, args.renderer, display,
-                                   {"MC2_NET_LOG": "2"}, captures="5300",
+                                   {"MC2_NET_LOG": "2"}, captures="3250",
                                    user_text={"mods.cfg": "[mods]\nstarter_kit = on\n"})
         elif away:
             # the first Start falls while the client is away and must do
@@ -1175,17 +1214,15 @@ def main():
             statuses["host"] = host.wait(timeout=max(1, deadline - time.time()))
         elif solo:
             statuses["host"] = host.wait(timeout=max(1, deadline - time.time()))
-            # the original game keeps its two-player rule
-            classic, classic_dir = start("classic", host_room_script() + prepare_mech(1700) +
-                                         click(3200, *START_GAME), 4200, game_dir, out, args.renderer,
-                                         display, {}, captures="3400")
             statuses["classic"] = classic.wait(timeout=max(1, deadline - time.time()))
         elif version_test:
             client, client_dir = start("client", join_room_script(), 1600, game_dir, out,
                                        args.renderer, display, {}, captures="1380,1560")
         elif gamemods:
-            client, client_dir = start("client", join_room_script() + prepare_mech(2200), 6000, game_dir, out,
-                                       args.renderer, display, {}, captures="2100,5500")
+            # the client leaves once the host has gone
+            client, client_dir = start("client", join_room_script() + prepare_mech(2200) +
+                                       wait(3400, "mp: host lost dialog") + ["3500 quit"], 6000, game_dir, out,
+                                       args.renderer, display, {}, captures="2100,3450")
         elif away:
             # Map Info keeps the players visible behind it (capture 3500);
             # the host tries to start about 100 frames into the away time
@@ -1283,7 +1320,7 @@ def main():
                 proc.kill()
                 statuses[name] = "timeout"
     finally:
-        for proc in (host, client):
+        for proc in (host, client, classic):
             if proc and proc.poll() is None:
                 proc.kill()
         xvfb.kill()
