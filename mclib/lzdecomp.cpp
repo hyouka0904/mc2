@@ -330,3 +330,98 @@ size_t LZDecomp (MemoryPtr dest, MemoryPtr src, size_t srcLen)
     return ret == Z_STREAM_END ? out_size : 0;
 }
 #endif // LINUX_BUILD
+
+//---------------------------------------------------------------------------
+// The original game's LZ (LZW: 9 to 12 bit codes, least significant bit
+// first, 256 clears the table, 257 ends the data). The data of this port is
+// zlib, but a few files were copied from the original game unconverted
+// (data/sound/noise.pak, the radio static). Same steps as the original
+// assembly above; it also stops at the end of dest and of src.
+size_t LZDecompOriginal (MemoryPtr dest, size_t destLen, const unsigned char* src, size_t srcLen)
+{
+	const unsigned kMaxCodes = 1u << 12;
+	static unsigned short chain[1u << 12];
+	static unsigned char suffix[1u << 12];
+	unsigned char stack[1u << 12];
+
+	unsigned width = BASE_BITS;
+	unsigned mask = MAX_BIT_INDEX - 1;
+	unsigned maxIndex = MAX_BIT_INDEX;
+	unsigned freeIndex = HASH_FREE;
+	unsigned oldChain = 0;
+	unsigned char oldSuffix = 0;
+	size_t bitPos = 0;
+	size_t out = 0;
+
+	// next code, or -1 past the end of src
+	auto readCode = [&] () -> long {
+		if (bitPos + width > srcLen * 8)
+			return -1;
+		unsigned long v = 0;
+		const size_t first = bitPos >> 3;
+		for (size_t b = 0; (b < 3) && (first + b < srcLen); b++)
+			v |= (unsigned long)src[first + b] << (8 * b);
+		const long code = (long)((v >> (bitPos & 7)) & mask);
+		bitPos += width;
+		return code;
+	};
+
+	for (;;) {
+		long code = readCode();
+		if ((code < 0) || (code == HASH_EOF))
+			break;
+		if (code == HASH_CLEAR) {
+			width = BASE_BITS;
+			mask = MAX_BIT_INDEX - 1;
+			maxIndex = MAX_BIT_INDEX;
+			freeIndex = HASH_FREE;
+			code = readCode();
+			if ((code < 0) || (code == HASH_EOF) || (out >= destLen))
+				break;
+			oldChain = (unsigned)code;
+			oldSuffix = (unsigned char)code;
+			dest[out++] = oldSuffix;
+			continue;
+		}
+		// walk the chain back to its first character
+		unsigned depth = 0;
+		unsigned c = (unsigned)code;
+		if (c >= freeIndex) {
+			// not in the table yet: the previous string and its first character
+			if (c > freeIndex || c >= kMaxCodes)
+				break;
+			stack[depth++] = oldSuffix;
+			chain[c] = (unsigned short)oldChain;
+			suffix[c] = oldSuffix;
+			c = oldChain;
+		}
+		while (c >= 256) {
+			if (depth >= sizeof(stack) || c >= kMaxCodes)
+				return out;
+			stack[depth++] = suffix[c];
+			c = chain[c];
+		}
+		oldSuffix = (unsigned char)c;
+		if (depth >= sizeof(stack))
+			break;
+		stack[depth++] = oldSuffix;
+		if (out + depth > destLen)
+			break;
+		while (depth)
+			dest[out++] = stack[--depth];
+
+		// add the previous string plus this one's first character
+		if (freeIndex < kMaxCodes) {
+			chain[freeIndex] = (unsigned short)oldChain;
+			suffix[freeIndex] = oldSuffix;
+		}
+		freeIndex++;
+		oldChain = (unsigned)code;
+		if ((freeIndex >= maxIndex) && (width < 12)) {
+			width++;
+			mask = mask * 2 + 1;
+			maxIndex *= 2;
+		}
+	}
+	return out;
+}

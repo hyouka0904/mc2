@@ -318,6 +318,10 @@ int PacketFile::readPacket (int packet, unsigned char *buffer)
 					{
 						read(LZPacketBuffer,(packetSize-sizeof(unsigned int)));
 						long decompLength = LZDecomp(buffer,LZPacketBuffer,packetSize-sizeof(unsigned int));
+						// a packet copied from the original game unconverted
+						if (decompLength != packetUnpackedSize)
+							decompLength = (long)LZDecompOriginal(buffer, packetUnpackedSize, LZPacketBuffer,
+								packetSize-sizeof(unsigned int));
 						if (decompLength != packetUnpackedSize) {
 							SPEW(("PACKET", "LZDecomp length!= uncompressed length"));	
 							result = 0;
