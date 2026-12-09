@@ -6,6 +6,8 @@
 
 **[⬇ Download the test version (v0.1.2-test.85)](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.85)**
 
+**LAN games need the same version on every computer.** A test version usually cannot play with the stable version or another test version: the room list marks the room as a different version and joining is refused. Update everyone to the same version before playing together.
+
 **Return to the stable version.** In Options → Gameplay, turn off “Receive test versions” to receive only future stable updates newer than your installed build. To switch now, close the game, back up your saves and settings, and install or extract the [latest stable release](https://github.com/hyouka0904/mc2/releases/latest) in a separate location. The two builds may share a save folder. See `README.txt` in the download for its location. Save compatibility when rolling back has not been verified.
 
 See [all releases](https://github.com/hyouka0904/mc2/releases) for earlier builds. The Assets list shows which platforms are available. Stable versions from v0.1.1 update themselves in the game; v0.1.0 predates the updater.
