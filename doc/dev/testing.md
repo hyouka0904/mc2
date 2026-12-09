@@ -118,7 +118,7 @@ A few GameOS-level command-line options make every run produce pixel-identical f
 | `-draw-captures-only` | Tests: run the game's drawing code every frame but draw only the frames of `-capture-frames` (uploads and state still happen, so captures do not change) |
 | `-gpu-shapes` | Transform and light the solid parts of 3D models on the GPU through `gos_RenderShape` (lighting matches the CPU path); slower on software rendering, off by default |
 
-The tests run in an 800×600 Xvfb screen with `-windowed`, using a fresh user folder seeded with the low quality preset (`minprefs.cfg`, which the golden images were made with). `tests/golden/manifest.txt` lists 20 golden images: 3 frames each from 4 missions, the main menu, campaign selection, the Solo Mission screen,
+The tests run in an 800×600 Xvfb screen with `-windowed`, each game run with its own fresh user folder seeded with the low quality preset (`minprefs.cfg`, which the golden images were made with), so the runs go side by side (`--jobs`, default all CPUs; `run_e2e.py` gives each screenshot job two) and none sees what another left behind. `tests/golden/manifest.txt` lists 20 golden images: 3 frames each from 4 missions, the main menu, campaign selection, the Solo Mission screen,
 a paused mission, the main menu with the example mod / modpack, and the co-op room's tutorial question and first card. A row may start with `NAME=value` environment variables for its run; the tutorial rows host a room with `MC2_TEST_LAN_ADDRESS` fixing the address line. Run and compare:
 
 ```bash

@@ -116,7 +116,7 @@ SDL3 GPU 後端在沒有 GPU 的環境使用 Mesa 的軟體 Vulkan（lavapipe）
 | `-no-batching` | 關閉繪製合併，每個 `gos_Draw*` 呼叫各畫一次（比較效能或排查問題用） |
 | `-gpu-shapes` | 3D 模型的實心部分改用 `gos_RenderShape` 在 GPU 上轉換與打光（光照與 CPU 路徑一致）；在軟體繪圖上較慢，預設關閉 |
 
-測試在 800×600 的 Xvfb 畫面上以 `-windowed` 執行，使用一個預先放入低畫質預設（`minprefs.cfg`，基準圖以此產生）的全新使用者目錄。`tests/golden/manifest.txt` 列出 20 張基準圖：4 個任務各 3 幀、主選單、戰役選擇、Solo Mission 畫面、
+測試在 800×600 的 Xvfb 畫面上以 `-windowed` 執行，每一局都用自己的全新使用者目錄，預先放入低畫質預設（`minprefs.cfg`，基準圖以此產生），所以各局可以同時跑（`--jobs`，預設用全部 CPU；`run_e2e.py` 給每個截圖項目兩個），也不會看到別局留下的東西。`tests/golden/manifest.txt` 列出 20 張基準圖：4 個任務各 3 幀、主選單、戰役選擇、Solo Mission 畫面、
 暫停中的任務、載入範例 Mod / Modpack 的主選單，以及 coop 房間的教學詢問和第一張提示卡。每列開頭可以寫 `名稱=值` 設定該次執行的環境變數；教學那兩列會開房，並用 `MC2_TEST_LAN_ADDRESS` 固定位址那一行。執行與比對：
 
 ```bash

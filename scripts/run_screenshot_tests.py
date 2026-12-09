@@ -4,6 +4,7 @@
 
     run_screenshot_tests.py <game_dir> <out_dir> [--update] [--only NAME...]
                             [--renderer gl|gpu] [--gpu-validation] [--language CODE]
+                            [--jobs N]
 
 Runs the game headless (Xvfb, Mesa software GL, dummy audio) in fixed-step
 mode for every row of tests/golden/manifest.txt, saves the captured frames
@@ -20,6 +21,8 @@ to <out_dir>/diff.
                   and fail if any validation message is logged
 --language CODE   the rows of tests/golden/l10n/manifest.txt in that language
                   pack (MC2_LANGUAGE), compared with tests/golden/l10n/CODE
+--jobs N          game runs at a time (default: the number of CPUs); each run
+                  starts from its own fresh user folder
 
 Exit status: 0 pass, 1 mismatch or capture failure, 2 setup error.
 """
@@ -35,6 +38,7 @@ import sys
 import tempfile
 import time
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GOLDEN = os.path.join(REPO, "tests", "golden")
@@ -138,6 +142,7 @@ def main():
     ap.add_argument("--update", action="store_true")
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--timeout", type=int, default=900)
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2, help="game runs at a time")
     # The game window is 800x600; a screen of the same size keeps captures
     # identical whether or not the window manager honours fullscreen.
     ap.add_argument("--screen", default="800x600")
@@ -178,10 +183,10 @@ def main():
         runs.setdefault(tuple(game_args), []).append((name, frame))
 
     xvfb, display = start_xvfb(args.screen)
+    shutil.rmtree(os.path.join(out_dir, "UserDir"), ignore_errors=True)
     env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1",
                MC2_NO_DIALOGS="1", MC2_NO_MOVIES="1",  # frames independent of the movie files
-               MC2_DEBUG_KEYS="1",  # campaign_screens wins its mission with Ctrl+Alt+Shift+W
-               MC2_USER_DIR=prepare_user_dir(game_dir, os.path.join(out_dir, "UserDir")))
+               MC2_DEBUG_KEYS="1")  # campaign_screens wins its mission with Ctrl+Alt+Shift+W
     # the tutorial rows host a LAN room: a port of its own, so that runs in
     # parallel (run_e2e.py: gl and gpu) do not meet on the default one
     env.setdefault("MC2_NET_TEST_PORT", str(random.randrange(32000, 36000, 2)))
@@ -192,52 +197,64 @@ def main():
     fixed_args = (FIXED_ARGS if args.draw_every_frame else FAST_ARGS) + ["-renderer", args.renderer]
     if args.gpu_shapes:
         fixed_args.append("-gpu-shapes")
+    def run_one(run_index, game_args, shots):
+        """One game run; returns (failed, report lines)."""
+        lines, bad = [], False
+        frames = ",".join(str(f) for _, f in shots)
+        label = " ".join(game_args) or "(no arguments)"
+        lines.append("run %d/%d: %s  frames %s" % (run_index + 1, len(runs), label, frames))
+        tmp = tempfile.mkdtemp(prefix="mc2cap")
+        # each run starts from its own copy of the user folder (runs go side
+        # by side)
+        run_env = dict(env, MC2_USER_DIR=prepare_user_dir(
+            game_dir, os.path.join(out_dir, "UserDir", "Run%02d" % (run_index + 1))))
+        run_args = []
+        for a in game_args:
+            if re.match(r"^[A-Z][A-Z0-9_]*=", a):
+                name, value = a.split("=", 1)
+                run_env[name] = value
+            else:
+                run_args.append(a)
+        cmd = ["./mc2"] + run_args + fixed_args + ["-capture-frames", frames, "-capture-dir", tmp]
+        log_path = os.path.join(out_dir, "run%02d.log" % (run_index + 1))
+        with open(log_path, "w") as log:
+            try:
+                status = subprocess.call(cmd, cwd=game_dir, env=run_env, stdout=log,
+                                         stderr=subprocess.STDOUT, timeout=args.timeout)
+            except subprocess.TimeoutExpired:
+                status = "timeout"
+        if status != 0:
+            lines.append("  FAIL: game exited with %s (log: %s)" % (status, log_path))
+            bad = True
+        for p in l10n_problems(open(log_path, errors="replace").read()):
+            lines.append("  FAIL: " + p)
+            bad = True
+        if args.gpu_validation:
+            with open(log_path, errors="replace") as log:
+                messages = [l.strip() for l in log if "Validation" in l or "VUID-" in l]
+            if messages:
+                lines.append("  FAIL: %d Vulkan validation messages, first: %s" % (len(messages), messages[0][:300]))
+                bad = True
+        for name, frame in shots:
+            src = os.path.join(tmp, "capture_%06d.png" % frame)
+            if os.path.exists(src):
+                shutil.move(src, os.path.join(out_dir, name + ".png"))
+                for p in pixel_problems(name, os.path.join(out_dir, name + ".png")):
+                    lines.append("  FAIL: " + p)
+                    bad = True
+            else:
+                lines.append("  FAIL: %s (frame %d) was not captured" % (name, frame))
+                bad = True
+        shutil.rmtree(tmp, ignore_errors=True)
+        return bad, lines
+
     failed = False
     try:
-        for run_index, (game_args, shots) in enumerate(runs.items()):
-            frames = ",".join(str(f) for _, f in shots)
-            label = " ".join(game_args) or "(no arguments)"
-            print("run %d/%d: %s  frames %s" % (run_index + 1, len(runs), label, frames))
-            tmp = tempfile.mkdtemp(prefix="mc2cap")
-            run_env = dict(env)
-            run_args = []
-            for a in game_args:
-                if re.match(r"^[A-Z][A-Z0-9_]*=", a):
-                    name, value = a.split("=", 1)
-                    run_env[name] = value
-                else:
-                    run_args.append(a)
-            cmd = ["./mc2"] + run_args + fixed_args + ["-capture-frames", frames, "-capture-dir", tmp]
-            log_path = os.path.join(out_dir, "run%02d.log" % (run_index + 1))
-            with open(log_path, "w") as log:
-                try:
-                    status = subprocess.call(cmd, cwd=game_dir, env=run_env, stdout=log,
-                                             stderr=subprocess.STDOUT, timeout=args.timeout)
-                except subprocess.TimeoutExpired:
-                    status = "timeout"
-            if status != 0:
-                print("  FAIL: game exited with %s (log: %s)" % (status, log_path))
-                failed = True
-            for p in l10n_problems(open(log_path, errors="replace").read()):
-                print("  FAIL: " + p)
-                failed = True
-            if args.gpu_validation:
-                with open(log_path, errors="replace") as log:
-                    messages = [l.strip() for l in log if "Validation" in l or "VUID-" in l]
-                if messages:
-                    print("  FAIL: %d Vulkan validation messages, first: %s" % (len(messages), messages[0][:300]))
-                    failed = True
-            for name, frame in shots:
-                src = os.path.join(tmp, "capture_%06d.png" % frame)
-                if os.path.exists(src):
-                    shutil.move(src, os.path.join(out_dir, name + ".png"))
-                    for p in pixel_problems(name, os.path.join(out_dir, name + ".png")):
-                        print("  FAIL: " + p)
-                        failed = True
-                else:
-                    print("  FAIL: %s (frame %d) was not captured" % (name, frame))
-                    failed = True
-            shutil.rmtree(tmp, ignore_errors=True)
+        with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+            results = list(pool.map(lambda item: run_one(item[0], *item[1]), enumerate(runs.items())))
+        for bad, lines in results:
+            print("\n".join(lines))
+            failed = failed or bad
     finally:
         xvfb.kill()
 

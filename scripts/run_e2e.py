@@ -58,8 +58,8 @@ PY = sys.executable
 
 # Seconds each job usually takes on a CI runner (4 CPUs), to balance shards
 # and start the long ones first. Unknown jobs count as 50.
-TYPICAL = {"smoke-gl": 13, "smoke-gpu": 13, "shots-gl": 25, "shots-gpu": 32, "shots-zh-TW": 13,
-           "flows-gl": 89, "flows-gpu": 77, "net-stress": 49, "net-ammo": 36, "net-classic_ammo": 31,
+TYPICAL = {"smoke-gl": 13, "smoke-gpu": 13, "shots-gl": 13, "shots-gpu": 15, "shots-zh-TW": 8,
+           "flows-gl": 58, "flows-gpu": 69, "net-stress": 49, "net-ammo": 36, "net-classic_ammo": 31,
            "net-battle": 31, "net-groupspeed": 31, "net-mission": 31, "net-hostlost": 30,
            "net-coop": 28, "net-logistics": 27, "net-away": 27, "net-genmap": 26, "net-abort": 25,
            "net-rejoin": 25, "net-solo": 24, "net-effects": 20, "net-gamemods": 18,
@@ -113,17 +113,18 @@ def all_jobs(game_dir, out, renderers, smoke_seconds, frame_pace=3):
                                        "MC2_SMOKE_ARGS=-renderer " + r,
                                        script("smoke_test.sh"), game_dir, "mc2_01", str(smoke_seconds)]))
         shots = [PY, script("run_screenshot_tests.py"), game_dir, os.path.join(out, "shots-" + r),
-                 "--renderer", r]
+                 "--renderer", r, "--jobs", "2"]
         if r == "gpu":
             shots.append("--gpu-validation")
-        jobs.append(Job("shots-" + r, shots))
+        jobs.append(Job("shots-" + r, shots, cpus=2))
         jobs.append(Job("flows-" + r, [PY, script("run_flow_tests.py"), game_dir, "--renderer", r,
                                        "--out", os.path.join(out, "flows-" + r), "--jobs", "2"] +
                         (["--language", code] if code else []), cpus=2))
     for code in packs:
         # each pack's own screens (tests/golden/l10n/<code>), as players see them
         jobs.append(Job("shots-" + code, [PY, script("run_screenshot_tests.py"), game_dir,
-                                          os.path.join(out, "shots-" + code), "--language", code]))
+                                          os.path.join(out, "shots-" + code), "--language", code,
+                                          "--jobs", "2"], cpus=2))
     # a slower frame pace (sanitizer builds) makes the LAN games longer
     net_timeout = 900 * max(1, frame_pace) // 3
     for s in run_net_test.SCENARIOS:
