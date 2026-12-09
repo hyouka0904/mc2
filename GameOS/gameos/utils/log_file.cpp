@@ -81,9 +81,9 @@ std::atomic<bool> g_running{false};
 std::chrono::steady_clock::time_point g_start;
 bool g_atexit = false;
 std::mutex g_watchMutex;
-std::string g_watch;
+std::vector<std::string> g_watch;   // every wait's text, in script order
 std::atomic<bool> g_watching{false};
-std::atomic<bool> g_seen{false};
+std::atomic<size_t> g_matched{0};   // how many of them were printed
 bool g_crashHandler = false;
 
 bool isLogName(const std::string& n)
@@ -130,7 +130,7 @@ void toFile(Stream& s, const char* p, size_t n)
 void checkWatch(Stream& s, const char* p, size_t n)
 {
     std::lock_guard<std::mutex> lock(g_watchMutex);
-    if (g_watch.empty()) {
+    if (g_matched >= g_watch.size()) {
         s.line.clear();
         return;
     }
@@ -141,8 +141,10 @@ void checkWatch(Stream& s, const char* p, size_t n)
             s.line.append(p, part);
         if (!nl)
             return;
-        if (s.line.find(g_watch) != std::string::npos)
-            g_seen = true;
+        // (not the script's own "[input] waited for '<text>'" lines)
+        if (g_matched < g_watch.size() && s.line.compare(0, 8, "[input] ") != 0 &&
+            s.line.find(g_watch[g_matched]) != std::string::npos)
+            ++g_matched;
         s.line.clear();
         p += part + 1;
         n -= part + 1;
@@ -457,19 +459,19 @@ std::string path()
     return g_running ? g_path : std::string();
 }
 
-void watch(const std::string& text)
+void watch(const std::vector<std::string>& texts)
 {
     std::lock_guard<std::mutex> lock(g_watchMutex);
-    g_watch = text;
-    g_seen = false;
+    g_watch = texts;
+    g_matched = 0;
     for (Stream& s : g_streams)
         s.line.clear();
-    g_watching = !text.empty();
+    g_watching = !texts.empty();
 }
 
-bool seen()
+size_t matched()
 {
-    return g_seen;
+    return g_matched;
 }
 
 bool running()

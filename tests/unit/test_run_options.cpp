@@ -273,6 +273,16 @@ TEST(input_script_parses_wait_and_button)
     CHECK(!input_script::parse("10 button x\n", ev, nullptr));
 }
 
+TEST(input_script_numbers_the_waits_in_frame_order)
+{
+    std::vector<Event> ev;
+    REQUIRE(input_script::parse("30 wait c\n10 wait a\n20 key A\n25 wait b\n", ev, nullptr));
+    REQUIRE(ev.size() == (size_t)5);   // the key is a press and a release
+    CHECK(ev[0].key == "a" && ev[0].button == 0);
+    CHECK(ev[3].key == "b" && ev[3].button == 1);
+    CHECK(ev[4].key == "c" && ev[4].button == 2);
+}
+
 TEST(input_script_parses_quit)
 {
     std::vector<Event> ev;

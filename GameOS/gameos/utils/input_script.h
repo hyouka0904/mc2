@@ -22,7 +22,8 @@
 //                                 right positive), lt rt (0..1); stays set
 //   <frame> wait <text>           hold the script until a line holding text
 //                                 is printed (stdout or stderr) after the
-//                                 previous wait was met
+//                                 line that met the previous wait (lines
+//                                 printed before the script gets there count)
 //   <frame> buttons               print the shown buttons' ids and middles
 //                                 (for writing scripts)
 //   <frame> button <id>           hold the script until a button with that
@@ -53,7 +54,8 @@ struct Event {
     Type type = Type::Move;
     int x = 0, y = 0;   // Move
     int button = 0;     // 0 left, 1 middle, 2 right; gamepad::Button / Axis for pads;
-                        // the GUI id for PointAtButton
+                        // the GUI id for PointAtButton; for Wait its number
+                        // among the script's waits (from 0)
     float value = 0;    // PadAxis
     std::string key;    // KeyDown / KeyUp; the text for Text and Wait
 };
@@ -81,6 +83,7 @@ public:
     // The next Wait event not yet returned and its index, or null
     const Event* nextWait(size_t* index) const;
     bool finished() const { return next_ >= events_.size(); }
+    const std::vector<Event>& events() const { return events_; }
     bool empty() const { return events_.empty(); }
 
 private:

@@ -33,11 +33,12 @@ void stop();
 // Path of the current log, empty when none
 std::string path();
 
-// Test scripts ('wait' in -input-script): after watch(text), seen() turns
-// true once a line holding text is printed. An empty text stops watching.
-// Needs the copy running (start() succeeded).
-void watch(const std::string& text);
-bool seen();
+// Test scripts ('wait' in -input-script): the texts of every wait, in script
+// order. Each printed line that holds the next text moves matched() on, so
+// wait k (from 0) is met once matched() > k, also when its line came before
+// the script got to it. Needs the copy running (start() succeeded).
+void watch(const std::vector<std::string>& texts);
+size_t matched();
 bool running();
 
 } // namespace log_file

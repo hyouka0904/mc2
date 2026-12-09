@@ -171,13 +171,15 @@ HOST_FRAMES = 15000
 MISSION_STARTED = "[net] mission setup 4 from commander 0"
 GROUPSPEED_FRAMES = 8600
 CLIENT_FRAMES = 9500
-# Scenarios where the host starts as soon as both players are ready, the
-# client leaves a set time after its mission started and the host once the
-# client has gone; the frame counts above are only limits for them
-QUICK_SCENARIOS = ("battle", "ammo", "classic_ammo", "mission", "stress", "groupspeed")
+# In the two-player scenarios the host starts once the client is ready (the
+# logs say so), the client leaves a set time after its mission started (or
+# once the scenario's last thing happened) and the host once the client has
+# gone; the frame counts above are only limits
 # frames of mission the client plays (they used to run from about frame 5500
 # to the end of the run)
-MISSION_PLAY_FRAMES = {"stress": 9500, "groupspeed": 3200}
+MISSION_PLAY_FRAMES = {"stress": 9500, "groupspeed": 3200,
+                       # these check the room, not the battle: a short mission
+                       "away": 600, "logistics": 600, "coop": 600, "rejoin": 600}
 
 
 def play_mission(frame, scenario, actions=()):
@@ -1055,9 +1057,13 @@ def main():
         # then start: 'button' holds until Start is enabled, that is until
         # both players are ready. Scenarios whose client changes its state
         # on a timeline keep a fixed start.
-        quick = args.scenario in QUICK_SCENARIOS
         prepare_at = 4800 if args.scenario in ("coop", "ammo", "mission", "stress") else 1700
-        start_frame = 7900 if logistics else prepare_at + 1300 if quick else 6700
+        start_frame = prepare_at + 1300
+        # the client's readiness the host waits for before Start (logistics:
+        # prepared, Prepare again, Back, Prepare, Next; the new modes may
+        # start alone, so every scenario waits for the client)
+        readiness = (("ready", "not ready", "ready", "not ready", "ready") if args.scenario in ("logistics", "coop")
+                     else ("ready",))
         # co-op: the budget shrinks when the client joins (about frame 2400
         # here, past 3000 on CI), which unreadies a drop prepared before
         # battle: resource points for the client's air strike (+1000 a click)
@@ -1066,8 +1072,11 @@ def main():
         # (the new modes may start alone: wait for the client to be ready)
         host_preparation = (host_room_script() + rp_clicks + click(1500, *START_GAME) +
                             prepare_mech(prepare_at) +
-                            (wait(start_frame - 50, "[net] commander 1 ready") if quick else []) +
+                            [e for i, state in enumerate(readiness)
+                             for e in wait(start_frame - 50 + i, "[net] commander 1 %s" % state)] +
                             button(start_frame, START_GAME_ID))
+        # the client's goodbye ends the host's run (the frame count is a limit)
+        leave_after_client = wait(start_frame + 100, "[net] peer 0 disconnected") + ["%d quit" % (start_frame + 130)]
         if effects:
             # alone with burning units: the mission ends by itself, then Next
             # on the stats screen ('button' holds until it is shown)
@@ -1101,27 +1110,33 @@ def main():
                                    {"MC2_NET_LOG": "2"}, captures="5300",
                                    user_text={"mods.cfg": "[mods]\nstarter_kit = on\n"})
         elif away:
-            # the first Start falls while the client is away and must do nothing
-            script = (host_room_script() + prepare_mech(1700) + click(5600, *START_GAME) +
-                      button(9000, START_GAME_ID))
+            # the first Start falls while the client is away and must do
+            # nothing; the second once the client is back from its System
+            # menu (ready, away, ready, System menu, ready)
+            script = (host_room_script() + prepare_mech(1700) +
+                      wait(2950, "[net] commander 1 ready") + wait(2951, "[net] commander 1 not ready") +
+                      click(3050, *START_GAME) + wait(3100, "[net] commander 1 ready") +
+                      wait(3101, "[net] commander 1 not ready") + wait(3102, "[net] commander 1 ready") +
+                      button(3200, START_GAME_ID) + wait(3300, "[net] peer 0 disconnected") + ["3330 quit"])
             host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display,
-                                   {"MC2_NET_LOG": "2"}, captures="5500,8000",
+                                   {"MC2_NET_LOG": "2"}, captures="3060",
                                    mods=("blue_main_menu.mc2mod",))
         elif logistics:
             env = {"MC2_NET_LOG": "2"}
             if coop:
                 env["MC2_GAME_MODE"] = "coop"
-            host, host_dir = start("host", host_preparation, 11500, game_dir, out, args.renderer, display,
-                                   env, captures="1480,1770,2470,2770,2870,8500")
+            host, host_dir = start("host", host_preparation + leave_after_client, 11500, game_dir, out,
+                                   args.renderer, display, env, captures="1480,1770,2470,2770,2870")
         elif abort:
-            # the mission runs from about frame 9200; Next on the stats screen
-            # the host stays until the client has gone, so that the client's
-            # return to the room is not cut short by the host's goodbye
-            script = (host_preparation + ["10600 key Escape"] + click(10700, *PAUSE_ABORT) +
-                      click(10800, *DIALOG_YES) + button(11800, NEXT_ID) +
-                      wait(11900, "[net] peer 0 disconnected") + ["11930 quit"])
-            host, host_dir = start("host", script, 15000, game_dir, out, args.renderer, display, {},
-                                   captures="10750,10850,11700,12900")
+            # end the mission 600 frames after both loaded it, Next on the
+            # stats screen; the host stays until the client has gone, so that
+            # the client's return to the room is not cut short by its goodbye
+            f = start_frame + 100
+            script = (host_preparation + wait(f, "[net] mission setup 4 from commander 1") +
+                      ["%d key Escape" % (f + 600)] + click(f + 700, *PAUSE_ABORT) +
+                      click(f + 800, *DIALOG_YES) + button(f + 1800, NEXT_ID) +
+                      wait(f + 1900, "[net] peer 0 disconnected") + ["%d quit" % (f + 1930)])
+            host, host_dir = start("host", script, 15000, game_dir, out, args.renderer, display, {})
         elif hostlost:
             # killed below once its mission runs (from about frame 9200)
             host, host_dir = start("host", host_preparation, 20000, game_dir, out, args.renderer, display, {})
@@ -1145,9 +1160,7 @@ def main():
                 env.update({"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "gen_stress"})
                 env.update(STRESS_ENV)
                 frames = STRESS_HOST_FRAMES
-            # the client's goodbye ends the run (the frame count is a limit)
-            script = host_preparation + wait(start_frame + 100, "[net] peer 0 disconnected") + \
-                ["%d quit" % (start_frame + 130)]
+            script = host_preparation + leave_after_client
             if args.scenario == "classic_ammo":
                 script = host_room_script() + button(1300, UNLIMITED_AMMO_ID) + script[len(host_room_script()):]
             host, host_dir = start("host", script, frames, game_dir, out, args.renderer,
@@ -1174,39 +1187,42 @@ def main():
             client, client_dir = start("client", join_room_script() + prepare_mech(2200), 6000, game_dir, out,
                                        args.renderer, display, {}, captures="2100,5500")
         elif away:
-            # Map Info keeps the players visible behind it (capture 3500)
+            # Map Info keeps the players visible behind it (capture 3500);
+            # the host tries to start about 100 frames into the away time
             script = (join_room_script() + prepare_mech(2200) +
                       button(3400, MAP_INFO_ID) + button(3550, MAP_INFO_CLOSE_ID) +
-                      button(3700, AWAY_ID) + button(6200, AWAY_ID) +
-                      button(6600, SYSTEM_ID) + button(7000, SYSTEM_CLOSE_ID))
+                      button(3700, AWAY_ID) + button(4400, AWAY_ID) +
+                      button(4800, SYSTEM_ID) + button(5100, SYSTEM_CLOSE_ID) + play_mission(5300, "away"))
             client, client_dir = start("client", script, 11000, game_dir, out, args.renderer, display, {},
-                                       captures="3500,3600,3900,6400,6800")
+                                       captures="3500,3600,3900,4600,5000")
         elif abort:
-            # the client runs 300-500 frames behind the host and shows the
-            # stats screen from about frame 11600
-            client, client_dir = start("client", join_room_script() + prepare_mech(2200) + button(12000, NEXT_ID),
-                                       12800, game_dir, out, args.renderer, display, {},
-                                       captures="10000,11900,12700")
+            # Next on the stats screen once the host ended the mission, then
+            # leave once back in the room
+            script = (join_room_script() + prepare_mech(2200) + wait(3400, MISSION_STARTED) +
+                      wait(3401, "[net] mission over") + button(3600, NEXT_ID) +
+                      wait(3700, "[net] room screen") + ["3800 quit"])
+            client, client_dir = start("client", script, 12800, game_dir, out, args.renderer, display, {})
         elif hostlost:
-            client, client_dir = start("client", join_room_script() + prepare_mech(2200), 14000, game_dir, out,
-                                       args.renderer, display, {}, captures="13000,13990")
+            # leave once the lost host's dialog is shown
+            script = (join_room_script() + prepare_mech(2200) + wait(3400, MISSION_STARTED) +
+                      wait(3401, "mp: host lost dialog") + ["3500 quit"])
+            client, client_dir = start("client", script, 14000, game_dir, out, args.renderer, display, {})
         elif rejoin:
             # leave from the briefing, join again at 2600, prepare at 3800
             script = (join_room_script() + button(1600, PREPARE_ID) + button(1900, SYSTEM_ID) +
                       button(2000, MENU_MAIN_ID) + button(2150, LEAVE_YES_ID) +
                       lan_browser(2600) + click(3400, *FIRST_ROOM) + button(3450, NEXT_ID) +
-                      prepare_mech(3800))
+                      prepare_mech(3800) + play_mission(5000, "rejoin"))
             client, client_dir = start("client", script, 10500, game_dir, out, args.renderer, display, {},
-                                       captures="1960,2060,3500,3900,5000")
+                                       captures="1960,2060,3500,3900")
         elif logistics:
             script = (join_room_script() + prepare_mech(2200) +
                       button(3850, PREPARE_ID) + button(4200, BACK_ID) +
                       button(4700, PREPARE_ID) + button(5000, NEXT_ID) +
-                      button(5300, NEXT_ID) + button(5600, NEXT_ID))
-            # The host starts at its frame 7900, about 6800 here; loading takes
-            # another ~2500 frames
+                      button(5300, NEXT_ID) + button(5600, NEXT_ID) + play_mission(5700, args.scenario))
+            # the host starts once the client is ready again after the last Next
             client, client_dir = start("client", script, 10500, game_dir, out, args.renderer, display, {},
-                                       captures="2180,3650,4490,5500,5900,7700")
+                                       captures="2180,3650,4490,5500,5900")
         elif args.scenario == "groupspeed":
             # once the mission runs: select both mechs, run
             script = (join_room_script() + prepare_two_mechs(2200) +

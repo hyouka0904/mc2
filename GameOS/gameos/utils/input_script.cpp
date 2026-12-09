@@ -167,6 +167,10 @@ bool parse(const std::string& text, std::vector<Event>& out, std::string* error)
 
     std::stable_sort(events.begin(), events.end(),
                      [](const Event& a, const Event& b) { return a.frame < b.frame; });
+    int waits = 0;
+    for (Event& e : events)
+        if (e.type == Type::Wait)
+            e.button = waits++;   // its number among the waits
     out.swap(events);
     return true;
 }

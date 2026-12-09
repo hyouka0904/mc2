@@ -198,22 +198,12 @@ static void apply_script_event(const input_script::Event& e)
 static bool script_event_ready(input_script::Event& e)
 {
     if (e.type == input_script::Type::Wait)
-        return log_file::seen();
+        return log_file::matched() > (size_t)e.button;   // its number among the waits
     if (e.type == input_script::Type::PointAtButton)
         return gos_ScriptButtonCentre(e.button, &e.x, &e.y);
     return true;
 }
 
-// Watches the log for the script's next wait (from when the one before it was met)
-static void watch_next_wait(const input_script::Player& player, size_t& watched)
-{
-    size_t index = (size_t)-1;
-    const input_script::Event* next = player.nextWait(&index);
-    if (index == watched)
-        return;
-    watched = index;
-    log_file::watch(next ? next->key : std::string());
-}
 
 // Reads the back buffer of the frame just drawn and saves it as PNG.
 static bool capture_frame(graphics::RenderWindowHandle win, const gos_run_options::Options& opts, uint32_t frame)
@@ -420,13 +410,18 @@ int main(int argc, char** argv)
         input::setScriptedInput(true);
     }
     input_script::Player script_player(std::move(script_events));
-    size_t script_watched = (size_t)-1;
     if (script_player.hasHolds() && !log_file::running()) {
         fprintf(stderr, "error: %s: 'wait' needs the log file (MC2_NO_LOG_FILE is set or the user folder cannot be written)\n",
                 run_opts.input_script.c_str());
         return 2;
     }
-    watch_next_wait(script_player, script_watched);
+    {
+        std::vector<std::string> waits;
+        for (const input_script::Event& e : script_player.events())
+            if (e.type == input_script::Type::Wait)
+                waits.push_back(e.key);
+        log_file::watch(waits);
+    }
 
     FILE* perf_csv = NULL;
     if (!run_opts.perf_csv.empty()) {
@@ -538,7 +533,6 @@ int main(int argc, char** argv)
 
         for (const input_script::Event& e : script_player.take(frame_number, script_event_ready))
             apply_script_event(e);
-        watch_next_wait(script_player, script_watched);
 
         if(gos_RenderGetEnableDebugDrawCalls()) {
             gos_RenderUpdateDebugInput();
