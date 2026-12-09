@@ -142,8 +142,15 @@ void MPGameBrowser::init(FitIniFile* file)
 	ipRefresh = 0;
 }
 
+// What the room list last logged; reset on each visit so tests waiting for
+// the listing see it again when they come back to the browser.
+static const aListItem* loggedSel = NULL;
+static int loggedShown = -1, loggedCount = -1, loggedFilter = -1;
+
 void MPGameBrowser::begin()
 {
+	loggedSel = NULL;
+	loggedShown = loggedCount = loggedFilter = -1;
 	status = RUNNING;
 	ipRefresh = 0;
 	bHosting = 0;
@@ -541,7 +548,6 @@ void MPGameBrowser::update()
 			if ( hadSel && ((aGameListItem*)gameList.GetItem( i ))->getSession()->handle.Data1 == oldSel )
 				newSel = i;
 		gameList.SelectItem( newSel );
-		static const aListItem* loggedSel = NULL;
 		const aListItem* sel = newSel != -1 ? gameList.GetItem( newSel ) : NULL;
 		if ( sel != loggedSel )
 		{
@@ -549,7 +555,6 @@ void MPGameBrowser::update()
 			fprintf( stderr, "[browser] selected %s\n", sel ? ((aGameListItem*)sel)->getSessionName() : "none" );
 		}
 		// tests read what the filter left
-		static int loggedShown = -1, loggedCount = -1, loggedFilter = -1;
 		if ( gameList.GetItemCount() != loggedShown || sessionCount != loggedCount || modeFilter != loggedFilter )
 		{
 			loggedShown = gameList.GetItemCount(); loggedCount = sessionCount; loggedFilter = modeFilter;
