@@ -77,8 +77,9 @@ sudo apt-get install xvfb x11-utils imagemagick libgl1-mesa-dri
 scripts/smoke_test.sh game mc2_01 60
 ```
 
+The last argument is how many seconds of mission the game must play, counted from the mission's first frame (`MC2_PROFILE_SIM=1` prints a `[sim]` line each second); loading may take up to `MC2_SMOKE_LOAD_SECONDS` (default 90). `run_e2e.py` plays 10 seconds (`--smoke-seconds`).
 The test uses a fresh user data folder (`MC2_USER_DIR`), so it also checks the first start: the game must go straight into the mission and write `options.cfg` to the user folder.
-It fails if the game exits early (crash), shows a message box, reports an OpenGL error, ignores SIGTERM, writes no settings file, or the screen is black.
+It fails if the game exits early (crash), does not get to play the seconds asked for, shows a message box, reports an OpenGL error, ignores SIGTERM, writes no settings file, or the screen is black.
 The screenshot is saved as `game/smoke.png`. Extra game options go in `MC2_SMOKE_ARGS`, e.g. for the SDL3 GPU backend:
 
 ```bash

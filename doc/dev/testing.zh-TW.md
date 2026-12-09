@@ -77,8 +77,9 @@ sudo apt-get install xvfb x11-utils imagemagick libgl1-mesa-dri
 scripts/smoke_test.sh game mc2_01 60
 ```
 
+最後一個參數是任務要實際跑幾秒，從任務第一幀開始算（`MC2_PROFILE_SIM=1` 讓遊戲每秒印一行 `[sim]`）；載入最多等 `MC2_SMOKE_LOAD_SECONDS` 秒（預設 90）。`run_e2e.py` 跑 10 秒（`--smoke-seconds`）。
 測試使用全新的使用者資料目錄（`MC2_USER_DIR`），所以也檢查第一次啟動：遊戲必須直接進入任務，並把 `options.cfg` 寫到使用者目錄。
-若遊戲提前結束（當機）、跳出訊息框、出現 OpenGL 錯誤、不回應 SIGTERM、沒有寫出設定檔，或畫面全黑，測試就會失敗。
+若遊戲提前結束（當機）、沒跑滿要求的秒數、跳出訊息框、出現 OpenGL 錯誤、不回應 SIGTERM、沒有寫出設定檔，或畫面全黑，測試就會失敗。
 結果截圖會存為 `game/smoke.png`。額外的遊戲參數放在環境變數 `MC2_SMOKE_ARGS`，例如以 SDL3 GPU 後端執行：
 
 ```bash

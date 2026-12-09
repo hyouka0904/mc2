@@ -10,7 +10,7 @@ The suites are not listed by hand: every screenshot run, every UI flow
 picked up, so a new flow or scenario runs here (and in CI) without further
 changes:
 
-  smoke-<r>        scripts/smoke_test.sh (real time, mission mc2_01)
+  smoke-<r>        scripts/smoke_test.sh (real time, 10 s of mission mc2_01)
   shots-<r>        scripts/run_screenshot_tests.py (gpu: Vulkan validation)
   flows-<r>        scripts/run_flow_tests.py
   net-<scenario>   scripts/run_net_test.py (OpenGL; own UDP port each)
@@ -58,7 +58,7 @@ PY = sys.executable
 
 # Seconds each job usually takes on a CI runner (4 CPUs), to balance shards
 # and start the long ones first. Unknown jobs count as 50.
-TYPICAL = {"smoke-gl": 31, "smoke-gpu": 31, "shots-gl": 25, "shots-gpu": 32, "shots-zh-TW": 13,
+TYPICAL = {"smoke-gl": 13, "smoke-gpu": 13, "shots-gl": 25, "shots-gpu": 32, "shots-zh-TW": 13,
            "flows-gl": 89, "flows-gpu": 77, "net-stress": 49, "net-ammo": 36, "net-classic_ammo": 31,
            "net-battle": 31, "net-groupspeed": 31, "net-mission": 31, "net-hostlost": 30,
            "net-coop": 28, "net-logistics": 27, "net-away": 27, "net-genmap": 26, "net-abort": 25,
@@ -228,7 +228,8 @@ def main():
     ap.add_argument("--srcdata", help="mc2srcdata, to write the generated maps first")
     ap.add_argument("--only", help="comma separated job name patterns")
     ap.add_argument("--shard", default="1/1")
-    ap.add_argument("--smoke-seconds", type=int, default=30)
+    ap.add_argument("--smoke-seconds", type=int, default=10,
+                    help="seconds of mission each smoke run plays (from its first frame)")
     ap.add_argument("--frame-pace", type=int, default=3,
                     help="LAN tests: milliseconds each frame lasts at least (sanitizer builds: about 15)")
     ap.add_argument("--list", action="store_true", help="print the selected jobs and exit")

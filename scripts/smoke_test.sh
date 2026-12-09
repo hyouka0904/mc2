@@ -7,7 +7,9 @@
 #
 #   game_dir  directory prepared by scripts/prepare_game_dir.sh
 #   mission   mission to start directly (default: mc2_01)
-#   seconds   how long the game must keep running (default: 60)
+#   seconds   seconds of mission the game must play (default: 60): counted
+#             from the mission's first frame ([sim] lines, MC2_PROFILE_SIM),
+#             after at most MC2_SMOKE_LOAD_SECONDS (default 90) of loading
 #
 # Runs under Xvfb with Mesa software OpenGL, so no GPU or display is needed.
 # Writes smoke.log and smoke.png into $MC2_SMOKE_OUT (default: game_dir).
@@ -43,7 +45,8 @@ cleanup() { kill "$xvfb_pid" 2>/dev/null || true; }
 trap cleanup EXIT
 for _ in $(seq 50); do xdpyinfo -display "$display" >/dev/null 2>&1 && break; sleep 0.1; done
 
-export DISPLAY=$display SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1
+# a [sim] line each second of mission shows how far it has got
+export DISPLAY=$display SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 MC2_PROFILE_SIM=1
 
 # A fresh user data directory: the game must start straight away and write
 # its settings there (not into the game directory)
@@ -56,7 +59,13 @@ echo "Running mission $mission for ${seconds}s on $display"
 ./mc2 -mission "$mission" ${MC2_SMOKE_ARGS:-} > "$log" 2>&1 &
 game_pid=$!
 
-sleep "$seconds"
+# until the mission has played the seconds asked for (or loading took too
+# long, or the game ended)
+deadline=$(( SECONDS + ${MC2_SMOKE_LOAD_SECONDS:-90} + seconds ))
+while kill -0 "$game_pid" 2>/dev/null && [ "$(grep -c '^\[sim\] ' "$log")" -lt "$seconds" ] \
+        && [ $SECONDS -lt $deadline ]; do
+    sleep 0.5
+done
 if ! kill -0 "$game_pid" 2>/dev/null; then
     wait "$game_pid"; status=$?
     echo "FAIL: game exited early with status $status"
@@ -64,6 +73,7 @@ if ! kill -0 "$game_pid" 2>/dev/null; then
     exit 1
 fi
 
+played=$(grep -c '^\[sim\] ' "$log")
 import -display "$display" -window root "$shot"
 kill -TERM "$game_pid" 2>/dev/null
 for _ in $(seq 50); do kill -0 "$game_pid" 2>/dev/null || break; sleep 0.2; done
@@ -74,6 +84,9 @@ if kill -0 "$game_pid" 2>/dev/null; then
 fi
 
 failed=0
+if [ "$played" -lt "$seconds" ]; then
+    echo "FAIL: only $played of $seconds seconds of mission (still loading?)"; failed=1
+fi
 if [ ! -f "$MC2_USER_DIR/options.cfg" ]; then
     echo "FAIL: the game did not write options.cfg into the user data directory"; failed=1
 fi
@@ -96,6 +109,6 @@ if awk "BEGIN { exit !($brightness < 0.02) }"; then
 fi
 
 if [ $failed -eq 0 ]; then
-    echo "PASS: mission $mission ran ${seconds}s, brightness $brightness, screenshot $shot"
+    echo "PASS: mission $mission played ${played}s, brightness $brightness, screenshot $shot"
 fi
 exit $failed
