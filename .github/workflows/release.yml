@@ -524,6 +524,11 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.macos
         env:
           GH_TOKEN: ${{ github.token }}
+        # GitHub starts a workflow by hand only when its file is on the
+        # default branch: until release-macos.yml is there, the release
+        # stays without the dmg and this only warns
         run: |
-          gh workflow run release-macos.yml --ref "$GITHUB_REF_NAME" \
-            -f version="$VERSION" -f ref="$GITHUB_SHA" -f run_id="$GITHUB_RUN_ID" -f release_tag="v$VERSION"
+          if ! gh workflow run release-macos.yml --ref "$GITHUB_REF_NAME" \
+              -f version="$VERSION" -f ref="$GITHUB_SHA" -f run_id="$GITHUB_RUN_ID" -f release_tag="v$VERSION"; then
+            echo "::warning::Could not start Release macOS (its workflow file must be on the default branch); v$VERSION has no macOS package"
+          fi

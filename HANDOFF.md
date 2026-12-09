@@ -16,7 +16,7 @@
   - 繁中補丁：2,108 條譯文、遊戲內語言切換。
   - 大廳修正：整備流程、聊天、System 選單、準備與暫離。
   - Mod Studio（F1–F4）、機甲設計（多人購買自訂配置）。
-- 最新測試版：[v0.1.2-test.85](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.85)（dev `533d308`：M3＋G0＋聯機單位上限 255＋F10 手把＋F12 Tab 統計＋F13 房間模式＋架構整理 A1–A7＋四輪修 bug）。
+- 最新測試版：[v0.1.2-test.90](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.90)（dev `3391faa`：test.85 之後的測試縮時、預算夠就不必重新整備、長譯名溢位等修正）。
 - 停止點 1＋U-a 實機測試通過（2026-11-30：雙機搜房對戰、中止任務回房間、房主斷線、各自語言訊息、區塊更新）。
 - 正式版 v0.1.1 已公開（master `9c04233`，2026-12-01）。
 - **M2 完成**（框架＋自動測試）：S1、S5、S4、S2、S3、S6。
@@ -141,7 +141,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - 修：LAN 房間清單用列表項目記住選取，但項目 i 固定顯示第 i 個房間；前面的房間消失（4 秒沒回應）時後面的往前移，選取會悄悄跳到另一個房間，按加入會進錯房。現在用房間的 session id 記住選取和高亮。
 - 修 bug（第二輪）：合作撤離倒數若撤離時間短於 300 秒，會連發好幾則相同的「剩 N 秒」（現在取最小的門檻，只宣告一次；coop01 是 300 秒剛好不受影響）；房間廣播的名稱／地圖沒保證結尾 `\0` 就被 log 用 `%s` 印出；房間清單、模式框、統計面板對主機送來的未知 `missionType`（>9）查不存在的字串（現在當成模式未知）。ASan 版再跑 10 個聯機情境，無 sanitizer 錯誤（groupspeed 仍因太慢失敗）。
 - 修 bug（架構整理後）：F12 統計和合作結算把打在已摧毀單位上的傷害也算進去（現在在 `isDestroyed()` 之後才記）；含 `%` 的顯示文字（更新下載進度「(45%)」、按鈕文字、任務目標）被當成 `gos_TextDraw` 的格式字串（ASan 抓到，改成 `"%s"`）；彈藥更新封包的 `numTypes` 沒限制在 `NET_AMMO_TYPES` 內；`listModes` 不認大寫 `.FIT`。ASan 版跑全部流程無錯；聯機 battle、coop、logistics 在 ASan 版因太慢對不上時間而失敗（一般版通過）。
-- 測試版 v0.1.2-test.85（dev 533d308）已發布（Linux、Windows；macOS 沒有 runner 被取消），README 連結已更新。
+- 測試版 v0.1.2-test.90（dev 3391faa）已發布（Linux、Windows），README 連結已更新。macOS 沒打包：`release-macos.yml` 不在預設分支 master，GitHub 不讓 `gh workflow run` 啟動它；Release 的這一步改成只發警告，等 master 有這個檔案後才會自動補 dmg。
 - 修：客端房間的地圖名稱沒讓出模式框的位置（只有房主有），長地圖名稱跑到框底下。
 - 修（UBSan，`support_repair` 流程）：`TacticalOrder::pack` 把單人遊戲的名冊編號 -1 OR 進打包資料再左移（未定義，且把前面的欄位全設成 1）；名冊外的目標改打包成 0。單人不送打包資料，行為不變。
 - ASan＋UBSan 跑完全部流程（gl）和 12 個聯機情境：除上面一項外沒有報錯；`groupspeed`、`away` 在 ASan 版因太慢對不上腳本時間而失敗，一般版通過。全套 e2e 25 項通過，ctest 33/33。
@@ -176,4 +176,4 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ## 下一步
 
 1. F10 手把等實機確認：Windows 上 Xbox 手把和一支其他品牌手把；拔掉再插上可以繼續操作；只用手把從主選單進第一關、選取、移動、攻擊、暫停並離開。
-2. 等使用者 M3 實機回報（M3 問題優先修）。收到後才開始 M4 G1。請使用者用 test.85 以後的版本測（所有電腦同一版）。
+2. 等使用者 M3 實機回報（M3 問題優先修）。收到後才開始 M4 G1。請使用者用 test.90 以後的版本測（所有電腦同一版）。
