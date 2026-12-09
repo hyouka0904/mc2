@@ -331,7 +331,7 @@ def check_match_stats(client_dir):
     log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
     if "[stats] panel shown" not in log or "[stats] panel hidden" not in log:
         return ["client: the stats panel did not open and close with Tab"]
-    rows = re.findall(r"\[stats\] player (\d+) kills -?\d+ losses -?\d+ dealt (\d+) taken (\d+) ping (\d+)", log)
+    rows = re.findall(r"\[stats\] player (\d+) kills -?\d+ mech kills -?\d+ losses -?\d+ dealt (\d+) taken (\d+) ping (\d+)", log)
     if len(rows) < 2:
         return ["client: stats panel lists %d players" % len(rows)]
     # (the two can differ: hits on and from turrets have no player)
@@ -718,6 +718,13 @@ def check_effects(host_dir, host_status):
     end = log.find("[net] mission over")
     if end != -1 and "[net] room screen" not in log[end:]:
         problems.append("host did not return to the room")
+    # new modes end on their own results screen: one card per player, each
+    # with an award (the host lost its only mech to the fire)
+    if "[results] shown: lost, 1 players" not in log:
+        problems.append("the new-mode results screen was not shown")
+    elif not re.search(r"\[results\] player 0 kills \d+ mech kills \d+ losses [1-9]\d* "
+                       r"dealt \d+ taken \d+ award \w+", log):
+        problems.append("the results card of player 0 is missing or has no award")
     return problems
 
 

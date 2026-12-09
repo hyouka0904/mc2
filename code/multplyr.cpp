@@ -1562,7 +1562,7 @@ void MultiPlayer::hostHandleJoinRequest (NETPLAYER sender, MCMSG_PlayerUpdate* m
 	info.leftSession = false;
 	info.booted = false;
 	info.winner = false;
-	info.score = info.kills = info.losses = 0;
+	info.score = info.kills = info.losses = info.mechKills = 0;
 	info.cBills = missionSettings.defaultCBills;
 	if ((info.baseColor[BASECOLOR_PREFERENCE] < 0) || (info.baseColor[BASECOLOR_PREFERENCE] >= MAX_COLORS))
 		info.baseColor[BASECOLOR_PREFERENCE] = 0;

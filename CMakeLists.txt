@@ -175,6 +175,8 @@ set(SOURCES
     "code/missionguikeys.cpp"
     "code/matchstats.cpp"
     "code/statsoverlay.cpp"
+    "code/statsicons.cpp"
+    "code/coopresults.cpp"
     "code/mpconnectiontype.cpp"
     "code/lanaddresses.cpp"
     "code/logisticsmenu.cpp"

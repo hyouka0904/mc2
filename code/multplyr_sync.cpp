@@ -394,6 +394,7 @@ void MultiPlayer::initSpecialBuildings (char commandersToLoad[8][3]) {
 		playerInfo[i].score = 0;
 		playerInfo[i].kills = 0;
 		playerInfo[i].losses = 0;
+		playerInfo[i].mechKills = 0;
 		playerInfo[i].winner = false;
 	}
 	winningTeam = -1;
@@ -488,11 +489,14 @@ long MultiPlayer::addScoreChunk (long commanderID, long score) {
 
 //---------------------------------------------------------------------------
 
-long MultiPlayer::addKillLossChunk (long killerCID, long loserCID) {
+long MultiPlayer::addKillLossChunk (long killerCID, long loserCID, bool mech) {
 
 	// The host keeps the tallies; they travel in every mover update.
-	if ((killerCID >= 0) && (killerCID < MAX_MC_PLAYERS))
+	if ((killerCID >= 0) && (killerCID < MAX_MC_PLAYERS)) {
 		playerInfo[killerCID].kills++;
+		if (mech)
+			playerInfo[killerCID].mechKills++;
+	}
 	if ((loserCID >= 0) && (loserCID < MAX_MC_PLAYERS))
 		playerInfo[loserCID].losses++;
 	return(0);
@@ -1198,6 +1202,7 @@ void MultiPlayer::sendMoverUpdate (void) {
 		hdr->playerScore[i] = playerInfo[i].score;
 		hdr->kills[i] = (short)playerInfo[i].kills;
 		hdr->losses[i] = (short)playerInfo[i].losses;
+		hdr->mechKills[i] = (short)playerInfo[i].mechKills;
 		hdr->resourcePoints[i] = playerInfo[i].resourcePoints;
 		if (playerInfo[i].leftSession)
 			hdr->leftSession |= (unsigned char)(1 << i);
@@ -1264,6 +1269,7 @@ void MultiPlayer::handleMoverUpdate (NETPLAYER sender, MCMSG_MoverUpdate* msg) {
 		playerInfo[i].score = hdr.playerScore[i];
 		playerInfo[i].kills = hdr.kills[i];
 		playerInfo[i].losses = hdr.losses[i];
+		playerInfo[i].mechKills = hdr.mechKills[i];
 		playerInfo[i].resourcePoints = hdr.resourcePoints[i];
 		if (hdr.leftSession & (1 << i))
 			playerInfo[i].leftSession = true;

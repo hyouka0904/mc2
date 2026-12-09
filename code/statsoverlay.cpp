@@ -12,27 +12,13 @@
 #include "multplyr.h"
 #include "objmgr.h"
 #include "team.h"
+#include "statsicons.h"
 #include "../res/resource.h"
 #include <cstdio>
 #include <cstring>
 
 namespace {
 
-// 11 x 11 pixel icons, one colour each ('x' = lit).
-const char* const kIconKill[11] = {
-	"x....x....x", ".x...x...x.", "..x.xxx.x..", "...xx.xx...", "..xx...xx..", "xxx.....xxx",
-	"..xx...xx..", "...xx.xx...", "..x.xxx.x..", ".x...x...x.", "x....x....x" };
-const char* const kIconLoss[11] = {	// skull
-	"...........", "...xxxxx...", "..xxxxxxx..", ".xxxxxxxxx.", ".x..xxx..x.", ".x..xxx..x.",
-	".xxxx.xxxx.", "..xxxxxxx..", "...x.x.x...", "...xxxxx...", "..........." };
-const char* const kIconDealt[11] = {	// crosshair
-	".....x.....", "...xxxxx...", "..x..x..x..", ".x...x...x.", ".x.......x.", "xxxx...xxxx",
-	".x.......x.", ".x...x...x.", "..x..x..x..", "...xxxxx...", ".....x....." };
-const char* const kIconTaken[11] = {	// cracked shield
-	"xxxxxxxxxxx", "xxxxxx.xxxx", "xxxxx.xxxxx", "xxxx..xxxxx", "xxxxx..xxxx", ".xxxx.xxxx.",
-	".xxx.xxxxx.", "..xxxxxxx..", "..xxxxxxx..", "...xxxxx...", "....xxx...." };
-
-const DWORD kIconColor = 0xffffa020;	// every icon orange
 const DWORD kPanelColor = 0xa0080c10;	// semi-transparent
 const DWORD kBorderColor = 0x60a0c8e6;
 const DWORD kTextColor = 0xffe8e8e8;
@@ -53,26 +39,10 @@ void FillPlayerColor (long x, long y, long w, long h, DWORD color) {
 	drawRect(r, color | 0xff000000);
 }
 
-void DrawIcon (const char* const rows[11], long x, long y, long px, DWORD color) {
-	for (long r = 0; r < 11; r++)
-		for (long c = 0; c < 11; c++)
-			if (rows[r][c] == 'x')
-				Fill(x + c * px, y + r * px, px, px, color);
-}
-
 DWORD PingColor (long ms) {
 	if (ms < 60)
 		return(0xff5be05b);
 	return((ms <= 150) ? 0xffffd040 : 0xffff5040);
-}
-
-// Three bars, x/y = top left of an 11 x 11 cell.
-void DrawPingBars (long x, long y, long px, long bars, DWORD color) {
-	static const long kBarX[3] = { 2, 5, 8 };
-	static const long kBarTop[3] = { 6, 3, 0 };
-	for (long i = 0; i < 3; i++)
-		Fill(x + kBarX[i] * px, y + kBarTop[i] * px, 2 * px, (10 - kBarTop[i]) * px,
-			(i < bars) ? color : 0xff333333);
 }
 
 void Text (aFont& font, const char* s, long x, long y, long w, DWORD color, int align) {
@@ -138,45 +108,55 @@ bool HasLiveUnits (long cid) {
 	return(false);
 }
 
-// Single player: count mechs, as the host does for LAN players.
-void LocalKillsLosses (long& kills, long& losses) {
-	kills = losses = 0;
+// Single player: count the units, as the host does for LAN players: kills
+// are enemy units destroyed, mech kills the BattleMechs among them, losses
+// this commander's mechs.
+void LocalKillsLosses (long& kills, long& mechKills, long& losses) {
+	kills = mechKills = losses = 0;
 	if (!ObjectManager || !Team::home || !Commander::home)
 		return;
 	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
 		MoverPtr m = ObjectManager->getMover(i);
-		if (!m || (m->getObjectClass() != BATTLEMECH) || !(m->isDestroyed() || m->isDisabled()))
+		if (!m || !(m->isDestroyed() || m->isDisabled()))
 			continue;
-		if (m->getCommanderId() == Commander::home->getId())
-			losses++;
-		else if (m->getTeam() && Team::home->isEnemy(m->getTeam()))
+		const bool mech = (m->getObjectClass() == BATTLEMECH);
+		if (m->getCommanderId() == Commander::home->getId()) {
+			if (mech)
+				losses++;
+		}
+		else if (m->getTeam() && Team::home->isEnemy(m->getTeam())) {
 			kills++;
+			if (mech)
+				mechKills++;
+		}
 	}
 }
 
-struct Layout {
-	long scale;		// icon pixel size
-	long rowH;
-	long x, w;		// panel
-	long colX[6];	// column centres; 0 = name (left edge)
-};
+const long kLabels[5] = { IDS_STATS_KILLS, IDS_STATS_MECH_KILLS, IDS_STATS_LOSSES, IDS_STATS_DEALT, IDS_STATS_TAKEN };
+const StatIcon kIcons[5] = { STAT_ICON_KILL, STAT_ICON_MECH_KILL, STAT_ICON_LOSS, STAT_ICON_DEALT, STAT_ICON_TAKEN };
+
+// Icon cell size: the icons stay smaller than the panel's other parts.
+long IconPx (void) {
+	return((Environment.screenHeight >= 900) ? 2 : 1);
+}
 
 void DrawSinglePlayer (aFont& font) {
 	const long sw = Environment.screenWidth;
 	const long sh = Environment.screenHeight;
 	const long px = (sh >= 900) ? 4 : 3;
+	const long ipx = IconPx();
+	const long icon = kStatIconCells * ipx;
 	const long pad = 4 * px;
 	const long fh = (long)font.height();
-	static const long labels[4] = { IDS_STATS_KILLS, IDS_STATS_LOSSES, IDS_STATS_DEALT, IDS_STATS_TAKEN };
 	char buf[128];
-	long colW = 30 * px;
-	for (long i = 0; i < 4; i++) {
-		cLoadString(labels[i], buf, sizeof(buf));
+	long colW = 26 * px;
+	for (long i = 0; i < 5; i++) {
+		cLoadString(kLabels[i], buf, sizeof(buf));
 		const long lw = (long)font.width(buf) + 4 * px;
 		colW = (lw > colW) ? lw : colW;
 	}
-	const long w = 4 * colW + 2 * pad;
-	const long h = pad + fh + pad + 11 * px + pad + fh + pad / 2 + fh + pad;
+	const long w = 5 * colW + 2 * pad;
+	const long h = pad + fh + pad + icon + pad + fh + pad / 2 + fh + pad;
 	const long x = (sw - w) / 2;
 	const long y = sh / 5;
 	Fill(x, y, w, h, kPanelColor);
@@ -185,19 +165,18 @@ void DrawSinglePlayer (aFont& font) {
 	TimeText(buf, sizeof(buf));
 	Text(font, buf, x + pad, y + pad, w - 2 * pad, kHeaderColor, 1);
 
-	long kills, losses;
-	LocalKillsLosses(kills, losses);
+	long kills, mechKills, losses;
+	LocalKillsLosses(kills, mechKills, losses);
 	const long cid = Commander::home ? Commander::home->getId() : 0;
-	const long values[4] = { kills, losses, matchstats::DamageDealt(cid), matchstats::DamageTaken(cid) };
-	const char* const* icons[4] = { kIconKill, kIconLoss, kIconDealt, kIconTaken };
+	const long values[5] = { kills, mechKills, losses, matchstats::DamageDealt(cid), matchstats::DamageTaken(cid) };
 	const long iconY = y + pad + fh + pad;
-	for (long i = 0; i < 4; i++) {
+	for (long i = 0; i < 5; i++) {
 		const long cx = x + pad + i * colW;
-		DrawIcon(icons[i], cx + (colW - 11 * px) / 2, iconY, px, kIconColor);
+		DrawStatIcon(kIcons[i], cx + (colW - icon) / 2, iconY, ipx);
 		FormatNumber(values[i], buf, sizeof(buf));
-		Text(font, buf, cx, iconY + 11 * px + pad, colW, kTextColor, 2);
-		cLoadString(labels[i], buf, sizeof(buf));
-		Text(font, buf, cx, iconY + 11 * px + pad + fh + pad / 2, colW, kHeaderColor, 2);
+		Text(font, buf, cx, iconY + icon + pad, colW, kTextColor, 2);
+		cLoadString(kLabels[i], buf, sizeof(buf));
+		Text(font, buf, cx, iconY + icon + pad + fh + pad / 2, colW, kHeaderColor, 2);
 	}
 }
 
@@ -205,10 +184,12 @@ void DrawMultiplayer (aFont& font) {
 	const long sw = Environment.screenWidth;
 	const long sh = Environment.screenHeight;
 	const long px = (sh >= 900) ? 3 : 2;
+	const long ipx = IconPx();
+	const long icon = kStatIconCells * ipx;
 	const long fh = (long)font.height();
-	const long rowH = ((fh > 11 * px) ? fh : 11 * px) + 3 * px;
+	const long rowH = fh + 3 * px;
 	const long pad = 5 * px;
-	const long w = (sw * 2 / 3 < 270 * px) ? sw * 2 / 3 : 270 * px;
+	const long w = (sw * 4 / 5 < 310 * px) ? sw * 4 / 5 : 310 * px;
 	const long x = (sw - w) / 2;
 	const long y = sh / 9;
 
@@ -224,7 +205,9 @@ void DrawMultiplayer (aFont& font) {
 			}
 		numTeams += any ? 1 : 0;
 	}
-	const long h = pad + rowH + rowH + numTeams * rowH + numRows * rowH + pad;
+	// title, icons and their labels (up to two lines), then a line per team and per player
+	const long headH = icon + px + 2 * fh + 2 * px;
+	const long h = pad + rowH + headH + numTeams * rowH + numRows * rowH + pad;
 	Fill(x, y, w, h, kPanelColor);
 	drawEmptyRect(GUI_RECT{ x, y, x + w, y + h }, kBorderColor, kBorderColor);
 
@@ -234,23 +217,27 @@ void DrawMultiplayer (aFont& font) {
 	TimeText(buf, sizeof(buf));
 	Text(font, buf, x + pad, y + pad, w - 2 * pad, kHeaderColor, 1);
 
-	// Columns: name takes 38%, the five numbers share the rest.
+	// Columns: name takes 28%, the six numbers share the rest.
 	const long inner = w - 2 * pad;
-	const long nameW = inner * 38 / 100;
-	const long colW = (inner - nameW) / 5;
-	long colX[5];
-	for (long c = 0; c < 5; c++)
+	const long nameW = inner * 28 / 100;
+	const long colW = (inner - nameW) / 6;
+	long colX[6];
+	for (long c = 0; c < 6; c++)
 		colX[c] = x + pad + nameW + c * colW;
 	long cy = y + pad + rowH;
-	const char* const* icons[4] = { kIconKill, kIconLoss, kIconDealt, kIconTaken };
-	for (long c = 0; c < 4; c++)
-		DrawIcon(icons[c], colX[c] + (colW - 11 * px) / 2, cy, px, kIconColor);
-	DrawPingBars(colX[4] + (colW - 11 * px) / 2, cy, px, 3, kIconColor);
-	cy += rowH;
+	for (long c = 0; c < 5; c++) {
+		DrawStatIcon(kIcons[c], colX[c] + (colW - icon) / 2, cy, ipx);
+		cLoadString(kLabels[c], buf, sizeof(buf));
+		Text(font, buf, colX[c], cy + icon + px, colW, kDimColor, 2);
+	}
+	DrawPingBars(colX[5] + (colW - icon) / 2, cy, ipx, 3, kStatIconColor);
+	cLoadString(IDS_STATS_PING, buf, sizeof(buf));
+	Text(font, buf, colX[5], cy + icon + px, colW, kDimColor, 2);
+	cy += headH;
 
 	long row = 0;
 	for (long t = 0; t < MAX_TEAMS; t++) {
-		long teamKills = 0, first = -1;
+		long teamKills = 0, teamMechKills = 0, first = -1;
 		for (long r = row; r < numRows; r++) {
 			const MC2Player& p = MPlayer->playerInfo[order[r]];
 			if (p.team != t)
@@ -258,13 +245,14 @@ void DrawMultiplayer (aFont& font) {
 			if (first < 0)
 				first = order[r];
 			teamKills += p.kills;
+			teamMechKills += p.mechKills;
 		}
 		if (first < 0)
 			continue;
 		const DWORD teamColor = MPlayer->colors[MPlayer->playerInfo[first].baseColor[BASECOLOR_TEAM]];
 		char fmt[64];
 		cLoadString(IDS_STATS_TEAM, fmt, sizeof(fmt));
-		snprintf(buf, sizeof(buf), fmt, (int)(t + 1), (int)teamKills);
+		snprintf(buf, sizeof(buf), fmt, (int)(t + 1), (int)teamKills, (int)teamMechKills);
 		Text(font, buf, x + pad + 2 * px, cy + (rowH - fh) / 2, inner, kHeaderColor, 0);
 		FillPlayerColor(x + pad, cy + rowH - px, inner, px > 2 ? 2 : 1, teamColor);
 		cy += rowH;
@@ -280,17 +268,17 @@ void DrawMultiplayer (aFont& font) {
 			FillPlayerColor(x + pad + 2 * px, cy + (rowH - 4 * px) / 2, 4 * px, 4 * px,
 				MPlayer->colors[p.baseColor[BASECOLOR_SELF]]);
 			Text(font, p.name, x + pad + 9 * px, ty, nameW - 9 * px, color, 0);
-			const long values[4] = { p.kills, p.losses, matchstats::DamageDealt(cid), matchstats::DamageTaken(cid) };
-			for (long c = 0; c < 4; c++) {
+			const long values[5] = { p.kills, p.mechKills, p.losses, matchstats::DamageDealt(cid), matchstats::DamageTaken(cid) };
+			for (long c = 0; c < 5; c++) {
 				FormatNumber(values[c], buf, sizeof(buf));
 				Text(font, buf, colX[c], ty, colW, color, 2);
 			}
 			if (!p.leftSession) {
 				const long ms = MPlayer->playerPingMs(cid);
 				const long bars = (ms < 60) ? 3 : ((ms <= 150) ? 2 : 1);
-				DrawPingBars(colX[4] + px, cy + (rowH - 11 * px) / 2, px, bars, PingColor(ms));
+				DrawPingBars(colX[5] + px, cy + (rowH - icon) / 2, ipx, bars, PingColor(ms));
 				snprintf(buf, sizeof(buf), "%ld", ms);
-				Text(font, buf, colX[4] + 13 * px, ty, colW - 13 * px, color, 0);
+				Text(font, buf, colX[5] + icon + 3 * px, ty, colW - icon - 3 * px, color, 0);
 			}
 			cy += rowH;
 		}
@@ -309,17 +297,17 @@ void DrawMatchStatsOverlay (aFont& font) {
 void LogMatchStats (void) {
 	fprintf(stderr, "[stats] panel shown\n");
 	if (!MPlayer) {
-		long kills, losses;
-		LocalKillsLosses(kills, losses);
+		long kills, mechKills, losses;
+		LocalKillsLosses(kills, mechKills, losses);
 		const long cid = Commander::home ? Commander::home->getId() : 0;
-		fprintf(stderr, "[stats] self kills %ld losses %ld dealt %ld taken %ld\n", kills, losses,
+		fprintf(stderr, "[stats] self kills %ld mech kills %ld losses %ld dealt %ld taken %ld\n", kills, mechKills, losses,
 			matchstats::DamageDealt(cid), matchstats::DamageTaken(cid));
 		return;
 	}
 	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 		const MC2Player& p = MPlayer->playerInfo[i];
 		if (IsHumanPlayer(p))
-			fprintf(stderr, "[stats] player %ld kills %d losses %d dealt %ld taken %ld ping %ld\n", i, p.kills,
-				p.losses, matchstats::DamageDealt(i), matchstats::DamageTaken(i), MPlayer->playerPingMs(i));
+			fprintf(stderr, "[stats] player %ld kills %d mech kills %d losses %d dealt %ld taken %ld ping %ld\n", i, p.kills,
+				p.mechKills, p.losses, matchstats::DamageDealt(i), matchstats::DamageTaken(i), MPlayer->playerPingMs(i));
 	}
 }

@@ -61,6 +61,7 @@ typedef struct _NetMoverUpdate {
 	int				damageDealt[MAX_MC_PLAYERS];	// hold-Tab stats (F12), since MC2NET-14
 	int				damageTaken[MAX_MC_PLAYERS];
 	unsigned short	pingMs[MAX_MC_PLAYERS];			// host's round trip to each player (host itself 0)
+	short			mechKills[MAX_MC_PLAYERS];		// the kills that were BattleMechs
 } NetMoverUpdate;
 
 typedef struct _NetMoverEntry {

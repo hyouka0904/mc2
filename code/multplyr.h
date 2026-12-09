@@ -300,6 +300,7 @@ typedef struct _MC2Player {
 	int             score;
 	int             kills;
 	int             losses;
+	int             mechKills;		// the kills that were BattleMechs (hold-Tab stats, results)
 	bool			winner;
 	bool			leftSession;
 	bool			booted;
@@ -1768,7 +1769,7 @@ class MultiPlayer {
 
 		long addScoreChunk (long commanderID, long score);
 
-		long addKillLossChunk (long killerCID, long loserCID);
+		long addKillLossChunk (long killerCID, long loserCID, bool mech = false);
 
 		long addCaptureBuildingChunk (BuildingPtr building, long prevCommanderID, long newCommanderID);
 

@@ -1,7 +1,7 @@
 # 交接資訊（HANDOFF）
 
 > 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/code-map.md)，計畫看 [ROADMAP](doc/ROADMAP_MULTIPLAYER_ZH.md)（各里程碑在 `doc/roadmap/`）。
-> 最後更新：2026-12-07
+> 最後更新：2026-12-09
 
 ## 任務目標
 
@@ -78,6 +78,7 @@
     - 不接手把時一切照舊；選項 > 快捷鍵關掉手把後手把沒反應。
     - 全隊跑步時 Werewolf 跟著 Bushwacker 的速度；聯機客端兩台不同速的機甲一起下令也一樣。
     - 聊天、玩家名稱用數字鍵盤打數字（Num Lock 開）。
+- 新模式結算畫面（2–8 人的卡片排版、稱號分配）和 Tab 機甲擊殺數字在兩台機器上一致。
 
 ## 未完成事項
 
@@ -127,7 +128,9 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan＋UBSan：見 `doc/dev/testing.zh-TW.md`「記憶體與未定義行為檢查」（Debug、`-fno-sanitize-recover`，執行加 `ASAN_OPTIONS=detect_leaks=0`；同時跑太多聯機情境會記憶體不足，一次 3 個）。
 
-## 最近一次結果（2026-12-08）
+## 最近一次結果（2026-12-09）
+
+- 新模式結算畫面＋Tab 數據分擊殺／機甲擊殺（使用者看過截圖、選定候選 C 的 Mad Cat 圖示）：`code/coopresults.cpp` 在新模式取代原版聯機結算表（成敗橫幅、每人一張卡、稱號，不評等）；Tab 面板六欄（擊殺、機甲擊殺、損失、造成、受到、ping），圖示改小（1080p 以上 2 倍、其下 1 倍），受到傷害的盾牌裂到底。`NetMoverUpdate` 加 `mechKills`（wire stamp 自動變，`unit_netlayout` 0xaa7da69d）。ctest 34/34；聯機 battle、coop、effects（英文、zh-TW）、流程 match_stats、截圖 20/20 通過。
 
 - 座標點擊改按鈕 id（完成）：腳本點擊的 log 會附上點到的按鈕（`[input] click 0 at x,y on button N`，同 id 有多個時加 `(id shared)`），用來對出每個座標是哪個按鈕。房間「開始遊戲」（id 50，自己畫）、任務控制面板（ControlButton）、合作教學的詢問框和 Tutorial 鈕（測試專用 id 1000300–1000303）也登記給 `button` 用。聯機測試和流程測試的按鈕點擊都改用 id（`run_net_test.py` 的 `*_ID`、`run_flow_tests.py` 的 `NEXT_ID` 等）；只剩清單列、地形、房間名稱輸入框和 id 重複的按鈕（暫停選單、確認框 Yes、OK 框、戰利品／駕駛員檢閱畫面的 Next）還用座標。
 - 縮短測試時間：`-draw-captures-only` 不畫的幀也不 present（GPU 不取 swapchain、GL 不 swap）；軟體 Vulkan 上 present 佔了大半幀時間，主選單 3000 幀 GPU 6.7→2.0 秒、GL 3.9→1.5 秒。CI 的 apt 套件下載偶爾只有 270 kB/s（e2e 155 MB 要 10 分鐘），改用 `scripts/ci_apt_install.sh` 把 .deb 存進 actions/cache（每週換一次 key）。

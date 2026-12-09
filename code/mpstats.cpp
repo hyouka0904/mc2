@@ -8,6 +8,7 @@ MPStats.cpp			: Implementation of the MPStats component.
 
 #include"mpstats.h"
 #include "coop/coopmission.h"
+#include "coopresults.h"
 #include"../res/resource.h"
 #include"missionbriefingscreen.h"
 #include"chatwindow.h"
@@ -139,6 +140,8 @@ void MPStats::begin()
 
 	// M3 C4: a co-op mission shows its outcome, objectives and rating instead
 	const coop::CoopResult& coopResult = coop::LastCoopResult();
+	if ( coopresults::Shown() )
+		coopresults::Begin();
 	if ( coopResult.valid )
 	{
 		textObjects[6].setText( coopResult.success ? IDS_COOP_RESULT_WIN : IDS_COOP_RESULT_LOSS );
@@ -180,9 +183,13 @@ void MPStats::render( int xOffset, int yOffset )
 
 	LogisticsScreen::render( xOffset, yOffset );
 
-	for ( int i = 0; i < MAX_MC_PLAYERS; i++ )
+	// the new LAN modes have their own results over this screen's frame
+	if ( coopresults::Shown() )
+		coopresults::Render();
+	else
 	{
-		entries[i].render( 0, 0 );
+		for ( int i = 0; i < MAX_MC_PLAYERS; i++ )
+			entries[i].render( 0, 0 );
 	}
 
 	ChatWindow::instance()->render(xOffset, yOffset);
