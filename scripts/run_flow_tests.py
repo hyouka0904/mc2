@@ -4,7 +4,7 @@
 
     run_flow_tests.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
                       [--only NAME,...] [--jobs N] [--draw-every-frame]
-                      [--language CODE]
+                      [--language CODE] [--capture-every N]
 
 Each flow plays the real game headless (Xvfb 800x600, fixed time step,
 scripted mouse and keys) with a fresh user data directory whose path has
@@ -82,7 +82,8 @@ uses another's saves or files (seed_from) starts once that one is done. Only the
 captured frames are drawn (-draw-captures-only) unless --draw-every-frame.
 
 load_game and solo_mission use the save the campaign flow leaves. A
-capture every 100 frames (capture_NNNNNN.png) and game.log are kept in
+capture every 300 frames (--capture-every; capture_NNNNNN.png) and
+game.log are kept in
 <out>/<flow>.
 """
 
@@ -96,6 +97,7 @@ import random
 import shutil
 import subprocess
 import sys
+import time
 import tarfile
 import tempfile
 import threading
@@ -980,7 +982,7 @@ def print_thumbnails(work):
     except ImportError:
         return
     caps = sorted(f for f in os.listdir(work) if f.startswith("capture_"))
-    for name in caps[::4] + caps[-1:]:
+    for name in caps[::2] + caps[-1:]:
         img = Image.open(os.path.join(work, name)).convert("RGB").resize((240, 180))
         buf = io.BytesIO()
         img.save(buf, "JPEG", quality=60)
@@ -1060,7 +1062,7 @@ def tarball_install(work, game_dir, version, bad_sum=False):
 
 
 def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=FAST_ARGS,
-             language=None):
+             language=None, capture_every=300):
     work = os.path.join(out, name)
     shutil.rmtree(work, ignore_errors=True)
     user_dir = os.path.join(work, "User Data", "MechCommander2")
@@ -1116,8 +1118,10 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     with open(script, "w") as f:
         f.write("\n".join(flow["script"]) + "\n")
     frames = flow["frames"]
-    # a capture every 100 frames shows where a flow went wrong
-    captures = list(range(100, frames + 1, 100))
+    # a capture every few hundred frames shows where a flow went wrong (each
+    # one is drawn and encoded: at every 100 frames they were a third of the
+    # time); the last one shows the run got to the end
+    captures = sorted(set(range(capture_every, frames + 1, capture_every)) | {frames})
     per_language = flow.get("by_language", {}).get(language or "en", {})
     # MC2_DEBUG_KEYS: the original's debug keys (quick save, damage) that
     # flows use; players do not have them
@@ -1213,6 +1217,8 @@ def main():
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2, help="flows at a time")
     ap.add_argument("--draw-every-frame", action="store_true",
                     help="draw the frames that are not captured too (slower)")
+    ap.add_argument("--capture-every", type=int, default=300,
+                    help="frames between captures (100 to see a failure closely)")
     ap.add_argument("--language", help="play every flow in this language pack (zh-TW, ...)")
     args = ap.parse_args()
 
@@ -1232,18 +1238,21 @@ def main():
 
     def job(name):
         flow = FLOWS[name]
+        began = time.time()
         try:
             dep = flow.get("seed_from")
             if dep in names:
                 done[dep].wait()
+            began = time.time()
             problems = run_flow(name, flow, game_dir, out, args.renderer, display,
-                                args.timeout, fixed_args, args.language)
+                                args.timeout, fixed_args, args.language, args.capture_every)
         except Exception as e:  # report, never leave a dependant waiting
             problems = ["test script error: %r" % e]
         finally:
             done[name].set()
         with lock:
-            print("%-18s %s" % (name, "ok" if not problems else "FAIL: " + "; ".join(problems)),
+            print("%-18s %-4s %3.0fs%s" % (name, "ok" if not problems else "FAIL", time.time() - began,
+                                          "" if not problems else ": " + "; ".join(problems)),
                   flush=True)
             if problems:
                 failed.append(name)
