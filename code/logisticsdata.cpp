@@ -1470,7 +1470,7 @@ void	LogisticsData::setMissionCompleted( )
 				LogisticsMech* pMech = getMech( pMover->getName(), pMover->getPilot()->getName() );
 
 				DWORD base, highlight1, highlight2;
-				((Mech3DAppearance*)pMover->getAppearance())->getPaintScheme( base, highlight1, highlight2 );
+				((Mech3DAppearance*)pMover->getAppearance())->getPaintScheme( highlight1, highlight2, base ); // order of resetPaintScheme
 				LogisticsPilot* pPilot = getPilot( pMover->getPilot()->getName() );
 				if ( pMech )
 				{
