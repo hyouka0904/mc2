@@ -1401,7 +1401,9 @@ bool GpuDevice::flush(bool present, int dl_w, int dl_h, std::vector<uint8_t>* do
         SDL_EndGPUCopyPass(cp);
     }
 
-    if (present) {
+    // an undrawn test frame (-draw-captures-only) shows nothing new; with a
+    // software Vulkan the present alone took most of such a frame
+    if (present && !skip_draws_) {
         SDL_GPUTexture* swapchain = nullptr;
         Uint32 sw = 0, sh = 0;
         if (SDL_WaitAndAcquireGPUSwapchainTexture(cb, g_sdl_window, &swapchain, &sw, &sh) && swapchain) {

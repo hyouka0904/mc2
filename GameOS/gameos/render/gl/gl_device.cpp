@@ -141,7 +141,12 @@ public:
         glClear((color ? GL_COLOR_BUFFER_BIT : 0) | (depth ? GL_DEPTH_BUFFER_BIT : 0));
         have_state_ = false;
     }
-    void present() override { SDL_GL_SwapWindow(g_sdl_window); }
+    // an undrawn test frame (-draw-captures-only) has nothing new to show
+    void present() override
+    {
+        if (!skip_draws_)
+            SDL_GL_SwapWindow(g_sdl_window);
+    }
     bool readPixels(int w, int h, uint8_t* rgba) override {
         glReadBuffer(GL_BACK);
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
