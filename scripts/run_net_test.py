@@ -1092,7 +1092,7 @@ def main():
         # co-op: the budget shrinks when the client joins, which unreadies a
         # drop prepared before: those hosts prepare once it has
         budget_shrunk = (wait(prepare_at - 50, "per player (2 players)")
-                         if args.scenario in ("coop", "ammo", "mission", "stress") else [])
+                         if args.scenario in ("coop", "ammo", "mission", "stress", "groupspeed") else [])
         # battle: resource points for the client's air strike (+1000 a click)
         rp_clicks = ([e for f in range(1150, 1350, 10) for e in button(f, RP_UP_ID)]
                      if args.scenario == "battle" else [])
