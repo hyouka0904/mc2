@@ -1,0 +1,158 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# The macOS package. Separate from release.yml because GitHub's macOS
+# runners are often unavailable: a job that never gets a runner must not
+# turn the Release run red.
+# - workflow_call (release.yml, tags): builds and hands the release job a
+#   packages-macos artifact, like the other platforms.
+# - workflow_dispatch (release.yml after a test pre-release): builds and
+#   adds the dmg and its checksum to that release.
+name: Release macOS
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      ref:
+        type: string
+        default: ""
+      run_id:
+        type: string
+        default: ""
+      release_tag:
+        type: string
+        default: ""
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without v (the Release run's)"
+        required: true
+      ref:
+        description: "Commit to build (the release's)"
+        required: true
+      run_id:
+        description: "Release run whose game-data artifact to use"
+        required: true
+      release_tag:
+        description: "Release to add the package to"
+        required: true
+
+env:
+  MC2_NO_UPDATE_CHECK: "1"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      # the Linux job of the Release run made the game data
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-data
+          path: shared
+          run-id: ${{ inputs.run_id || github.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Install dependencies
+        run: brew install glslang spirv-tools spirv-cross freetype
+
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMC2_SHADER_REQUIRE=msl \
+                -DMC2_VERSION="$VERSION"
+          cmake --build build -j"$(sysctl -n hw.ncpu)"
+
+      - name: Package
+        run: |
+          python3 scripts/package.py --platform macos --build build --game shared/game \
+            --shaders shared/build/shaders_out --version "$VERSION" --out dist
+
+      - name: Test the dmg
+        run: |
+          set -e
+          mnt=$(mktemp -d)
+          hdiutil attach dist/*.dmg -nobrowse -readonly -mountpoint "$mnt"
+          app="$mnt/MechCommander 2.app"
+          codesign --verify --deep --strict "$app"
+          test -d "$app/Contents/Resources/data"
+          for code in $(python3 scripts/check_translations.py --list); do
+            test -s "$app/Contents/Resources/localization/$code/language.ini"
+            test -s "$app/Contents/Resources/localization/$code/strings.tsv"
+          done
+          test -f "$app/Contents/Resources/shaders/compiled/shaders.txt"
+          test -f "$app/Contents/Resources/AppIcon.icns"
+          test -f "$app/Contents/Resources/libmc2res.dylib"
+          status=0
+          "$app/Contents/MacOS/mc2" -version > version.out 2> version.err || status=$?
+          echo "-version: exit $status, stdout: $(cat version.out), stderr: $(cat version.err)"
+          [ "$status" = 0 ]
+          grep -qF "${VERSION#v}" version.out
+          plutil -p "$app/Contents/Info.plist" | grep -E "CFBundleShortVersionString|CFBundleIconFile"
+          hdiutil detach "$mnt"
+
+      # One artifact per file, not zipped (upload-artifact v7, archive: false):
+      # the run page downloads the installer itself. Large uploads sometimes
+      # time out while finalizing; each upload is retried once.
+      - name: Locate packages
+        id: pkg
+        shell: bash
+        run: |
+          echo "dmg=$(ls dist/*.dmg | head -1)" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+      - name: Upload dmg
+        id: up_dmg
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.pkg.outputs.dmg }}
+          archive: false
+          retention-days: 7
+
+      - name: Upload dmg (retry)
+        if: steps.up_dmg.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.pkg.outputs.dmg }}
+          archive: false
+          retention-days: 7
+          overwrite: true
+
+      # Releases: also one zipped bundle per platform for the release job.
+      - name: Upload bundle for the release
+        if: inputs.release_tag == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-macos
+          path: dist/*.*
+          retention-days: 7
+
+      - name: Add the package to the release
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -e
+          cd dist
+          gh release upload "$TAG" *.* --clobber --repo "$GITHUB_REPOSITORY"
+          # SHA256SUMS.txt lists every file of the release
+          gh release download "$TAG" --pattern SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --dir sums
+          for f in *.*; do
+            grep -v "  $f\$" sums/SHA256SUMS.txt > sums/tmp || true
+            mv sums/tmp sums/SHA256SUMS.txt
+            shasum -a 256 "$f" >> sums/SHA256SUMS.txt
+          done
+          cat sums/SHA256SUMS.txt
+          gh release upload "$TAG" sums/SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"

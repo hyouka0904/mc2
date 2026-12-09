@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: CI macOS
+# Separate from ci.yml: GitHub's macOS runners are often unavailable, and a
+# job that never gets one must not turn the main CI run red.
+
+on:
+  # Documentation-only changes skip CI (a push that touches any other file
+  # still runs everything). Use "Run workflow" to force a run.
+  push:
+    paths-ignore:
+      - "**.md"
+      - "doc/**"
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "doc/**"
+  workflow_dispatch:
+
+env:
+  # Tests never ask GitHub for a newer release
+  MC2_NO_UPDATE_CHECK: "1"
+
+jobs:
+  build-macos:
+    # Apple Silicon, Metal through SDL3 GPU. No GPU on the runner for the
+    # game itself: build, unit tests and the .app bundle only.
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: brew install glslang spirv-tools spirv-cross freetype
+
+      - name: Configure
+        # OpenGL is off by default on macOS; shaders must include Metal
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMC2_SHADER_REQUIRE=msl
+
+      - name: Build
+        # -k: compile everything, then list every error at the end
+        run: |
+          set +e
+          cmake --build build -j"$(sysctl -n hw.ncpu)" -- -k 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          echo "::group::Errors"; grep -E "error:|Undefined symbols|ld: " build.log | grep -v "_deps/" | sort -u; echo "::endgroup::"
+          exit $status
+
+      - name: Unit and tool tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Check the app bundle
+        run: |
+          test -x build/mc2.app/Contents/MacOS/mc2
+          test -f build/mc2.app/Contents/Resources/libmc2res.dylib
+          plutil -lint build/mc2.app/Contents/Info.plist
+          status=0
+          build/mc2.app/Contents/MacOS/mc2 -version > version.out 2> version.err || status=$?
+          echo "-version: exit $status, stdout: $(cat version.out), stderr: $(cat version.err)"
+          [ "$status" = 0 ]
+          grep -q "MechCommander 2" version.out
+          vtool -show-build build/mc2.app/Contents/MacOS/mc2 | grep -E "minos 13\.0"
+          if otool -L build/mc2.app/Contents/MacOS/mc2 | grep -iE "sdl|glew|opengl"; then
+            echo "unexpected SDL / OpenGL library in mc2"; exit 1
+          fi
+
+      - name: Upload app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: mc2-macos-build
+          retention-days: 3
+          path: |
+            build/mc2.app
+            build/shaders_out/

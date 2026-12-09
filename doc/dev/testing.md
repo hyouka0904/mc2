@@ -198,7 +198,7 @@ Bugs these flows caught (all fixed):
 
 `.github/workflows/ci.yml` runs on every push / PR, except pushes that only change documentation (`*.md`, `doc/`; use "Run workflow" to force a run):
 
-1. Builds RelWithDebInfo and Debug and runs every CTest test (Linux, with a ccache compiler cache; RelWithDebInfo uploads its binaries before the unit tests so the e2e shards start sooner), and builds and runs the unit tests on Windows (MSVC with Ninja, an sccache compiler cache and cached vcpkg packages) and macOS (Apple Silicon);
+1. Builds RelWithDebInfo and Debug and runs every CTest test (Linux, with a ccache compiler cache; RelWithDebInfo uploads its binaries before the unit tests so the e2e shards start sooner), and builds and runs the unit tests on Windows (MSVC with Ninja, an sccache compiler cache and cached vcpkg packages) and macOS (Apple Silicon, in the separate workflow "CI macOS" so a macOS runner that never comes does not fail CI);
 2. `e2e`, in three shards on three machines: restores the game data cached per upstream commit (fetched from LFS only on a miss), builds the data and the zh-TW patch, then runs `scripts/run_e2e.py --shard N/3` (smoke runs, screenshots, flows, every LAN scenario) and uploads captures, heat maps and logs.
 
 The macOS job also checks the contents of `mc2.app` and runs `mc2 -version`; wrong output or a crash fails the step.

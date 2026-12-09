@@ -34,11 +34,11 @@ git push origin v0.1.0
 
 1. **Linux**：建置、跑單元測試、從 mc2srcdata 建置遊戲資料（必須拿到 Git LFS 的真正影片，不使用測試畫面），產出 AppImage 與 tar.gz。接著從別的目錄、用全新的使用者目錄執行唯讀的 AppImage，以 OpenGL 與 SDL3 GPU 各玩 `mc2_01` 300 幀並檢查截圖不是全黑。
 2. **Windows**：以 MSVC 建置，產出安裝程式與 zip（Visual C++ 執行階段 DLL 一起放在 `mc2.exe` 旁邊）。測試靜默安裝、檢查檔案、執行 `mc2.exe -version`、解除安裝。
-3. **macOS**：建置、產出 dmg（重新 ad-hoc 簽章並產生圖示）。掛載後檢查簽章、檔案與 `mc2 -version`。
+3. **macOS**（`release-macos.yml`，獨立的工作流程，因為 GitHub 的 macOS runner 常常排不到）：建置、產出 dmg（重新 ad-hoc 簽章並產生圖示）。掛載後檢查簽章、檔案與 `mc2 -version`。標籤由 `release.yml` 呼叫它並等它完成；測試版先發佈、再啟動它，排到 runner 後把 dmg 和它的校驗碼加進同一個 release。排不到 runner 只會讓「Release macOS」失敗，不影響「Release」。
 4. 三個平台都通過後，建立一個**草稿** GitHub Release，附上所有安裝包與 `SHA256SUMS.txt`，說明取自 `doc/RELEASE_NOTES.md`。確認無誤後再到 GitHub 上按「Publish」。
 
 遊戲資料和編譯好的著色器（SPIR-V / MSL / HLSL）與平台無關，只在 Linux 建置一次，再交給 Windows 和 macOS 使用。
-**測試版**：在 Actions 頁面手動執行（Actions > Release > Run workflow，選分支），會發佈一個**預發布版** `v<下一個修訂號>-test.<執行編號>`（例如 `v0.1.0` 之後是 `v0.1.1-test.42`），附上安裝包和 `SHA256SUMS.txt`，tag 打在該分支的 commit 上。打開「Receive test versions」的遊戲會提示更新到它；其他人看不到（`releases/latest` 不回傳預發布版，而且 `0.1.1-test.42` 排在 `0.1.1` 之前）。只保留最新 5 個測試版和它們的 tag。選項：`version` 手動指定版本；取消 `publish` 只保留 workflow artifact；取消 `macos` 跳過 macOS（測試版本來就不等 macOS）。修改 `packaging/`、`scripts/package.py` 時，會以 `0.0.0-test` 建置並測試安裝包但不發佈，每個安裝包各自保留為一個 workflow artifact（不再另外壓縮）。Release 另外附上區塊更新用的區塊和清單（見[版本檢查](updates-saves.zh-TW.md#版本檢查)）。
+**測試版**：在 Actions 頁面手動執行（Actions > Release > Run workflow，選分支），會發佈一個**預發布版** `v<下一個修訂號>-test.<執行編號>`（例如 `v0.1.0` 之後是 `v0.1.1-test.42`），附上安裝包和 `SHA256SUMS.txt`，tag 打在該分支的 commit 上。打開「Receive test versions」的遊戲會提示更新到它；其他人看不到（`releases/latest` 不回傳預發布版，而且 `0.1.1-test.42` 排在 `0.1.1` 之前）。只保留最新 5 個測試版和它們的 tag。選項：`version` 手動指定版本；取消 `publish` 只保留 workflow artifact；取消 `macos` 之後不啟動「Release macOS」。修改 `packaging/`、`scripts/package.py` 時，會以 `0.0.0-test` 建置並測試安裝包但不發佈，每個安裝包各自保留為一個 workflow artifact（不再另外壓縮）。Release 另外附上區塊更新用的區塊和清單（見[版本檢查](updates-saves.zh-TW.md#版本檢查)）。
 
 從 `dev` 發佈新的測試版後，一併更新 `README.md`、`README.zh-TW.md` 的測試版版本號與直達連結。
 

@@ -196,7 +196,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 
 `.github/workflows/ci.yml` 在每次 push / PR 時執行；只改文件（`*.md`、`doc/`）的 push 會跳過，要強制執行時在 Actions 頁面按「Run workflow」：
 
-1. 以 RelWithDebInfo 與 Debug 建置並執行全部 CTest 測試（Linux，ccache 編譯快取；RelWithDebInfo 先上傳執行檔再跑單元測試，端對端測試可以早點開始）；Windows（MSVC、Ninja、sccache 編譯快取、vcpkg 套件快取）與 macOS（Apple Silicon）建置並執行單元測試；
+1. 以 RelWithDebInfo 與 Debug 建置並執行全部 CTest 測試（Linux，ccache 編譯快取；RelWithDebInfo 先上傳執行檔再跑單元測試，端對端測試可以早點開始）；Windows（MSVC、Ninja、sccache 編譯快取、vcpkg 套件快取）與 macOS（Apple Silicon，在獨立的工作流程「CI macOS」，排不到 macOS runner 不會讓 CI 失敗）建置並執行單元測試；
 2. `e2e` 分三組在三台機器上跑：遊戲資料依上游 commit 快取（沒有快取時才用 LFS 下載），建置資料和繁中補丁，再執行 `scripts/run_e2e.py --shard N/3`（冒煙測試、截圖、流程、所有聯機情境），上傳截圖、熱度圖和記錄檔。
 
 macOS job 另外檢查 `mc2.app` 的內容，並執行 `mc2 -version`，輸出不對或程式當掉時該步驟失敗。

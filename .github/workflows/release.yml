@@ -4,6 +4,7 @@
 #            AppImage with a fresh user directory (OpenGL and SDL3 GPU)
 #   Windows  installer + zip: silent install, mc2.exe -version, files present
 #   macOS    dmg: mount, signature check, mc2 -version, files present
+#            (release-macos.yml: macOS runners are often unavailable)
 #
 # Pushing a tag v<version> (git tag v0.1.0 && git push origin v0.1.0) also
 # creates a draft GitHub release with the packages; publish it on GitHub
@@ -266,7 +267,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: game-data
-          retention-days: 1
+          # release-macos.yml may wait for a macOS runner
+          retention-days: 3
           path: |
             game/data/
             game/assets/
@@ -435,106 +437,29 @@ jobs:
           retention-days: 7
 
   macos:
+    # Tags only: test pre-releases start release-macos.yml after publishing
     needs: linux
-    if: github.event_name != 'workflow_dispatch' || inputs.macos
-    runs-on: macos-latest
-    timeout-minutes: 60
-    env:
-      VERSION: ${{ needs.linux.outputs.version }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: game-data
-          path: shared
-
-      - name: Install dependencies
-        run: brew install glslang spirv-tools spirv-cross freetype
-
-      - name: Build
-        run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMC2_SHADER_REQUIRE=msl \
-                -DMC2_VERSION="$VERSION"
-          cmake --build build -j"$(sysctl -n hw.ncpu)"
-
-      - name: Package
-        run: |
-          python3 scripts/package.py --platform macos --build build --game shared/game \
-            --shaders shared/build/shaders_out --version "$VERSION" --out dist
-
-      - name: Test the dmg
-        run: |
-          set -e
-          mnt=$(mktemp -d)
-          hdiutil attach dist/*.dmg -nobrowse -readonly -mountpoint "$mnt"
-          app="$mnt/MechCommander 2.app"
-          codesign --verify --deep --strict "$app"
-          test -d "$app/Contents/Resources/data"
-          for code in $(python3 scripts/check_translations.py --list); do
-            test -s "$app/Contents/Resources/localization/$code/language.ini"
-            test -s "$app/Contents/Resources/localization/$code/strings.tsv"
-          done
-          test -f "$app/Contents/Resources/shaders/compiled/shaders.txt"
-          test -f "$app/Contents/Resources/AppIcon.icns"
-          test -f "$app/Contents/Resources/libmc2res.dylib"
-          status=0
-          "$app/Contents/MacOS/mc2" -version > version.out 2> version.err || status=$?
-          echo "-version: exit $status, stdout: $(cat version.out), stderr: $(cat version.err)"
-          [ "$status" = 0 ]
-          grep -qF "${VERSION#v}" version.out
-          plutil -p "$app/Contents/Info.plist" | grep -E "CFBundleShortVersionString|CFBundleIconFile"
-          hdiutil detach "$mnt"
-
-      # One artifact per file, not zipped (upload-artifact v7, archive: false):
-      # the run page downloads the installer itself. Large uploads sometimes
-      # time out while finalizing; each upload is retried once.
-      - name: Locate packages
-        id: pkg
-        shell: bash
-        run: |
-          echo "dmg=$(ls dist/*.dmg | head -1)" >> "$GITHUB_OUTPUT"
-          cat "$GITHUB_OUTPUT"
-
-      - name: Upload dmg
-        id: up_dmg
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          path: ${{ steps.pkg.outputs.dmg }}
-          archive: false
-          retention-days: 7
-
-      - name: Upload dmg (retry)
-        if: steps.up_dmg.outcome == 'failure'
-        uses: actions/upload-artifact@v7
-        with:
-          path: ${{ steps.pkg.outputs.dmg }}
-          archive: false
-          retention-days: 7
-          overwrite: true
-
-      # Releases: also one zipped bundle per platform for the release job.
-      - name: Upload bundle for the release
-        if: startsWith(github.ref, 'refs/tags/v') || env.PUBLISH == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: packages-macos
-          path: dist/*.*
-          retention-days: 7
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/release-macos.yml
+    with:
+      version: ${{ needs.linux.outputs.version }}
 
   release:
-    # Tags: all three platforms. Test pre-releases: Linux and Windows are
-    # enough (macOS runners are often unavailable).
+    # Tags: all three platforms. Test pre-releases: Linux and Windows; the
+    # macOS package is added afterwards by release-macos.yml.
     needs: [linux, windows, macos]
     if: >-
       always() && needs.linux.result == 'success' && needs.windows.result == 'success' &&
       ((startsWith(github.ref, 'refs/tags/v') && needs.macos.result == 'success') ||
-       (github.event_name == 'workflow_dispatch' && inputs.publish && needs.macos.result != 'failure'))
+       (github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: write
+      actions: write
     env:
       VERSION: ${{ needs.linux.outputs.version }}
     steps:
@@ -582,3 +507,12 @@ jobs:
               echo "removing $tag"
               gh release delete "$tag" --yes --cleanup-tag
             done
+
+      - name: Start the macOS package
+        # a run that never gets a macOS runner stays out of this one
+        if: github.event_name == 'workflow_dispatch' && inputs.macos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run release-macos.yml --ref "$GITHUB_REF_NAME" \
+            -f version="$VERSION" -f ref="$GITHUB_SHA" -f run_id="$GITHUB_RUN_ID" -f release_tag="v$VERSION"
