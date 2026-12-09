@@ -1070,9 +1070,9 @@ def main():
                             button(start_frame, START_GAME_ID))
         if effects:
             # alone with burning units: the mission ends by itself, then Next
-            # on the stats screen (the end is not known in advance: try twice)
+            # on the stats screen ('button' holds until it is shown)
             script = (host_room_script() + prepare_mech(1700) + button(3200, START_GAME_ID) +
-                      button(9000, NEXT_ID) + button(10500, NEXT_ID))
+                      button(9000, NEXT_ID))
             host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display,
                                    {"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_BURN": "1"},
                                    captures="6500,8900,11900")
@@ -1094,8 +1094,9 @@ def main():
             host, host_dir = start("host", script, 11000, game_dir, out, args.renderer, display,
                                    {"MC2_GAME_MODE": "coop"}, captures="3300,6000,8750,9800,10900")
         elif gamemods:
-            # Start holds until both players are ready
-            script = host_room_script() + prepare_mech(1700) + button(3000, START_GAME_ID)
+            # both Start clicks fall after both players prepared and must do
+            # nothing (Start stays disabled: clicks by position)
+            script = host_room_script() + prepare_mech(1700) + click(4600, *START_GAME) + click(5200, *START_GAME)
             host, host_dir = start("host", script, 6500, game_dir, out, args.renderer, display,
                                    {"MC2_NET_LOG": "2"}, captures="5300",
                                    user_text={"mods.cfg": "[mods]\nstarter_kit = on\n"})
@@ -1114,9 +1115,12 @@ def main():
                                    env, captures="1480,1770,2470,2770,2870,8500")
         elif abort:
             # the mission runs from about frame 9200; Next on the stats screen
+            # the host stays until the client has gone, so that the client's
+            # return to the room is not cut short by the host's goodbye
             script = (host_preparation + ["10600 key Escape"] + click(10700, *PAUSE_ABORT) +
-                      click(10800, *DIALOG_YES) + button(11800, NEXT_ID))
-            host, host_dir = start("host", script, 13000, game_dir, out, args.renderer, display, {},
+                      click(10800, *DIALOG_YES) + button(11800, NEXT_ID) +
+                      wait(11900, "[net] peer 0 disconnected") + ["11930 quit"])
+            host, host_dir = start("host", script, 15000, game_dir, out, args.renderer, display, {},
                                    captures="10750,10850,11700,12900")
         elif hostlost:
             # killed below once its mission runs (from about frame 9200)
@@ -1160,7 +1164,7 @@ def main():
             statuses["host"] = host.wait(timeout=max(1, deadline - time.time()))
             # the original game keeps its two-player rule
             classic, classic_dir = start("classic", host_room_script() + prepare_mech(1700) +
-                                         button(3200, START_GAME_ID), 4200, game_dir, out, args.renderer,
+                                         click(3200, *START_GAME), 4200, game_dir, out, args.renderer,
                                          display, {}, captures="3400")
             statuses["classic"] = classic.wait(timeout=max(1, deadline - time.time()))
         elif version_test:

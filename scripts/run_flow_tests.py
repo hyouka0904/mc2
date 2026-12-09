@@ -280,7 +280,7 @@ FLOWS["solo_mission"] = {
     "args": [],
     "seed_from": "campaign",
     "script": menu(600, "solo") + click(710, 720, 560) + button(1010, NEXT_ID) +
-              button(1210, NEXT_ID) + button(1410, NEXT_ID),
+              button(1210, NEXT_ID) + click(1410, *NEXT),
     "frames": 1900,
 }
 # Multiplayer connection type: Back returns to the main menu; System > Back
