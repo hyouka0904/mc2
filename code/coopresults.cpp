@@ -11,7 +11,9 @@
 #include "statsicons.h"
 #include "coop/coopmission.h"
 #include "../res/resource.h"
+#include "gos_env.h"
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 extern float scenarioTime;
@@ -153,6 +155,18 @@ void Begin (void) {
 			c.value[STAT_DEALT] = matchstats::DamageDealt(i);
 			c.value[STAT_TAKEN] = matchstats::DamageTaken(i);
 		}
+	// tests: more players than the machines in the test, to see the layout
+	// of five to eight cards; the copies get different numbers
+	if (const char* env = gos_Env(GosEnv::RESULTS_TEST_PLAYERS)) {
+		const long want = atol(env);
+		for (long c = numCards; (c < want) && (c < MAX_MC_PLAYERS) && numCards; c++) {
+			cards[c] = cards[c % numCards];
+			for (long k = 0; k < STAT_COUNT; k++)
+				cards[c].value[k] = cards[c].value[k] * (c + 1) + c * (k + 1);
+		}
+		if ((want > numCards) && numCards)
+			numCards = (want < MAX_MC_PLAYERS) ? want : MAX_MC_PLAYERS;
+	}
 	GiveAwards();
 	const coop::CoopResult& result = coop::LastCoopResult();
 	fprintf(stderr, "[results] shown: %s, %ld players\n", result.valid ? (result.success ? "success" : "failed")
@@ -260,7 +274,11 @@ void Render (void) {
 		const long tx = x + 22 + isz;
 		TextId(twoRows ? fontMedium : fontLarge, kAwardTitle[card.award], tx, ay + (twoRows ? 2 : 6), x + cw - 12 - tx,
 			0xffffbe46, 0);
-		TextId(fontSmall, kAwardLine[card.award], tx, ay + (twoRows ? 19 : 29), x + cw - 12 - tx, 0xffd2be96, 0);
+		// small cards: the line only when it fits on one line (it would run
+		// over the box)
+		cLoadString(kAwardLine[card.award], buf, sizeof(buf));
+		if (!twoRows || ((long)fontSmall.width(buf) <= x + cw - 12 - tx))
+			Text(fontSmall, buf, tx, ay + (twoRows ? 19 : 29), x + cw - 12 - tx, 0xffd2be96, 0);
 
 		// the numbers: five rows; two rows of cards show them two per line
 		const long sy = ay + ah + 10;

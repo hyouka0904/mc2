@@ -719,12 +719,19 @@ def check_effects(host_dir, host_status):
     if end != -1 and "[net] room screen" not in log[end:]:
         problems.append("host did not return to the room")
     # new modes end on their own results screen: one card per player, each
-    # with an award (the host lost its only mech to the fire)
-    if "[results] shown: lost, 1 players" not in log:
-        problems.append("the new-mode results screen was not shown")
-    elif not re.search(r"\[results\] player 0 kills \d+ mech kills \d+ losses [1-9]\d* "
-                       r"dealt \d+ taken \d+ award \w+", log):
-        problems.append("the results card of player 0 is missing or has no award")
+    # with an award (the host lost its only mech to the fire). The host's card
+    # is copied to eight (MC2_RESULTS_TEST_PLAYERS) with growing numbers: the
+    # two-row layout, and every award once (Wingman for the rest)
+    cards = re.findall(r"\[results\] player (\d+) kills (\d+) mech kills (\d+) losses (\d+) "
+                       r"dealt (\d+) taken (\d+) award (\w+)", log)
+    if "[results] shown: lost, 8 players" not in log:
+        problems.append("the new-mode results screen was not shown with eight cards")
+    elif len(cards) != 8 or cards[0][0] != "0" or int(cards[0][3]) < 1:
+        problems.append("results cards: %s" % cards)
+    else:
+        awards = sorted(c[6] for c in cards)
+        if awards != sorted(["kills", "mech_kills", "dealt", "taken", "survivor", "wingman", "wingman", "wingman"]):
+            problems.append("results awards: %s" % awards)
     return problems
 
 
@@ -943,6 +950,24 @@ def check_mission(host_dir, client_dir):
         # the results screen's co-op lines (MCMSG_COOP_RESULT on the client)
         if "[coop] result: success, objectives 5/5, optional 0/2, rating B" not in text:
             problems.append("%s lacks the co-op result (success, 5/5, 0/2, B)" % what)
+        # the new-mode results screen: a card for each of the two players
+        if "[results] shown: success, 2 players" not in text:
+            problems.append("%s did not show the results screen with two players" % what)
+    # both machines show the same cards: numbers and awards; each award once
+    # (Wingman excepted), and the host's kills win it the kills award
+    card = r"\[results\] player (\d+) kills (\d+) mech kills (\d+) losses (\d+) dealt (\d+) taken (\d+) award (\w+)"
+    h_cards, c_cards = re.findall(card, host_log), re.findall(card, client_log)
+    if sorted(c[0] for c in h_cards) != ["0", "1"]:
+        problems.append("host results cards are for players %s" % [c[0] for c in h_cards])
+    elif h_cards != c_cards:
+        problems.append("results cards differ: host %s, client %s" % (h_cards, c_cards))
+    else:
+        awards = [c[6] for c in h_cards if c[6] != "wingman"]
+        if len(awards) != len(set(awards)):
+            problems.append("an award went to two players: %s" % h_cards)
+        kills = {c[0]: int(c[1]) for c in h_cards}
+        if kills["0"] > kills["1"] and dict((c[0], c[6]) for c in h_cards)["0"] != "kills":
+            problems.append("player 0 has the most kills but not the kills award: %s" % h_cards)
     # the first reinforcements leave their staging point (6300, -1100) once
     # objective 0 is done
     start = h_units[common[0]]
@@ -1126,7 +1151,9 @@ def main():
                       wait(3300, "[net] mission over") + button(3400, NEXT_ID) +
                       wait(3500, "[net] room screen") + ["3600 quit"])
             host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display,
-                                   {"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_BURN": "1"},
+                                   {"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_BURN": "1",
+                                    # eight results cards (two rows) from the one player
+                                    "MC2_RESULTS_TEST_PLAYERS": "8"},
                                    captures="6000")
         elif genmap:
             # alone on the generated map (scripts/genmap_poc.py): the enemy

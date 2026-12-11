@@ -48,7 +48,8 @@
 	/* tests: co-op */ \
 	X(COOP_TEST_OBJECTIVES,   "seconds between automatic objective completions") \
 	X(COOP_TEST_BURN,         "set: drain the units' ammo 20 s into a new-mode mission (ammo tests)") \
-	X(COOP_TEST_SUPPLY,       "seconds after which the supply depot counts as captured")
+	X(COOP_TEST_SUPPLY,       "seconds after which the supply depot counts as captured") \
+	X(RESULTS_TEST_PLAYERS,   "new-mode results screen: copy the cards up to this many players (layout tests)")
 
 enum class GosEnv {
 #define GOS_ENV_ENUM(name, purpose) name,

@@ -640,11 +640,14 @@ FLOWS["rain_mission"] = {
 # A newer release on a local server (MC2_UPDATE_URL): the main menu shows
 # the notice; clicking it opens the update dialog, Later closes it
 UPDATE_NOTICE = (117, 500)
+# the notice shows once the update check (a thread) has answered, which under
+# load can come after frame 1200: wait for its line before the click
+NOTICE_SHOWN = wait(1190, "update check: version 9.9.9 is available")
 DIALOG_NO_ID = 8
 FLOWS["update_notice"] = {
     "args": [],
     "update_release": "9.9.9",
-    "script": click(1200, *UPDATE_NOTICE) + button(1400, DIALOG_NO_ID),
+    "script": NOTICE_SHOWN + click(1200, *UPDATE_NOTICE) + button(1400, DIALOG_NO_ID),
     "frames": 1600,
     "expect": ["update check: version 9.9.9 is available", "[update] dialog 1 for 9.9.9",
                "[update] dialog 1: no"],
@@ -675,7 +678,7 @@ FLOWS["update_install"] = {
     "update_release": "9.9.9",
     "update_package": True,
     "quits": True,  # the new version starts by itself
-    "script": click(1200, *UPDATE_NOTICE) + click(1400, *DIALOG_YES_LEFT) +
+    "script": NOTICE_SHOWN + click(1200, *UPDATE_NOTICE) + click(1400, *DIALOG_YES_LEFT) +
               click(1900, *DIALOG_YES_LEFT),
     "frames": 2400,
     "expect": ["[update] dialog 1: yes", "[update] dialog 2 for 9.9.9", "[update] dialog 2: yes",
@@ -699,7 +702,7 @@ FLOWS["update_bad_package"] = {
     "update_release": "9.9.9",
     "update_package": True,
     "bad_sum": True,
-    "script": click(1200, *UPDATE_NOTICE) + click(1400, *DIALOG_YES_LEFT) +
+    "script": NOTICE_SHOWN + click(1200, *UPDATE_NOTICE) + click(1400, *DIALOG_YES_LEFT) +
               button(1900, DIALOG_NO_ID),
     "frames": 2100,
     "expect": ["[update] dialog 1: yes", "checksum does not match", "[update] dialog 3 for 9.9.9",

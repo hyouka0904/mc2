@@ -128,7 +128,11 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan＋UBSan：見 `doc/dev/testing.zh-TW.md`「記憶體與未定義行為檢查」（Debug、`-fno-sanitize-recover`，執行加 `ASAN_OPTIONS=detect_leaks=0`；同時跑太多聯機情境會記憶體不足，一次 3 個）。
 
-## 最近一次結果（2026-12-09）
+## 最近一次結果（2026-12-11）
+
+- 結算畫面多人測試：`mission` 情境檢查兩台都顯示 2 張卡、數字和稱號一致、稱號不重複；`effects` 用 `MC2_RESULTS_TEST_PLAYERS=8` 把卡片複製到 8 張，檢查兩列排版和 6 種稱號各給一次。看 3、5、6、8 人截圖時發現英文窄卡片的稱號說明換行壓到框線和數據，改成放不下一行就省略（繁中原本就放得下）。另修流程 `update_notice`、`update_install`、`update_bad_package` 在全套並行時偶發失敗：更新檢查的結果比第 1200 幀的點擊晚到，改成先等 log 再點。全套 e2e 通過（update_notice 修正前偶發失敗 1 次），ctest 35/35。
+
+## 之前的結果（2026-12-09）
 
 - 修（ASan＋UBSan 版跑聯機時 Debug 的 SPEW 抓到）：`data/sound/noise.pak`（無線電訊息前後的雜訊）是上游從原版直接複製、沒轉成 zlib 的原版 LZ 格式，這個移植一直解不開（Release 版靜悄悄回傳 0，雜訊從來沒播過）。全部 6241 個壓縮封包只有這 4 個。把原版組合語言的 LZW 解碼改寫成 C（`LZDecompOriginal`，限制在來源和目的緩衝區內），zlib 解不出預期長度時改用它。單元測試 `unit_lz`。全套 e2e 25 項、ctest 35/35；ASan 版 effects、battle、coop 無 sanitizer 報告。
 
