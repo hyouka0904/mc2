@@ -1104,8 +1104,12 @@ void MainMenu::setHostLeftDlg( const char* playerName )
 	char formatStr[256];
 
 	// F14: the mission still runs on the host: offer to go back
-	if ( !( MPlayer && (MPlayer->commanderID >= 0) && (MPlayer->commanderID < MAX_MC_PLAYERS)
-		&& MPlayer->playerInfo[MPlayer->commanderID].booted ) && mprejoin::Load( NULL ) )
+	// kicked: in the room the slot says so; from a mission, closeSession has
+	// cleared the slot and kickedByHost remembers it (F15)
+	const bool kicked = MPlayer && ( MPlayer->kickedByHost
+		|| ( (MPlayer->commanderID >= 0) && (MPlayer->commanderID < MAX_MC_PLAYERS)
+			 && MPlayer->playerInfo[MPlayer->commanderID].booted ) );
+	if ( !kicked && mprejoin::Load( NULL ) )
 	{
 		fprintf( stderr, "mp: host lost dialog (reconnect offered)\n" );
 		if ( MPlayer )
@@ -1127,11 +1131,11 @@ void MainMenu::setHostLeftDlg( const char* playerName )
 					IDS_DIALOG_OK, IDS_DIALOG_OK );
 	LogisticsOneButtonDialog::instance()->setText( formatStr );
 
-	if ( MPlayer && (MPlayer->commanderID >= 0) && (MPlayer->commanderID < MAX_MC_PLAYERS)
-		&& MPlayer->playerInfo[MPlayer->commanderID].booted )
+	if ( kicked )
 	{
 		LogisticsOneButtonDialog::instance()->setText( IDS_MP_PLAYER_KICKED,
 					IDS_DIALOG_OK, IDS_DIALOG_OK );
+		fprintf( stderr, "mp: kicked dialog\n" );
 
 	}
 	LogisticsOneButtonDialog::instance()->begin();

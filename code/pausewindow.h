@@ -84,6 +84,14 @@ class PauseWindow
 		bool		bPromptToQuit;
 		bool		bPromptToAbort;
 
+		// F15: the host's Kick Player (on the Quick Save button, unused in
+		// multiplayer); one confirmation per player in turn
+		bool		bPromptToKick;
+		long		kickTarget;
+		long		saveTextID;
+		long		nextKickTarget( long after ) const;
+		bool		promptKick( long after );
+
 };
 
 

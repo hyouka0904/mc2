@@ -33,6 +33,7 @@ The chat recipient menu offers everyone, your team or one player. Select the rec
 - Everything else works as in single player; press **F1** for the full hotkey list.
 - If a player drops, the host's AI takes over their units; if the host drops, the mission ends for everyone.
 - A dropped player can come back: the game offers **Reconnect** (it keeps trying for a minute), and after a crash or restart the main menu asks whether to go back. You load the mission again and get your units back in their current state; the battle never stops for it. Camera, selection and groups start fresh. Saying no or Leave ends it; the AI keeps your units.
+- The host can remove a player during the mission: **Esc** → **Kick Player** (where Quick Save is in single player), then **Remove** for the player named, or **Next** for the next one. The AI takes over their units and they cannot come back to that mission.
 
 ## Finding your IP address
 

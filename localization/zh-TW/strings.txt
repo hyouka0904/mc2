@@ -2296,3 +2296,8 @@ IDS_MP_REJOIN_LEAVE	離開
 IDS_MP_REJOIN_NO	不要
 IDS_MP_REJOINING	正在重新連線…（剩 %d 秒）
 IDS_MP_REJOIN_FAILED	無法回到遊戲：主機已關閉，或任務已經結束。
+IDS_MP_KICK_PLAYER	踢出玩家
+IDS_MP_KICK_PROMPT	要把 %s 移出遊戲嗎？他的部隊會交給 AI，他不能再回到這場任務。
+IDS_MP_KICK_NEXT	下一位
+IDS_MP_KICK_YES	移出
+IDS_MP_PLAYER_KICKED_AI	%s 被房主移出遊戲，AI 接管其部隊。

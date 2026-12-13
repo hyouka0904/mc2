@@ -54,6 +54,9 @@ PauseWindow::PauseWindow()
 	currentTime = 0;
 	objectivesAlreadyOn = 0;
 	bPromptToQuit = bPromptToAbort = 0;
+	bPromptToKick = 0;
+	kickTarget = -1;
+	saveTextID = 0;
 
 }
 
@@ -71,6 +74,23 @@ PauseWindow::~PauseWindow()
 
 void PauseWindow::update()
 {
+	if ( bPromptToKick )
+	{
+		LogisticsOKDialog::instance()->update();
+		if ( !LogisticsOKDialog::instance()->isDone() )
+			return;
+		const bool yes = LogisticsOKDialog::instance()->getStatus() == LogisticsScreen::YES;
+		bPromptToKick = 0;
+		if ( yes && MPlayer && MPlayer->isHost() )
+		{
+			MC2Player* player = MPlayer->getPlayerInfo( kickTarget );
+			if ( player && IsPresentPlayer( *player ) )
+				MPlayer->bootPlayer( player->player );
+		}
+		else if ( !yes )
+			promptKick( kickTarget );	// the next player, if any
+		return;
+	}
 	if ( bPromptToQuit || bPromptToAbort )
 	{
 		LogisticsOKDialog::instance()->update();
@@ -254,8 +274,51 @@ void PauseWindow::update()
 	if ( MPlayer )
 	{
 		buttons[OPTIONS].disable( true );
+		// the host's Kick Player sits on the Quick Save button
+		if ( !saveTextID )
+			saveTextID = buttonData[SAVE].textID;
+		if ( MPlayer->isHost() )
+		{
+			buttonData[SAVE].textID = IDS_MP_KICK_PLAYER;
+			buttons[ SAVE ].disable( nextKickTarget( -1 ) < 0 );
+		}
 	}
+	else if ( saveTextID )
+		buttonData[SAVE].textID = saveTextID;
 	
+}
+
+long PauseWindow::nextKickTarget( long after ) const
+{
+	if ( !MPlayer || !MPlayer->isHost() )
+		return -1;
+	for ( long cid = after + 1; cid < MAX_MC_PLAYERS; cid++ )
+	{
+		if ( cid == MPlayer->commanderID )
+			continue;
+		const MC2Player* player = MPlayer->getPlayerInfo( cid );
+		if ( player && IsPresentPlayer( *player ) )
+			return cid;
+	}
+	return -1;
+}
+
+bool PauseWindow::promptKick( long after )
+{
+	kickTarget = nextKickTarget( after );
+	if ( kickTarget < 0 )
+		return false;
+	const bool more = nextKickTarget( kickTarget ) > -1;
+	char format[512];
+	char text[1024];
+	cLoadString( IDS_MP_KICK_PROMPT, format, 511 );
+	snprintf( text, sizeof(text), format, MPlayer->getPlayerInfo( kickTarget )->name );
+	LogisticsOKDialog::instance()->setText( IDS_MP_KICK_PROMPT, more ? IDS_MP_KICK_NEXT : IDS_DIALOG_NO, IDS_MP_KICK_YES );
+	LogisticsOKDialog::instance()->setText( text );
+	LogisticsOKDialog::instance()->begin();
+	bPromptToKick = true;
+	fprintf( stderr, "mp: kick prompt for commander %ld\n", kickTarget );
+	return true;
 }
 
 void PauseWindow::render()
@@ -284,7 +347,7 @@ void PauseWindow::render()
 		0xff5c96c2, 0, 3 );
 		
 
-	if ( bPromptToQuit || bPromptToAbort )
+	if ( bPromptToQuit || bPromptToAbort || bPromptToKick )
 	{
 		LogisticsOKDialog::instance()->render();
 	}
@@ -382,7 +445,14 @@ void PauseWindow::handleClick( int id )
 		}
 		break;
 	case SAVE:
-		if (!MPlayer && !LogisticsData::instance->isSingleMission())
+		if (MPlayer && MPlayer->isHost())
+		{
+			if ( promptKick( -1 ) )
+				sound = LOG_MAINMENUBUTTON;
+			else
+				sound = INVALID_GUI;
+		}
+		else if (!MPlayer && !LogisticsData::instance->isSingleMission())
 			saveInMissionSave = true;
 		else
 			sound = INVALID_GUI;

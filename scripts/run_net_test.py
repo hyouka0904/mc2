@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|reconnect|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress|gamemods|groupspeed]
+                    [--scenario battle|logistics|version|away|rejoin|reconnect|kick|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress|gamemods|groupspeed]
                     [--language CODE]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
@@ -58,6 +58,10 @@ screen back to the room.
 --scenario hostlost: as battle, then the host's game is killed during the
 mission. The client must leave the mission by itself and offer to reconnect
 on the main menu (F14; client/capture_*.png).
+--scenario kick: as battle; the host opens the pause menu, presses Kick
+Player (the Quick Save button in multiplayer) and confirms (F15). The client
+must leave the mission with the kicked dialog and no reconnect offer or
+ticket; the host plays on.
 --scenario solo: the host opens a co-op room (MC2_GAME_MODE=coop, a new
 mode with no menu entry yet) and starts alone, with no client at all. The
 mission must keep running (one team is not "last team standing"); after
@@ -152,6 +156,7 @@ CLIENT_MOVE_TO = (300, 200)   # mission: terrain up and left of the screen centr
 CLIENT_STRIKE_AT = (400, 250)  # mission: where the client's air strike lands
 START_GAME = (643, 488)       # room: Start game while disabled (must do nothing)
 PAUSE_ABORT = (728, 234)      # in-mission pause menu: Abort
+PAUSE_KICK = (728, 153)       # in-mission pause menu, host in multiplayer: Kick Player (F15)
 DIALOG_YES = (474, 394)       # abort confirmation: Yes
 
 # Set in main(): each run uses its own UDP port (MC2_NET_TEST_PORT), so
@@ -162,7 +167,7 @@ RUN = {"port": 27015, "args": FAST_ARGS, "language": None, "language_games": ()}
 # Every scenario; scripts/run_e2e.py runs them all
 SCENARIOS = ("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo",
              "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission", "genmap", "stress",
-             "gamemods", "groupspeed", "reconnect")
+             "gamemods", "groupspeed", "reconnect", "kick")
 # the maps scripts/genmap_poc.py writes (--stress 120)
 NEEDS_GENERATED_MAPS = ("genmap", "stress")
 
@@ -720,6 +725,37 @@ def check_hostlost(client_dir, client_status):
     return problems
 
 
+def check_kick(host_dir, client_dir, host_status, client_status):
+    problems = []
+    logs = {}
+    for name, d, status in (("host", host_dir, host_status), ("client", client_dir, client_status)):
+        logs[name] = open(os.path.join(d, "game.log"), errors="replace").read()
+        if status != 0:
+            problems.append("%s exit status %s" % (name, status))
+        problems += ["%s log has %r" % (name, b) for b in FORBIDDEN if b in logs[name]]
+    for expect in ("mp: kick prompt for commander 1", "[net] booted commander 1 from the mission"):
+        if expect not in logs["host"]:
+            problems.append("host log lacks %r" % expect)
+    for expect in ("[net] mission setup 4 from commander 0", "mp: kicked dialog"):
+        if expect not in logs["client"]:
+            problems.append("client log lacks %r" % expect)
+    if "rejoin dialog" in logs["client"] or "reconnect offered" in logs["client"]:
+        problems.append("the kicked client was offered to reconnect")
+    if os.path.exists(os.path.join(client_dir, "User Data", "MechCommander2", "rejoin.cfg")):
+        problems.append("the kicked client kept its rejoin ticket")
+    # the host plays on after the kick, the client's units still in its roster
+    seconds = {}
+    for line in open(os.path.join(host_dir, "state.txt"), errors="replace"):
+        parts = line.split()
+        if len(parts) >= 2 and parts[0].isdigit():
+            seconds.setdefault(int(parts[0]), set()).add(parts[1])
+    if seconds and max(seconds) - min(seconds) < 15:
+        problems.append("the host's mission ran only %d seconds" % (max(seconds) - min(seconds)))
+    if seconds and len(seconds[max(seconds)]) < len(seconds[min(seconds)]):
+        problems.append("units left the host's roster after the kick")
+    return problems
+
+
 def check_solo(host_dir, host_status):
     problems = []
     log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
@@ -1208,6 +1244,7 @@ def main():
         abort = args.scenario == "abort"
         hostlost = args.scenario == "hostlost"
         reconnect = args.scenario == "reconnect"
+        kick = args.scenario == "kick"
         solo = args.scenario == "solo"
         effects = args.scenario == "effects"
         genmap = args.scenario == "genmap"
@@ -1308,6 +1345,16 @@ def main():
                       click(f + 800, *DIALOG_YES) + button(f + 1800, NEXT_ID) +
                       wait(f + 1900, "[net] peer 0 disconnected") + ["%d quit" % (f + 1930)])
             host, host_dir = start("host", script, 15000, game_dir, out, args.renderer, display, {})
+        elif kick:
+            # kick the client 300 frames after both loaded the mission, then
+            # play on with its units under the AI
+            f = start_frame + 100
+            script = (host_preparation + wait(f, "[net] mission setup 4 from commander 1") +
+                      ["%d key Escape" % (f + 300)] + click(f + 400, *PAUSE_KICK) +
+                      wait(f + 450, "mp: kick prompt for commander 1") + click(f + 500, *DIALOG_YES) +
+                      wait(f + 850, "[net] booted commander 1") + ["%d quit" % (f + 1700)])
+            host, host_dir = start("host", script, 15000, game_dir, out, args.renderer, display,
+                                   {"MC2_NET_TEST_CHARGE": "1"}, captures="%d" % (f + 460))
         elif hostlost:
             # killed below once its mission runs (from about frame 9200)
             host, host_dir = start("host", host_preparation, 20000, game_dir, out, args.renderer, display, {})
@@ -1382,6 +1429,12 @@ def main():
             # killed below some seconds into the mission
             script = join_room_script() + prepare_mech(2200) + wait(3400, MISSION_STARTED)
             client, client_dir = start("client", script, 30000, game_dir, out, args.renderer, display, {})
+        elif kick:
+            # leave once the kicked dialog is shown
+            script = (join_room_script() + prepare_mech(2200) + wait(3400, MISSION_STARTED) +
+                      wait(3401, "mp: kicked dialog") + ["3500 quit"])
+            client, client_dir = start("client", script, 14000, game_dir, out, args.renderer, display, {},
+                                       captures="3450")
         elif hostlost:
             # leave once the lost host's dialog is shown
             script = (join_room_script() + prepare_mech(2200) + wait(3400, MISSION_STARTED) +
@@ -1509,6 +1562,8 @@ def main():
         problems = check_version(host_dir, client_dir, statuses["host"], statuses["client"])
     elif hostlost:
         problems = check_hostlost(client_dir, statuses["client"])
+    elif args.scenario == "kick":
+        problems = check_kick(host_dir, client_dir, statuses["host"], statuses["client"])
     elif args.scenario == "reconnect":
         problems = check_reconnect(host_dir, client2_dir, statuses["host"], statuses["client2"])
     elif args.scenario == "groupspeed":

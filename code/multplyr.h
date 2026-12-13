@@ -1638,6 +1638,7 @@ class MultiPlayer {
 		bool				rejoining;						// client: this join came back into a mission
 		bool				rejoinLoading;					// client: the mission is not loaded yet
 		bool				rejoinSynced;					// client: the host's snapshot arrived
+		bool				kickedByHost;					// client: the host removed us (F15); outlives closeSession
 
 		long beginSessionScan (char* ipAddress, bool persistent = true);
 

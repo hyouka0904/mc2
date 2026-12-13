@@ -399,6 +399,7 @@ void MultiPlayer::init (void) {
 	nextSpawnVehicle = -1;
 	forcedRosterIndex = -1;
 	wantRejoinCID = -1;
+	kickedByHost = false;
 
 	missionSettings.defaultCBills = 150000;
 	missionSettings.resourcePoints = 0;
@@ -964,6 +965,7 @@ long MultiPlayer::beginJoin (MC2Session* session, char* playerName) {
 	closeSession();
 	wantRejoinToken = token;
 	wantRejoinCID = cid;
+	kickedByHost = false;
 	if (!net)
 		net = new GosNetSession;
 	if (!net->join(session->address, NetPort()))
@@ -1102,8 +1104,15 @@ long MultiPlayer::bootPlayer (NETPLAYER bootedPlayer) {
 	MCMSG_LeaveSession msg;
 	msg.subType = 1;
 	msg.commanderID = (char)cid;
-	sendMessage(bootedPlayer, &msg, sizeof(msg), true);
+	// in the mission everyone hears it (their chat says the host removed
+	// them); the AI keeps the units and the player may not come back (F15)
+	const bool inMission = (mode == MULTIPLAYER_MODE_LOADING) || (mode == MULTIPLAYER_MODE_MISSION);
+	sendMessage(inMission ? 0 : bootedPlayer, &msg, sizeof(msg), true);
 	playerInfo[cid].booted = true;
+	rejoinTokens[cid] = 0;
+	rejoinStage[cid] = REJOIN_NONE;
+	if (inMission)
+		fprintf(stderr, "[net] booted commander %ld from the mission\n", cid);
 	net->disconnect(NetPlayerToPeer(bootedPlayer));
 	return(MPLAYER_NO_ERR);
 }
@@ -1710,7 +1719,8 @@ void MultiPlayer::handlePlayerLeftSession (NETPLAYER leftPlayer) {
 	char text[512];
 	// in the mission the AI takes over their units, and they may come back (F14)
 	const bool inMission = (mode == MULTIPLAYER_MODE_LOADING) || (mode == MULTIPLAYER_MODE_MISSION);
-	cLoadString(inMission ? IDS_MP_PLAYER_DROPPED_AI : IDS_PLAYER_LEFT, format, 255);
+	cLoadString(inMission ? (playerInfo[cid].booted ? IDS_MP_PLAYER_KICKED_AI : IDS_MP_PLAYER_DROPPED_AI) : IDS_PLAYER_LEFT,
+				format, 255);
 	sprintf(text, format, playerInfo[cid].name);
 	addLocalChat(cid, text, true, false);
 	if (iAmHost)
@@ -2246,8 +2256,12 @@ void MultiPlayer::handleLeaveSession (NETPLAYER sender, MCMSG_LeaveSession* msg)
 		return;
 	if (msg->subType == 1) {
 		// booted
-		playerInfo[cid].leftSession = true;
 		playerInfo[cid].booted = true;
+		if (cid == commanderID) {
+			playerInfo[cid].leftSession = true;
+			kickedByHost = true;
+			mprejoin::Forget();	// not coming back to this one (F15)
+		}
 		return;
 	}
 	handlePlayerLeftSession(playerInfo[cid].player);

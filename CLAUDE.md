@@ -27,7 +27,7 @@ MC2_PLACEHOLDER_MOVIES=1 scripts/prepare_game_dir.sh build mc2srcdata game   # d
 timeout 1500 python3 scripts/run_e2e.py game --srcdata ../mc2srcdata   # every e2e suite below, in parallel
 scripts/run_screenshot_tests.py game shots [--renderer gpu] [--update]
 scripts/run_flow_tests.py game --renderer gl [--only <flow>]
-timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|reconnect|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress|gamemods]
+timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|away|rejoin|reconnect|kick|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress|gamemods]
 ```
 
 - Copy a fresh `build/mc2` and `build/out/res/libmc2res_64.so` into the game directory before end-to-end tests; on Linux the library must be named `libmc2res.so` there (the game loads that name).
