@@ -27,7 +27,6 @@ uint32_t NetLayoutHash()
         sizeof(NetTurretEntry),
         sizeof(NetTurretFire),
         sizeof(NetChunkList),
-        sizeof(NetPause),
         sizeof(NetLoadoutMech),
         sizeof(NetLoadout),
         sizeof(NetAmmoUpdate),

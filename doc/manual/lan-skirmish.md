@@ -27,8 +27,7 @@ The chat recipient menu offers everyone, your team or one player. Select the rec
 ## During the mission
 
 - You can only select and command your own units; click a teammate's unit to see its info.
-- **P** pauses the whole game: 3 pauses per player per match, and anyone can unpause.
-- **Esc** only opens your own menu; the battle keeps going. There is no quick save or quick load in multiplayer.
+- Multiplayer has no pause: **P** does nothing, and **Esc** only opens your own menu while the battle keeps going. There is no quick save or quick load either.
 - **Enter** chats with everyone, **Shift+Enter** with your team.
 - Everything else works as in single player; press **F1** for the full hotkey list.
 - If a player drops, the host's AI takes over their units; if the host drops, the mission ends for everyone.

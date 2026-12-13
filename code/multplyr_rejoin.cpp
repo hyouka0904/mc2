@@ -308,15 +308,6 @@ void MultiPlayer::updateRejoins (void) {
 			SendRejoin(this, to, REJOIN_OBJECTIVES, list, n, sizeof(NetRejoinObjective));
 		}
 		SendRejoin(this, to, REJOIN_DONE, NULL, 0, 0);
-		if (netPaused) {
-			// paused before they came back: they missed the message
-			NetPause pause;
-			pause.type = MCMSG_PAUSE;
-			pause.paused = 1;
-			pause.commanderID = (char)commanderID;
-			pause.refused = 0;
-			sendMessage(to, &pause, sizeof(pause), true);
-		}
 		rejoinStage[cid] = REJOIN_NONE;
 		playerInfo[cid].leftSession = false;
 		lastFullUpdateTime = 0.0;	// every unit's state in the next update

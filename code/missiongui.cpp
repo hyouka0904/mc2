@@ -263,7 +263,7 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 		KEY_F9,			-1,	-1,						true,		&MissionInterfaceManager::showObjectives, 0, 43226,
 		KEY_ESCAPE,			-1,	-1,						true,		&MissionInterfaceManager::togglePause, 0, 43234,
 		KEY_F1,				-1,	-1,					true,		&MissionInterfaceManager::toggleHotKeys, 0, -1,
-		KEY_P,			-1,	-1,						true,		&MissionInterfaceManager::toggleNetPause, 0, -1,
+		KEY_P,			-1,	-1,						true,		&MissionInterfaceManager::togglePauseKey, 0, -1,
 		KEY_Q,				-1,	-1,						true,		&MissionInterfaceManager::switchTab, 0, IDS_HOTKEY_NEXT_TAB,
 		KEY_Q | SHIFT,		-1,	-1,						true,		&MissionInterfaceManager::reverseSwitchTab, 0, IDS_HOTKEY_PREV_TAB,
 		KEY_I,				-1, -1,						true,		&MissionInterfaceManager::infoCommand, &MissionInterfaceManager::infoButtonReleased, 43219,
@@ -307,7 +307,7 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 		KEY_EQUALS,			-1,	-1,				false,		&MissionInterfaceManager::zoomIn,0, -1,
 		ALT | KEY_PERIOD, -1, -1,						false, &MissionInterfaceManager::rotateObjectLeft, 0, -1,
 		ALT | KEY_COMMA, -1, -1,				false,	&MissionInterfaceManager::rotateObjectRight, 0, -1,
-		KEY_PAUSE,		-1, -1,						true,		&MissionInterfaceManager::toggleNetPause, 0, -1,
+		KEY_PAUSE,		-1, -1,						true,		&MissionInterfaceManager::togglePauseKey, 0, -1,
 		// hold-Tab stats panel (F12); appended so saved keys keep their index
 		KEY_TAB,			-1, -1,						false,		&MissionInterfaceManager::showMatchStats, &MissionInterfaceManager::hideMatchStats, IDS_HOTKEY_MATCH_STATS
 
@@ -4621,15 +4621,11 @@ int MissionInterfaceManager::togglePause()
 	return 1;
 }
 
-// P / Pause: in multiplayer this asks the host to pause (or resume) the
-// battle for everybody; alone it is the normal pause menu.
-int MissionInterfaceManager::toggleNetPause()
+// P / Pause: the pause menu alone; multiplayer has no pause.
+int MissionInterfaceManager::togglePauseKey()
 {
 	if ( MPlayer )
-	{
-		MPlayer->requestPause( !MPlayer->netPaused );
 		return 1;
-	}
 	return togglePause();
 }
 

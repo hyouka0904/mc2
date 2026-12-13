@@ -203,7 +203,7 @@ enum {
 	MCMSG_TECHBASE_CHANGE,
 	MCMSG_SESSIONCHECKIN,
 	MCMSG_REINFORCEMENT,
-	MCMSG_PAUSE,						// network pause (request / host decision)
+	MCMSG_UNUSED_PAUSE,					// was the network pause; multiplayer has no pause
 	MCMSG_LOADOUT,						// new LAN modes: a player's preparation (NetLoadout)
 	MCMSG_AMMO_UPDATE,					// new LAN modes: ammo of every unit (NetAmmoUpdate)
 	MCMSG_COOP_RESULT,					// co-op maps: the results screen's lines (NetCoopResult)
@@ -1409,7 +1409,6 @@ class MultiPlayer {
 		double				lastSyncTime;
 		bool				missionSetupReceived;
 		bool				pumping;
-		long				pausesUsed[MAX_MC_PLAYERS];
 		long				lastMessageSize;
 		NetWorldEvent		worldEvents[MAX_NET_WORLD_EVENTS];
 		long				numWorldEvents;
@@ -1420,7 +1419,6 @@ class MultiPlayer {
 		double				lastFullUpdateTime;
 		double				nextMissionStatusCheck;
 		long				missionTeams;		// new modes: most teams seen playing (host)
-		bool				netPaused;
 		bool				onLAN;
 		bool				hostLeft;
 		char				lostHostName[64];	// set when the host's connection dropped
@@ -1896,8 +1894,6 @@ class MultiPlayer {
 		void handleRejoin (NETPLAYER sender, const unsigned char* data, int size);
 		bool rejoinDropsMessage (unsigned char type) const;
 		void rememberRejoinTicket (void);
-		void requestPause (bool pause);
-		void handlePause (NETPLAYER sender, const unsigned char* data, int size);
 
 		bool calcMissionStatus (void);
 

@@ -14,7 +14,7 @@
 - 傳輸層是 [ENet](../../thirdparty/enet/)（可靠／不可靠 UDP），包在 `GameOS/gameos/net/gos_net.h` 後面，遊戲碼不直接碰 ENet。
 - 星狀拓撲：客端只連主機，主機轉送。訊息是 `code/multplyr.h` 中的 `MCMSG_*` 結構，欄位一律是固定大小的型別，三個平台的位元組排列相同。
 - 房間探索和遊戲共用 UDP 27015：掃描端把查詢送到 255.255.255.255、每張網卡的子網廣播位址和 127.0.0.1，每個主機回覆自己的房間資訊。
-- `code/multplyr.cpp`：房間、名單、顏色與隊伍、聊天、載入握手。`code/multplyr_sync.cpp`：任務中的同步——單位的移動／狀態 chunk（有變動才送，10 Hz）、開火、致命傷、無線電、命中、世界事件（地雷、火焰、砲擊、佔領建築）、指令、支援單位、暫停、勝負判定。
+- `code/multplyr.cpp`：房間、名單、顏色與隊伍、聊天、載入握手。`code/multplyr_sync.cpp`：任務中的同步——單位的移動／狀態 chunk（有變動才送，10 Hz）、開火、致命傷、無線電、命中、世界事件（地雷、火焰、砲擊、佔領建築）、指令、支援單位、勝負判定。聯機沒有暫停：暫停選單打開時戰鬥照跑（`code/mission.cpp` 的 `MissionSimPaused`），P／Pause 沒有作用（`togglePauseKey`）；訊息編號 `MCMSG_UNUSED_PAUSE` 保留，後面的編號不變。
 
 ### 除錯用環境變數
 
@@ -31,7 +31,7 @@
 ### 測試
 
 - `unit_net`（CTest）：本機開主機與客端，互傳 1000 個可靠封包（順序與內容）、64 KB 分片、廣播、房間探索（廣播與直接 IP）、本機網卡列舉（每個位址都能被直接 IP 查到）、連不上時的逾時。
-- `scripts/run_net_test.py game`：在同一台機器開兩個遊戲實例，用腳本操作主選單 → 開房／加入 → 任務整備 → 開始遊戲，進入 WetWork 作戰。客端下移動命令（`MCMSG_PlayerOrder`），主機要印出 `[net] order ... from commander 1`，客端的單位要真的移動。接著客端叫空襲（`sendPlayerArtillery`；主機先調高房間的資源點，主機印出 `[net] artillery 1 from commander 1`），再用 Pause 鍵暫停、繼續（`requestPause`；兩邊都印出 `[net] paused/resumed by commander 1`），再按住 Tab 打開局內數據面板（F12），面板要列出兩位玩家和主機送來的數字（`[stats] player ...`）。房間清單要從主機的回應得到房間的遊戲模式（F13：`[net] room "..." mode 0`；`coop` 情境要是 mode 1，客端加入前先把房間清單的篩選切到對戰（合作房間消失）、再切到合作（房間回來））；比對兩邊的擊毀與失能狀態、擊殺數及位置。
+- `scripts/run_net_test.py game`：在同一台機器開兩個遊戲實例，用腳本操作主選單 → 開房／加入 → 任務整備 → 開始遊戲，進入 WetWork 作戰。客端下移動命令（`MCMSG_PlayerOrder`），主機要印出 `[net] order ... from commander 1`，客端的單位要真的移動。接著客端叫空襲（`sendPlayerArtillery`；主機先調高房間的資源點，主機印出 `[net] artillery 1 from commander 1`），再按兩下 Pause 鍵，不能暫停任何東西（兩邊的記錄都不能有 `[net] paused`），再按住 Tab 打開局內數據面板（F12），面板要列出兩位玩家和主機送來的數字（`[stats] player ...`）。房間清單要從主機的回應得到房間的遊戲模式（F13：`[net] room "..." mode 0`；`coop` 情境要是 mode 1，客端加入前先把房間清單的篩選切到對戰（合作房間消失）、再切到合作（房間回來））；比對兩邊的擊毀與失能狀態、擊殺數及位置。
 - `scripts/run_net_test.py game --scenario version`：主機假裝成 9.9.9 版、協定也不同；客端的房間列表要顯示「VERSION 9.9.9」，按 Join 要跳出版本對話框，而且不能連上。
 - `scripts/run_net_test.py game --scenario gamemods`：主機開啟 Mod 入門範本，它的武器資料表屬於權威部分（F9）；客端沒有 Mod。客端可以加入並看到遊戲 Mod 不同的提示，主機看到誰不同，主機按「開始」都不能開始任務。（`--scenario away` 測另一邊：主機的貼圖 Mod 只有客端部分，不提示、照常開始。）
 - `scripts/run_net_test.py game --scenario groupspeed`：合作房間裡客端買一台 Atlas 和一台跑得比較快的 Bushwacker，全選後下跑步命令（F11）。主機和客端兩邊（`[track]` 的 `cap`、`cmd`）都要看到 Bushwacker 被限制在 Atlas 的速度（客端的上限由主機送來），兩台走的路程一樣快。

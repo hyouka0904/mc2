@@ -516,12 +516,10 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
                                                       h_units[last][i][1] - client_team[i][1]) >= 100]
         if not moved:
             problems.append("the client's units did not move (%d tracked)" % len(client_team))
-        # the client's network pause and air strike (requestPause,
-        # sendPlayerArtillery) are decided by the host
-        for line in ("[net] paused by commander 1", "[net] resumed by commander 1"):
-            for what, text in (("host", host_log), ("client", client_log)):
-                if line not in text:
-                    problems.append("%s log lacks %r" % (what, line))
+        # multiplayer has no pause: the client's Pause key changes nothing
+        if "[net] paused" in host_log or "[net] paused" in client_log:
+            problems.append("the battle was paused")
+        # the client's air strike (sendPlayerArtillery) is decided by the host
         # (the battle ends before it lands; flow airstrike checks the hit)
         if "[net] artillery 1 from commander 1" not in host_log:   # 1: ARTILLERY_LARGE
             problems.append("host never got the client's air strike")
@@ -1474,8 +1472,8 @@ def main():
                 # hold until the client's mission has started, then act at once:
                 # depending on who hits first the battle can end within a few
                 # hundred frames. Select the units (E: all on screen) and send
-                # them across the terrain, pause and resume the battle for
-                # everybody (Pause key, requestPause), call an air strike from
+                # them across the terrain, press Pause twice (multiplayer has
+                # no pause: nothing happens), call an air strike from
                 # the support tab (it lands after the battle ends) and hold
                 # Tab: the match stats panel (F12) with the host's numbers.
                 script += play_mission(3500, "battle", (

@@ -1072,7 +1072,6 @@ long MultiPlayer::closeSession (void) {
 		missionDataLoaded[i] = false;
 		missionFullySetup[i] = false;
 		insigniaList[i] = false;
-		pausesUsed[i] = 0;
 		rejoinTokens[i] = 0;
 		rejoinStage[i] = REJOIN_NONE;
 		rejoinCursor[i] = 0;
@@ -1575,7 +1574,6 @@ void MultiPlayer::handlePeerDisconnected (int peer) {
 			hostLeft = true;
 			hostDroppedOut = true;
 			inSession = false;
-			netPaused = false;
 			char text[512];
 			char format[256];
 			cLoadString(IDS_PLAYER_LEFT, format, 255);
@@ -2426,9 +2424,6 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 			if (iAmHost) return;
 			NEED(MCMSG_WeaponHitUpdate);
 			handleWeaponHitUpdate(sender, (MCMSG_WeaponHitUpdate*)m);
-			break;
-		case MCMSG_PAUSE:
-			handlePause(sender, buffer, size);
 			break;
 		case MCMSG_LOADOUT:
 			handleLoadout(sender, buffer, size);

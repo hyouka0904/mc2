@@ -110,13 +110,6 @@ typedef struct _NetChunkList {
 	unsigned short	count;
 } NetChunkList;
 
-typedef struct _NetPause {
-	unsigned char	type;			// MCMSG_PAUSE
-	unsigned char	paused;
-	char			commanderID;	// who asked
-	unsigned char	refused;		// host: no pauses left
-} NetPause;
-
 // MCMSG_LOADOUT (new LAN modes, M2 S2): a player's preparation, sent to the
 // host whenever it changes; the host keeps a copy and passes it on to
 // everybody, so each machine can show its teammates' drops.

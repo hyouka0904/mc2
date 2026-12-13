@@ -137,6 +137,8 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-13）
 
+- 聯機拿掉暫停（使用者要求）：網路暫停（P／Pause、MCMSG_PAUSE、每人 3 次）整個移除，暫停選單照開但戰鬥不停；訊息編號保留成 `MCMSG_UNUSED_PAUSE`。連線格式變了（`kCurrent` 0x22a9f656）。battle 改成檢查按 Pause 不會暫停。ctest 35/35，e2e 27 組全過。尚未併入 dev。
+
 - Release run 94（dev 332d6ba）Windows 打包測試失敗：runner 的 Git Bash 拿掉了 `unzip`。release.yml 改用 Python `zipfile` 解壓後，test.96 已發布（Linux、Windows），README 連結已更新。
 
 - 聯機拿掉快速儲存／讀取（使用者要求）：暫停選單隱藏兩鈕、其餘往上補位，房主的「踢出玩家」在第二格並有自己的說明文字；除錯鍵的快速存讀在聯機也不動作。客端、房主截圖確認。另修：主機暫停中有人重連，重連者不知道在暫停（快照結束時補送暫停狀態）。未解：`abort` 偶發主機結束時 double free（log_file 靜態解構，約 1/10，ASan 無報告）。

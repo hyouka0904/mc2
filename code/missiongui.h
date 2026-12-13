@@ -280,7 +280,7 @@ public:
 		bool	isPaused();
 		bool	isPausedWithoutMenu();
 		int		togglePause();
-		int		toggleNetPause();
+		int		togglePauseKey();
 		int		togglePauseWithoutMenu();
 		int		toggleHoldPosition();
 		int		showObjectives();

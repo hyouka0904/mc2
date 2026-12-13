@@ -325,11 +325,11 @@ extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, b
 #define DEFAULT_SKY			1
 //----------------------------------------------------------------------------------
 // class Mission
-// In multiplayer the local pause menu does not stop the battle; only a
-// network pause (MCMSG_PAUSE, agreed by the host) does, on every machine.
+// Multiplayer has no pause: the pause menu (kick, abort, exit) opens over a
+// battle that keeps running.
 static bool MissionSimPaused (MissionInterfaceManagerPtr iface) {
 	if (MPlayer)
-		return(MPlayer->netPaused);
+		return(false);
 	return(iface && iface->isPaused());
 }
 
