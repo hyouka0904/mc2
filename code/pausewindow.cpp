@@ -57,6 +57,8 @@ PauseWindow::PauseWindow()
 	bPromptToKick = 0;
 	kickTarget = -1;
 	saveTextID = 0;
+	saveHelpHeader = saveHelpText = 0;
+	slotsKnown = false;
 
 }
 
@@ -264,28 +266,50 @@ void PauseWindow::update()
 	const char * campaignName = LogisticsData::instance->getCampaignName().Data();
 	char campName[1024];
 	_splitpath(campaignName,NULL,NULL,campName,NULL);
-	if ( MPlayer || 
-		LogisticsData::instance->isSingleMission() ||
-		(S_stricmp("tutorial",campName) == 0))
+	if ( !MPlayer &&
+		(LogisticsData::instance->isSingleMission() ||
+		(S_stricmp("tutorial",campName) == 0)))
 	{
 		buttons[ SAVE ].disable( true );
 		buttons[ LOAD ].disable( true );
 	}
 	if ( MPlayer )
 	{
-		buttons[OPTIONS].disable( true );
+		// no quick save or load in multiplayer (layoutButtons hides them);
 		// the host's Kick Player sits on the Quick Save button
-		if ( !saveTextID )
-			saveTextID = buttonData[SAVE].textID;
+		buttons[OPTIONS].disable( true );
 		if ( MPlayer->isHost() )
-		{
-			buttonData[SAVE].textID = IDS_MP_KICK_PLAYER;
 			buttons[ SAVE ].disable( nextKickTarget( -1 ) < 0 );
-		}
 	}
-	else if ( saveTextID )
-		buttonData[SAVE].textID = saveTextID;
 	
+}
+
+// Multiplayer has no quick save or load: those buttons go, the host's Kick
+// Player takes the Quick Save button, and the rest move up to close the gap.
+void PauseWindow::layoutButtons()
+{
+	if ( buttonCount < RETURN + 1 || !slotsKnown )
+		return;
+	if ( !saveTextID )
+	{
+		saveTextID = buttonData[SAVE].textID;
+		saveHelpHeader = buttonData[SAVE].helpTextHeader;
+		saveHelpText = buttonData[SAVE].helpTextID;
+	}
+	const bool host = MPlayer && MPlayer->isHost();
+	buttonData[SAVE].textID = host ? IDS_MP_KICK_PLAYER : saveTextID;
+	buttonData[SAVE].helpTextHeader = host ? IDS_MP_KICK_PLAYER : saveHelpHeader;
+	buttonData[SAVE].helpTextID = host ? IDS_MP_KICK_PLAYER_HELP : saveHelpText;
+	long slot = 0;
+	for ( int i = 0; i < buttonCount; i++ )
+	{
+		const bool shown = !MPlayer || ( i != LOAD && ( i != SAVE || host ) );
+		buttons[i].hide( !shown );
+		const float y = slotY[ shown ? slot : i ];
+		if ( shown )
+			slot++;
+		buttons[i].move( 0, y - buttons[i].location[0].y );
+	}
 }
 
 long PauseWindow::nextKickTarget( long after ) const
@@ -388,6 +412,9 @@ void PauseWindow::init( FitIniFile& file )
 		{
 			buttons[i].move( 0, -ControlGui::hiResOffsetY );
 		}
+		slotsKnown = buttonCount <= kMaxButtons;
+		for ( int i = 0; slotsKnown && i < buttonCount; i++ )
+			slotY[i] = buttons[i].location[0].y;
 	}
 
 	if ( staticCount )
@@ -523,6 +550,7 @@ void PauseWindow::end()
 
 void PauseWindow::begin(bool objectivesOn)
 {
+	layoutButtons();
 	currentTime = 0.f;
 	objectivesAlreadyOn = objectivesOn;
 	if ( !objectivesAlreadyOn )

@@ -2147,6 +2147,8 @@ void __stdcall DoGameLogic()
 			gos_TerminateApplication();
 		}
 
+		if (loadInMissionSave && MPlayer)
+			loadInMissionSave = false;	// no quick load in multiplayer
 		if (loadInMissionSave)
 		{
 			//sebi:

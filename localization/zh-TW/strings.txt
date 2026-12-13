@@ -2301,3 +2301,4 @@ IDS_MP_KICK_PROMPT	要把 %s 移出遊戲嗎？他的部隊會交給 AI，他不
 IDS_MP_KICK_NEXT	下一位
 IDS_MP_KICK_YES	移出
 IDS_MP_PLAYER_KICKED_AI	%s 被房主移出遊戲，AI 接管其部隊。
+IDS_MP_KICK_PLAYER_HELP	把一位玩家移出任務，他的部隊交給 AI。

@@ -476,6 +476,8 @@ long Mission::update (void)
 			
 		//---------------------------------------
 		//Save the game in-Mission if requested
+		if (saveInMissionSave && MPlayer)
+			saveInMissionSave = false;	// no quick save in multiplayer
 		if (saveInMissionSave)
 		{
             // sebi:

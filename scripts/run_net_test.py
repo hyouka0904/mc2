@@ -155,7 +155,7 @@ FIRST_ROOM = (200, 116)       # LAN browser list
 CLIENT_MOVE_TO = (300, 200)   # mission: terrain up and left of the screen centre
 CLIENT_STRIKE_AT = (400, 250)  # mission: where the client's air strike lands
 START_GAME = (643, 488)       # room: Start game while disabled (must do nothing)
-PAUSE_ABORT = (728, 234)      # in-mission pause menu: Abort
+PAUSE_ABORT = (728, 207)      # in-mission pause menu, host in multiplayer: Abort (no quick save or load rows)
 PAUSE_KICK = (728, 153)       # in-mission pause menu, host in multiplayer: Kick Player (F15)
 DIALOG_YES = (474, 394)       # abort confirmation: Yes
 

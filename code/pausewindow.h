@@ -89,8 +89,16 @@ class PauseWindow
 		bool		bPromptToKick;
 		long		kickTarget;
 		long		saveTextID;
+		long		saveHelpHeader;
+		long		saveHelpText;
 		long		nextKickTarget( long after ) const;
 		bool		promptKick( long after );
+
+		// the buttons' original rows, for the multiplayer layout
+		enum { kMaxButtons = 16 };
+		float		slotY[kMaxButtons];
+		bool		slotsKnown;
+		void		layoutButtons();
 
 };
 
