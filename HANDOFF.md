@@ -137,6 +137,8 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-13）
 
+- 修 F14：客端斷線超過 10 秒（主機已判定掉線）才回來時，新連線沿用舊連線編號，主機把加入請求當重複而忽略（ASan 版較慢時抓到）。現在保留給任務的空位不擋加入，`findPlayer` 先找在線的位子，已離開的位子再斷線不再重跑掉線流程。`reconnect` 改成等主機判定掉線後才重開客端。
+
 - F15 踢人：新聯機情境 `kick`（暫停選單→踢出玩家→移出；檢查主機 booted、客端被踢對話框、沒有重連、沒有 rejoin.cfg、主機繼續且名單不變）。看過英文確認框截圖。kick、abort、hostlost、reconnect、battle、rejoin 通過，ctest 35/35。
 
 - F14 重連：新聯機情境 `reconnect`（coop01，房主衝鋒，開戰約 20 秒殺掉客端，用同一個使用者資料夾重開→主選單「回去」→ 兩邊印 back in command，之後名單、摧毀、位置、裝甲總和和主機一致）。`hostlost` 改成要求掉線後提供重連。客端主動中止任務會清掉重連票。ctest 35/35；全套 e2e 26 項中 25 項通過，hostlost 抓到房主掉線時重連票被清掉（中止任務路徑共用），已修正並單獨重跑 hostlost、reconnect 通過。

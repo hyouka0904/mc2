@@ -1594,8 +1594,11 @@ void MultiPlayer::handlePeerDisconnected (int peer) {
 
 void MultiPlayer::hostHandleJoinRequest (NETPLAYER sender, MCMSG_PlayerUpdate* msg) {
 
-	if (findPlayer(sender) > -1)
-		return; // duplicate request
+	// a duplicate request; a slot that left (kept for the mission) may hold
+	// this connection number from before, when the peer slot is reused (F14)
+	const long known = findPlayer(sender);
+	if ((known > -1) && !playerInfo[known].leftSession)
+		return;
 	long error = MPLAYER_NO_ERR;
 	char stamp[sizeof(msg->versionStamp) + 1];
 	CopyString(stamp, msg->versionStamp, sizeof(stamp));
@@ -1618,6 +1621,10 @@ void MultiPlayer::hostHandleJoinRequest (NETPLAYER sender, MCMSG_PlayerUpdate* m
 			handlePlayerLeftSession(old);
 			net->disconnect(NetPlayerToPeer(old));
 		}
+		// a slot that left long ago may hold this reused connection number
+		for (long i = 0; i < MAX_MC_PLAYERS; i++)
+			if ((i != rejoinCID) && (playerInfo[i].player == sender) && playerInfo[i].leftSession)
+				playerInfo[i].player = 0;
 		playerInfo[rejoinCID].player = sender;
 		playerInfo[rejoinCID].leftSession = true;	// until the snapshot is in
 		CopyString(playerInfo[rejoinCID].ipAddress, net->peerAddress(NetPlayerToPeer(sender)).c_str(),
@@ -1714,6 +1721,17 @@ void MultiPlayer::handlePlayerLeftSession (NETPLAYER leftPlayer) {
 	long cid = findPlayer(leftPlayer);
 	if (cid < 0)
 		return;
+	const bool keptSlot = (mode == MULTIPLAYER_MODE_LOADING) || (mode == MULTIPLAYER_MODE_MISSION)
+		|| (mode == MULTIPLAYER_MODE_RESULTS);
+	if (iAmHost && keptSlot && playerInfo[cid].leftSession) {
+		// gone already: a rejoin that did not finish, or a connection that
+		// reused the number of a slot kept for the mission (F14)
+		if (rejoinStage[cid] != REJOIN_NONE) {
+			rejoinStage[cid] = REJOIN_NONE;
+			fprintf(stderr, "[net] commander %ld dropped again while coming back\n", cid);
+		}
+		return;
+	}
 
 	char format[256];
 	char text[512];

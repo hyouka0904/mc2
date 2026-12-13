@@ -1501,7 +1501,7 @@ def main():
             statuses["host"] = 0
         if reconnect:
             # a crash: kill the client 20 seconds into the mission, start it
-            # again with its user folder (the rejoin ticket); it answers the
+            # again with its user folder once the host noticed (the rejoin ticket); it answers the
             # main menu's question, loads the mission and plays a while
             state = os.path.join(client_dir, "state.txt")
             while time.time() < deadline and client.poll() is None:
@@ -1511,6 +1511,14 @@ def main():
             client.kill()
             client.wait()
             statuses["client"] = 0
+            # start again only once the host has timed the old connection out,
+            # as after a real network drop: the new connection then reuses the
+            # old one's number on the host
+            host_log = os.path.join(host_dir, "game.log")
+            while time.time() < deadline and host.poll() is None:
+                if "[net] peer 0 disconnected" in open(host_log, errors="replace").read():
+                    break
+                time.sleep(0.5)
             script = (wait(500, "mp: rejoin dialog") + button(600, DIALOG_YES_ID) +
                       wait(700, "[net] rejoin: back in command") + ["%d quit" % (700 + RECONNECT_PLAY)])
             client2, client2_dir = start("client2", script, 30000, game_dir, out, args.renderer, display, {},

@@ -1839,10 +1839,17 @@ class MultiPlayer {
 		long findPlayer (NETPLAYER player) {
 			if (!player)
 				return(-1);
+			// a slot kept after its player left may share a reused number
+			// with a connected one: the connected one first (F14)
+			long left = -1;
 			for (long i = 0; i < MAX_MC_PLAYERS; i++)
-				if (playerInfo[i].player == player && playerInfo[i].commanderID > -1)
-					return(i);
-			return(-1);
+				if (playerInfo[i].player == player && playerInfo[i].commanderID > -1) {
+					if (!playerInfo[i].leftSession)
+						return(i);
+					if (left < 0)
+						left = i;
+				}
+			return(left);
 		}
 
 		// LAN transport helpers (multplyr.cpp)
