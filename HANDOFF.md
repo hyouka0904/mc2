@@ -137,6 +137,8 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-13）
 
+- Release run 94（dev 332d6ba）Windows 打包測試失敗：runner 的 Git Bash 拿掉了 `unzip`。release.yml 改用 Python `zipfile` 解壓，重跑中。
+
 - 聯機拿掉快速儲存／讀取（使用者要求）：暫停選單隱藏兩鈕、其餘往上補位，房主的「踢出玩家」在第二格並有自己的說明文字；除錯鍵的快速存讀在聯機也不動作。客端、房主截圖確認。另修：主機暫停中有人重連，重連者不知道在暫停（快照結束時補送暫停狀態）。未解：`abort` 偶發主機結束時 double free（log_file 靜態解構，約 1/10，ASan 無報告）。
 
 - 修 F14：客端斷線超過 10 秒（主機已判定掉線）才回來時，新連線沿用舊連線編號，主機把加入請求當重複而忽略（ASan 版較慢時抓到）。現在保留給任務的空位不擋加入，`findPlayer` 先找在線的位子，已離開的位子再斷線不再重跑掉線流程。`reconnect` 改成等主機判定掉線後才重開客端。

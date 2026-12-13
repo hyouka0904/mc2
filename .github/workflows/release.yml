@@ -355,7 +355,7 @@ jobs:
           ./dist/*-setup.exe //VERYSILENT //SUPPRESSMSGBOXES //CURRENTUSER //DIR='C:\mc2test' //LOG=install.log
           check /c/mc2test
           test -f /c/mc2test/unins000.exe
-          mkdir zip && cd zip && unzip -q ../dist/*.zip && cd ..
+          python -m zipfile -e dist/*.zip zip  # Git Bash on the runner has no unzip
           check "$(ls -d zip/*)"
           /c/mc2test/unins000.exe //VERYSILENT //SUPPRESSMSGBOXES
           for _ in $(seq 30); do [ -f /c/mc2test/mc2.exe ] || break; sleep 2; done
@@ -379,7 +379,8 @@ jobs:
           python scripts/part_plan.py dist/parts 'C:\Program Files\MC2 Part Test' windows-x64 plan.txt \
             README.txt mc2.exe "$locale/strings.tsv" --version 9.9.9-ci
           "$root/mc2.exe" -apply-update plan.txt || { cat plan.txt.err; exit 1; }
-          unzip -p dist/parts/*-windows-x64-program.zip README.txt | cmp - "$root/README.txt"
+          python -c 'import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read("README.txt"))' \
+            dist/parts/*-windows-x64-program.zip | cmp - "$root/README.txt"
           cmp "$root/$locale/strings.tsv" "shared/game/$locale/strings.tsv"
           rm dist/parts/*-data-localization.zip
           cat plan.txt.old
