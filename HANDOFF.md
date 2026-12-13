@@ -16,7 +16,7 @@
   - 繁中補丁：2,108 條譯文、遊戲內語言切換。
   - 大廳修正：整備流程、聊天、System 選單、準備與暫離。
   - Mod Studio（F1–F4）、機甲設計（多人購買自訂配置）。
-- 最新測試版：[v0.1.2-test.93](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.93)（dev `ad47c95`：新模式結算畫面、Tab 數據分擊殺／機甲擊殺；連線格式變了，不能和舊版一起玩）。
+- 最新測試版：[v0.1.2-test.96](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.96)（dev `e8968a2`：F14 非主機重連、F15 房主任務中踢人、聯機拿掉快速存讀；連線格式變了，不能和舊版一起玩）。
 - 停止點 1＋U-a 實機測試通過（2026-11-30：雙機搜房對戰、中止任務回房間、房主斷線、各自語言訊息、區塊更新）。
 - 正式版 v0.1.1 已公開（master `9c04233`，2026-12-01）。
 - **M2 完成**（框架＋自動測試）：S1、S5、S4、S2、S3、S6。
@@ -137,7 +137,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-13）
 
-- Release run 94（dev 332d6ba）Windows 打包測試失敗：runner 的 Git Bash 拿掉了 `unzip`。release.yml 改用 Python `zipfile` 解壓，重跑中。
+- Release run 94（dev 332d6ba）Windows 打包測試失敗：runner 的 Git Bash 拿掉了 `unzip`。release.yml 改用 Python `zipfile` 解壓後，test.96 已發布（Linux、Windows），README 連結已更新。
 
 - 聯機拿掉快速儲存／讀取（使用者要求）：暫停選單隱藏兩鈕、其餘往上補位，房主的「踢出玩家」在第二格並有自己的說明文字；除錯鍵的快速存讀在聯機也不動作。客端、房主截圖確認。另修：主機暫停中有人重連，重連者不知道在暫停（快照結束時補送暫停狀態）。未解：`abort` 偶發主機結束時 double free（log_file 靜態解構，約 1/10，ASan 無報告）。
 
@@ -204,4 +204,4 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ## 下一步
 
 1. F10 手把等實機確認：Windows 上 Xbox 手把和一支其他品牌手把；拔掉再插上可以繼續操作；只用手把從主選單進第一關、選取、移動、攻擊、暫停並離開。
-2. 等使用者 M3 實機回報（M3 問題優先修）。收到後才開始 M4 G1。請使用者用 test.93 以後的版本測（所有電腦同一版）。
+2. 等使用者 M3 實機回報（M3 問題優先修）。收到後才開始 M4 G1。請使用者用 test.96 以後的版本測（所有電腦同一版）。
