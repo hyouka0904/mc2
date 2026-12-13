@@ -16,6 +16,7 @@ PauseWindow.cpp			: Implementation of the PauseWindow component.
 #include"mission.h"
 #include"logisticsdata.h"
 #include"multplyr.h"
+#include "mprejoin.h"
 
 extern float frameLength;
 
@@ -83,6 +84,7 @@ void PauseWindow::update()
 				if (MPlayer && MPlayer->isHost())
 					MPlayer->abortMission();
 				else {
+					mprejoin::Forget();	// left by choice: nothing to come back to (F14)
 					scenarioResult = mis_PLAYER_LOST_BIG;
 					aborted = true;
 				}
