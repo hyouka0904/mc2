@@ -75,6 +75,7 @@ extern CPrefs prefs;
 #include<gosfx/gosfxheaders.hpp>
 
 #include "platform_str.h"
+#include "mprejoin.h"
 
 //------------------------------------------------------------------------------------------------------------
 // MechCmdr2 Global Instances of Things
@@ -2096,6 +2097,7 @@ void __stdcall DoGameLogic()
 					mcTextureManager->flush(true);
 
 					if (MPlayer && aborted) {
+						mprejoin::Forget();	// left by choice: nothing to come back to (F14)
 						MPlayer->closeSession();
 						MPlayer->setMode(MULTIPLAYER_MODE_NONE);
 						logistics->start(log_SPLASH);

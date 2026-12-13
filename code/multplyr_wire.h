@@ -167,4 +167,64 @@ typedef struct _NetCoopResult {
 	unsigned char	pad[2];
 	int				damage[8];			// by commander id
 } NetCoopResult;
+
+// MCMSG_REJOIN (F14): host -> a player who came back mid-mission, once that
+// player loaded the mission again. The game goes on meanwhile; the host
+// spreads the picture of the world over a few frames: BEGIN (clock and
+// which net roster slots hold a unit), OBJECTS (damaged buildings and
+// turrets), UNITS, OBJECTIVES, then DONE (the player commands again). Each
+// message is a NetRejoin header and count records of its kind.
+enum {
+	REJOIN_BEGIN = 0,
+	REJOIN_OBJECTS,
+	REJOIN_UNITS,
+	REJOIN_OBJECTIVES,
+	REJOIN_DONE
+};
+
+typedef struct _NetRejoin {
+	unsigned char	type;				// MCMSG_REJOIN
+	unsigned char	subType;			// REJOIN_*
+	unsigned short	count;
+	float			missionTime;		// the host's scenarioTime when sent
+} NetRejoin;
+
+// REJOIN_BEGIN: one NetRejoinRoster (a bit per net roster slot that holds
+// a unit), then count NetRejoinUnit for the units the mission load does not
+// make (reinforcements: index, commanderID, spawnVehicle and pos are set).
+typedef struct _NetRejoinRoster {
+	unsigned char	present[(MAX_MULTIPLAYER_MOVERS + 7) / 8];
+} NetRejoinRoster;
+
+typedef struct _NetRejoinObject {
+	int				partId;
+	float			damage;
+	unsigned char	destroyed;
+} NetRejoinObject;
+
+#define NET_REJOIN_BODY		8			// MAX_MOVER_BODY_LOCATIONS
+#define NET_REJOIN_ARMOR	11			// MAX_MOVER_ARMOR_LOCATIONS
+typedef struct _NetRejoinUnit {
+	unsigned char	index;				// net roster index
+	char			commanderID;
+	short			spawnVehicle;		// reinforcement vehicle id; -1: made by the mission load
+	float			pos[2];
+	float			rotation;
+	float			wounds;				// pilot
+	unsigned char	numBody;
+	unsigned char	numArmor;
+	unsigned char	bodyDestroyed;		// bit per body location
+	unsigned char	pad;
+	unsigned short	internal[NET_REJOIN_BODY];	// 1/16 points
+	unsigned short	armor[NET_REJOIN_ARMOR];	// 1/16 points
+	unsigned short	critHit[NET_REJOIN_BODY];	// bit per critical space hit
+} NetRejoinUnit;
+
+typedef struct _NetRejoinObjective {
+	unsigned char	index;				// in the player's team's list
+	unsigned char	active;
+	unsigned char	resolved;
+	unsigned char	status;				// objective_status_type when resolved
+	double			activationTime;
+} NetRejoinObjective;
 #pragma pack()

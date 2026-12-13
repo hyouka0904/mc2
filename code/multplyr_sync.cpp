@@ -122,6 +122,7 @@
 #include "gamesound.h"
 
 #include <chrono>
+#include "mprejoin.h"
 
 extern UserHeapPtr systemHeap;
 extern MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderID, Stuff::Vector3D pos, bool exists);
@@ -304,7 +305,12 @@ void MultiPlayer::addToMoverRoster (MoverPtr mover) {
 	}
 	for (long n = 0; n < MAX_MULTIPLAYER_MOVERS; n++) {
 		long i = (first + n) % MAX_MULTIPLAYER_MOVERS;
+		// F14: a rejoining player makes the host's reinforcements in the
+		// slots the host gave them
+		if ((forcedRosterIndex >= 0) && (forcedRosterIndex < MAX_MULTIPLAYER_MOVERS))
+			i = forcedRosterIndex;
 		if (!moverRoster[i]) {
+			rosterSpawn[i] = nextSpawnVehicle;
 			moverRoster[i] = mover;
 			mover->setNetRosterIndex(i);
 			lastMoveChunkSent[i] = 0xFFFFFFFF;
@@ -751,7 +757,9 @@ void MultiPlayer::sendPlayerOrder (TacticalOrderPtr tacOrder,
 static bool SenderOwnsMover (MultiPlayer* mp, NETPLAYER sender, MoverPtr mover) {
 
 	long cid = mp->findPlayer(sender);
-	return(mover && (cid > -1) && (mover->getCommanderId() == cid));
+	// F14: the host's AI keeps a player's units until their snapshot is in
+	return(mover && (cid > -1) && (mover->getCommanderId() == cid)
+		&& (mp->rejoinStage[cid] == MultiPlayer::REJOIN_NONE));
 }
 
 void MultiPlayer::handlePlayerOrder (NETPLAYER sender, MCMSG_PlayerOrder* msg) {
@@ -969,7 +977,9 @@ void MultiPlayer::handleReinforcement (NETPLAYER sender, MCMSG_Reinforcement* ms
 				iface->beginVtol(msg->vehicleID, cid, &pos);
 			break;
 		case 2:
+			nextSpawnVehicle = (short)msg->vehicleID;
 			BringInReinforcement(msg->vehicleID, 255, cid, pos, true);
+			nextSpawnVehicle = -1;
 			break;
 		case 3:
 			if (msg->rosterIndex < MAX_MULTIPLAYER_MOVERS) {
@@ -1029,6 +1039,7 @@ void MultiPlayer::handleEndMission (NETPLAYER sender, MCMSG_EndMission* msg) {
 
 	if (iAmHost)
 		return;
+	mprejoin::Forget();	// the game is over: nothing to come back to (F14)
 	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 		teamScore[i] = msg->teamScore[i];
 		playerInfo[i].score = msg->playerScore[i];
@@ -1271,8 +1282,8 @@ void MultiPlayer::handleMoverUpdate (NETPLAYER sender, MCMSG_MoverUpdate* msg) {
 		playerInfo[i].losses = hdr.losses[i];
 		playerInfo[i].mechKills = hdr.mechKills[i];
 		playerInfo[i].resourcePoints = hdr.resourcePoints[i];
-		if (hdr.leftSession & (1 << i))
-			playerInfo[i].leftSession = true;
+		// (cleared again when the player came back, F14)
+		playerInfo[i].leftSession = (hdr.leftSession & (1 << i)) != 0;
 		matchstats::SetFromHost(i, hdr.damageDealt[i], hdr.damageTaken[i]);
 		hostPingMs[i] = hdr.pingMs[i];
 	}
@@ -1635,6 +1646,7 @@ long MultiPlayer::updateServer (void) {
 	sendTurretWeaponFireUpdate();
 	updateWeaponHitChunks();
 	updateWorldChunks();
+	updateRejoins();
 	static double lastMoverSend = 0.0;
 	static double lastTurretSend = 0.0;
 	double now = SyncNow();
@@ -1682,7 +1694,7 @@ void MultiPlayer::playerLeftGame (DWORD commanderId) {
 //---------------------------------------------------------------------------
 // Test aid: with MC2_NET_STATEFILE=<path>, write every second of mission
 // time one line per live roster mover: time, index, position, destroyed,
-// disabled, team, contact status for the local player.
+// disabled, team, contact status for the local player, ammo, armor.
 // scripts/run_net_test.py compares the host's and the client's files.
 
 void MultiPlayer::logState (void) {
@@ -1713,9 +1725,15 @@ void MultiPlayer::logState (void) {
 		long ammo = 0;
 		for (long t = 0; t < mover->getNumAmmoTypes(); t++)
 			ammo += mover->getAmmoTypeTotal(t);
-		fprintf(file, "%ld %ld %.1f %.1f %d %d %ld %ld %ld\n", second, i, pos.x, pos.y,
+		// and its armor and internal structure, all locations together (F14)
+		float armor = 0.0f;
+		for (long b = 0; b < mover->numBodyLocations; b++)
+			armor += mover->body[b].curInternalStructure;
+		for (long a = 0; a < mover->numArmorLocations; a++)
+			armor += mover->armor[a].curArmor;
+		fprintf(file, "%ld %ld %.1f %.1f %d %d %ld %ld %ld %ld\n", second, i, pos.x, pos.y,
 			mover->isDestroyed() ? 1 : 0, mover->isDisabled() ? 1 : 0, mover->getTeamId(),
-			Team::home ? mover->getContactStatus(Team::home->getId(), true) : -1L, ammo);
+			Team::home ? mover->getContactStatus(Team::home->getId(), true) : -1L, ammo, (long)(armor + 0.5f));
 	}
 	if (gos_Env(GosEnv::NET_DEBUG_COMBAT) && (second % 10 == 0))
 		for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++) {
@@ -1740,8 +1758,12 @@ void MultiPlayer::logState (void) {
 
 void MultiPlayer::clearRosters (void) {
 
-	for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++)
+	for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++) {
 		moverRoster[i] = NULL;
+		rosterSpawn[i] = -1;
+	}
+	nextSpawnVehicle = -1;
+	forcedRosterIndex = -1;
 	for (long i = 0; i < MAX_MULTIPLAYER_TURRETS; i++)
 		turretRoster[i] = NULL;
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)

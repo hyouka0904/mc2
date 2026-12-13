@@ -453,6 +453,9 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 
 	if (MPlayer)
 		MPlayer->setMode(MULTIPLAYER_MODE_LOADING);
+	// F14: a player coming back went past the room's map choice
+	if (MPlayer && MPlayer->rejoining)
+		LogisticsData::instance->setCurrentMission(MPlayer->missionSettings.map);
 
 	char commandersToLoad[MAX_MC_PLAYERS][3] = {{0, 0, 0}, {1, 1, 1}, {2, 2, 2}, {3, 3, 3}, {4, 4, 4}, {5, 5, 5}, {6, 6, 6}, {7, 7, 7}};
 	long missionLoadType = LogisticsData::instance->skipLogistics() ? 
@@ -468,6 +471,8 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 					long oldCommanderID = CID;
 					MPlayer->playerInfo[CID].commanderID = curCommanderID;
 					memcpy(&MPlayer->playerInfo[curCommanderID], &MPlayer->playerInfo[CID], sizeof(MC2Player));
+					MPlayer->rejoinTokens[curCommanderID] = MPlayer->rejoinTokens[CID];	// host (F14)
+					MPlayer->rejoinTokens[CID] = 0;
 					MPlayer->playerInfo[CID].player = 0;
 					MPlayer->playerInfo[CID].commanderID = -1;
 					for (long j = 0; j < MAX_MC_PLAYERS; j++)
@@ -581,6 +586,9 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 			for (EList< LogisticsMech*, LogisticsMech* >::EIterator iter = list.Begin(); !iter.IsDone(); iter++)
 				if ( (*iter)->getPilot() )
 					numPilotedMechs++;
+			// F14: coming back, the host sends every force, ours too
+			if (MPlayer->rejoining)
+				numPilotedMechs = -1;
 			if (numPilotedMechs == 0) {
 				CompressedMech noMechs;
 				memset(&noMechs, 0, sizeof(noMechs));
@@ -589,7 +597,7 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 				noMechs.commanderID = MPlayer->commanderID;
 				MPlayer->sendMissionSetup(0, 1, &noMechs);
 			}
-			for (EList< LogisticsMech*, LogisticsMech* >::EIterator iter = list.Begin(); !iter.IsDone(); iter++) {
+			for (EList< LogisticsMech*, LogisticsMech* >::EIterator iter = list.Begin(); (numPilotedMechs > 0) && !iter.IsDone(); iter++) {
 				if ( !(*iter)->getPilot() )
 					continue;
 				numMechs++;
@@ -714,7 +722,8 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 		
 		CompressedMech mechData;
 		mechData.commanderID = MPlayer->commanderID;
-		MPlayer->sendMissionSetup(0, 2, &mechData);
+		if (!MPlayer->rejoining)
+			MPlayer->sendMissionSetup(0, 2, &mechData);
 		if (!MPlayer->waitTillMissionLoaded()) {
 			// SERVER DROPPED
 			mission->destroy();

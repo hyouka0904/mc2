@@ -253,6 +253,8 @@ void ShutdownNetworking (void) {
 #include "netlayout.h"
 #include "gos_language.h"
 #include <chrono>
+#include <random>
+#include "mprejoin.h"
 #include <cstddef>
 
 
@@ -275,6 +277,14 @@ static inline NETPLAYER PeerToNetPlayer (int peer) {
 
 static inline int NetPlayerToPeer (NETPLAYER player) {
 	return((int)player - 2);
+}
+
+static unsigned int NewRejoinToken (void) {
+	static std::random_device device;
+	unsigned int token = 0;
+	while (!token)
+		token = device();
+	return(token);
 }
 
 static double NetNow (void) {
@@ -384,6 +394,11 @@ void MultiPlayer::init (void) {
 	}
 	for (long i = 0; i < MAX_COLORS; i++)
 		colorsCID[i] = -1;
+	for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++)
+		rosterSpawn[i] = -1;
+	nextSpawnVehicle = -1;
+	forcedRosterIndex = -1;
+	wantRejoinCID = -1;
 
 	missionSettings.defaultCBills = 150000;
 	missionSettings.resourcePoints = 0;
@@ -419,6 +434,8 @@ void MultiPlayer::initUpdateFrequencies() {
 void MultiPlayer::setMode (long newMode) {
 
 	mode = newMode;
+	if ((newMode == MULTIPLAYER_MODE_MISSION) && !iAmHost)
+		rememberRejoinTicket();
 	if (net) {
 		// Loading a mission can stall the game loop for a long time; do not
 		// drop peers that are busy loading.
@@ -848,6 +865,7 @@ bool MultiPlayer::hostSession (char* sessionName, char* playerName, long mxPlaye
 		return(false);
 	NETLOG(1, "hosting \"%s\" on UDP %d", sessionName ? sessionName : "", NetPort());
 
+	mprejoin::Forget();	// a game of our own: the old one is over for us
 	dataHash = ComputeDataHash();
 	HostSessionId = (unsigned int)(NetNow() * 1000.0) ^ ((unsigned int)gos_rand() << 16) ^ (unsigned int)gos_rand();
 	iAmHost = true;
@@ -926,25 +944,58 @@ void MultiPlayer::addTeamScore (int teamID, int score) {
 
 long MultiPlayer::joinSession (MC2Session* session, char* playerName) {
 
+	long result = beginJoin(session, playerName);
+	if (result != MPLAYER_NO_ERR)
+		return(result);
+	while ((result = pollJoin()) == 0)
+		;
+	return((result == 1) ? MPLAYER_NO_ERR : result);
+}
+
+//---------------------------------------------------------------------------
+
+long MultiPlayer::beginJoin (MC2Session* session, char* playerName) {
+
 	if (!session || !session->address[0])
 		return(MPLAYER_ERR_SESSION_NOT_FOUND);
+	// closeSession() clears what a rejoin asks for: keep it
+	const unsigned int token = wantRejoinToken;
+	const char cid = wantRejoinCID;
 	closeSession();
+	wantRejoinToken = token;
+	wantRejoinCID = cid;
 	if (!net)
 		net = new GosNetSession;
 	if (!net->join(session->address, NetPort()))
 		return(MPLAYER_ERR_HOST_NOT_FOUND);
-	NETLOG(1, "joining %s", session->address);
+	NETLOG(1, "joining %s%s", session->address, token ? " (coming back)" : "");
 
 	dataHash = ComputeDataHash();
 	iAmHost = false;
 	joinResult = 0;
+	joinTarget = *session;
 	CopyString(this->playerName, playerName, sizeof(this->playerName));
-	double end = NetNow() + 8.0;
-	while ((joinResult == 0) && (NetNow() < end))
+	joinDeadline = NetNow() + 8.0;
+	return(MPLAYER_NO_ERR);
+}
+
+//---------------------------------------------------------------------------
+
+long MultiPlayer::pollJoin (void) {
+
+	if (!net)
+		return(MPLAYER_ERR_NO_CONNECTION);
+	if ((joinResult == 0) && (NetNow() < joinDeadline)) {
 		pumpNetwork(10);
+		if ((joinResult == 0) && (NetNow() < joinDeadline))
+			return(0);
+	}
+	MC2Session* session = &joinTarget;
+	wantRejoinToken = 0;
+	wantRejoinCID = -1;
 
 	if (joinResult == 1) {
-		NETLOG(1, "joined as commander %ld", commanderID);
+		NETLOG(1, "joined as commander %ld%s", commanderID, rejoining ? " (back in the mission)" : "");
 		inSession = true;
 		hostLeft = false;
 		lostHostName[0] = 0;
@@ -952,6 +1003,8 @@ long MultiPlayer::joinSession (MC2Session* session, char* playerName) {
 		serverPlayer = HOST_NETPLAYER;
 		CopyString(sessionIPAddress, session->address, sizeof(sessionIPAddress));
 		CopyString(sessionName, session->name, sizeof(sessionName));
+		if (!rejoining)
+			mprejoin::Forget();	// a new game: the old one is over for us
 		if (session->modsDiffer) {
 			// the game part differs: we may stay, the host cannot start
 			const std::string ours = gos_ModsGameSummary();
@@ -965,7 +1018,7 @@ long MultiPlayer::joinSession (MC2Session* session, char* playerName) {
 			fprintf(stderr, "mp: the host's game mods differ (host: %s; ours: %s)\n",
 				session->mods[0] ? session->mods : "none", ours.empty() ? "none" : ours.c_str());
 		}
-		return(MPLAYER_NO_ERR);
+		return(1);
 	}
 
 	long result = joinResult ? joinResult : MPLAYER_ERR_NO_CONNECTION;
@@ -1001,6 +1054,10 @@ long MultiPlayer::closeSession (void) {
 	missionTeams = 0;
 	clearLoadouts();
 	missionSetupReceived = false;
+	rejoining = false;
+	rejoinLoading = false;
+	rejoinSynced = false;
+	myRejoinToken = 0;
 	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 		memset(&playerInfo[i], 0, sizeof(MC2Player));
 		playerInfo[i].commanderID = -1;
@@ -1014,6 +1071,9 @@ long MultiPlayer::closeSession (void) {
 		missionFullySetup[i] = false;
 		insigniaList[i] = false;
 		pausesUsed[i] = 0;
+		rejoinTokens[i] = 0;
+		rejoinStage[i] = REJOIN_NONE;
+		rejoinCursor[i] = 0;
 	}
 	for (long i = 0; i < MAX_COLORS; i++)
 		colorsCID[i] = -1;
@@ -1083,6 +1143,9 @@ bool MultiPlayer::allMechDataReceived (void) {
 
 bool MultiPlayer::allMissionDataLoaded (void) {
 
+	if (rejoining)
+		return(true);	// F14: the others are playing already
+
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
 		if (IsPresentPlayer(playerInfo[i])
 			&& !missionDataLoaded[i])
@@ -1091,6 +1154,9 @@ bool MultiPlayer::allMissionDataLoaded (void) {
 }
 
 bool MultiPlayer::allMissionFullySetup (void) {
+
+	if (rejoining)
+		return(true);	// F14: the others are playing already
 
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
 		if (IsPresentPlayer(playerInfo[i])
@@ -1482,6 +1548,8 @@ void MultiPlayer::handlePeerConnected (int peer) {
 	MC2Player info;	// msg.info is packed: no reference to it
 	FillPlayerInfoFromPrefs(info, playerName);
 	memcpy(&msg.info, &info, sizeof(info));
+	msg.rejoinToken = wantRejoinToken;	// F14: coming back to a running mission
+	msg.rejoinCID = wantRejoinCID;
 	sendMessage(MCGROUP_SERVER, &msg, sizeof(msg), true);
 	net->flush();
 }
@@ -1528,8 +1596,26 @@ void MultiPlayer::hostHandleJoinRequest (NETPLAYER sender, MCMSG_PlayerUpdate* m
 			freeCID = i;
 			break;
 		}
+	const long rejoinCID = msg->rejoinCID;
 	if ((strcmp(stamp, NetProtocolStamp()) != 0) || (msg->dataHash != dataHash))
 		error = MPLAYER_ERR_BAD_VERSION;
+	else if (msg->rejoinToken && (rejoinCID >= 0) && (rejoinCID < MAX_MC_PLAYERS)
+		&& (mode == MULTIPLAYER_MODE_MISSION) && !endMission
+		&& (rejoinTokens[rejoinCID] == msg->rejoinToken) && IsHumanPlayer(playerInfo[rejoinCID])) {
+		// F14: a player of this mission comes back to their slot
+		NETPLAYER old = playerInfo[rejoinCID].player;
+		if (!playerInfo[rejoinCID].leftSession && old && (old != sender)) {
+			// their old connection has not timed out yet: it is gone all the same
+			handlePlayerLeftSession(old);
+			net->disconnect(NetPlayerToPeer(old));
+		}
+		playerInfo[rejoinCID].player = sender;
+		playerInfo[rejoinCID].leftSession = true;	// until the snapshot is in
+		CopyString(playerInfo[rejoinCID].ipAddress, net->peerAddress(NetPlayerToPeer(sender)).c_str(),
+			sizeof(playerInfo[rejoinCID].ipAddress));
+		hostAcceptRejoin(sender, rejoinCID);
+		return;
+	}
 	else if (locked)
 		error = MPLAYER_ERR_SESSION_LOCKED;
 	else if (inProgress || (mode != MULTIPLAYER_MODE_PARAMETERS))
@@ -1585,6 +1671,8 @@ void MultiPlayer::hostHandleJoinRequest (NETPLAYER sender, MCMSG_PlayerUpdate* m
 	reply.subType = 0;
 	NETLOG(1, "%s joined as commander %ld", info.name, cid);
 	reply.commanderID = (char)cid;
+	rejoinTokens[cid] = NewRejoinToken();
+	reply.rejoinToken = rejoinTokens[cid];
 	sendMessage(sender, &reply, sizeof(reply), true);
 	MCMSG_MissionSettingsUpdate settings;
 	memcpy(&settings.missionSettings, &missionSettings, sizeof(missionSettings));
@@ -1620,9 +1708,13 @@ void MultiPlayer::handlePlayerLeftSession (NETPLAYER leftPlayer) {
 
 	char format[256];
 	char text[512];
-	cLoadString(IDS_PLAYER_LEFT, format, 255);
+	// in the mission the AI takes over their units, and they may come back (F14)
+	const bool inMission = (mode == MULTIPLAYER_MODE_LOADING) || (mode == MULTIPLAYER_MODE_MISSION);
+	cLoadString(inMission ? IDS_MP_PLAYER_DROPPED_AI : IDS_PLAYER_LEFT, format, 255);
 	sprintf(text, format, playerInfo[cid].name);
 	addLocalChat(cid, text, true, false);
+	if (iAmHost)
+		rejoinStage[cid] = REJOIN_NONE;
 
 	if (iAmHost) {
 		MCMSG_LeaveSession msg;
@@ -1879,6 +1971,10 @@ void MultiPlayer::handlePlayerUpdate (NETPLAYER sender, MCMSG_PlayerUpdate* msg)
 		long cid = findPlayer(sender);
 		if (cid < 0)
 			return;
+		// commander slots and teams are fixed once the mission loads (a
+		// player coming back passes the room screen on the way, F14)
+		if ((mode == MULTIPLAYER_MODE_LOADING) || (mode == MULTIPLAYER_MODE_MISSION) || (mode == MULTIPLAYER_MODE_RESULTS))
+			return;
 		// A client changed its own entry; take the fields players may edit.
 		MC2Player& info = playerInfo[cid];
 		MC2Player in;
@@ -1932,6 +2028,10 @@ void MultiPlayer::handlePlayerCID (NETPLAYER sender, MCMSG_PlayerCID* msg) {
 			return;
 		}
 		commanderID = msg->commanderID;
+		myRejoinToken = msg->rejoinToken;
+		rejoining = msg->rejoin != 0;
+		rejoinLoading = rejoining;
+		rejoinSynced = false;
 		joinResult = 1;
 	}
 	else {
@@ -2113,6 +2213,12 @@ void MultiPlayer::handleMissionSetup (NETPLAYER sender, MCMSG_MissionSetup* msg)
 		if (cid < 0)
 			return;
 		msg->mechData.commanderID = (char)cid;
+		if (mode == MULTIPLAYER_MODE_MISSION) {
+			// F14: a player who came back has loaded the mission again
+			if ((msg->subType == 4) && (rejoinStage[cid] == REJOIN_LOADING))
+				hostRejoinLoaded(cid);
+			return;
+		}
 		ApplyMissionSetup(this, cid, *msg);
 		// forward to the other clients
 		for (long i = 0; i < MAX_MC_PLAYERS; i++)
@@ -2197,6 +2303,11 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 		return;
 	if (iAmHost && (findPlayer(sender) < 0) && !((type == MCMSG_PLAYER_UPDATE)
 		&& (size >= (int)sizeof(MCMSG_PlayerUpdate)) && (((MCMSG_PlayerUpdate*)m)->stage == 0)))
+		return;
+
+	// F14: until the host's snapshot starts, a player coming back has no
+	// world to apply the game's updates to
+	if (!iAmHost && rejoinDropsMessage(type))
 		return;
 
 #define NEED(T) if (size < (int)sizeof(T)) return
@@ -2297,6 +2408,10 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 		case MCMSG_COOP_RESULT:
 			if (iAmHost) return;
 			handleCoopResult(sender, buffer, size);
+			break;
+		case MCMSG_REJOIN:
+			if (iAmHost) return;
+			handleRejoin(sender, buffer, size);
 			break;
 		case MCMSG_WORLD_UPDATE:
 			if (iAmHost) return;

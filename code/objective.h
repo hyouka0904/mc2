@@ -764,6 +764,9 @@ public:
 	float ModelScale() { return m_modelScale; }
 	void ModelScale(float modelScale) { m_modelScale = modelScale; }
 	void ActivationTime(double activationTime) { m_activationTime = activationTime; }
+	/* LAN games (F14): whether the objective is resolved, and how. */
+	bool IsResolved() const { return m_resolved; }
+	objective_status_type ResolvedStatus() const { return m_resolvedStatus; }
 	double ActivationTime() { return m_activationTime; }
 	void Render( unsigned long xPos, unsigned long yPos, HGOSFONT3D );
 	bool RenderMarkers (GameTacMap *tacMap, bool blink);		//TacMap calls this to draw objective markers on tacMap.

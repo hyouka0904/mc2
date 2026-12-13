@@ -206,7 +206,8 @@ enum {
 	MCMSG_PAUSE,						// network pause (request / host decision)
 	MCMSG_LOADOUT,						// new LAN modes: a player's preparation (NetLoadout)
 	MCMSG_AMMO_UPDATE,					// new LAN modes: ammo of every unit (NetAmmoUpdate)
-	MCMSG_COOP_RESULT					// co-op maps: the results screen's lines (NetCoopResult)
+	MCMSG_COOP_RESULT,					// co-op maps: the results screen's lines (NetCoopResult)
+	MCMSG_REJOIN						// F14: a player back mid-mission (NetRejoin*)
 };
 
 #define	MAXLEN_SESSION_NAME			25
@@ -664,6 +665,8 @@ class MCMSG_PlayerCID {
 		unsigned char		type;
 		char				commanderID;
 		unsigned char		subType;
+		unsigned char		rejoin;			// F14: accepted back into a running mission
+		unsigned int		rejoinToken;	// F14: what to show the host to come back (0 = none)
 		
 	public:
 
@@ -675,6 +678,8 @@ class MCMSG_PlayerCID {
 			type = MCMSG_PLAYER_CID;
 			commanderID = -1;
 			subType = 0;
+			rejoin = 0;
+			rejoinToken = 0;
 		}
 
 };
@@ -692,6 +697,8 @@ class MCMSG_PlayerUpdate {
 		char				versionStamp[15];
 		unsigned int		dataHash;		// join request: hash of the game data files
 		MC2Player			info;
+		unsigned int		rejoinToken;	// join request (F14): the token of the slot to come back to
+		char				rejoinCID;		// join request (F14): that slot (-1: a new player)
 
 	public:
 
@@ -703,6 +710,8 @@ class MCMSG_PlayerUpdate {
 			type = MCMSG_PLAYER_UPDATE;
 			senderTime = -1.0;
 			stage = 0;
+			rejoinToken = 0;
+			rejoinCID = -1;
 		}
 };
 
@@ -1614,6 +1623,22 @@ class MultiPlayer {
 		long playerPingMs (long commanderId);
 		unsigned short		hostPingMs[MAX_MC_PLAYERS];
 
+		// F14: a player who lost the connection comes back to the running
+		// mission (multplyr_rejoin.cpp, mprejoin.h)
+		enum { REJOIN_NONE = 0, REJOIN_LOADING, REJOIN_SENDING };
+		unsigned int		rejoinTokens[MAX_MC_PLAYERS];	// host: each player's token
+		unsigned char		rejoinStage[MAX_MC_PLAYERS];	// host: REJOIN_*
+		long				rejoinCursor[MAX_MC_PLAYERS];	// host: where the snapshot is
+		short				rosterSpawn[MAX_MULTIPLAYER_MOVERS];	// reinforcement vehicle per slot (-1: mission load)
+		short				nextSpawnVehicle;				// set around BringInReinforcement
+		short				forcedRosterIndex;				// client: the slot the host named (-1: first free)
+		unsigned int		myRejoinToken;					// client: the host's token for us
+		unsigned int		wantRejoinToken;				// client: join to come back to this slot
+		char				wantRejoinCID;
+		bool				rejoining;						// client: this join came back into a mission
+		bool				rejoinLoading;					// client: the mission is not loaded yet
+		bool				rejoinSynced;					// client: the host's snapshot arrived
+
 		long beginSessionScan (char* ipAddress, bool persistent = true);
 
 		long endSessionScan (void);
@@ -1638,6 +1663,13 @@ class MultiPlayer {
 		bool hostSession(char* sessionName, char* playerName, long mxPlayers);
 
 		long joinSession (MC2Session* session, char* playerName);
+		// The same in steps, for screens that keep drawing while it runs
+		// (F14): beginJoin, then pollJoin every frame until it is not 0
+		// (1 joined, <0 MPLAYER_ERR_*).
+		long beginJoin (MC2Session* session, char* playerName);
+		long pollJoin (void);
+		MC2Session			joinTarget;
+		double				joinDeadline;
 
 		bool getOnLAN (void) {
 			return(onLAN);
@@ -1848,6 +1880,14 @@ class MultiPlayer {
 		void logState (void);
 		void logTraffic (void);
 		void clearRosters (void);
+
+		// F14 (multplyr_rejoin.cpp)
+		void hostAcceptRejoin (NETPLAYER sender, long cid);
+		void hostRejoinLoaded (long cid);
+		void updateRejoins (void);
+		void handleRejoin (NETPLAYER sender, const unsigned char* data, int size);
+		bool rejoinDropsMessage (unsigned char type) const;
+		void rememberRejoinTicket (void);
 		void requestPause (bool pause);
 		void handlePause (NETPLAYER sender, const unsigned char* data, int size);
 

@@ -62,6 +62,9 @@ class MainMenu: public LogisticsScreen
 		virtual void render();
 
 		void setHostLeftDlg( const char* playerName );
+		// F14: offer to go back to a running LAN game (lost: the connection
+		// just dropped; otherwise the game started with a rejoin ticket)
+		void showRejoinDialog( bool lost );
 
 		void setDrawBackground( bool bDrawBackground );
 		void skipIntro();
@@ -105,6 +108,16 @@ class MainMenu: public LogisticsScreen
 		bool					introOver;
 		MPLoadMap				singleLoadDlg;
 		bool					bHostLeftDlg;
+
+		// F14: going back to a running LAN game
+		enum { REJOIN_DLG_NONE = 0, REJOIN_DLG_ASK, REJOIN_DLG_CONNECTING, REJOIN_DLG_FAILED };
+		long					rejoinDlg;				// REJOIN_DLG_*
+		bool					rejoinAttempting;		// a join is under way
+		double					rejoinUntil;			// give up then
+		double					rejoinNextTry;
+		long					rejoinShownSeconds;
+		void					updateRejoinDialog();
+		void					rejoinFailed();
 
 		// New version notice (bottom left) and its dialogs
 		enum { UPDATE_DLG_NONE = 0, UPDATE_DLG_AVAILABLE, UPDATE_DLG_INSTALL, UPDATE_DLG_FAILED };

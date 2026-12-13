@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress|gamemods|groupspeed]
+                    [--scenario battle|logistics|version|away|rejoin|reconnect|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress|gamemods|groupspeed]
                     [--language CODE]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
@@ -56,8 +56,8 @@ games must load the two prepared mechs.
 mission for everyone (Abort -> Yes), and both players go from the stats
 screen back to the room.
 --scenario hostlost: as battle, then the host's game is killed during the
-mission. The client must leave the mission by itself and show the lost-host
-dialog on the main menu (client/capture_*.png).
+mission. The client must leave the mission by itself and offer to reconnect
+on the main menu (F14; client/capture_*.png).
 --scenario solo: the host opens a co-op room (MC2_GAME_MODE=coop, a new
 mode with no menu entry yet) and starts alone, with no client at all. The
 mission must keep running (one team is not "last team standing"); after
@@ -162,11 +162,15 @@ RUN = {"port": 27015, "args": FAST_ARGS, "language": None, "language_games": ()}
 # Every scenario; scripts/run_e2e.py runs them all
 SCENARIOS = ("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo",
              "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission", "genmap", "stress",
-             "gamemods", "groupspeed")
+             "gamemods", "groupspeed", "reconnect")
 # the maps scripts/genmap_poc.py writes (--stress 120)
 NEEDS_GENERATED_MAPS = ("genmap", "stress")
 
 HOST_FRAMES = 15000
+# reconnect (F14): frames the restarted client plays once it is back in the
+# mission; the main menu's question about the running game: Yes
+RECONNECT_PLAY = 1500
+DIALOG_YES_ID = 7
 # the host has loaded the mission; the game starts once every player has
 MISSION_STARTED = "[net] mission setup 4 from commander 0"
 GROUPSPEED_FRAMES = 8600
@@ -619,6 +623,90 @@ def check_version(host_dir, client_dir, host_status, client_status):
     return problems
 
 
+def load_armor(path):
+    """Armor and internal structure per second and unit (the 10th field)."""
+    armor = defaultdict(dict)
+    if os.path.exists(path):
+        for line in open(path):
+            f = line.split()
+            if len(f) >= 10 and f[1] not in ("kills", "dbg"):
+                armor[int(f[0])][int(f[1])] = int(f[9])
+    return armor
+
+
+def check_reconnect(host_dir, client2_dir, host_status, client2_status):
+    """F14: the client was killed in the mission and started again; it went
+    back to the game from the main menu and must see the host's world."""
+    problems = []
+    host_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
+    log = open(os.path.join(client2_dir, "game.log"), errors="replace").read()
+    if host_status != 0:
+        problems.append("host exit status %s" % host_status)
+    if client2_status != 0:
+        problems.append("restarted client exit status %s" % client2_status)
+    for what, text in (("host", host_log), ("restarted client", log)):
+        problems += ["%s log has %r" % (what, b) for b in FORBIDDEN if b in text]
+    for line in ("[net] commander 1 is coming back", "[net] commander 1 loaded the mission again",
+                 "[net] commander 1 is back in command"):
+        if line not in host_log:
+            problems.append("host log lacks %r" % line)
+    for line in ("mp: rejoin dialog (game start)", "mp: rejoin accepted (mission)", "[net] rejoin: host time",
+                 "[net] rejoin: back in command"):
+        if line not in log:
+            problems.append("restarted client log lacks %r" % line)
+    if problems:
+        return problems
+    m = re.search(r"\[net\] rejoin: back in command at ([0-9.]+)", log)
+    synced = int(float(m.group(1))) + 3
+    h_units, _, _ = load_state(os.path.join(host_dir, "state.txt"))
+    c_units, _, _ = load_state(os.path.join(client2_dir, "state.txt"))
+    h_armor = load_armor(os.path.join(host_dir, "state.txt"))
+    c_armor = load_armor(os.path.join(client2_dir, "state.txt"))
+    common = [s for s in sorted(set(h_units) & set(c_units)) if s >= synced]
+    if len(common) < 15:
+        return problems + ["only %d seconds compared after the sync (from %d)" % (len(common), synced)]
+    # the same units in the same net roster slots
+    for s in common[:3]:
+        if set(h_units[s]) != set(c_units[s]):
+            problems.append("units differ at %d: host only %s, client only %s" %
+                            (s, sorted(set(h_units[s]) - set(c_units[s])), sorted(set(c_units[s]) - set(h_units[s]))))
+            break
+    lagging = 0
+    worst = (0.0, None, None)
+    for s in common:
+        diff = [i for i in h_units[s] if i in c_units[s] and h_units[s][i][2:4] != c_units[s][i][2:4]]
+        lagging = lagging + 1 if diff else 0
+        if lagging > 2:
+            problems.append("destroyed or disabled units differ for 3 seconds at %d: %s" % (s, diff))
+            break
+        for i, (x, y, destroyed, disabled, _team) in h_units[s].items():
+            if destroyed or disabled or i not in c_units[s] or any(c_units[s][i][2:4]) or s - 1 not in h_units:
+                continue
+            d = math.hypot(x - c_units[s][i][0], y - c_units[s][i][1])
+            if d > worst[0]:
+                worst = (d, s, i)
+    if worst[0] > 300.0:
+        problems.append("unit %s is %.0f apart at second %s" % (worst[2], worst[0], worst[1]))
+    # armor as on the host around that second: hits arrive between samples, and
+    # the client's second is the host clock of the last update, so its line can
+    # fall between two of the host's
+    damaged = 0
+    bad = []
+    for s in common:
+        for u, v in c_armor.get(s, {}).items():
+            values = [h_armor[t][u] for t in range(s - 3, s + 2) if t in h_armor and u in h_armor[t]]
+            if values and not (min(values) - 2 <= v <= max(values) + 2):
+                bad.append((s, u, v, values))
+    first = min(h_armor) if h_armor else None
+    if first is not None and common[0] in h_armor:
+        damaged = sum(1 for u, v in h_armor[common[0]].items() if u in h_armor[first] and v < h_armor[first][u])
+    if bad:
+        problems.append("armor differs for %d unit-seconds, first %s" % (len(bad), bad[0]))
+    print("  reconnect: %d seconds compared from %d, %d units damaged before the sync, max distance %.0f" %
+          (len(common), synced, damaged, worst[0]))
+    return problems
+
+
 def check_hostlost(client_dir, client_status):
     problems = []
     log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
@@ -626,7 +714,7 @@ def check_hostlost(client_dir, client_status):
         problems.append("client exit status %s" % client_status)
     problems += ["client log has %r" % b for b in FORBIDDEN if b in log]
     for expect in ("[net] mission setup 4 from commander 0", "mp: lost the connection to the host",
-                   "mp: host lost dialog"):
+                   "mp: host lost dialog (reconnect offered)"):
         if expect not in log:
             problems.append("client log lacks %r" % expect)
     return problems
@@ -1106,7 +1194,8 @@ def main():
             print("  FAIL: " + p)
         print("PASS" if not problems else "FAILED")
         return 1 if problems else 0
-    host = client = classic = None
+    host = client = classic = client2 = None
+    client2_dir = None
     host_dir = client_dir = None
     try:
         version_test = args.scenario == "version"
@@ -1118,6 +1207,7 @@ def main():
         away = args.scenario == "away"
         abort = args.scenario == "abort"
         hostlost = args.scenario == "hostlost"
+        reconnect = args.scenario == "reconnect"
         solo = args.scenario == "solo"
         effects = args.scenario == "effects"
         genmap = args.scenario == "genmap"
@@ -1221,6 +1311,13 @@ def main():
         elif hostlost:
             # killed below once its mission runs (from about frame 9200)
             host, host_dir = start("host", host_preparation, 20000, game_dir, out, args.renderer, display, {})
+        elif reconnect:
+            # the co-op map with its enemy force, the host's units charging:
+            # damage to sync. The host plays on a while after the client is back.
+            script = host_preparation + wait(start_frame + 100, "[net] commander 1 is back in command") + \
+                ["%d quit" % (start_frame + 100 + RECONNECT_PLAY + 400)]
+            host, host_dir = start("host", script, 40000, game_dir, out, args.renderer, display,
+                                   {"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "coop01", "MC2_NET_TEST_CHARGE": "1"})
         elif version_test:
             # The host keeps its room open until the client is done (stopped below)
             host, host_dir = start("host", host_room_script(), HOST_FRAMES, game_dir, out, args.renderer, display,
@@ -1281,6 +1378,10 @@ def main():
                       wait(3401, "[net] mission over") + button(3600, NEXT_ID) +
                       wait(3700, "[net] room screen") + ["3800 quit"])
             client, client_dir = start("client", script, 12800, game_dir, out, args.renderer, display, {})
+        elif reconnect:
+            # killed below some seconds into the mission
+            script = join_room_script() + prepare_mech(2200) + wait(3400, MISSION_STARTED)
+            client, client_dir = start("client", script, 30000, game_dir, out, args.renderer, display, {})
         elif hostlost:
             # leave once the lost host's dialog is shown
             script = (join_room_script() + prepare_mech(2200) + wait(3400, MISSION_STARTED) +
@@ -1345,6 +1446,27 @@ def main():
             host.kill()
             host.wait()
             statuses["host"] = 0
+        if reconnect:
+            # a crash: kill the client 20 seconds into the mission, start it
+            # again with its user folder (the rejoin ticket); it answers the
+            # main menu's question, loads the mission and plays a while
+            state = os.path.join(client_dir, "state.txt")
+            while time.time() < deadline and client.poll() is None:
+                if os.path.exists(state) and re.search(r"^2\d \d", open(state).read(), re.M):
+                    break
+                time.sleep(0.5)
+            client.kill()
+            client.wait()
+            statuses["client"] = 0
+            script = (wait(500, "mp: rejoin dialog") + button(600, DIALOG_YES_ID) +
+                      wait(700, "[net] rejoin: back in command") + ["%d quit" % (700 + RECONNECT_PLAY)])
+            client2, client2_dir = start("client2", script, 30000, game_dir, out, args.renderer, display, {},
+                                         user_from="client", captures="620")
+            try:
+                statuses["client2"] = client2.wait(timeout=max(1, deadline - time.time()))
+            except subprocess.TimeoutExpired:
+                client2.kill()
+                statuses["client2"] = "timeout"
         if version_test:
             try:
                 statuses["client"] = client.wait(timeout=max(1, deadline - time.time()))
@@ -1362,7 +1484,7 @@ def main():
                 proc.kill()
                 statuses[name] = "timeout"
     finally:
-        for proc in (host, client, classic):
+        for proc in (host, client, classic, client2):
             if proc and proc.poll() is None:
                 proc.kill()
         xvfb.kill()
@@ -1387,6 +1509,8 @@ def main():
         problems = check_version(host_dir, client_dir, statuses["host"], statuses["client"])
     elif hostlost:
         problems = check_hostlost(client_dir, statuses["client"])
+    elif args.scenario == "reconnect":
+        problems = check_reconnect(host_dir, client2_dir, statuses["host"], statuses["client2"])
     elif args.scenario == "groupspeed":
         problems = check_groupspeed(host_dir, client_dir, statuses["host"], statuses["client"])
     else:
@@ -1410,7 +1534,7 @@ def main():
         print("  FAIL: " + p)
     if problems:
         # the CI job output is often all there is to go on
-        for name, d in (("host", host_dir), ("client", client_dir)):
+        for name, d in (("host", host_dir), ("client", client_dir), ("client2", client2_dir)):
             path = os.path.join(d, "game.log") if d else None
             if path and os.path.exists(path):
                 lines = [l.rstrip() for l in open(path, errors="replace")

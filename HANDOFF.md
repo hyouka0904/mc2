@@ -1,7 +1,7 @@
 # 交接資訊（HANDOFF）
 
 > 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/code-map.md)，計畫看 [ROADMAP](doc/ROADMAP_MULTIPLAYER_ZH.md)（各里程碑在 `doc/roadmap/`）。
-> 最後更新：2026-12-09
+> 最後更新：2026-12-13
 
 ## 任務目標
 
@@ -24,7 +24,11 @@
 - **M4 G0（PoC）通過**（使用者同意在等 M3 實測時先做 G0；G1 起等 M3 回報）：`scripts/genmap_poc.py` 寫出地圖 `gen_poc`，遊戲載入時建移動資料（`code/gen/genmap.*`），敵方機甲會繞過山脊走到目標。已併 dev（test.66）。
 - **聯機單位上限 96 → 255**（使用者要求，已併 dev，test.74 起）：chunk 的單位編號改 8 位元（`MC2NET-10`）；駕駛員池 256、ABL 實例 400；合作敵軍最多 120（一個隊伍的上限）。另外：音樂改成播放時解碼（換曲卡頓 60／393 ms → 3／5 ms）、彈藥更新只送有變的單位。量測工具 `MC2_NET_TRAFFIC`、`MC2_PROFILE_SIM`，聯機 `stress` 情境。
 
+- **F14 客端斷線重連**（未併 dev）：非房主玩家掉線或當機後可以回到進行中的任務，世界不暫停、期間 AI 控制他的單位。加入時發 token（存在使用者資料夾 `rejoin.cfg`），掉線跳「重新連線」（60 秒內重試），重開遊戲主選單問要不要回去；主機重送載入資料，載入完分幀送快照（位置、裝甲、內部、致命傷、增援、建築、目標）再交回控制。連線格式變了（`unit_netlayout` 0x63b2b412）。
+
 ## 待使用者實機確認
+
+0. F14 重連：兩台電腦合作任務中拔客端網路線或關掉客端遊戲 → 主機聊天顯示掉線、AI 接手 → 客端按「重新連線」或重開後選「回去」→ 載入後單位位置、血量和主機一致，可以下指令；選「不要／離開」後主機照常繼續。
 
 1. 大廳：
    - 房主從 System 選單離開後，客端的畫面。
@@ -128,7 +132,11 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan＋UBSan：見 `doc/dev/testing.zh-TW.md`「記憶體與未定義行為檢查」（Debug、`-fno-sanitize-recover`，執行加 `ASAN_OPTIONS=detect_leaks=0`；同時跑太多聯機情境會記憶體不足，一次 3 個）。
 
-## 最近一次結果（2026-12-11）
+## 最近一次結果（2026-12-13）
+
+- F14 重連：新聯機情境 `reconnect`（coop01，房主衝鋒，開戰約 20 秒殺掉客端，用同一個使用者資料夾重開→主選單「回去」→ 兩邊印 back in command，之後名單、摧毀、位置、裝甲總和和主機一致）。`hostlost` 改成要求掉線後提供重連。客端主動中止任務會清掉重連票。ctest 35/35，全套 e2e 見下一步前的結果。
+
+## 之前的結果（2026-12-11）
 
 - 結算畫面多人測試：`mission` 情境檢查兩台都顯示 2 張卡、數字和稱號一致、稱號不重複；`effects` 用 `MC2_RESULTS_TEST_PLAYERS=8` 把卡片複製到 8 張，檢查兩列排版和 6 種稱號各給一次。看 3、5、6、8 人截圖時發現英文窄卡片的稱號說明換行壓到框線和數據，改成放不下一行就省略（繁中原本就放得下）。另修流程 `update_notice`、`update_install`、`update_bad_package` 在全套並行時偶發失敗：更新檢查的結果比第 1200 幀的點擊晚到，改成先等 log 再點。全套 e2e 通過（update_notice 修正前偶發失敗 1 次），ctest 35/35。
 

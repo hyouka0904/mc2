@@ -32,6 +32,7 @@ struct DDSURFACEDESC2 {
 #include"prefs.h"
 #include "update/gos_update.h"
 #include "mc2_version.h"
+#include "mprejoin.h"
 #include <math.h>
 extern CPrefs prefs;
 
@@ -89,6 +90,10 @@ MainMenu::MainMenu(  )
 	bLoadCampaign = 0;
 	introOver = 0;
 	bHostLeftDlg = 0;
+	rejoinDlg = REJOIN_DLG_NONE;
+	rejoinAttempting = false;
+	rejoinUntil = rejoinNextTry = 0.0;
+	rejoinShownSeconds = -1;
 	bUpdateDlg = 0;
 	bUpdateNoticeHidden = 0;
 	bUpdateResultShown = 0;
@@ -662,6 +667,10 @@ void MainMenu::update()
 			bLegal = 0;
 		}
 	}
+	else if ( rejoinDlg )
+	{
+		updateRejoinDialog();
+	}
 	else if ( bHostLeftDlg )
 	{
 		LogisticsOneButtonDialog::instance()->update();
@@ -791,6 +800,19 @@ void MainMenu::update()
 
 		beginAnim.update();
 		endAnim.update();
+
+		// F14: the game started with a rejoin ticket (it closed or crashed
+		// during a LAN mission): ask once
+		static bool rejoinAsked = false;
+		if ( !rejoinAsked && introOver && !MPlayer && bDrawBackground )
+		{
+			rejoinAsked = true;
+			if ( mprejoin::Load( NULL ) )
+			{
+				showRejoinDialog( false );
+				return;
+			}
+		}
 
 		LogisticsScreen::update();
 		if ( updateNoticeVisible() )
@@ -978,9 +1000,13 @@ void MainMenu::render()
 	{
 		LogisticsLegalDialog::instance()->render();
 	}
-	if ( bHostLeftDlg )
+	if ( bHostLeftDlg || rejoinDlg == REJOIN_DLG_CONNECTING || rejoinDlg == REJOIN_DLG_FAILED )
 	{
 		LogisticsOneButtonDialog::instance()->render();
+	}
+	if ( rejoinDlg == REJOIN_DLG_ASK )
+	{
+		LogisticsOKDialog::instance()->render();
 	}
 
 
@@ -996,7 +1022,7 @@ bool MainMenu::updateNoticeVisible()
 	const bool later = bUpdateLater && gos_update::downloadStatus() == gos_update::DownloadStatus::Idle;
 	return bDrawBackground && introOver && !bUpdateNoticeHidden && !later && !MPlayer
 		&& gos_update::status() == gos_update::Status::Available
-		&& !promptToQuit && !promptToDisconnect && !bLegal && !bHostLeftDlg
+		&& !promptToQuit && !promptToDisconnect && !bLegal && !bHostLeftDlg && !rejoinDlg
 		&& !bOptions && !bSave && !bLoad && !bLoadSingle && !bLoadCampaign && !bDrawMechlopedia;
 }
 
@@ -1077,6 +1103,21 @@ void MainMenu::setHostLeftDlg( const char* playerName )
 	char leaveStr[256];
 	char formatStr[256];
 
+	// F14: the mission still runs on the host: offer to go back
+	if ( !( MPlayer && (MPlayer->commanderID >= 0) && (MPlayer->commanderID < MAX_MC_PLAYERS)
+		&& MPlayer->playerInfo[MPlayer->commanderID].booted ) && mprejoin::Load( NULL ) )
+	{
+		fprintf( stderr, "mp: host lost dialog (reconnect offered)\n" );
+		if ( MPlayer )
+		{
+			MPlayer->closeSession();
+			delete MPlayer;
+			MPlayer = NULL;
+		}
+		showRejoinDialog( true );
+		return;
+	}
+
 	// only called when the host's connection dropped
 	cLoadString( IDS_MP_HOST_CONNECTION_LOST, leaveStr, 255 );
 	snprintf( formatStr, sizeof(formatStr), leaveStr, playerName );
@@ -1103,3 +1144,168 @@ void MainMenu::setHostLeftDlg( const char* playerName )
 
 //*************************************************************************************************
 // end of file ( MainMenu.cpp )
+
+//*************************************************************************************************
+// F14: going back to a running LAN game
+
+void MainMenu::showRejoinDialog( bool lost )
+{
+	mprejoin::Ticket ticket;
+	if ( !mprejoin::Load( &ticket ) )
+		return;
+	char format[512];
+	char text[1024];
+	if ( lost )
+	{
+		cLoadString( IDS_MP_REJOIN_LOST, text, 1023 );
+		LogisticsOKDialog::instance()->setText( IDS_MP_REJOIN_LOST, IDS_MP_REJOIN_LEAVE, IDS_MP_REJOIN_GO );
+	}
+	else
+	{
+		cLoadString( IDS_MP_REJOIN_PENDING, format, 511 );
+		snprintf( text, sizeof(text), format, ticket.sessionName[0] ? ticket.sessionName : ticket.address );
+		LogisticsOKDialog::instance()->setText( IDS_MP_REJOIN_PENDING, IDS_MP_REJOIN_NO, IDS_MP_REJOIN_BACK );
+	}
+	LogisticsOKDialog::instance()->setText( text );
+	LogisticsOKDialog::instance()->begin();
+	fprintf( stderr, "mp: rejoin dialog (%s), commander %d at %s\n", lost ? "connection lost" : "game start",
+			 ticket.commanderID, ticket.address );
+	rejoinDlg = REJOIN_DLG_ASK;
+	rejoinAttempting = false;
+}
+
+void MainMenu::rejoinFailed()
+{
+	if ( MPlayer )
+	{
+		MPlayer->closeSession();
+		delete MPlayer;
+		MPlayer = NULL;
+	}
+	mprejoin::Forget();
+	LogisticsOneButtonDialog::instance()->setText( IDS_MP_REJOIN_FAILED, IDS_DIALOG_OK, IDS_DIALOG_OK );
+	LogisticsOneButtonDialog::instance()->begin();
+	rejoinDlg = REJOIN_DLG_FAILED;
+	rejoinAttempting = false;
+	fprintf( stderr, "mp: rejoin failed\n" );
+}
+
+void MainMenu::updateRejoinDialog()
+{
+	const double now = gos_GetElapsedTime( 1 );
+	if ( rejoinDlg == REJOIN_DLG_ASK )
+	{
+		LogisticsOKDialog::instance()->update();
+		if ( !LogisticsOKDialog::instance()->isDone() )
+			return;
+		if ( YES != LogisticsOKDialog::instance()->getStatus() )
+		{
+			// no: the host's AI keeps the units until the mission ends
+			fprintf( stderr, "mp: rejoin declined\n" );
+			mprejoin::Forget();
+			rejoinDlg = REJOIN_DLG_NONE;
+			return;
+		}
+		fprintf( stderr, "mp: rejoining\n" );
+		rejoinDlg = REJOIN_DLG_CONNECTING;
+		rejoinUntil = now + 60.0;
+		rejoinNextTry = now;
+		rejoinShownSeconds = -1;
+		rejoinAttempting = false;
+	}
+	if ( rejoinDlg == REJOIN_DLG_FAILED )
+	{
+		LogisticsOneButtonDialog::instance()->update();
+		if ( LogisticsOneButtonDialog::instance()->isDone() )
+		{
+			LogisticsOneButtonDialog::instance()->end();
+			rejoinDlg = REJOIN_DLG_NONE;
+		}
+		return;
+	}
+
+	// connecting: a countdown with Leave; a try every few seconds
+	const long left = (long)( rejoinUntil - now + 0.999 );
+	if ( left != rejoinShownSeconds )
+	{
+		char format[256];
+		char text[512];
+		cLoadString( IDS_MP_REJOINING, format, 255 );
+		snprintf( text, sizeof(text), format, (int)( left > 0 ? left : 0 ) );
+		LogisticsOneButtonDialog::instance()->setText( IDS_MP_REJOINING, IDS_MP_REJOIN_LEAVE, IDS_MP_REJOIN_LEAVE );
+		LogisticsOneButtonDialog::instance()->setText( text );
+		if ( rejoinShownSeconds < 0 )
+			LogisticsOneButtonDialog::instance()->begin();
+		rejoinShownSeconds = left;
+	}
+	LogisticsOneButtonDialog::instance()->update();
+	if ( LogisticsOneButtonDialog::instance()->isDone() )
+	{
+		// Leave
+		LogisticsOneButtonDialog::instance()->end();
+		fprintf( stderr, "mp: rejoin cancelled\n" );
+		if ( MPlayer )
+		{
+			MPlayer->closeSession();
+			delete MPlayer;
+			MPlayer = NULL;
+		}
+		mprejoin::Forget();
+		rejoinDlg = REJOIN_DLG_NONE;
+		return;
+	}
+
+	mprejoin::Ticket ticket;
+	if ( !mprejoin::Load( &ticket ) )
+	{
+		rejoinFailed();
+		return;
+	}
+	if ( !rejoinAttempting )
+	{
+		if ( now < rejoinNextTry )
+			return;
+		if ( now > rejoinUntil )
+		{
+			rejoinFailed();
+			return;
+		}
+		if ( !MPlayer )
+			LogisticsData::instance->startMultiPlayer();
+		MC2Session session;
+		memset( &session, 0, sizeof(session) );
+		strncpy( session.address, ticket.address, sizeof(session.address) - 1 );
+		strncpy( session.name, ticket.sessionName, sizeof(session.name) - 1 );
+		MPlayer->wantRejoinToken = ticket.token;
+		MPlayer->wantRejoinCID = (char)ticket.commanderID;
+		if ( MPlayer->beginJoin( &session, &prefs.playerName[0][0] ) != MPLAYER_NO_ERR )
+		{
+			rejoinNextTry = now + 2.0;
+			return;
+		}
+		rejoinAttempting = true;
+	}
+	const long result = MPlayer->pollJoin();
+	if ( result == 0 )
+		return;
+	rejoinAttempting = false;
+	if ( result == 1 )
+	{
+		// back in: the room screen passes us on to the mission (or, when
+		// the host is back in the room, it is a new game there)
+		LogisticsOneButtonDialog::instance()->end();
+		rejoinDlg = REJOIN_DLG_NONE;
+		MPlayer->setMode( MULTIPLAYER_MODE_PARAMETERS );
+		fprintf( stderr, "mp: rejoin accepted (%s)\n", MPlayer->rejoining ? "mission" : "room" );
+		beginAnim.end();
+		endAnim.begin();
+		endResult = REJOINMULTIPLAYER;
+		return;
+	}
+	if ( (result == MPLAYER_ERR_NO_CONNECTION) || (result == MPLAYER_ERR_HOST_NOT_FOUND) )
+	{
+		rejoinNextTry = now + 2.0;	// the host may not have noticed the old connection yet
+		return;
+	}
+	rejoinFailed();
+}

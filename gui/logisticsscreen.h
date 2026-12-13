@@ -47,7 +47,8 @@ class LogisticsScreen : public aObject
 		GOTOSPLASH,
 		PREPAREMULTIPLAYER,
 		RETURNMULTIPLAYER,
-		MECHDESIGNS		// open the 'Mech Designs screen
+		MECHDESIGNS,	// open the 'Mech Designs screen
+		REJOINMULTIPLAYER	// F14: back to a running LAN game (MPlayer joined)
 	};
 
 	LogisticsScreen();

@@ -522,6 +522,14 @@ const char* MissionBegin::update()
 				return LogisticsData::instance->getCurrentBigVideo();
 
 			}
+			else if ( LogisticsScreen::REJOINMULTIPLAYER == mainMenu->getStatus() && MPlayer )
+			{
+				// F14: joined the room again; its screen takes a player who
+				// came back into the mission on to the load
+				beginMPlayer();
+				restartMPlayer( NULL );
+				return NULL;
+			}
 			else if ( LogisticsScreen::MULTIPLAYERRESTART == mainMenu->getStatus() )
 			{
 				LogisticsScreen*		pCurScreen = screens[curScreenX][curScreenY];
