@@ -4,7 +4,7 @@
 
 ## [⬇ Download the latest version](https://github.com/hyouka0904/mc2/releases/latest)
 
-**[⬇ Download the test version (v0.1.2-test.96)](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.96)**
+**[⬇ Download the test version (v0.1.2-test.98)](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.98)**
 
 **LAN games need the same version on every computer.** A test version usually cannot play with the stable version or another test version: the room list marks the room as a different version and joining is refused. Update everyone to the same version before playing together.
 
