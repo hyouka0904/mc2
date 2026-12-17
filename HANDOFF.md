@@ -135,7 +135,9 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan＋UBSan：見 `doc/dev/testing.zh-TW.md`「記憶體與未定義行為檢查」（Debug、`-fno-sanitize-recover`，執行加 `ASAN_OPTIONS=detect_leaks=0`；同時跑太多聯機情境會記憶體不足，一次 3 個）。
 
-## 最近一次結果（2026-12-13）
+## 最近一次結果（2026-12-17）
+
+- 使用者回報（test.98）：主色色卡與機甲顏色相反 → 已修（介面 ARGB 顏色交給上色前轉成 BGR，選項／機甲庫／百科／聯機偏好預覽與戰場上的玩家機甲都和色卡一致；玩家預設黃色，截圖基準 mc2_01／05／07、繁中 mc2_01_hud／paused／mech_bay 已更新）。百科全書繁中說明改用 AgencyFB14（字串表覆寫字型 ID）。手把開關改成「手把：ON／OFF」。未做：高解析度時介面放大但文字不放大（文字仍偏小）、作業系統 DPI 放大造成的模糊。待使用者決定：主選單「原版連機對戰」也包含合作模式，命名不準。e2e 27 組在顏色修改後只有 shots-gpu 的 mc2_07 不符（玩家機甲變色，已更新基準）。
 
 - 聯機拿掉暫停（使用者要求）：網路暫停（P／Pause、MCMSG_PAUSE、每人 3 次）整個移除，暫停選單照開但戰鬥不停；訊息編號保留成 `MCMSG_UNUSED_PAUSE`。連線格式變了（`kCurrent` 0x22a9f656）。battle 改成檢查按 Pause 不會暫停。ctest 35/35，e2e 27 組全過。已併入 dev，test.98 已發布，README 連結已更新。
 
