@@ -285,7 +285,7 @@ void MPPrefs::begin()
 	
 
 
-	camera.setMech( "Bushwacker", MPlayer->colors[player->baseColor[BASECOLOR_SELF]], 
+	camera.setMechArgb( "Bushwacker", MPlayer->colors[player->baseColor[BASECOLOR_SELF]], 
 						MPlayer->colors[player->stripeColor], MPlayer->colors[player->stripeColor] );
 
 	camera.zoomIn( 1.5 );
@@ -436,7 +436,7 @@ void MPPrefs::setHighlightColor( unsigned long color )
 	player->stripeColor = getColorIndex( color );
 	MPlayer->sendPlayerUpdate( 0, 6, -1 );
 
-	camera.setMech( "Bushwacker", MPlayer->colors[player->baseColor[BASECOLOR_PREFERENCE]], color, color );
+	camera.setMechArgb( "Bushwacker", MPlayer->colors[player->baseColor[BASECOLOR_PREFERENCE]], color, color );
 	camera.zoomIn( 1.5 );
 
 
@@ -735,7 +735,7 @@ void MPPrefs::setMechColors( unsigned long base, unsigned long highlight )
 {
 	if ( status == RUNNING )
 	{
-		camera.setMech( "Bushwacker", base, highlight, highlight );
+		camera.setMechArgb( "Bushwacker", base, highlight, highlight );
 		camera.zoomIn( 1.5 );
 	}
 

@@ -1148,12 +1148,12 @@ void Mission::createPartObject (long partIndex, MoverPtr mover) {
 				AppearancePtr myActor = mover->getAppearance();
 
 				if (MPlayer && (MPlayer->playerInfo[mover->commanderId].commanderID > -1))
-					myActor->resetPaintScheme( MPlayer->colors[MPlayer->playerInfo[mover->commanderId].stripeColor],
-											   MPlayer->colors[MPlayer->playerInfo[mover->commanderId].stripeColor],
-											   MPlayer->colors[MPlayer->playerInfo[mover->commanderId].baseColor[BASECOLOR_TEAM]]);
+					myActor->resetPaintScheme( paintColorFromArgb(MPlayer->colors[MPlayer->playerInfo[mover->commanderId].stripeColor]),
+											   paintColorFromArgb(MPlayer->colors[MPlayer->playerInfo[mover->commanderId].stripeColor]),
+											   paintColorFromArgb(MPlayer->colors[MPlayer->playerInfo[mover->commanderId].baseColor[BASECOLOR_TEAM]]));
 				else {
 					if (mover->getCommanderId() == Commander::home->getId())
-						myActor->resetPaintScheme(prefs.highlightColor, prefs.highlightColor, prefs.baseColor);
+						myActor->resetPaintScheme(paintColorFromArgb(prefs.highlightColor), paintColorFromArgb(prefs.highlightColor), paintColorFromArgb(prefs.baseColor));
 					else
 						myActor->resetPaintScheme(parts[partIndex].highlightColor1,
 												parts[partIndex].highlightColor2,
@@ -1165,12 +1165,12 @@ void Mission::createPartObject (long partIndex, MoverPtr mover) {
 			case GROUNDVEHICLE: {
 				AppearancePtr myActor = mover->getAppearance();
 				if (MPlayer && (MPlayer->playerInfo[mover->commanderId].commanderID > -1))
-					myActor->resetPaintScheme(MPlayer->colors[MPlayer->playerInfo[mover->commanderId].stripeColor],
-											  MPlayer->colors[MPlayer->playerInfo[mover->commanderId].stripeColor],
-											  MPlayer->colors[MPlayer->playerInfo[mover->commanderId].baseColor[BASECOLOR_TEAM]]);
+					myActor->resetPaintScheme(paintColorFromArgb(MPlayer->colors[MPlayer->playerInfo[mover->commanderId].stripeColor]),
+											  paintColorFromArgb(MPlayer->colors[MPlayer->playerInfo[mover->commanderId].stripeColor]),
+											  paintColorFromArgb(MPlayer->colors[MPlayer->playerInfo[mover->commanderId].baseColor[BASECOLOR_TEAM]]));
 				else {
 					if (mover->getCommanderId() == Commander::home->getId())
-						myActor->resetPaintScheme(prefs.highlightColor, prefs.highlightColor, prefs.baseColor);
+						myActor->resetPaintScheme(paintColorFromArgb(prefs.highlightColor), paintColorFromArgb(prefs.highlightColor), paintColorFromArgb(prefs.baseColor));
 					else
 						myActor->resetPaintScheme(parts[partIndex].highlightColor1,
 												  parts[partIndex].highlightColor2,
@@ -2724,15 +2724,15 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	
 			result = missionFile->readIdULong("BaseColor",parts[i].baseColor);
 			if (result != NO_ERR || (MPlayer && !coopEnemyPart[i]) )
-				parts[i].baseColor = prefs.baseColor;
+				parts[i].baseColor = paintColorFromArgb(prefs.baseColor);
 				
 			result = missionFile->readIdULong("HighlightColor1",parts[i].highlightColor1);
 			if (result != NO_ERR || (MPlayer && !coopEnemyPart[i]))
-				parts[i].highlightColor1 = prefs.highlightColor;
+				parts[i].highlightColor1 = paintColorFromArgb(prefs.highlightColor);
 				
 			result = missionFile->readIdULong("HighlightColor2",parts[i].highlightColor2);
 			if (result != NO_ERR || (MPlayer && !coopEnemyPart[i]) )
-				parts[i].highlightColor2 = prefs.highlightColor;
+				parts[i].highlightColor2 = paintColorFromArgb(prefs.highlightColor);
 				
   			parts[i].velocity = 0;
 			

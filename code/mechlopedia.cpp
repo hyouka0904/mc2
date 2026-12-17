@@ -465,7 +465,7 @@ void Mechlopedia::MechScreen::setVehicle( LogisticsVehicle* pVehicle )
 
 	compListBox.setVehicle( pVehicle );
 
-	camera.setVehicle( pVehicle->getFileName(), prefs.baseColor, prefs.highlightColor, prefs.highlightColor );
+	camera.setVehicleArgb( pVehicle->getFileName(), prefs.baseColor, prefs.highlightColor, prefs.highlightColor );
 	camera.setScale( pVehicle->getScale() );
 
 	textObjects[0].setText( tmpStr );
@@ -543,7 +543,7 @@ void Mechlopedia::MechScreen::setMech( LogisticsVariant* pChassis, bool bShowJum
 
 	compListBox.setMech( pChassis );
 
-	camera.setMech( pChassis->getFileName(), prefs.baseColor, prefs.highlightColor, prefs.highlightColor );
+	camera.setMechArgb( pChassis->getFileName(), prefs.baseColor, prefs.highlightColor, prefs.highlightColor );
 
 	char name[256];
 	cLoadString( pChassis->getChassisName(), name, 255 );

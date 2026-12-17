@@ -659,9 +659,9 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 							data.rotation = 0;
 							data.teamID = MPlayer->playerInfo[MPlayer->mechData[i][j].commanderID].team;
 							data.commanderID = MPlayer->mechData[i][j].commanderID;
-							data.baseColor = MPlayer->mechData[i][j].baseColor;
-							data.highlightColor1 = MPlayer->mechData[i][j].highlightColor1;
-							data.highlightColor2 = MPlayer->mechData[i][j].highlightColor2;
+							data.baseColor = paintColorFromArgb(MPlayer->mechData[i][j].baseColor);
+							data.highlightColor1 = paintColorFromArgb(MPlayer->mechData[i][j].highlightColor1);
+							data.highlightColor2 = paintColorFromArgb(MPlayer->mechData[i][j].highlightColor2);
 							data.gestureID = 2;
 							data.active = 1;
 							data.exists = 1;
@@ -749,9 +749,9 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 		data.active = 1;
 		data.exists = 1;
 		data.capturable = 0;
-		data.baseColor = prefs.baseColor;
-		data.highlightColor1 = prefs.highlightColor;
-		data.highlightColor2 = prefs.highlightColor;
+		data.baseColor = paintColorFromArgb(prefs.baseColor);
+		data.highlightColor1 = paintColorFromArgb(prefs.highlightColor);
+		data.highlightColor2 = paintColorFromArgb(prefs.highlightColor);
 		
 
 		strcpy( data.pilotFileName, "pmw00031" );

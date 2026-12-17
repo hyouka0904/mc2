@@ -552,6 +552,16 @@ void SimpleCamera::setObject( const char* pFileName, long type, long base, long 
 	}
 }
 
+void SimpleCamera::setMechArgb( const char* fileName, long base, long highlight, long h2 )
+{
+	setMech( fileName, paintColorFromArgb( base ), paintColorFromArgb( highlight ), paintColorFromArgb( h2 ) );
+}
+
+void SimpleCamera::setVehicleArgb( const char* vehicle, long base, long highlight, long h2 )
+{
+	setVehicle( vehicle, paintColorFromArgb( base ), paintColorFromArgb( highlight ), paintColorFromArgb( h2 ) );
+}
+
 void SimpleCamera::setColors( long base, long highlight, long h2 )
 {
 	pObject->resetPaintScheme( base, highlight, h2 );

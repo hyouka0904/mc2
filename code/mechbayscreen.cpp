@@ -815,7 +815,7 @@ void MechBayScreen::setMech( LogisticsMech* pMech,  bool bCommandFromLB )
 		fileName = fileName.Left( index );
 		index = fileName.ReverseFind( PATH_SEPARATOR_AS_CHAR );
 		fileName = fileName.Right( fileName.Length() - index - 1 );
-		mechCamera->setMech( fileName, prefs.baseColor, prefs.highlightColor, prefs.highlightColor );
+		mechCamera->setMechArgb( fileName, prefs.baseColor, prefs.highlightColor, prefs.highlightColor );
 		mechCamera->setScale( pMech->getVariant()->getChassis()->getScale() );
 	}
 	else

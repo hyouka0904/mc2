@@ -1142,7 +1142,7 @@ int		OptionsGamePlay::handleMessage( unsigned long message, unsigned long fromWh
 			reset(originalSettings);
 			languageIndex = 0; // English
 			if ( !mission || !strlen( mission->getMissionFileName() ) )
-				camera.setMech( "Bushwacker", rects[36].getColor(), rects[37].getColor(), rects[37].getColor() );
+				camera.setMechArgb( "Bushwacker", rects[36].getColor(), rects[37].getColor(), rects[37].getColor() );
 			break;
 
 		case MSG_BASE:
@@ -1295,7 +1295,7 @@ void OptionsGamePlay::update()
 	}
 
 	if ( bChanged )
-		camera.setMech( "Bushwacker", rects[36].getColor(), rects[37].getColor(), rects[37].getColor() );
+		camera.setMechArgb( "Bushwacker", rects[36].getColor(), rects[37].getColor(), rects[37].getColor() );
 }
 
 void OptionsGamePlay::begin()
@@ -1322,7 +1322,7 @@ void OptionsGamePlay::begin()
 	}
 	else
 	{
-		camera.setMech( "Bushwacker", prefs.baseColor, 
+		camera.setMechArgb( "Bushwacker", prefs.baseColor, 
 			prefs.highlightColor, prefs.highlightColor );
 	}
 }

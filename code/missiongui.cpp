@@ -4174,18 +4174,18 @@ MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderI
 	data.active = 1;
 	data.exists = exists;
 	data.capturable = 0;
-	data.baseColor = prefs.baseColor;
-	data.highlightColor1 = prefs.highlightColor;
-	data.highlightColor2 = prefs.highlightColor;
+	data.baseColor = paintColorFromArgb(prefs.baseColor);
+	data.highlightColor1 = paintColorFromArgb(prefs.highlightColor);
+	data.highlightColor2 = paintColorFromArgb(prefs.highlightColor);
 
 	if ( MPlayer )
 	{
 		MC2Player* pInfo = MPlayer->getPlayerInfo( commanderID );
 		if ( pInfo )
 		{
-			data.baseColor = MPlayer->colors[pInfo->baseColor[BASECOLOR_TEAM]];
-			data.highlightColor1 = MPlayer->colors[pInfo->stripeColor];
-			data.highlightColor2 = MPlayer->colors[pInfo->stripeColor];
+			data.baseColor = paintColorFromArgb(MPlayer->colors[pInfo->baseColor[BASECOLOR_TEAM]]);
+			data.highlightColor1 = paintColorFromArgb(MPlayer->colors[pInfo->stripeColor]);
+			data.highlightColor2 = paintColorFromArgb(MPlayer->colors[pInfo->stripeColor]);
 		}
 	}
 

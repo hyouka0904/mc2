@@ -55,6 +55,14 @@ extern unsigned long currentFloatHelp;
 struct _ScenarioMapCellInfo;
 struct _GameObjectFootPrint;
 //---------------------------------------------------------------------------
+// The paint scheme takes colours as the editor writes them (BGR: mclib is
+// built with BGR). Colours from the interface (preferences, palette swatches,
+// player colours) are ARGB, as they are drawn: convert them before painting.
+inline DWORD paintColorFromArgb (DWORD argb)
+{
+	return (argb & 0xff00ff00) | ((argb >> 16) & 0xff) | ((argb & 0xff) << 16);
+}
+
 // Class definitions
 class Appearance
 {

@@ -259,7 +259,7 @@ void MPSetupXScreen::render(int xOffset, int yOffset )
 		if (!bPaintSchemeInitialized)
 		{
 			bPaintSchemeInitialized = true;
-			mechCamera.getObjectAppearance()->resetPaintScheme(baseColor, stripeColor, 0xfff0f0f0);
+			mechCamera.getObjectAppearance()->resetPaintScheme(paintColorFromArgb(baseColor), paintColorFromArgb(stripeColor), 0xfff0f0f0);
 		}
 
 		/*combo boxes need to be rendered after anything they might obscure*/
@@ -397,7 +397,7 @@ void MPSetupXScreen::update()
 	if ((colorPicker.getColor0() != baseColor) || (colorPicker.getColor1() != stripeColor)) {
 		baseColor = colorPicker.getColor0();
 		stripeColor = colorPicker.getColor1();
-		mechCamera.getObjectAppearance()->resetPaintScheme(baseColor, stripeColor, 0xfff0f0f0);
+		mechCamera.getObjectAppearance()->resetPaintScheme(paintColorFromArgb(baseColor), paintColorFromArgb(stripeColor), 0xfff0f0f0);
 	}
 
 	mechCamera.update();
