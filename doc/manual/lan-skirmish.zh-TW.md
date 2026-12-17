@@ -11,7 +11,7 @@
 
 ## 怎麼玩
 
-1. 主選單 → **Multiplayer** → **Local Network**。
+1. 主選單 → **多人連線** → **Local Network**。
 2. 開房的人按 **Host Game**，輸入房間名稱 → **Accept**。
 3. 其他人按 **Go to LAN Browser**，選房間 → **Join**。房間列表每秒在區網廣播查詢一次，同一個區網裡的房間會自動出現，不用輸入 IP。
    - 搜不到房間（不同網段、廣播被擋）時，改選 **Internet (Direct TCP/IP)**，輸入主機的 IP → **Join Game**。
