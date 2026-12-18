@@ -4,7 +4,7 @@
 #  unit_user_dir      user data directory and migration from ~/.mechcommander2
 #  unit_log_file      per-run log file: copy of stdout/stderr, pruning
 #  unit_kv_registry   registry emulation (GameOS/gameos/utils/kv_registry)
-#  unit_image_tga     TGA texture decoding (GameOS/gameos/utils/Image)
+#  unit_image_tga     TGA and BMP texture decoding (GameOS/gameos/utils/Image)
 #  unit_sound         GameOS sound API on SDL3_mixer (no audio device needed)
 #  unit_render_state  pipeline keys / cache derived from GameOS render states
 #  render_isolation   OpenGL is only used under GameOS/gameos/render/gl/

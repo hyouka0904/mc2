@@ -29,7 +29,7 @@
 
 1. 建置遊戲並準備獨立的遊戲目錄，步驟見[開發說明](DEVELOPMENT.zh-TW.md)。使用既有 Windows 測試版當作資料來源時，請在測試版的獨立副本中換上本機編譯的 `mc2.exe` 與 `mc2res_64.dll`。
 2. 安裝 Python 的 Pillow，並準備 Noto Sans TC 的 OTF 或 TTF 字型。Noto Sans TC 採 SIL Open Font License 1.1。預覽由使用者提供字型檔。
-3. 在原始碼目錄執行下列指令。工具讀取遊戲目錄內的原版點陣字型，在遊戲目錄的 `localization/zh-TW/` 產生 `language.ini`、翻譯（`strings.tsv`）及字型。
+3. 在原始碼目錄執行下列指令。工具讀取遊戲目錄內的原版點陣字型，在遊戲目錄的 `localization/zh-TW/` 產生 `language.ini`、翻譯（`strings.tsv`）及字型。每個字型另有一份兩倍大的 `<字型>.x2.glyph`／`.bmp`（8 位元灰階）：視窗是 800×600 的 1.5 倍以上時，遊戲改用它畫字，版面不變、字比較細緻（log 印 `[font] big glyphs: <字型>`）。
 
 ```sh
 python3 -m pip install Pillow

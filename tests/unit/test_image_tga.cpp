@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Tests for TGA decoding in GameOS/gameos/utils/Image.cpp, which loads every
+// Tests for TGA and BMP decoding in GameOS/gameos/utils/Image.cpp, which loads every
 // texture shipped inside the game's fastfiles.
 
 #include "mc2test.h"
@@ -141,4 +141,53 @@ TEST(tga_image_can_be_reloaded)
     REQUIRE(img.loadTGA(a.data(), a.size()));
     REQUIRE(img.loadTGA(b.data(), b.size()));
     CHECK(pixelsEqual(img, kExpectedRGB, sizeof(kExpectedRGB)));
+}
+
+// ---- BMP (language pack fonts) ---------------------------------------------
+
+#include <cstdio>
+#include <string>
+
+// A 3x2 8-bit BMP with a 4-colour palette, rows padded to 4 bytes
+static Bytes bmp8()
+{
+    const unsigned char palette[4][4] = {{0, 0, 0, 0}, {255, 0, 0, 0}, {0, 255, 0, 0}, {0, 0, 255, 0}}; // BGRx
+    const int w = 3, h = 2, stride = 4, colours = 4;
+    const unsigned int offBits = 14 + 40 + colours * 4;
+    Bytes b(offBits + stride * h, 0);
+    auto put16 = [&](size_t at, unsigned v) { b[at] = v & 0xff; b[at + 1] = (v >> 8) & 0xff; };
+    auto put32 = [&](size_t at, unsigned v) { for (int i = 0; i < 4; ++i) b[at + i] = (v >> (8 * i)) & 0xff; };
+    b[0] = 'B'; b[1] = 'M';
+    put32(2, (unsigned)b.size());
+    put32(10, offBits);
+    put32(14, 40);
+    put32(18, w);
+    put32(22, h);
+    put16(26, 1);
+    put16(28, 8);
+    put32(46, colours);
+    memcpy(&b[54], palette, sizeof(palette));
+    // bottom row first: indices 0 1 2, then the top row: 3 3 1
+    const unsigned char rows[2][4] = {{0, 1, 2, 0xEE}, {3, 3, 1, 0xEE}};
+    memcpy(&b[offBits], rows, sizeof(rows));
+    return b;
+}
+
+TEST(bmp_8bit_uses_the_palette_before_the_pixels)
+{
+    const std::string path = "unit_image_bmp8.bmp";
+    const Bytes f = bmp8();
+    FILE* out = fopen(path.c_str(), "wb");
+    REQUIRE(out);
+    fwrite(f.data(), 1, f.size(), out);
+    fclose(out);
+    Image img;
+    REQUIRE(img.loadFromFile(path.c_str()));
+    remove(path.c_str());
+    // top row: red red blue (palette BGR 0,0,255 = red; 255,0,0 = blue)
+    const unsigned char expected[] = {
+        255, 0, 0,  255, 0, 0,  0, 0, 255,
+        0, 0, 0,    0, 0, 255,  0, 255, 0,
+    };
+    CHECK(pixelsEqual(img, expected, sizeof(expected)));
 }

@@ -32,13 +32,32 @@ HEADER = struct.Struct("<5I")
 GLYPH = struct.Struct("<I5i3I")
 
 
-def bake_font(source, target, font_path, face_index, characters):
+def scaled_metrics(original_metrics, count, scale):
+    """The original font's header and glyph records with every size and atlas
+    position multiplied by scale (the atlas is enlarged the same way)."""
+    if scale == 1:
+        return bytearray(original_metrics)
+    header = HEADER.unpack_from(original_metrics)
+    out = bytearray(HEADER.pack(header[0], header[1], header[2] * scale, header[3] * scale, header[4] * scale))
+    record = struct.Struct("<5i3I")
+    for i in range(count):
+        minx, maxx, miny, maxy, advance, valid, u, v = record.unpack_from(original_metrics, HEADER.size + i * record.size)
+        out.extend(record.pack(minx * scale, maxx * scale, miny * scale, maxy * scale, advance * scale,
+                               valid, u * scale, v * scale))
+    return out
+
+
+def bake_font(source, target, font_path, face_index, characters, scale=1):
+    """Writes target (.glyph and .bmp): the original font plus the given
+    characters. scale 2 writes the same font at twice the size (the original
+    glyphs enlarged, the new ones drawn at that size) for big windows."""
     original_metrics = source.read_bytes()
     count, _, _, ascent, line_height = HEADER.unpack_from(original_metrics)
     if len(original_metrics) != HEADER.size + count * (GLYPH.size - 4) or not line_height:
         raise ValueError(f"Expected original bitmap font metrics in {source}")
+    ascent *= scale
 
-    font = ImageFont.truetype(str(font_path), max(7, line_height - 2), index=face_index)
+    font = ImageFont.truetype(str(font_path), max(7, line_height - 2) * scale, index=face_index)
     missing = bytes(font.getmask(chr(0x10FFFF)))
     # Small CJK glyphs have several strokes between solid pixels. Strengthen
     # their partial coverage without expanding their bounds or changing layout.
@@ -49,7 +68,7 @@ def bake_font(source, target, font_path, face_index, characters):
         if bytes(mask) == missing or not mask.getbbox():
             raise ValueError(f"Missing glyph {char!r} (U+{ord(char):04X})")
         glyph = Image.frombytes("L", mask.size, bytes(mask))
-        if line_height <= 20:
+        if line_height * scale <= 20:
             glyph = glyph.point(coverage)
         left, top, right, bottom = font.getbbox(char, anchor="ls")
         advance = round(font.getlength(char))
@@ -61,17 +80,20 @@ def bake_font(source, target, font_path, face_index, characters):
 
     with Image.open(source.with_suffix(".bmp")) as image:
         original = image.convert("RGBA")
+    if scale != 1:
+        original = original.resize((original.width * scale, original.height * scale), Image.NEAREST)
 
     pitch_x = max(right - left for _, _, left, _, right, _, _ in bitmaps) + 2
     pitch_y = max(bottom - top for _, _, _, top, _, bottom, _ in bitmaps) + 2
     margin_x = max(2, max(left for _, _, left, _, _, _, _ in bitmaps))
-    for atlas_width in (512, 1024, 2048):
-        if atlas_width < original.width:
+    limit = 2048 * scale
+    for atlas_width in (512, 1024, 2048, 4096):
+        if atlas_width < original.width or atlas_width > limit:
             continue
         columns = (atlas_width - margin_x) // pitch_x
         rows = (len(bitmaps) + columns - 1) // columns
         used_height = original.height + rows * pitch_y
-        if used_height <= 2048:
+        if used_height <= limit:
             break
     else:
         raise ValueError(f"Font exceeds its single-page atlas limit: {source}")
@@ -79,7 +101,7 @@ def bake_font(source, target, font_path, face_index, characters):
 
     atlas = Image.new("RGBA", (atlas_width, atlas_height))
     atlas.paste(original, (0, 0))
-    metrics = bytearray(original_metrics)
+    metrics = scaled_metrics(original_metrics, count, scale)
     metrics.extend(struct.pack("<4sI", b"MCU1", len(bitmaps)))
     for index, (char, glyph, left, top, right, bottom, advance) in enumerate(bitmaps):
         # Place each glyph against the same baseline used by the original atlas.
@@ -90,7 +112,12 @@ def bake_font(source, target, font_path, face_index, characters):
         metrics.extend(GLYPH.pack(ord(char), left, right, -bottom, -top, advance,
                                   1, x - left, y - ascent - top))
 
-    atlas.save(target.with_suffix(".bmp"))
+    if scale == 1:
+        atlas.save(target.with_suffix(".bmp"))
+    else:
+        # The text shader only reads the red channel: an 8-bit grey picture
+        # is a quarter of the size
+        atlas.getchannel("R").save(target.with_suffix(".bmp"))
     target.write_bytes(metrics)
 
 
@@ -134,6 +161,8 @@ def build(game, code, font, face_index):
             raise ValueError("the translations need a font: pass one, or name it in language.ini [build]")
         for source in sources:
             bake_font(source, fonts / source.name, font, face_index, characters)
+            # ".x2": the game uses it when the window is 1.5 times 800x600 or more
+            bake_font(source, fonts / (source.stem + ".x2.glyph"), font, face_index, characters, scale=2)
     table = "".join(f"{number}\t{text}\n" for number, text in sorted(translations.items()))
     (output / "strings.tsv").write_text(table, encoding="utf-8")
     shutil.copyfile(ROOT / "localization" / code / "language.ini", output / "language.ini")

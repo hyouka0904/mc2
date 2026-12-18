@@ -964,6 +964,9 @@ class gosFont {
 
 
         DWORD getTextureId() const { return tex_id_; }
+        // The twice-as-big copy a language pack can bring (<name>.x2), for
+        // windows much bigger than 800x600; loaded the first time it is used
+        const gosGlyphInfo* hiRes(DWORD* tex_id);
         const char* getName() const { return font_name_; }
         const char* getId() const { return font_id_; }
 
@@ -981,6 +984,10 @@ class gosFont {
         gosGlyphInfo gi_;
         DWORD tex_id_;
         uint32_t ref_count_;
+        std::string hi_base_;          // where the .x2 copy would be, or empty
+        bool hi_tried_ = false;
+        gosGlyphInfo hi_gi_;
+        DWORD hi_tex_id_ = 0;
 };
 
 
@@ -2385,9 +2392,18 @@ void gosRenderer::drawText(const char* text) {
     const float start_x = x;
 
     const gosTextAttribs& ta = g_gos_renderer->getTextAttributes();
-    const gosFont* font = ta.FontHandle;
+    gosFont* font = ta.FontHandle;
 
-    const DWORD tex_id = font->getTextureId();
+    // A window 1.5 times 800x600 or more draws with the font's twice-as-big
+    // copy, if it has one: same layout (advances and line height of the
+    // normal font), only finer glyphs.
+    DWORD tex_id = font->getTextureId();
+    const gosGlyphInfo* hi = nullptr;
+    if (Environment.drawableHeight * 2 >= height_ * 3) {
+        DWORD hi_tex = 0;
+        if ((hi = font->hiRes(&hi_tex)) != nullptr)
+            tex_id = hi_tex;
+    }
     const gosTexture* tex = getTexture(tex_id);
     gosTextureInfo ti;
     tex->getTextureInfo(&ti);
@@ -2427,9 +2443,11 @@ void gosRenderer::drawText(const char* text) {
         while (lineBytes) {
             const int c = nextTextCodepoint(line, lineBytes);
 
-            const gosGlyphMetrics& gm = font->getGlyphMetrics(c);
+            const gosGlyphMetrics* hgm = hi ? hi->find(c) : nullptr;
+            const gosGlyphMetrics& gm = hgm ? *hgm : font->getGlyphMetrics(c);
+            const int ascent = hgm ? (int)hi->font_ascent_ : font_ascent;
             int char_off_x = gm.minx;
-            int char_off_y = font_ascent - gm.maxy;
+            int char_off_y = ascent - gm.maxy;
             int char_w = gm.maxx - gm.minx;
             int char_h = gm.maxy - gm.miny;
 
@@ -2443,7 +2461,9 @@ void gosRenderer::drawText(const char* text) {
             float u1 = (float)iu1 * oo_tex_width;
             float v1 = (float)iv1 * oo_tex_height;
 
-            addCharacter(text_, u0, v0, u1, v1, (float)(x + char_off_x), (float)(y + char_off_y), (float)(x + char_off_x + char_w), (float)(y + char_off_y + char_h));
+            const float k = hgm ? 0.5f : 1.0f; // twice-as-big glyphs in half-size boxes
+            addCharacter(text_, u0, v0, u1, v1, x + k * char_off_x, y + k * char_off_y,
+                         x + k * (char_off_x + char_w), y + k * (char_off_y + char_h));
 
             x += font->getCharAdvance(c);
         }
@@ -2458,7 +2478,9 @@ void gosRenderer::drawText(const char* text) {
     // All states are set by client code
     // so we only set font texture
     setRenderState(gos_State_Texture, tex_id);
-    setRenderState(gos_State_Filter, gos_FilterNone);
+    // the big copy is drawn smaller than its pixels (unless the window is
+    // exactly twice 800x600): filter it
+    setRenderState(gos_State_Filter, hi ? gos_FilterBiLinear : gos_FilterNone);
 
     // for now draw anyway because no render state saved for draw calls
     applyRenderStates();
@@ -2547,8 +2569,11 @@ gosFont::~gosFont()
 {
     if(tex_id_ != INVALID_TEXTURE_ID)
         getGosRenderer()->deleteTexture(tex_id_);
+    if(hi_tex_id_ != INVALID_TEXTURE_ID)
+        getGosRenderer()->deleteTexture(hi_tex_id_);
 
     delete[] gi_.glyphs_;
+    delete[] hi_gi_.glyphs_;
     delete[] font_name_;
     delete[] font_id_;
 }
@@ -2572,6 +2597,7 @@ gosFont* gosFont::load(const char* fontFile) {
             if (FILE* metrics = fopen(gos_ModPathOr((localizedBase + ".glyph").c_str()), "rb")) {
                 fclose(metrics);
                 fontBase = localizedBase;
+                font->hi_base_ = localizedBase + ".x2";
             }
         }
     }
@@ -2598,6 +2624,34 @@ gosFont* gosFont::load(const char* fontFile) {
 
     return font.release();
 
+}
+
+const gosGlyphInfo* gosFont::hiRes(DWORD* tex_id)
+{
+    if (!hi_tried_) {
+        hi_tried_ = true;
+        const std::string glyphName = hi_base_ + ".glyph";
+        const std::string textureName = hi_base_ + ".bmp";
+        FILE* f = hi_base_.empty() ? nullptr : fopen(gos_ModPathOr(textureName.c_str()), "rb");
+        if (f) {
+            fclose(f);
+            gosGlyphInfo gi;
+            if (gos_load_glyphs(glyphName.c_str(), gi) && gi.num_glyphs_ == gi_.num_glyphs_ &&
+                gi.font_line_skip_ == 2 * gi_.font_line_skip_) {
+                auto texture = std::make_unique<gosTexture>(gos_Texture_Alpha, textureName.c_str(),
+                    0, nullptr, 0, false);
+                if (texture->createHardwareTexture()) {
+                    hi_tex_id_ = getGosRenderer()->addTexture(texture.release());
+                    fprintf(stderr, "[font] big glyphs: %s\n", font_name_ ? font_name_ : "?");
+                    hi_gi_ = std::move(gi);
+                    gi.glyphs_ = nullptr;
+                }
+            }
+            delete[] gi.glyphs_;
+        }
+    }
+    *tex_id = hi_tex_id_;
+    return hi_tex_id_ != INVALID_TEXTURE_ID ? &hi_gi_ : nullptr;
 }
 
 uint32_t gosFont::destroy(gosFont* font) {

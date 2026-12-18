@@ -418,7 +418,16 @@ bool Image::loadBMP(FILE* file)
 		return false;
 	}
 
-    // seek to start of image data
+    // The palette (8-bit pictures) follows the info header; the pixels
+    // start at bfOffBits
+    unsigned char palette[1024];
+    memset(palette, 0, sizeof(palette));
+    if (header.biBitCount == 8) {
+        const unsigned int colours = header.biClrUsed && header.biClrUsed <= 256 ? header.biClrUsed : 256;
+        fseek(file, 14 + header.biSize, SEEK_SET);
+        if (fread(palette, colours * 4, 1, file) != 1)
+            memset(palette, 0, sizeof(palette));
+    }
     fseek(file, header.bfOffBits, SEEK_SET);
 
 	width    = header.biWidth;
@@ -434,10 +443,6 @@ bool Image::loadBMP(FILE* file)
 			format = FORMAT_RGB8;
 			pixels = new unsigned char[width * height * 3];
 
-			unsigned char palette[1024];
-			if (fread(palette, sizeof(palette), 1, file) != 1)
-				memset(palette, 0, sizeof(palette));
-
 			// 8-bit paletted bitmap
 			unsigned char *tmp;
 			tmp = new unsigned char[width];
@@ -445,6 +450,8 @@ bool Image::loadBMP(FILE* file)
 				unsigned char *dest = pixels + i * width * 3;
 				if (fread(tmp, width, 1, file) != 1)
 					memset(tmp, 0, width);
+				if (width % 4) // rows are padded to 4 bytes
+					fseek(file, 4 - width % 4, SEEK_CUR);
 				int len = width;
 				do {
 					unsigned char *src = palette + ((*tmp++) << 2);

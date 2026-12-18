@@ -196,6 +196,18 @@ FLOWS["encyclopedia"] = {
               click(1200, 700, 566),
     "frames": 1300,
 }
+# A 1600x1200 window: a language pack's text uses its twice-as-big fonts
+# (<font>.x2), English keeps its only fonts
+FLOWS["big_window_text"] = {
+    "args": [],
+    "cfg_lines": ["l ResolutionX = 1600", "l ResolutionY = 1200"],
+    "script": menu(600, "encyclopedia"),
+    "frames": 900,
+    "by_language": {
+        "en": {"forbid": ["[font] big glyphs"]},
+        "zh-TW": {"expect": ["[font] big glyphs: agencyfb"]},
+    },
+}
 # Exit -> Yes quits the game well before the frame limit
 FLOWS["exit"] = {
     "args": [],
@@ -1083,6 +1095,12 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
         lines = [l.split("=")[0] + "= " + value if l.split("=")[0].split()[-1:] == [key] else l
                  for l in lines]
         open(path, "w").write("\n".join(lines) + "\n")
+    if flow.get("cfg_lines"):
+        # options.cfg lines minprefs.cfg lacks, e.g. "l ResolutionX = 1600"
+        path = os.path.join(user_dir, "options.cfg")
+        text = open(path, errors="replace").read()
+        text = text.replace("[MechCommander2]\n", "[MechCommander2]\n" + "\n".join(flow["cfg_lines"]) + "\n", 1)
+        open(path, "w").write(text)
     for rel, src in flow.get("user_files", {}).items():
         dest = os.path.join(user_dir, rel)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -1181,7 +1199,8 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     problems += ["log has %r" % b for b in FORBIDDEN if b in text]
     if "check" in flow:
         problems += flow["check"](text)
-    problems += ["log has %r" % b for b in flow.get("forbid", []) if b in text]
+    problems += ["log has %r" % b for b in list(flow.get("forbid", [])) + list(per_language.get("forbid", []))
+                 if b in text]
     for f in flow.get("expect_files", []):
         if not os.path.exists(os.path.join(user_dir, f)):
             where = os.path.dirname(os.path.join(user_dir, f))
@@ -1234,7 +1253,8 @@ def main():
         sys.exit("unknown flows: %s (known: %s)" % (", ".join(unknown), ", ".join(FLOWS)))
     names = [n for n in names if args.renderer in FLOWS[n].get("renderers", [args.renderer])]
     fixed_args = FIXED_ARGS if args.draw_every_frame else FAST_ARGS
-    xvfb, display = start_xvfb("800x600")
+    # room for big_window_text's 1600x1200 window (others are 800x600)
+    xvfb, display = start_xvfb("1600x1200")
     failed = []
     done = {n: threading.Event() for n in FLOWS}
     lock = threading.Lock()
