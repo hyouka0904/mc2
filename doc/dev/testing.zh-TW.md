@@ -101,7 +101,7 @@ SDL3 GPU 後端在沒有 GPU 的環境使用 Mesa 的軟體 Vulkan（lavapipe）
 | 參數 | 作用 |
 |---|---|
 | `-fixedstep <ms>` | 決定性模式：每一步邏輯時鐘固定前進 `<ms>` 毫秒（不加時遊戲邏輯以實際時間每 1/60 秒一步），`frameRate` 固定為 `1000/<ms>`，主迴圈不再 sleep |
-| `-bot-port <port>` | Bot 接口（M8 A3，`proto/mc2api.proto`）：TCP 127.0.0.1:`<port>` 一個客戶端；遊戲邏輯從第一步就等 Step 請求。客戶端：`scripts/mc2bot.py`。`scripts/run_bot_test.py`（e2e 的 `bot`）把 mc2_01 用兩種切法各跑 1500 步，單位軌跡必須相同 |
+| `-bot-port <port>` | Bot 接口（M8 A3，`proto/mc2api.proto`）：TCP 127.0.0.1:`<port>` 一個客戶端；遊戲邏輯從第一步就等 Step 請求。客戶端：`scripts/mc2bot.py`。`scripts/run_bot_test.py`（e2e 的 `bot`）把 mc2_01 用兩種切法各跑 1500 步（其中一輪每 5 步觀察一次），單位軌跡必須相同，並檢查觀察資料的內容 |
 | `-logic-steps <n>` | 搭配 `-fixedstep`：每畫一幀先跑 `<n>` 步遊戲邏輯（1–8），模擬慢的電腦在實際時間下補跑。幀數（腳本、截圖、`-exit-after`）以邏輯步計。`scripts/run_logic_steps_test.py`（e2e 的 `logic-steps`）用 1、2、3 步各跑一次 `mission_commands` 流程，單位軌跡必須完全相同：畫面畫幾次不能改變模擬 |
 | `-seed <n>` | 固定亂數種子，取代所有以時間為種子的地方（`gos_srand`、`srand(time)`、ABL `seedRandom(-1)`） |
 | `-capture-frames a,b,c` | 在指定幀（從 1 起算）讀回 back buffer 存成 PNG |

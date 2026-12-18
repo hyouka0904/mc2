@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// What a bot (-bot-port, proto/mc2api.proto) can read about the game:
+// game info (M8 A3) and one team's view of the battle (M8 A4). GameOS
+// encodes and sends it (GameOS/gameos/bot/). Nothing here may change the
+// game: only reads, no random numbers, objectives by their resolved state.
+
+#include "botapi.h"
+
+#include "gos_bot.h"
+#include "mclib.h"
+#include "mission.h"
+#include "mover.h"
+#include "objmgr.h"
+#include "team.h"
+#include "terrain.h"
+#include "warrior.h"
+#include "coop/gamerules.h"
+
+#include <cmath>
+
+extern float WeaponRanges[NUM_WEAPON_RANGE_TYPES][2];
+extern float metersPerWorldUnit;
+
+namespace {
+
+bool playing() { return mission && mission->isActive(); }
+
+void gameInfo(gosBotGameInfo* info)
+{
+	const bool p = playing();
+	info->in_mission = p;
+	info->scenario_time = p ? scenarioTime : 0.0f;
+	info->mission = p ? mission->getMissionFileName() : "";
+}
+
+uint32_t unitKind(MoverPtr m)
+{
+	switch (m->getObjectClass()) {
+	case BATTLEMECH: return 1;
+	case GROUNDVEHICLE: return 2;
+	default: return 3;
+	}
+}
+
+void fillDamage(MoverPtr m, gosBotUnit& u)
+{
+	for (long i = 0; i < m->numArmorLocations; i++) {
+		u.armor += m->armor[i].curArmor;
+		u.armor_max += m->armor[i].maxArmor;
+	}
+	for (long i = 0; i < m->numBodyLocations; i++) {
+		u.internal += m->body[i].curInternalStructure;
+		u.internal_max += m->body[i].maxInternalStructure;
+	}
+}
+
+void fillWeapons(MoverPtr m, gosBotUnit& u)
+{
+	for (long i = m->numOther; i < m->numOther + m->numWeapons; i++) {
+		MasterComponentPtr c = &MasterComponent::masterList[m->inventory[i].masterID];
+		gosBotWeapon w;
+		w.name = c->getName() ? c->getName() : "";
+		w.ready = m->isWeaponReady(i);
+		const long shots = m->getWeaponShots(i);
+		w.ammo = shots == UNLIMITED_SHOTS ? -1 : (int32_t)shots;
+		// in world units, like the positions (distanceFrom: metres = units * metersPerWorldUnit)
+		w.range = coop::WeaponRange(m->getWatchID(false), WeaponRanges[c->getWeaponRange()][1]) / metersPerWorldUnit;
+		u.weapons.push_back(w);
+	}
+}
+
+void heights(const gosBotObserveRequest& req, gosBotObservation* out)
+{
+	if (!land || !req.grid)
+		return;
+	out->grid = req.grid;
+	const float cell = out->map_size / (float)req.grid;
+	out->heights.reserve((size_t)req.grid * req.grid);
+	for (uint32_t r = 0; r < req.grid; r++)
+		for (uint32_t c = 0; c < req.grid; c++) {
+			Stuff::Vector3D p;
+			p.x = out->map_x0 + (c + 0.5f) * cell;
+			p.y = out->map_y0 - (r + 0.5f) * cell;
+			p.z = 0.0f;
+			out->heights.push_back(land->getTerrainElevation(p));
+		}
+}
+
+void objectives(TeamPtr team, gosBotObservation* out)
+{
+	if (!team)
+		return;
+	for (EList<CObjective*, CObjective*>::EIterator it = team->objectives.Begin(); !it.IsDone(); it++) {
+		CObjective* o = *it;
+		if (!o->IsActive() || o->IsHiddenTrigger())
+			continue;
+		gosBotObjective b;
+		// English, whatever language the game shows
+		b.title = o->TitleUseResourceString() ? gos_GetEnglishResourceString(gosResourceHandle, o->TitleResourceStringID())
+		                                      : (const char*)o->Title().Data();
+		b.primary = o->Priority() == 1;
+		// the resolved state only: Status() evaluates conditions
+		b.status = !o->IsResolved() ? 0 : o->ResolvedStatus() == OS_SUCCESSFUL ? 1 : 2;
+		b.has_marker = o->DisplayMarker() != 0;
+		b.marker_x = o->MarkerX();
+		b.marker_y = o->MarkerY();
+		out->objectives.push_back(b);
+	}
+}
+
+void observe(const gosBotObserveRequest& req, gosBotObservation* out)
+{
+	if (!playing() || !ObjectManager)
+		return;
+	TeamPtr team = (req.team >= 0 && req.team < Team::numTeams) ? Team::teams[req.team] : Team::home;
+	out->scenario_time = scenarioTime;
+	out->team = team ? team->getId() : -1;
+	if (land) {
+		out->map_x0 = Terrain::mapTopLeft3d.x;
+		out->map_y0 = Terrain::mapTopLeft3d.y;
+		out->map_size = Terrain::worldUnitsMapSide;
+	}
+	heights(req, out);
+
+	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
+		MoverPtr m = ObjectManager->getMover(i);
+		if (!m || m->getFlag(OBJECT_FLAG_REMOVED))
+			continue;
+		TeamPtr mt = m->getTeam();
+		uint32_t contact;
+		if (team && (mt == team || team->isFriendly(mt)))
+			contact = GOS_BOT_CONTACT_OWN;
+		else if (team) {
+			const long s = m->getContactStatus(team->getId(), true);
+			contact = s == CONTACT_VISUAL ? GOS_BOT_CONTACT_VISUAL
+			        : s == CONTACT_NONE ? GOS_BOT_CONTACT_NONE : GOS_BOT_CONTACT_SENSOR;
+		} else
+			contact = GOS_BOT_CONTACT_NONE;
+		if (contact == GOS_BOT_CONTACT_NONE && !req.all)
+			continue;
+		const bool full = req.all || contact == GOS_BOT_CONTACT_OWN || contact == GOS_BOT_CONTACT_VISUAL;
+
+		gosBotUnit u;
+		u.id = m->getWatchID(false);
+		u.team = mt ? mt->getId() : -1;
+		u.commander = full ? m->getCommanderId() : -1;
+		const Stuff::Vector3D p = m->getPosition();
+		u.x = p.x;
+		u.y = p.y;
+		u.z = p.z;
+		u.contact = contact;
+		if (full) {
+			u.name = m->getName() ? m->getName() : "";
+			u.kind = unitKind(m);
+			u.heading = m->getRotation();
+			fillDamage(m, u);
+			u.destroyed = m->isDestroyed();
+			u.disabled = m->isDisabled();
+		}
+		if (req.all || contact == GOS_BOT_CONTACT_OWN)
+			fillWeapons(m, u);
+		out->units.push_back(u);
+	}
+	objectives(team, out);
+}
+
+} // namespace
+
+void BotApiRegister()
+{
+	gos_BotSetGameInfo(gameInfo);
+	gos_BotSetObserver(observe);
+}

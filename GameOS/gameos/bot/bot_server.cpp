@@ -34,6 +34,7 @@ static void set_nonblocking(sock_t s) { fcntl(s, F_SETFL, fcntl(s, F_GETFL, 0) |
 namespace {
 
 void (*g_info_fn)(gosBotGameInfo*) = nullptr;
+void (*g_observe_fn)(const gosBotObserveRequest&, gosBotObservation*) = nullptr;
 
 struct State {
     sock_t listener = kNoSock;
@@ -122,6 +123,19 @@ void handle(const bot_proto::Request& req, uint64_t tick) {
         g.lockstep = false;
         r.kind = bot_proto::RKind::Ok;
         break;
+    case bot_proto::Kind::GetObservation: {
+        gosBotObserveRequest oreq;
+        oreq.team = (int)req.view_team - 1;
+        oreq.all = req.all;
+        oreq.grid = req.grid < bot_proto::kMaxGrid ? req.grid : bot_proto::kMaxGrid;
+        r.kind = bot_proto::RKind::Observation;
+        r.tick = tick;
+        if (g_observe_fn && game_info().in_mission)
+            g_observe_fn(oreq, &r.obs);
+        else
+            r.obs.scenario_time = game_info().scenario_time; // no mission: nothing to see
+        break;
+    }
     case bot_proto::Kind::Quit:
         fprintf(stderr, "[bot] quit requested\n");
         g.quit = true;
@@ -137,6 +151,7 @@ void handle(const bot_proto::Request& req, uint64_t tick) {
 } // namespace
 
 void gos_BotSetGameInfo(void (*fn)(gosBotGameInfo* info)) { g_info_fn = fn; }
+void gos_BotSetObserver(void (*fn)(const gosBotObserveRequest&, gosBotObservation*)) { g_observe_fn = fn; }
 
 namespace bot_server {
 

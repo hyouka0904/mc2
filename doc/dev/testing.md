@@ -101,7 +101,7 @@ A few GameOS-level command-line options make every run produce pixel-identical f
 | Option | Effect |
 |---|---|
 | `-fixedstep <ms>` | Deterministic mode: the clock advances exactly `<ms>` per logic step (without it the game logic runs in real-time steps of 1/60 s), `frameRate` is fixed at `1000/<ms>`, and the main loop does not sleep |
-| `-bot-port <port>` | Bot interface (M8 A3, `proto/mc2api.proto`): one client on TCP 127.0.0.1:`<port>`; the game logic waits for Step requests from its first step. Client: `scripts/mc2bot.py`. `scripts/run_bot_test.py` (e2e job `bot`) steps mc2_01 1500 steps in two slicings and requires identical unit tracks |
+| `-bot-port <port>` | Bot interface (M8 A3, `proto/mc2api.proto`): one client on TCP 127.0.0.1:`<port>`; the game logic waits for Step requests from its first step. Client: `scripts/mc2bot.py`. `scripts/run_bot_test.py` (e2e job `bot`) steps mc2_01 1500 steps in two slicings (one of them observing every 5 steps) and requires identical unit tracks; it also checks what an observation holds |
 | `-logic-steps <n>` | With `-fixedstep`: run `<n>` game logic steps per drawn frame (1..8), as a slow machine catches up in real time. Frame numbers (scripts, captures, `-exit-after`) count logic steps. `scripts/run_logic_steps_test.py` (e2e job `logic-steps`) plays the flow `mission_commands` with 1, 2 and 3 steps and requires identical unit tracks: drawing must not change the simulation |
 | `-seed <n>` | Fixed random seed, replacing every time-based seed (`gos_srand`, `srand(time)`, ABL `seedRandom(-1)`) |
 | `-capture-frames a,b,c` | Read back the back buffer at those frames (counting from 1) and save PNGs |

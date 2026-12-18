@@ -9,12 +9,14 @@ Starts mc2_01 with -bot-port twice and drives it with scripts/mc2bot.py:
   run "big":   Step in chunks of 100 until tick TOTAL
   run "small": Step 1 at a time until tick TOTAL
 
-Each run checks: Ping, GetInfo (version, api 1, lockstep from the start),
+Each run checks: Ping, GetInfo (version, api 2, lockstep from the start),
 that a Step of n raises the tick by exactly n and the mission time by n
 steps, that the game logic stands still between Steps, that the mission
 is loaded, and that Quit ends the game. Both runs must print the same unit
 tracks ([track] lines): how the bot slices the steps (and so how often the
-screen is drawn) does not change the simulation. The "big" run then
+screen is drawn) does not change the simulation. The "small" run also asks
+for an observation every few steps (M8 A4), so reading the game must not
+change it either, and checks what the observations hold. The "big" run then
 Resumes and the tick must keep moving on its own before it quits.
 """
 
@@ -34,6 +36,53 @@ from run_screenshot_tests import FAST_ARGS, start_xvfb  # noqa: E402
 
 TOTAL = 1500  # logic steps of 33 ms: the mission is loaded and units move
 STEP_S = 0.033
+
+
+OBSERVE_EVERY = 5
+
+
+def check_observations(c):
+    """What mc2_01 shows the player's team (0) a few seconds in."""
+    problems = []
+    obs = c.observe(grid=16)
+    if obs["team"] != 0:
+        problems.append("observation of team %d, expected the player's team 0" % obs["team"])
+    if obs["map_size"] <= 0 or len(obs["heights"]) != 16 * 16 or obs["grid"] != 16:
+        problems.append("no map: size %r, %d heights" % (obs["map_size"], len(obs["heights"])))
+    elif max(obs["heights"]) <= min(obs["heights"]):
+        problems.append("flat height map")
+    own = [u for u in obs["units"] if u["contact"] == mc2bot.CONTACT_OWN]
+    if len(own) < 2:
+        problems.append("only %d own units" % len(own))
+    for u in own:
+        if u["team"] != 0 or not u["name"] or u["armor_max"] <= 0 or not u["weapons"]:
+            problems.append("own unit incomplete: %r" % u)
+            break
+        if not all(w["name"] and w["range"] > 0 for w in u["weapons"]):
+            problems.append("weapon incomplete: %r" % u["weapons"])
+            break
+    for u in obs["units"]:
+        if u["contact"] == mc2bot.CONTACT_NONE:
+            problems.append("unit the team cannot see: %r" % u)
+            break
+        if u["contact"] == mc2bot.CONTACT_SENSOR and (u["name"] or u["weapons"]):
+            problems.append("sensor contact shows more than a position: %r" % u)
+            break
+        if u["contact"] != mc2bot.CONTACT_OWN and u["weapons"]:
+            problems.append("enemy weapons shown: %r" % u)
+            break
+    if not any(o["primary"] and o["title"] for o in obs["objectives"]):
+        problems.append("no primary objective: %r" % obs["objectives"])
+    every = c.observe(all_units=True)
+    if len(every["units"]) <= len(obs["units"]) or not any(u["team"] == 1 for u in every["units"]):
+        problems.append("all: %d units, the team's view %d" % (len(every["units"]), len(obs["units"])))
+    ids = [u["id"] for u in every["units"]]
+    if len(set(ids)) != len(ids):
+        problems.append("unit ids repeat")
+    enemy = c.observe(team=1)
+    if enemy["team"] != 1 or not any(u["contact"] == mc2bot.CONTACT_OWN and u["team"] == 1 for u in enemy["units"]):
+        problems.append("team 1's view: %r" % [(u["team"], u["contact"]) for u in enemy["units"]][:5])
+    return problems
 
 
 def connect(port, proc, deadline):
@@ -90,6 +139,8 @@ def run(name, chunk, game_dir, out, renderer, display, timeout):
                     problems.append("Step %d moved the mission time by %.3f s" % (n, t - last_t))
                 last_t = t if t > 0 else None
                 tick = new_tick
+                if chunk == 1 and tick % OBSERVE_EVERY == 0:
+                    c.observe(all_units=True, grid=8)  # reading never changes the game
                 if not checked and tick >= 600:
                     # the logic stands still between Steps
                     checked = True
@@ -99,6 +150,7 @@ def run(name, chunk, game_dir, out, renderer, display, timeout):
                         problems.append("tick moved from %d to %d without a Step" % (tick, still["tick"]))
                     if not still["in_mission"] or still["mission"].lower() != "mc2_01":
                         problems.append("mission not loaded by tick %d: %r" % (tick, still))
+                    problems += check_observations(c)
             if tick != TOTAL:
                 problems.append("only got to tick %d" % tick)
             if not last_t:

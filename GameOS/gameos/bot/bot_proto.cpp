@@ -31,6 +31,13 @@ void putMessage(std::vector<uint8_t>& out, uint32_t field, const std::vector<uin
     putBytes(out, field, sub.data(), sub.size(), true); // a oneof member is sent even when empty
 }
 
+void putInt(std::vector<uint8_t>& out, uint32_t field, int32_t v) {
+    if (!v)
+        return;
+    putTag(out, field, kVarint);
+    putVarint(out, uint64_t(int64_t(v))); // proto int32: negative numbers take 10 bytes
+}
+
 void putFloat(std::vector<uint8_t>& out, uint32_t field, float f) {
     if (f == 0.0f)
         return;
@@ -91,6 +98,9 @@ float asFloat(uint64_t v) {
     return f;
 }
 
+std::string asString(const Field& f) { return f.wire == kLen ? std::string((const char*)f.data, f.size) : std::string(); }
+float fieldFloat(const Field& f) { return f.wire == kFixed32 ? asFloat(f.value) : 0.0f; }
+
 // Calls fn(field) for every field; false on malformed input
 template <typename Fn> bool forFields(const uint8_t* data, size_t size, Fn fn) {
     const uint8_t* p = data;
@@ -103,6 +113,169 @@ template <typename Fn> bool forFields(const uint8_t* data, size_t size, Fn fn) {
             return false;
     }
     return true;
+}
+
+std::vector<uint8_t> encodeWeapon(const gosBotWeapon& w) {
+    std::vector<uint8_t> o;
+    putBytes(o, 1, w.name.data(), w.name.size());
+    putUint(o, 2, w.ready);
+    putInt(o, 3, w.ammo);
+    putFloat(o, 4, w.range);
+    return o;
+}
+
+std::vector<uint8_t> encodeUnit(const gosBotUnit& u) {
+    std::vector<uint8_t> o;
+    putUint(o, 1, u.id);
+    putInt(o, 2, u.team);
+    putInt(o, 3, u.commander);
+    putBytes(o, 4, u.name.data(), u.name.size());
+    putUint(o, 5, u.kind);
+    putFloat(o, 6, u.x);
+    putFloat(o, 7, u.y);
+    putFloat(o, 8, u.z);
+    putFloat(o, 9, u.heading);
+    putFloat(o, 10, u.armor);
+    putFloat(o, 11, u.armor_max);
+    putFloat(o, 12, u.internal);
+    putFloat(o, 13, u.internal_max);
+    putUint(o, 14, u.destroyed);
+    putUint(o, 15, u.disabled);
+    putUint(o, 16, u.contact);
+    for (const gosBotWeapon& w : u.weapons)
+        putMessage(o, 17, encodeWeapon(w));
+    return o;
+}
+
+std::vector<uint8_t> encodeObjective(const gosBotObjective& b) {
+    std::vector<uint8_t> o;
+    putBytes(o, 1, b.title.data(), b.title.size());
+    putUint(o, 2, b.primary);
+    putUint(o, 3, b.status);
+    putUint(o, 4, b.has_marker);
+    putFloat(o, 5, b.marker_x);
+    putFloat(o, 6, b.marker_y);
+    return o;
+}
+
+void encodeObservation(std::vector<uint8_t>& o, uint64_t tick, const gosBotObservation& b) {
+    putUint(o, 1, tick);
+    putFloat(o, 2, b.scenario_time);
+    putInt(o, 3, b.team);
+    putFloat(o, 4, b.map_x0);
+    putFloat(o, 5, b.map_y0);
+    putFloat(o, 6, b.map_size);
+    putUint(o, 7, b.grid);
+    if (!b.heights.empty()) {
+        std::vector<uint8_t> packed;
+        packed.reserve(b.heights.size() * 4);
+        for (float h : b.heights) {
+            uint32_t u;
+            memcpy(&u, &h, 4);
+            for (int i = 0; i < 4; ++i)
+                packed.push_back(uint8_t(u >> (8 * i)));
+        }
+        putBytes(o, 8, packed.data(), packed.size());
+    }
+    for (const gosBotUnit& u : b.units)
+        putMessage(o, 9, encodeUnit(u));
+    for (const gosBotObjective& j : b.objectives)
+        putMessage(o, 10, encodeObjective(j));
+}
+
+bool decodeObservation(const Field& f, uint64_t& tick, gosBotObservation& b) {
+    b = gosBotObservation();
+    b.team = 0;
+    return forFields(f.data, f.size, [&](const Field& s) {
+        switch (s.number) {
+        case 1: tick = s.value; break;
+        case 2: b.scenario_time = fieldFloat(s); break;
+        case 3: b.team = int32_t(s.value); break;
+        case 4: b.map_x0 = fieldFloat(s); break;
+        case 5: b.map_y0 = fieldFloat(s); break;
+        case 6: b.map_size = fieldFloat(s); break;
+        case 7: b.grid = uint32_t(s.value); break;
+        case 8:
+            if (s.wire == kLen && s.size % 4 == 0) {
+                for (size_t i = 0; i < s.size; i += 4) {
+                    const uint32_t u = uint32_t(s.data[i]) | uint32_t(s.data[i + 1]) << 8 |
+                                       uint32_t(s.data[i + 2]) << 16 | uint32_t(s.data[i + 3]) << 24;
+                    b.heights.push_back(asFloat(u));
+                }
+            } else if (s.wire == kFixed32) {
+                b.heights.push_back(asFloat(s.value));
+            }
+            break;
+        case 9: {
+            if (s.wire != kLen)
+                break;
+            gosBotUnit u;
+            u.team = u.commander = 0; // proto3: an absent field is 0
+            if (!forFields(s.data, s.size, [&](const Field& g) {
+                    switch (g.number) {
+                    case 1: u.id = uint32_t(g.value); break;
+                    case 2: u.team = int32_t(g.value); break;
+                    case 3: u.commander = int32_t(g.value); break;
+                    case 4: u.name = asString(g); break;
+                    case 5: u.kind = uint32_t(g.value); break;
+                    case 6: u.x = fieldFloat(g); break;
+                    case 7: u.y = fieldFloat(g); break;
+                    case 8: u.z = fieldFloat(g); break;
+                    case 9: u.heading = fieldFloat(g); break;
+                    case 10: u.armor = fieldFloat(g); break;
+                    case 11: u.armor_max = fieldFloat(g); break;
+                    case 12: u.internal = fieldFloat(g); break;
+                    case 13: u.internal_max = fieldFloat(g); break;
+                    case 14: u.destroyed = g.value != 0; break;
+                    case 15: u.disabled = g.value != 0; break;
+                    case 16: u.contact = uint32_t(g.value); break;
+                    case 17: {
+                        if (g.wire != kLen)
+                            break;
+                        gosBotWeapon w;
+                        w.ammo = 0; // proto3: an absent field is 0
+                        if (!forFields(g.data, g.size, [&](const Field& k) {
+                                switch (k.number) {
+                                case 1: w.name = asString(k); break;
+                                case 2: w.ready = k.value != 0; break;
+                                case 3: w.ammo = int32_t(k.value); break;
+                                case 4: w.range = fieldFloat(k); break;
+                                }
+                                return true;
+                            }))
+                            return false;
+                        u.weapons.push_back(w);
+                        break;
+                    }
+                    }
+                    return true;
+                }))
+                return false;
+            b.units.push_back(u);
+            break;
+        }
+        case 10: {
+            if (s.wire != kLen)
+                break;
+            gosBotObjective j;
+            if (!forFields(s.data, s.size, [&](const Field& g) {
+                    switch (g.number) {
+                    case 1: j.title = asString(g); break;
+                    case 2: j.primary = g.value != 0; break;
+                    case 3: j.status = uint32_t(g.value); break;
+                    case 4: j.has_marker = g.value != 0; break;
+                    case 5: j.marker_x = fieldFloat(g); break;
+                    case 6: j.marker_y = fieldFloat(g); break;
+                    }
+                    return true;
+                }))
+                return false;
+            b.objectives.push_back(j);
+            break;
+        }
+        }
+        return true;
+    });
 }
 
 } // namespace
@@ -133,13 +306,26 @@ bool decodeRequest(const uint8_t* data, size_t size, Request& out) {
     return forFields(data, size, [&](const Field& f) {
         if (f.number == 1 && f.wire == kVarint) {
             out.id = uint32_t(f.value);
-        } else if (f.number >= 2 && f.number <= 6 && f.wire == kLen) {
+        } else if (f.number >= 2 && f.number <= 7 && f.wire == kLen) {
             out.kind = Kind(f.number); // the last oneof member wins
             if (out.kind == Kind::Step) {
                 out.step_count = 0;
                 return forFields(f.data, f.size, [&](const Field& s) {
                     if (s.number == 1 && s.wire == kVarint)
                         out.step_count = uint32_t(s.value);
+                    return true;
+                });
+            }
+            if (out.kind == Kind::GetObservation) {
+                return forFields(f.data, f.size, [&](const Field& s) {
+                    if (s.wire != kVarint)
+                        return true;
+                    if (s.number == 1)
+                        out.view_team = uint32_t(s.value);
+                    else if (s.number == 2)
+                        out.all = s.value != 0;
+                    else if (s.number == 3)
+                        out.grid = uint32_t(s.value);
                     return true;
                 });
             }
@@ -155,6 +341,11 @@ std::vector<uint8_t> encodeRequest(const Request& r) {
         std::vector<uint8_t> sub;
         if (r.kind == Kind::Step)
             putUint(sub, 1, r.step_count);
+        if (r.kind == Kind::GetObservation) {
+            putUint(sub, 1, r.view_team);
+            putUint(sub, 2, r.all);
+            putUint(sub, 3, r.grid);
+        }
         putMessage(out, uint32_t(r.kind), sub);
     }
     return out;
@@ -167,8 +358,10 @@ bool decodeResponse(const uint8_t* data, size_t size, Response& out) {
             out.id = uint32_t(f.value);
         } else if (f.number == 2 && f.wire == kLen) {
             out.error.assign((const char*)f.data, f.size);
-        } else if (f.number >= 3 && f.number <= 6 && f.wire == kLen) {
+        } else if (f.number >= 3 && f.number <= 7 && f.wire == kLen) {
             out.kind = RKind(f.number);
+            if (out.kind == RKind::Observation)
+                return decodeObservation(f, out.tick, out.obs);
             if (out.kind == RKind::Info) {
                 Info& in = out.info;
                 in = Info();
@@ -224,6 +417,9 @@ std::vector<uint8_t> encodeResponse(const Response& r) {
     case RKind::StepDone:
         putUint(sub, 1, r.tick);
         putFloat(sub, 2, r.scenario_time);
+        break;
+    case RKind::Observation:
+        encodeObservation(sub, r.tick, r.obs);
         break;
     default:
         break;

@@ -9,12 +9,13 @@ runs), then:
     c = Client(port)
     print(c.info())          # {'tick': ..., 'in_mission': ..., ...}
     c.step(30)               # run 30 game logic steps, then the game waits
+    obs = c.observe()        # units, objectives, ... the player's team sees
     c.resume()               # the game runs on its own again
     c.quit()
 
 or from the command line:
 
-    mc2bot.py <port> info | step <n> | resume | quit
+    mc2bot.py <port> info | step <n> | observe [all] | resume | quit
 
 No protobuf package is needed: the few messages are encoded here by hand,
 like the game does (GameOS/gameos/bot/bot_proto.cpp).
@@ -24,12 +25,15 @@ import socket
 import struct
 import sys
 
-API_VERSION = 1
+API_VERSION = 2
 
 # Request oneof field numbers
-PING, GET_INFO, STEP, RESUME, QUIT = 2, 3, 4, 5, 6
+PING, GET_INFO, STEP, RESUME, QUIT, GET_OBSERVATION = 2, 3, 4, 5, 6, 7
 # Response oneof field numbers
-PONG, INFO, STEP_DONE, OK = 3, 4, 5, 6
+PONG, INFO, STEP_DONE, OK, OBSERVATION = 3, 4, 5, 6, 7
+
+# Unit.contact
+CONTACT_NONE, CONTACT_SENSOR, CONTACT_VISUAL, CONTACT_OWN = 0, 1, 2, 3
 
 
 def _varint(v):
@@ -71,6 +75,54 @@ def _read_varint(data, i):
         if not b & 0x80:
             return v, i
         shift += 7
+
+
+def _int32(v):
+    return v - (1 << 64) if v >= 1 << 63 else v
+
+
+def _decode(data, schema):
+    """A message as a dict. schema maps field number -> (name, type) with
+    type one of "u" (unsigned), "i" (int32), "b" (bool), "f" (float), "s"
+    (string), ("m", sub_schema) or ("r", sub_schema) (repeated message), "pf"
+    (packed repeated float). Absent fields get proto3 defaults."""
+    out = {}
+    for name, kind in schema.values():
+        out[name] = [] if kind == "pf" or (isinstance(kind, tuple) and kind[0] == "r") else \
+            "" if kind == "s" else 0.0 if kind == "f" else False if kind == "b" else 0
+    for number, value in _fields(data):
+        if number not in schema:
+            continue
+        name, kind = schema[number]
+        if kind == "u":
+            out[name] = value
+        elif kind == "i":
+            out[name] = _int32(value)
+        elif kind == "b":
+            out[name] = bool(value)
+        elif kind == "f":
+            out[name] = value
+        elif kind == "s":
+            out[name] = value.decode("utf-8", "replace")
+        elif kind == "pf":
+            out[name] += list(struct.unpack("<%df" % (len(value) // 4), value)) if isinstance(value, bytes) else [value]
+        elif kind[0] == "r":
+            out[name].append(_decode(value, kind[1]))
+        else:
+            out[name] = _decode(value, kind[1])
+    return out
+
+
+WEAPON = {1: ("name", "s"), 2: ("ready", "b"), 3: ("ammo", "i"), 4: ("range", "f")}
+UNIT = {1: ("id", "u"), 2: ("team", "i"), 3: ("commander", "i"), 4: ("name", "s"), 5: ("kind", "u"),
+        6: ("x", "f"), 7: ("y", "f"), 8: ("z", "f"), 9: ("heading", "f"), 10: ("armor", "f"),
+        11: ("armor_max", "f"), 12: ("internal", "f"), 13: ("internal_max", "f"), 14: ("destroyed", "b"),
+        15: ("disabled", "b"), 16: ("contact", "u"), 17: ("weapons", ("r", WEAPON))}
+OBJECTIVE = {1: ("title", "s"), 2: ("primary", "b"), 3: ("status", "u"), 4: ("has_marker", "b"),
+             5: ("marker_x", "f"), 6: ("marker_y", "f")}
+OBSERVATION = {1: ("tick", "u"), 2: ("scenario_time", "f"), 3: ("team", "i"), 4: ("map_x0", "f"),
+               5: ("map_y0", "f"), 6: ("map_size", "f"), 7: ("grid", "u"), 8: ("heights", "pf"),
+               9: ("units", ("r", UNIT)), 10: ("objectives", ("r", OBJECTIVE))}
 
 
 class Error(Exception):
@@ -145,6 +197,21 @@ class Client:
                 t = value
         return tick, t
 
+    def observe(self, team=None, all_units=False, grid=0):
+        """One team's view (default: the local player's team) as a dict:
+        tick, scenario_time, team, map_x0/map_y0/map_size, grid, heights,
+        units (id, team, name, x, y, armor, contact, weapons, ...),
+        objectives (title, primary, status 0 open/1 done/2 failed)."""
+        body = b""
+        if team is not None:
+            body += b"\x08" + _varint(team + 1)
+        if all_units:
+            body += b"\x10\x01"
+        if grid:
+            body += b"\x18" + _varint(grid)
+        _, sub = self._call(GET_OBSERVATION, body)
+        return _decode(sub, OBSERVATION)
+
     def resume(self):
         self._call(RESUME)
 
@@ -162,6 +229,15 @@ def main():
         print(c.info())
     elif cmd == "step":
         print(c.step(int(sys.argv[3]) if len(sys.argv) > 3 else 1))
+    elif cmd == "observe":
+        obs = c.observe(all_units="all" in sys.argv[3:])
+        print("tick %d, %.1f s, team %d: %d units, %d objectives" % (
+            obs["tick"], obs["scenario_time"], obs["team"], len(obs["units"]), len(obs["objectives"])))
+        for u in obs["units"]:
+            print("  %(id)5d team %(team)d %(name)-14s (%(x).0f, %(y).0f) armor %(armor).0f/%(armor_max).0f "
+                  "contact %(contact)d weapons %(nweap)d" % dict(u, nweap=len(u["weapons"])))
+        for o in obs["objectives"]:
+            print("  objective %s %s: %s" % ("primary" if o["primary"] else "secondary", o["status"], o["title"]))
     elif cmd == "resume":
         c.resume()
     elif cmd == "quit":

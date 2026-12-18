@@ -6,29 +6,35 @@
 // wire format: varints and length-delimited fields). Pure functions, no
 // sockets: unit_bot_proto tests them.
 
+#include "gos_bot.h"
+
 #include <stdint.h>
 #include <string>
 #include <vector>
 
 namespace bot_proto {
 
-const uint32_t kApiVersion = 1;
+const uint32_t kApiVersion = 2;
+const uint32_t kMaxGrid = 256;
 const uint32_t kMaxMessage = 1 << 20; // longer frames close the connection
 
 enum class Kind : uint32_t {
     None = 0,
     // Request
-    Ping = 2, GetInfo = 3, Step = 4, Resume = 5, Quit = 6,
+    Ping = 2, GetInfo = 3, Step = 4, Resume = 5, Quit = 6, GetObservation = 7,
 };
 
 struct Request {
     uint32_t id = 0;
     Kind kind = Kind::None;
     uint32_t step_count = 0; // Step
+    uint32_t view_team = 0;  // GetObservation: team + 1, 0 = the local player's
+    bool all = false;
+    uint32_t grid = 0;
 };
 
 enum class RKind : uint32_t {
-    None = 0, Pong = 3, Info = 4, StepDone = 5, Ok = 6,
+    None = 0, Pong = 3, Info = 4, StepDone = 5, Ok = 6, Observation = 7,
 };
 
 struct Info {
@@ -49,6 +55,7 @@ struct Response {
     Info info;                 // Info
     uint64_t tick = 0;         // StepDone
     float scenario_time = 0;   // StepDone
+    gosBotObservation obs;     // Observation (its tick is `tick`)
 };
 
 // Low-level wire helpers (exposed for the tests)

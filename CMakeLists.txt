@@ -186,6 +186,7 @@ set(SOURCES
     "code/mpparameterscreen.cpp"
     "code/mproommode.cpp"
     "code/mptutorial.cpp"
+    "code/botapi.cpp"
     "code/mpsetuparea.cpp"
     "code/optionsarea.cpp"
     "code/optionsscreenwrapper.cpp"

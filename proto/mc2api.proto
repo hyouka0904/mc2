@@ -17,9 +17,10 @@
 // bot_proto.*, no protobuf library); any protobuf implementation can
 // generate a client from this file.
 //
-// Version 1: ping, game info, lockstep stepping, quit. Observations,
-// orders, matches and replays (M8 A2, A4, A5) come in later versions with
-// new oneof members.
+// Version 1: ping, game info, lockstep stepping, quit.
+// Version 2: observations (M8 A4).
+// Orders, matches and replays (M8 A5, A2) come in later versions with new
+// oneof members.
 
 syntax = "proto3";
 
@@ -33,6 +34,7 @@ message Request {
     Step step = 4;
     Resume resume = 5;
     Quit quit = 6;
+    GetObservation get_observation = 7;   // api 2
   }
 }
 
@@ -44,6 +46,7 @@ message Response {
     Info info = 4;
     StepDone step_done = 5;
     Ok ok = 6;
+    Observation observation = 7;
   }
 }
 
@@ -54,7 +57,7 @@ message Ok {}
 
 message Info {
   string version = 1;      // the game's version (mc2 -version)
-  uint32 api_version = 2;  // this protocol's version (1)
+  uint32 api_version = 2;  // this protocol's version
   uint64 tick = 3;         // game logic steps since the game started
   float scenario_time = 4; // seconds of the current mission
   string mission = 5;      // the current mission's file name, or empty
@@ -81,3 +84,68 @@ message Resume {}
 
 // Ends the game (as closing its window does).
 message Quit {}
+
+// What one team knows about the battle (M8 A4): structured data, no images.
+// Own and allied units in full; enemies in sight with their type and damage,
+// enemies on sensors as a position only; nothing about the rest (unless
+// `all`). Reading it never changes the game.
+message GetObservation {
+  uint32 view_team = 1;    // team number + 1; 0 (the default): the local player's team
+  bool all = 2;            // every unit whatever the team sees (tests, training)
+  uint32 grid = 3;         // also send a grid x grid terrain height map (0: none, at most 256)
+}
+
+message Observation {
+  uint64 tick = 1;
+  float scenario_time = 2;
+  int32 team = 3;          // the team the view belongs to
+  float map_x0 = 4;        // world position of the map's north west corner
+  float map_y0 = 5;
+  float map_size = 6;      // world units across the square map
+  uint32 grid = 7;
+  repeated float heights = 8 [packed = true]; // grid*grid, rows from the north
+  repeated Unit units = 9;
+  repeated Objective objectives = 10;
+}
+
+message Unit {
+  enum Contact {
+    NONE = 0;              // only with `all`: the team cannot see it
+    SENSOR = 1;            // position only
+    VISUAL = 2;            // in sight
+    OWN = 3;               // the team's own or an allied unit
+  }
+  uint32 id = 1;           // stable for the mission
+  int32 team = 2;
+  int32 commander = 3;
+  string name = 4;         // type name (empty for sensor contacts)
+  uint32 kind = 5;         // 1 mech, 2 vehicle, 3 other
+  float x = 6;
+  float y = 7;
+  float z = 8;
+  float heading = 9;       // degrees
+  float armor = 10;
+  float armor_max = 11;
+  float internal = 12;
+  float internal_max = 13;
+  bool destroyed = 14;
+  bool disabled = 15;
+  Contact contact = 16;
+  repeated Weapon weapons = 17; // own and allied units only
+}
+
+message Weapon {
+  string name = 1;
+  bool ready = 2;
+  int32 ammo = 3;          // shots left, -1 unlimited
+  float range = 4;         // longest range in world units (like Unit.x, y; 5 units = 1 metre)
+}
+
+message Objective {
+  string title = 1;        // English
+  bool primary = 2;
+  uint32 status = 3;       // 0 open, 1 succeeded, 2 failed
+  bool has_marker = 4;
+  float marker_x = 5;
+  float marker_y = 6;
+}

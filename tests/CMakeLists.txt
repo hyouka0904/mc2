@@ -60,7 +60,7 @@ endif()
 
 mc2_add_unit_test(unit_user_dir
     SOURCES unit/test_user_dir.cpp ${MC2_GAMEOS_DIR}/utils/user_dir.cpp
-    INCLUDES ${MC2_GAMEOS_DIR})
+    INCLUDES ${MC2_GAMEOS_DIR} ${CMAKE_SOURCE_DIR}/GameOS/include)
 
 find_package(Threads REQUIRED)
 mc2_add_unit_test(unit_log_file
@@ -70,7 +70,7 @@ mc2_add_unit_test(unit_log_file
 
 mc2_add_unit_test(unit_kv_registry
     SOURCES unit/test_kv_registry.cpp ${MC2_GAMEOS_DIR}/utils/kv_registry.cpp
-    INCLUDES ${MC2_GAMEOS_DIR})
+    INCLUDES ${MC2_GAMEOS_DIR} ${CMAKE_SOURCE_DIR}/GameOS/include)
 
 mc2_add_unit_test(unit_image_tga
     SOURCES unit/test_image_tga.cpp ${MC2_GAMEOS_DIR}/utils/Image.cpp
@@ -86,7 +86,7 @@ mc2_add_unit_test(unit_run_options
 
 mc2_add_unit_test(unit_bot_proto
     SOURCES unit/test_bot_proto.cpp ${MC2_GAMEOS_DIR}/bot/bot_proto.cpp
-    INCLUDES ${MC2_GAMEOS_DIR})
+    INCLUDES ${MC2_GAMEOS_DIR} ${CMAKE_SOURCE_DIR}/GameOS/include)
 
 mc2_add_unit_test(unit_pqueue
     SOURCES unit/test_pqueue.cpp ${CMAKE_SOURCE_DIR}/mclib/pqueue.cpp

@@ -15,7 +15,7 @@ MechCommander 2 source port: original game code on a reimplemented GameOS layer 
 - When the user reports a **new feature** (not a bug and not a change to an existing feature), do not implement it in the same pass. Write it as a deliverable task in `doc/BACKLOG_ZH.md` (format there) and wait until the user picks it. Delete a task from the file once done; put its F number in the commit subject. Bugs and changes are fixed as usual; ask when unsure which it is.
 - `doc/KEYS_ZH.md` is the key table (keyboard, mouse, gamepad, debug keys). Update it in the same commit whenever a key binding changes.
 - After a test pre-release is published (Release workflow run by hand), update the test-version download link at the top of `README.md` and `README.zh-TW.md` to the new tag without being asked. Do it only once the release exists.
-- Roadmap work stops at each milestone in `doc/ROADMAP_MULTIPLAYER_ZH.md` until the user reports real-machine test results.
+- Roadmap work does not wait for real-machine reports (user's decision, 2026-12-18): finish a milestone with all automated tests green, add what needs a real machine to `doc/VERIFY_ZH.md` (grouped so one session checks many items), and go on in the order of the roadmap's "驗證策略與順序". Reported problems come first.
 - Save tokens: read only the `doc/dev/*.md` page you need (index: `doc/DEVELOPMENT.md`) and the roadmap by section (`grep -n '^#' <file>`, then read the range), not whole.
 
 ## Build and test
