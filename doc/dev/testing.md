@@ -100,7 +100,8 @@ A few GameOS-level command-line options make every run produce pixel-identical f
 
 | Option | Effect |
 |---|---|
-| `-fixedstep <ms>` | Deterministic mode: the clock advances exactly `<ms>` per frame, `frameRate` is fixed at `1000/<ms>`, and the main loop does not sleep |
+| `-fixedstep <ms>` | Deterministic mode: the clock advances exactly `<ms>` per logic step (without it the game logic runs in real-time steps of 1/60 s), `frameRate` is fixed at `1000/<ms>`, and the main loop does not sleep |
+| `-logic-steps <n>` | With `-fixedstep`: run `<n>` game logic steps per drawn frame (1..8), as a slow machine catches up in real time. Frame numbers (scripts, captures, `-exit-after`) count logic steps. `scripts/run_logic_steps_test.py` (e2e job `logic-steps`) plays the flow `mission_commands` with 1, 2 and 3 steps and requires identical unit tracks: drawing must not change the simulation |
 | `-seed <n>` | Fixed random seed, replacing every time-based seed (`gos_srand`, `srand(time)`, ABL `seedRandom(-1)`) |
 | `-capture-frames a,b,c` | Read back the back buffer at those frames (counting from 1) and save PNGs |
 | `-capture-dir <dir>` | Screenshot output folder |

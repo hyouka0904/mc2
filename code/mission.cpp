@@ -492,16 +492,14 @@ long Mission::update (void)
 		// Update length of time scenario has been running.
 		if (!MissionSimPaused(missionInterface))
 		{
-			//First Frame we just set LastTimeGetTime.
-			// After that, it increments based on System Time.
-			// NOT the crazy GameOS frameRate.
-			DWORD currentTimeGetTime = timeGetTime();
+			// Mission time follows the simulation: the game logic runs in
+			// fixed steps of frameLength (gameosmain.cpp), so the same
+			// steps give the same times however fast the screen is drawn.
+			// (The original added system time, which made results depend
+			// on the frame rate.) The first frame only starts the clock.
 			if (LastTimeGetTime != 0xffffffff)
-			{
-				float milliseconds = currentTimeGetTime - LastTimeGetTime;
-				scenarioTime += (milliseconds / 1000.0f);
-			}
-			LastTimeGetTime = currentTimeGetTime;
+				scenarioTime += frameLength;
+			LastTimeGetTime = timeGetTime();
 
 			soundSystem->clearIsPaused();
 		}

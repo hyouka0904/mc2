@@ -363,6 +363,17 @@ TEST(run_options_frame_pace)
     CHECK(!parseArgs({"-frame-pace", "0"}, bad));
 }
 
+TEST(run_options_logic_steps)
+{
+    Options o;
+    CHECK(o.logic_steps == 1);
+    CHECK(parseArgs({"-logic-steps", "3"}, o));
+    CHECK(o.logic_steps == 3);
+    Options bad;
+    CHECK(!parseArgs({"-logic-steps", "0"}, bad));
+    CHECK(!parseArgs({"-logic-steps", "9"}, bad));
+}
+
 TEST(run_options_shader_reload_flag)
 {
     Options o;

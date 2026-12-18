@@ -111,6 +111,12 @@ bool parse(int argc, const char* const* argv, Options& out, std::string* error)
                 return fail(a, "expected milliseconds in 1..1000");
             out.frame_pace_us = ms * 1000;
             ++i;
+        } else if (!strcmp(a, "-logic-steps")) {
+            uint32_t n = 0;
+            if (!parse_uint(value, 8, n) || n == 0)
+                return fail(a, "expected a number of steps in 1..8");
+            out.logic_steps = n;
+            ++i;
         } else if (!strcmp(a, "-windowed")) {
             out.windowed = true;
         } else if (!strcmp(a, "-renderer")) {

@@ -5,9 +5,11 @@
 // Command line options handled by GameOS itself (the game parses its own
 // options separately and ignores these):
 //
-//   -fixedstep <ms>          deterministic mode: every frame advances the clock
-//                            by exactly <ms> milliseconds and frameRate is
-//                            1000/<ms>; the main loop does not sleep
+//   -fixedstep <ms>          deterministic mode: every logic step advances the
+//                            clock by exactly <ms> milliseconds and frameRate
+//                            is 1000/<ms>; the main loop does not sleep.
+//                            Without it the game logic runs in steps of
+//                            1/60 second of real time (gameosmain.cpp)
 //   -seed <n>                fixed random seed (replaces time based seeds)
 //   -capture-frames a,b,c    save the back buffer of these frame numbers
 //                            (1-based) as PNG files
@@ -45,6 +47,13 @@
 //   -frame-pace <ms>         fixed-step mode: each frame takes at least <ms>
 //                            of real time (two instances that talk to each
 //                            other keep the same pace on a busy machine)
+//   -logic-steps <n>         fixed-step mode: run <n> steps of game logic
+//                            before each drawn frame (1..8, default 1), as a
+//                            slow machine does in real time. Frame numbers
+//                            (scripts, captures, -exit-after) count logic
+//                            steps, so a run must give the same results
+//                            whatever <n> is (tests: drawing does not change
+//                            the simulation)
 //   -draw-captures-only      tests: the game still runs all of its drawing
 //                            code every frame, but the renderer only draws
 //                            the frames given to -capture-frames (software
@@ -82,6 +91,7 @@ struct Options {
     bool no_update_check = false;   // -noupdatecheck
     bool draw_captures_only = false; // -draw-captures-only
     uint32_t frame_pace_us = 0;     // -frame-pace (0 = as fast as possible)
+    uint32_t logic_steps = 1;       // -logic-steps: game logic steps per drawn frame
 
     bool should_capture(uint32_t frame) const;
 };

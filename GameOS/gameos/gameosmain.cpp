@@ -116,6 +116,16 @@ static void process_events( void ) {
     input::updateKeyboardState();
 }
 
+// Between two logic steps of one drawn frame: no new events, so what was
+// pressed in the last step is now held and the mouse has not moved (the
+// next step must not see the same click again)
+static void settle_input( void ) {
+    input::beginUpdateMouseState();
+    input::resetKeypress();
+    input::updateMouseState();
+    input::updateKeyboardState();
+}
+
 extern bool g_disable_quads;
 
 static void draw_screen( void )
@@ -516,29 +526,64 @@ int main(int argc, char** argv)
 
 	timing::init();
 
+    // The game logic runs in fixed steps (M8 A0): every step sees the same
+    // frameLength, so how often the screen is drawn does not change the
+    // simulation. Real time: steps of 1/60 second; a frame that took longer
+    // runs the missed steps before it is drawn (at most kMaxSteps, after
+    // that the game slows down rather than falling further behind).
+    // -fixedstep: each step advances the virtual clock by its step and
+    // -logic-steps steps run per drawn frame. Frame numbers (scripts,
+    // captures, -exit-after) count logic steps.
+    const uint32_t kRealStepUs = 1000000 / 60;
+    const uint32_t kMaxSteps = 4;
+    const bool fixed = platform_clock::is_fixed();
+    const uint32_t step_us = fixed ? platform_clock::fixed_step_us() : kRealStepUs;
+    uint64_t behind_us = 0;
+    auto last_time = std::chrono::steady_clock::now();
+    frameRate = 1e6f / (float)step_us;
+
     uint32_t frame_number = 0;
     while( !g_exit ) {
 
-		uint64_t start_tick = timing::gettickcount();
 		const auto perf_start = std::chrono::steady_clock::now();
 		const double perf_cpu_start = perf_csv ? timing::thread_cpu_ms() : 0.0;
-		++frame_number;
-		if (platform_clock::is_fixed()) {
-			// Deterministic mode: the game sees a constant frame time no
-			// matter how long the frame really took, and nothing waits.
-			frameRate = 1e6f / (float)platform_clock::fixed_step_us();
-		} else {
-			timing::sleep(10*1000000);
+		uint32_t steps = run_opts.logic_steps;
+		if (!fixed) {
+			// wait for the next step, then count the steps that are due
+			auto now = std::chrono::steady_clock::now();
+			behind_us += (uint64_t)std::chrono::duration_cast<std::chrono::microseconds>(now - last_time).count();
+			last_time = now;
+			if (behind_us < step_us) {
+				std::this_thread::sleep_for(std::chrono::microseconds(step_us - behind_us));
+				now = std::chrono::steady_clock::now();
+				behind_us += (uint64_t)std::chrono::duration_cast<std::chrono::microseconds>(now - last_time).count();
+				last_time = now;
+			}
+			steps = (uint32_t)std::min<uint64_t>(std::max<uint64_t>(behind_us / step_us, 1), kMaxSteps);
+			behind_us = behind_us > (uint64_t)steps * step_us ? behind_us - (uint64_t)steps * step_us : 0;
+			if (behind_us > step_us)
+				behind_us = 0; // too far behind: slow down
 		}
+		frameRate = 1e6f / (float)step_us;
 
-        for (const input_script::Event& e : script_player.take(frame_number, script_event_ready))
-            apply_script_event(e);
+		for (uint32_t step = 0; step < steps && !g_exit; ++step) {
+			++frame_number;
+			if (step > 0) {
+				settle_input();
+				if (fixed)
+					platform_clock::advance_frame();
+			}
 
-        if(gos_RenderGetEnableDebugDrawCalls()) {
-            gos_RenderUpdateDebugInput();
-        } else {
-            Environment.DoGameLogic();
-        }
+			for (const input_script::Event& e : script_player.take(frame_number, script_event_ready))
+				apply_script_event(e);
+
+			if(gos_RenderGetEnableDebugDrawCalls()) {
+				gos_RenderUpdateDebugInput();
+			} else {
+				Environment.DoGameLogic();
+			}
+			g_exit |= gosExitGameOS();
+		}
 
         process_events();
 
@@ -572,14 +617,10 @@ int main(int argc, char** argv)
             g_exit = true;
         }
 
-        if (platform_clock::is_fixed()) {
+        if (fixed) {
             platform_clock::advance_frame();
             if (run_opts.frame_pace_us)
-                std::this_thread::sleep_until(perf_start + std::chrono::microseconds(run_opts.frame_pace_us));
-        } else {
-            uint64_t end_tick = timing::gettickcount();
-            uint64_t dt = timing::ticks2ms(end_tick - start_tick);
-            frameRate = 1000.0f / (float)(dt ? dt : 1);
+                std::this_thread::sleep_until(perf_start + std::chrono::microseconds(run_opts.frame_pace_us * steps));
         }
     }
     
