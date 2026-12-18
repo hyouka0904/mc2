@@ -1199,7 +1199,15 @@ def main():
                     help="draw the frames that are not captured too (slower)")
     ap.add_argument("--language", help="the client (the host where there is none) plays in "
                     "this language pack: a mixed room, and translated text in a mission")
+    ap.add_argument("--net-lag", type=int, default=0,
+                    help="milliseconds every LAN message is held (MC2_NET_SIM_LAG_MS), as on a slow network")
+    ap.add_argument("--net-loss", type=int, default=0,
+                    help="percent of received LAN datagrams dropped (MC2_NET_SIM_LOSS)")
     args = ap.parse_args()
+    if args.net_lag or args.net_loss:
+        # every game this test starts inherits them
+        os.environ["MC2_NET_SIM_LAG_MS"] = str(args.net_lag)
+        os.environ["MC2_NET_SIM_LOSS"] = str(args.net_loss)
     if args.language:
         if not os.path.exists(os.path.join(args.game_dir, "localization", args.language, "strings.tsv")):
             sys.exit("no %s language pack in the game directory (scripts/build_language_pack.py)" % args.language)

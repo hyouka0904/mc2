@@ -40,6 +40,8 @@
 	X(NET_TEST_CHARGE,        "set: fixed spawn zones and a charge after 10 s") \
 	X(NET_TEST_ROSTER_START,  "first net roster index (unit limit test)") \
 	X(NET_LOG,                "LAN log level") \
+	X(NET_SIM_LAG_MS,         "test aid: hold every LAN message this many milliseconds") \
+	X(NET_SIM_LOSS,           "test aid: drop this percentage of received LAN datagrams") \
 	X(NET_TRAFFIC,            "seconds between bandwidth reports") \
 	X(NET_LATENCY_LOG,        "set: print each order's round trip on the client") \
 	X(NET_STATEFILE,          "file the game writes its unit states to every second") \

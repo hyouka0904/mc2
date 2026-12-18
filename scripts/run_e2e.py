@@ -14,6 +14,7 @@ changes:
   shots-<r>        scripts/run_screenshot_tests.py (gpu: Vulkan validation)
   flows-<r>        scripts/run_flow_tests.py
   net-<scenario>   scripts/run_net_test.py (OpenGL; own UDP port each)
+  net-<s>-lossy    the same with 100 ms lag and 3 % loss (LOSSY_SCENARIOS)
   bot, replay      scripts/run_bot_test.py, run_replay_test.py
   shots-<code>     run_screenshot_tests.py --language <code> for each
                    language pack in the game directory (its own images)
@@ -53,6 +54,9 @@ import time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 import run_net_test  # noqa: E402
+
+# LAN scenarios also played with 100 ms lag and 3 % loss (T2)
+LOSSY_SCENARIOS = ("battle", "coop", "reconnect")
 from check_translations import languages as source_languages  # noqa: E402
 
 PY = sys.executable
@@ -64,7 +68,8 @@ TYPICAL = {"smoke-gl": 13, "smoke-gpu": 13, "shots-gl": 13, "shots-gpu": 15, "sh
            "net-battle": 31, "net-groupspeed": 31, "net-mission": 31, "net-hostlost": 30,
            "net-coop": 28, "net-logistics": 27, "net-away": 27, "net-genmap": 26, "net-abort": 25,
            "net-rejoin": 25, "net-solo": 24, "net-effects": 20, "net-gamemods": 18,
-           "net-tutorial": 16, "net-version": 11, "logic-steps": 40, "bot": 8, "replay": 60}
+           "net-tutorial": 16, "net-version": 11, "logic-steps": 40, "bot": 8, "replay": 60,
+           "net-battle-lossy": 35, "net-coop-lossy": 32, "net-reconnect-lossy": 40}
 
 
 # Mesa's software renderers start a thread per CPU in every game; one each
@@ -140,6 +145,12 @@ def all_jobs(game_dir, out, renderers, smoke_seconds, frame_pace=3):
                                     (["--language", next_language()] if packs else []),
                         cpus=1 if s in ("effects", "genmap") else 2,
                         needs_maps=s in run_net_test.NEEDS_GENERATED_MAPS))
+    # the same games on a slow, lossy network (T2)
+    for s in LOSSY_SCENARIOS:
+        jobs.append(Job("net-%s-lossy" % s, [PY, script("run_net_test.py"), game_dir, "--scenario", s,
+                                             "--out", os.path.join(out, "net-%s-lossy" % s),
+                                             "--timeout", str(net_timeout), "--frame-pace", str(frame_pace),
+                                             "--net-lag", "100", "--net-loss", "3"], cpus=2))
     return jobs
 
 

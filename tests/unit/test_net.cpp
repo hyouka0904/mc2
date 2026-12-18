@@ -253,3 +253,44 @@ TEST(net_join_unreachable_times_out)
     CHECK(disconnected);
     CHECK(!client.connected(0));
 }
+
+TEST(net_simulated_lag_and_loss)
+{
+    // Test aid for LAN tests on one machine (T2): messages arrive late but
+    // all of them, in order, even with datagrams dropped
+    GosNetSession server, client;
+    server.setSimulation(0, 20);
+    client.setSimulation(120, 20);
+    CHECK(server.host(kPort + 7, 4));
+    CHECK(client.join("127.0.0.1", kPort + 7));
+    std::vector<gosNetEvent> es, ec;
+    CHECK(pumpUntil(server, client, es, ec,
+        [&] { return hasEvent(es, gosNetEv_Connect) && hasEvent(ec, gosNetEv_Connect); }, 10000));
+    es.clear();
+    const auto start = std::chrono::steady_clock::now();
+    const int N = 200;
+    for (int i = 0; i < N; ++i) {
+        uint32_t v = (uint32_t)i;
+        CHECK(client.send(0, &v, sizeof(v), gosNet_Reliable));
+    }
+    bool early = false;
+    CHECK(pumpUntil(server, client, es, ec, [&] {
+        int n = 0;
+        for (const gosNetEvent& e : es)
+            n += e.type == gosNetEv_Receive ? 1 : 0;
+        if (n && std::chrono::steady_clock::now() - start < std::chrono::milliseconds(110))
+            early = true;
+        return n == N;
+    }, 15000));
+    CHECK(!early);
+    int expect = 0;
+    for (const gosNetEvent& e : es) {
+        if (e.type != gosNetEv_Receive)
+            continue;
+        uint32_t v;
+        memcpy(&v, e.data.data(), 4);
+        CHECK_EQ(v, (uint32_t)expect);
+        ++expect;
+    }
+    CHECK_EQ(expect, N);
+}

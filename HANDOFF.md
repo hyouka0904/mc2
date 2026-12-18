@@ -82,6 +82,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-18）
 
+- T2 模擬劣化網路：`MC2_NET_SIM_LAG_MS`／`MC2_NET_SIM_LOSS`（`run_net_test.py --net-lag/--net-loss`），送出前延遲、收到時丟包。新 `unit_net` 測試（120 ms、20% 掉包下 200 則可靠訊息依序到達）；e2e 多三組 `net-battle/coop/reconnect-lossy`（100 ms、3%），33 組全過。
 - M8 A4 觀察（bot 協定 api 2）：`GetObservation` 回傳一個隊伍看得到的單位（自己與友軍完整含武器，敵人視線內有型號與損傷、雷達上只有位置）、目標、地圖範圍與可選的高度格點；`mc2bot.py observe`。e2e `bot` 每 5 步觀察一次仍和不觀察的軌跡相同，並檢查內容。一次觀察約 5 ms。路線圖改成不等實機回報、新增驗證清單 `doc/VERIFY_ZH.md` 也在這次提交。
 - M8 A2 重播（api 4）：`-record`／`-replay`／`-replay-check`，記錄玩家或 bot 的指令、航點佇列、暫停和每 60 步的狀態雜湊；遊戲亂數改成 Visual C++ rand 序列（各平台相同、可存取狀態），mc2_07_0900、mc2_05_0600 截圖基準因此更新（只有動畫相位不同），聯機 ammo／mission 情境的補給與目標時間放寬（戰鬥結果變了）；順便修掉結算卡統計可能比主機少最後一擊（END_MISSION 帶最終擊殺與傷害，之後不再更新）。bot StepDone 帶 state_hash。e2e `replay`：bot 局、滑鼠局、即時模式都一致，竄改會報分歧。支援火力不錄（標記並擋掉），只限 `-mission` 單人任務。
 - M8 A5 指令（api 3）：`SendOrders` 移動、攻擊單位／建築／地點、停止、跳躍、佔領，每道回錯誤字串；和玩家點擊同一條路（聯機客戶端交主機）。觀察加上建築。`mc2bot.py move/attack/stop`。e2e `bot` 兩輪下相同指令，檢查效果與錯誤，軌跡相同。
@@ -111,5 +112,5 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ## 下一步
 
 1. test.100 已發布（日誌修正、高解析度文字、A0、A3）；使用者有空時照驗證清單測。
-2. 照 ROADMAP 新順序繼續，不等實機：T1 回報包、T2 模擬延遲、T3 bot 打通 coop01 → M4 G1 起。
+2. 照 ROADMAP 新順序繼續，不等實機：T1 回報包、T3 bot 打通 coop01 → M4 G1 起。
 3. 使用者回報驗證清單的結果時優先修。

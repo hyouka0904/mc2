@@ -152,7 +152,7 @@ endif()
 
 mc2_add_unit_test(unit_net
     SOURCES unit/test_net.cpp ${MC2_GAMEOS_DIR}/net/gos_net.cpp
-    INCLUDES ${MC2_GAMEOS_DIR}
+    INCLUDES ${MC2_GAMEOS_DIR} ${CMAKE_SOURCE_DIR}/GameOS/include
     LIBS MC2::ENet)
 
 find_package(Threads REQUIRED)

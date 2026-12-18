@@ -104,14 +104,33 @@ public:
     // Server only: reply payload for discovery queries.
     void setDiscoveryPayload(const void* data, size_t len);
 
+    // Test aid: hold every message this session sends for lagMs and drop
+    // lossPercent of the datagrams it receives (ENet resends the reliable
+    // ones), as a slow, lossy network would. The default comes from
+    // MC2_NET_SIM_LAG_MS and MC2_NET_SIM_LOSS.
+    void setSimulation(uint32_t lagMs, uint32_t lossPercent);
+
     // Used internally by the ENet intercept callback.
     int handleRawPacket(void* host);
 
 private:
+    struct Delayed {
+        uint32_t due;
+        int peer;
+        gosNetChannel ch;
+        std::vector<uint8_t> data;
+    };
+    bool sendNow(int peer, const void* data, size_t len, gosNetChannel ch);
+    void releaseDelayed(bool all);
+
     void* host_ = nullptr; // ENetHost*
     bool server_ = false;
     uint32_t timeoutMs_ = 10000;
     std::vector<uint8_t> discovery_;
+    uint32_t lagMs_ = 0;
+    uint32_t lossPercent_ = 0;
+    uint32_t lossRng_ = 0x2545f491u;
+    std::vector<Delayed> delayed_; // in sending order
 };
 
 class GosNetScanner {

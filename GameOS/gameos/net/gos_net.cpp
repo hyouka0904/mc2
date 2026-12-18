@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "gos_net.h"
+#include "gos_env.h"
 
 #include <enet/enet.h>
 
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #ifdef _WIN32
@@ -213,7 +215,25 @@ std::string gos_NetLocalAddressList()
 
 // ---------------------------------------------------------------------------
 
-GosNetSession::GosNetSession() { ++g_enetRefs; }
+GosNetSession::GosNetSession()
+{
+    ++g_enetRefs;
+    const char* lag = gos_Env(GosEnv::NET_SIM_LAG_MS);
+    const char* loss = gos_Env(GosEnv::NET_SIM_LOSS);
+    if (lag || loss)
+        setSimulation(lag ? (uint32_t)strtoul(lag, nullptr, 10) : 0, loss ? (uint32_t)strtoul(loss, nullptr, 10) : 0);
+}
+
+void GosNetSession::setSimulation(uint32_t lagMs, uint32_t lossPercent)
+{
+    lagMs_ = (std::min)(lagMs, 5000u);
+    lossPercent_ = (std::min)(lossPercent, 90u);
+    static bool told = false;
+    if ((lagMs_ || lossPercent_) && !told) {
+        fprintf(stderr, "[net] simulating a network with %u ms lag and %u%% loss\n", lagMs_, lossPercent_);
+        told = true;
+    }
+}
 
 GosNetSession::~GosNetSession()
 {
@@ -259,6 +279,8 @@ bool GosNetSession::join(const char* hostName, uint16_t port)
         return false;
     }
     enet_peer_timeout(p, 0, timeoutMs_ / 2, timeoutMs_);
+    h->intercept = interceptCallback; // simulated loss (setSimulation)
+    g_hosts.push_back(HostEntry{h, this});
     host_ = h;
     server_ = false;
     return true;
@@ -271,6 +293,7 @@ bool GosNetSession::poll(gosNetEvent* ev, uint32_t timeoutMs)
     ev->data.clear();
     if (!host_)
         return false;
+    releaseDelayed(false);
     ENetEvent e;
     int r = enet_host_service(H(host_), &e, timeoutMs);
     if (r <= 0)
@@ -296,6 +319,33 @@ bool GosNetSession::poll(gosNetEvent* ev, uint32_t timeoutMs)
 }
 
 bool GosNetSession::send(int peer, const void* data, size_t len, gosNetChannel ch)
+{
+    if (lagMs_ && host_ && peer >= 0 && peer < (int)H(host_)->peerCount) {
+        if (H(host_)->peers[peer].state != ENET_PEER_STATE_CONNECTED)
+            return false;
+        const uint8_t* b = static_cast<const uint8_t*>(data);
+        delayed_.push_back(Delayed{enet_time_get() + lagMs_, peer, ch, std::vector<uint8_t>(b, b + len)});
+        return true;
+    }
+    return sendNow(peer, data, len, ch);
+}
+
+void GosNetSession::releaseDelayed(bool all)
+{
+    if (delayed_.empty())
+        return;
+    const uint32_t now = enet_time_get();
+    size_t n = 0;
+    // in order: a later message never overtakes an earlier one
+    while (n < delayed_.size() && (all || (int32_t)(now - delayed_[n].due) >= 0)) {
+        const Delayed& d = delayed_[n];
+        sendNow(d.peer, d.data.data(), d.data.size(), d.ch);
+        ++n;
+    }
+    delayed_.erase(delayed_.begin(), delayed_.begin() + n);
+}
+
+bool GosNetSession::sendNow(int peer, const void* data, size_t len, gosNetChannel ch)
 {
     if (!host_ || peer < 0 || peer >= (int)H(host_)->peerCount)
         return false;
@@ -329,6 +379,7 @@ uint32_t GosNetSession::totalSentBytes() const
 
 void GosNetSession::flush()
 {
+    releaseDelayed(false);
     if (host_)
         enet_host_flush(H(host_));
 }
@@ -344,6 +395,7 @@ void GosNetSession::shutdown()
 {
     if (!host_)
         return;
+    releaseDelayed(true); // a leaving player's last words still go out
     ENetHost* h = H(host_);
     bool any = false;
     for (size_t i = 0; i < h->peerCount; ++i)
@@ -418,8 +470,15 @@ void GosNetSession::setDiscoveryPayload(const void* data, size_t len)
 int GosNetSession::handleRawPacket(void* hostPtr)
 {
     ENetHost* h = H(hostPtr);
-    if (h->receivedDataLength < 4 || memcmp(h->receivedData, gosNetQueryMagic, 4) != 0)
-        return 0; // a regular ENet packet
+    if (h->receivedDataLength < 4 || memcmp(h->receivedData, gosNetQueryMagic, 4) != 0) {
+        // a regular ENet packet; setSimulation may drop it
+        if (!lossPercent_)
+            return 0;
+        lossRng_ ^= lossRng_ << 13;
+        lossRng_ ^= lossRng_ >> 17;
+        lossRng_ ^= lossRng_ << 5;
+        return (lossRng_ % 100) < lossPercent_ ? 1 : 0;
+    }
     if (server_ && !discovery_.empty()) {
         std::vector<uint8_t> reply(gosNetAnswerMagic, gosNetAnswerMagic + 4);
         reply.insert(reply.end(), discovery_.begin(), discovery_.end());
