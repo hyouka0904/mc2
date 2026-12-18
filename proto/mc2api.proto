@@ -19,8 +19,9 @@
 //
 // Version 1: ping, game info, lockstep stepping, quit.
 // Version 2: observations (M8 A4).
-// Orders, matches and replays (M8 A5, A2) come in later versions with new
-// oneof members.
+// Version 3: orders (M8 A5).
+// Matches and replays (M8 A2) come in later versions with new oneof
+// members.
 
 syntax = "proto3";
 
@@ -35,6 +36,7 @@ message Request {
     Resume resume = 5;
     Quit quit = 6;
     GetObservation get_observation = 7;   // api 2
+    SendOrders send_orders = 8;           // api 3
   }
 }
 
@@ -47,6 +49,7 @@ message Response {
     StepDone step_done = 5;
     Ok ok = 6;
     Observation observation = 7;
+    OrdersDone orders_done = 8;
   }
 }
 
@@ -106,6 +109,7 @@ message Observation {
   repeated float heights = 8 [packed = true]; // grid*grid, rows from the north
   repeated Unit units = 9;
   repeated Objective objectives = 10;
+  repeated Building buildings = 11; // turrets, owned and capturable buildings
 }
 
 message Unit {
@@ -141,6 +145,17 @@ message Weapon {
   float range = 4;         // longest range in world units (like Unit.x, y; 5 units = 1 metre)
 }
 
+message Building {
+  uint32 id = 1;           // target of ATTACK and CAPTURE orders
+  int32 team = 2;          // -1: nobody's
+  string name = 3;
+  uint32 kind = 4;         // 1 building, 2 turret
+  float x = 5;
+  float y = 6;
+  bool destroyed = 7;
+  bool capturable = 8;     // the observing team can capture it now
+}
+
 message Objective {
   string title = 1;        // English
   bool primary = 2;
@@ -148,4 +163,35 @@ message Objective {
   bool has_marker = 4;
   float marker_x = 5;
   float marker_y = 6;
+}
+
+// Orders for units of one team (M8 A5), given as the player's clicks give
+// them: same game code, so a bot can play wherever a player can. They take
+// effect before the next game logic step. In a LAN game only the local
+// player's own units take orders (a client's orders go to the host).
+message SendOrders {
+  uint32 view_team = 1;    // the team the bot plays, number + 1; 0: the local player's team
+  repeated Order orders = 2;
+}
+
+message Order {
+  enum Kind {
+    MOVE = 0;              // to (x, y); several units spread around it
+    ATTACK = 1;            // the unit or building `target`
+    ATTACK_POINT = 2;      // fire at (x, y)
+    STOP = 3;
+    JUMP = 4;              // jump jets to (x, y)
+    CAPTURE = 5;           // the building `target`
+  }
+  repeated uint32 units = 1 [packed = true]; // Unit.id
+  Kind kind = 2;
+  float x = 3;
+  float y = 4;
+  uint32 target = 5;       // Unit.id or Building.id
+  bool walk = 6;           // walk instead of run
+}
+
+// One entry per order, in order: empty when it was given, else why not.
+message OrdersDone {
+  repeated string errors = 1;
 }

@@ -64,6 +64,16 @@ struct gosBotUnit {
     std::vector<gosBotWeapon> weapons; // own units only
 };
 
+struct gosBotBuilding {
+    uint32_t id = 0;       // object id for ATTACK and CAPTURE orders
+    int32_t team = -1;     // -1: nobody's
+    std::string name;
+    uint32_t kind = 1;     // 1 building, 2 turret
+    float x = 0, y = 0;
+    bool destroyed = false;
+    bool capturable = false; // the observing team can capture it now
+};
+
 struct gosBotObjective {
     std::string title;     // English text
     bool primary = false;
@@ -81,8 +91,32 @@ struct gosBotObservation {
     std::vector<float> heights;        // grid*grid, row by row from the top left (north west)
     std::vector<gosBotUnit> units;
     std::vector<gosBotObjective> objectives;
+    std::vector<gosBotBuilding> buildings; // turrets, owned and capturable buildings
 };
 
 void gos_BotSetObserver(void (*fn)(const gosBotObserveRequest& req, gosBotObservation* out));
+
+// ---- Orders (M8 A5) ----
+
+enum gosBotOrderKind {
+    GOS_BOT_ORDER_MOVE = 0,         // to (x, y); several units spread around it
+    GOS_BOT_ORDER_ATTACK = 1,       // the unit or building `target`
+    GOS_BOT_ORDER_ATTACK_POINT = 2, // fire at (x, y)
+    GOS_BOT_ORDER_STOP = 3,
+    GOS_BOT_ORDER_JUMP = 4,         // jump jets to (x, y)
+    GOS_BOT_ORDER_CAPTURE = 5,      // walk into the building `target` to capture it
+};
+
+struct gosBotOrder {
+    std::vector<uint32_t> units;    // unit ids (gosBotUnit::id)
+    uint32_t kind = GOS_BOT_ORDER_MOVE;
+    float x = 0, y = 0;
+    uint32_t target = 0;            // object id: a unit id, or a building's
+    bool walk = false;              // walk instead of run
+};
+
+// Gives the order to the units, as the player's clicks do; returns "" or
+// why it was refused. team: the team the bot plays (-1: the local player's).
+void gos_BotSetOrderHandler(std::string (*fn)(int team, const gosBotOrder& order));
 
 #endif

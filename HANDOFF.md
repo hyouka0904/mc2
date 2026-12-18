@@ -83,6 +83,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ## 最近一次結果（2026-12-18）
 
 - M8 A4 觀察（bot 協定 api 2）：`GetObservation` 回傳一個隊伍看得到的單位（自己與友軍完整含武器，敵人視線內有型號與損傷、雷達上只有位置）、目標、地圖範圍與可選的高度格點；`mc2bot.py observe`。e2e `bot` 每 5 步觀察一次仍和不觀察的軌跡相同，並檢查內容。一次觀察約 5 ms。路線圖改成不等實機回報、新增驗證清單 `doc/VERIFY_ZH.md` 也在這次提交。
+- M8 A5 指令（api 3）：`SendOrders` 移動、攻擊單位／建築／地點、停止、跳躍、佔領，每道回錯誤字串；和玩家點擊同一條路（聯機客戶端交主機）。觀察加上建築。`mc2bot.py move/attack/stop`。e2e `bot` 兩輪下相同指令，檢查效果與錯誤，軌跡相同。
 - M8 A3 bot 協定第一版：`-bot-port` 開本機 TCP，`proto/mc2api.proto`（Ping、GetInfo、Step、Resume、Quit），手寫編解碼（不引入 protobuf 函式庫），Python 客戶端 `scripts/mc2bot.py`。遊戲一開始就鎖步，Step 才跑。新 `unit_bot_proto`、e2e `bot`（6 秒：每次 1 步與每次 100 步跑 1500 步軌跡相同、閒置時 tick 不動、Resume、Quit）。
 - M8 A0 模擬與畫面脫鉤：主迴圈改成固定步長，遊戲邏輯每步 1/60 秒；慢的一幀先補跑積欠的步數（最多 4 步，再慢就整體變慢）再畫一次，步與步之間只結算輸入不收新事件。`-fixedstep` 每步推進虛擬時鐘，新選項 `-logic-steps N`（每畫一幀跑 N 步，模擬慢機器）；腳本、截圖、`-exit-after` 的幀號都算邏輯步。`scenarioTime` 改成累加 frameLength（原本用 timeGetTime 差值）。新測試 `run_logic_steps_test.py`（e2e 的 logic-steps）：mission_commands 用 1、2、3 步各跑一次，單位軌跡 348 行完全相同。真實時間下畫面上限 60fps（沒有插值），要實機看手感。截圖 20/20 相同，ctest 35/35，e2e 28 組全過。
 
@@ -109,5 +110,5 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ## 下一步
 
 1. test.100 已發布（日誌修正、高解析度文字、A0、A3）；使用者有空時照驗證清單測。
-2. 照 ROADMAP 新順序繼續，不等實機：M8 A5 指令 → A2 重播 → T1 回報包、T2 模擬延遲、T3 bot 打通 coop01 → M4 G1 起。
+2. 照 ROADMAP 新順序繼續，不等實機：A2 重播 → T1 回報包、T2 模擬延遲、T3 bot 打通 coop01 → M4 G1 起。
 3. 使用者回報驗證清單的結果時優先修。

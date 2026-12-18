@@ -242,3 +242,92 @@ TEST(bot_proto_observation_round_trip)
     CHECK(back.obs.objectives[0].primary && back.obs.objectives[0].status == 1);
     CHECK(back.obs.objectives[0].has_marker && back.obs.objectives[0].marker_x == 5.0f);
 }
+
+TEST(bot_proto_orders_and_buildings)
+{
+    Request q;
+    q.id = 5;
+    q.kind = Kind::SendOrders;
+    q.view_team = 1;
+    gosBotOrder o;
+    o.units = {3, 300};
+    o.kind = GOS_BOT_ORDER_ATTACK;
+    o.target = 7;
+    o.walk = true;
+    q.orders.push_back(o);
+    gosBotOrder m;
+    m.units = {4};
+    m.kind = GOS_BOT_ORDER_MOVE;
+    m.x = 1.0f;
+    m.y = -2.0f;
+    q.orders.push_back(m);
+    // id = 5, send_orders { view_team = 1,
+    //   orders { units = [3, 300], kind = ATTACK, target = 7, walk = true },
+    //   orders { units = [4], x = 1, y = -2 } }
+    CHECK(encodeRequest(q) == bytes({0x08, 0x05, 0x42, 0x1e, 0x08, 0x01,
+                                     0x12, 0x0b, 0x0a, 0x03, 0x03, 0xac, 0x02, 0x10, 0x01, 0x28, 0x07, 0x30, 0x01,
+                                     0x12, 0x0d, 0x0a, 0x01, 0x04, 0x1d, 0x00, 0x00, 0x80, 0x3f,
+                                     0x25, 0x00, 0x00, 0x00, 0xc0}));
+    const std::vector<uint8_t> qe = encodeRequest(q);
+    Request qb;
+    CHECK(decodeRequest(qe.data(), qe.size(), qb));
+    CHECK(qb.kind == Kind::SendOrders);
+    CHECK_EQ(qb.view_team, 1u);
+    CHECK_EQ(qb.orders.size(), (size_t)2);
+    CHECK(qb.orders[0].units == o.units);
+    CHECK_EQ(qb.orders[0].kind, (uint32_t)GOS_BOT_ORDER_ATTACK);
+    CHECK_EQ(qb.orders[0].target, 7u);
+    CHECK(qb.orders[0].walk);
+    CHECK(qb.orders[1].units == m.units);
+    CHECK_EQ(qb.orders[1].kind, (uint32_t)GOS_BOT_ORDER_MOVE);
+    CHECK(qb.orders[1].x == 1.0f && qb.orders[1].y == -2.0f && !qb.orders[1].walk);
+
+    // Units written one by one (not packed) decode the same
+    const std::vector<uint8_t> loose = bytes({0x08, 0x06, 0x42, 0x08, 0x12, 0x06, 0x08, 0x03, 0x08, 0x04, 0x10, 0x03});
+    Request lb;
+    CHECK(decodeRequest(loose.data(), loose.size(), lb));
+    CHECK_EQ(lb.orders.size(), (size_t)1);
+    CHECK(lb.orders[0].units == std::vector<uint32_t>({3, 4}));
+    CHECK_EQ(lb.orders[0].kind, (uint32_t)GOS_BOT_ORDER_STOP);
+
+    Response r;
+    r.id = 5;
+    r.kind = RKind::OrdersDone;
+    r.errors = {"", "unit 4 does not exist"};
+    const std::vector<uint8_t> re = encodeResponse(r);
+    Response rb;
+    CHECK(decodeResponse(re.data(), re.size(), rb));
+    CHECK(rb.kind == RKind::OrdersDone);
+    CHECK(rb.errors == r.errors);
+
+    Response ob;
+    ob.id = 6;
+    ob.kind = RKind::Observation;
+    gosBotBuilding b;
+    b.id = 0x80000010u;
+    b.team = -1;
+    b.name = "Turret";
+    b.kind = 2;
+    b.x = 3.0f;
+    b.y = 4.0f;
+    b.capturable = true;
+    ob.obs.buildings.push_back(b);
+    b.id = 9;
+    b.team = 0;
+    b.name.clear();
+    b.kind = 1;
+    b.destroyed = true;
+    b.capturable = false;
+    ob.obs.buildings.push_back(b);
+    const std::vector<uint8_t> oe = encodeResponse(ob);
+    Response obb;
+    CHECK(decodeResponse(oe.data(), oe.size(), obb));
+    CHECK_EQ(obb.obs.buildings.size(), (size_t)2);
+    const gosBotBuilding& b0 = obb.obs.buildings[0];
+    CHECK_EQ(b0.id, 0x80000010u);
+    CHECK_EQ(b0.team, -1);
+    CHECK(b0.name == "Turret" && b0.kind == 2 && b0.x == 3.0f && b0.y == 4.0f);
+    CHECK(b0.capturable && !b0.destroyed);
+    const gosBotBuilding& b1 = obb.obs.buildings[1];
+    CHECK(b1.id == 9 && b1.team == 0 && b1.kind == 1 && b1.destroyed && !b1.capturable);
+}

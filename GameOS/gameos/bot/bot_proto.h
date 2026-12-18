@@ -14,27 +14,28 @@
 
 namespace bot_proto {
 
-const uint32_t kApiVersion = 2;
+const uint32_t kApiVersion = 3;
 const uint32_t kMaxGrid = 256;
 const uint32_t kMaxMessage = 1 << 20; // longer frames close the connection
 
 enum class Kind : uint32_t {
     None = 0,
     // Request
-    Ping = 2, GetInfo = 3, Step = 4, Resume = 5, Quit = 6, GetObservation = 7,
+    Ping = 2, GetInfo = 3, Step = 4, Resume = 5, Quit = 6, GetObservation = 7, SendOrders = 8,
 };
 
 struct Request {
     uint32_t id = 0;
     Kind kind = Kind::None;
     uint32_t step_count = 0; // Step
-    uint32_t view_team = 0;  // GetObservation: team + 1, 0 = the local player's
+    uint32_t view_team = 0;  // GetObservation, SendOrders: team + 1, 0 = the local player's
+    std::vector<gosBotOrder> orders; // SendOrders
     bool all = false;
     uint32_t grid = 0;
 };
 
 enum class RKind : uint32_t {
-    None = 0, Pong = 3, Info = 4, StepDone = 5, Ok = 6, Observation = 7,
+    None = 0, Pong = 3, Info = 4, StepDone = 5, Ok = 6, Observation = 7, OrdersDone = 8,
 };
 
 struct Info {
@@ -56,6 +57,7 @@ struct Response {
     uint64_t tick = 0;         // StepDone
     float scenario_time = 0;   // StepDone
     gosBotObservation obs;     // Observation (its tick is `tick`)
+    std::vector<std::string> errors; // OrdersDone
 };
 
 // Low-level wire helpers (exposed for the tests)

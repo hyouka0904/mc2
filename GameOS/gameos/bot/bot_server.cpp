@@ -35,6 +35,7 @@ namespace {
 
 void (*g_info_fn)(gosBotGameInfo*) = nullptr;
 void (*g_observe_fn)(const gosBotObserveRequest&, gosBotObservation*) = nullptr;
+std::string (*g_order_fn)(int, const gosBotOrder&) = nullptr;
 
 struct State {
     sock_t listener = kNoSock;
@@ -136,6 +137,13 @@ void handle(const bot_proto::Request& req, uint64_t tick) {
             r.obs.scenario_time = game_info().scenario_time; // no mission: nothing to see
         break;
     }
+    case bot_proto::Kind::SendOrders: {
+        r.kind = bot_proto::RKind::OrdersDone;
+        const bool playing = game_info().in_mission;
+        for (const gosBotOrder& o : req.orders)
+            r.errors.push_back(!playing ? "no mission" : g_order_fn ? g_order_fn((int)req.view_team - 1, o) : "no orders");
+        break;
+    }
     case bot_proto::Kind::Quit:
         fprintf(stderr, "[bot] quit requested\n");
         g.quit = true;
@@ -151,6 +159,7 @@ void handle(const bot_proto::Request& req, uint64_t tick) {
 } // namespace
 
 void gos_BotSetGameInfo(void (*fn)(gosBotGameInfo* info)) { g_info_fn = fn; }
+void gos_BotSetOrderHandler(std::string (*fn)(int, const gosBotOrder&)) { g_order_fn = fn; }
 void gos_BotSetObserver(void (*fn)(const gosBotObserveRequest&, gosBotObservation*)) { g_observe_fn = fn; }
 
 namespace bot_server {

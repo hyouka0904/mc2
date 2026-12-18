@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The bot interface works and holds the game in lockstep (M8 A3).
+"""The bot interface works and holds the game in lockstep (M8 A3-A5).
 
     run_bot_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
 
@@ -9,14 +9,18 @@ Starts mc2_01 with -bot-port twice and drives it with scripts/mc2bot.py:
   run "big":   Step in chunks of 100 until tick TOTAL
   run "small": Step 1 at a time until tick TOTAL
 
-Each run checks: Ping, GetInfo (version, api 2, lockstep from the start),
+Each run checks: Ping, GetInfo (version, api 3, lockstep from the start),
 that a Step of n raises the tick by exactly n and the mission time by n
 steps, that the game logic stands still between Steps, that the mission
 is loaded, and that Quit ends the game. Both runs must print the same unit
 tracks ([track] lines): how the bot slices the steps (and so how often the
 screen is drawn) does not change the simulation. The "small" run also asks
 for an observation every few steps (M8 A4), so reading the game must not
-change it either, and checks what the observations hold. The "big" run then
+change it either, and checks what the observations hold. Both runs give
+the same orders at the same ticks (M8 A5): a unit is sent away and must get
+closer to the point, then stopped; another attacks an enemy building and
+must close in; orders for foreign, unknown or no units, an attack on a
+friend or on an enemy out of sight must come back with an error. The "big" run then
 Resumes and the tick must keep moving on its own before it quits.
 """
 
@@ -85,6 +89,80 @@ def check_observations(c):
     return problems
 
 
+def order_steps(c, tick, state):
+    """Orders both runs give at ticks 600, 900 and 1200 (multiples of the big
+    run's chunk, so both runs stop there); returns problems."""
+    problems = []
+    if tick == 600:
+        obs = c.observe()
+        own = sorted((u for u in obs["units"] if u["contact"] == mc2bot.CONTACT_OWN), key=lambda u: u["id"])
+        if len(own) < 2:
+            return ["orders: %d own units" % len(own)]
+        a = own[0]
+        lo_x, hi_x = obs["map_x0"] + 300, obs["map_x0"] + obs["map_size"] - 300
+        hi_y, lo_y = obs["map_y0"] - 300, obs["map_y0"] - obs["map_size"] + 300
+        gx = a["x"] + 700 if a["x"] + 700 < hi_x else a["x"] - 700
+        gy = min(max(a["y"], lo_y), hi_y)
+        state.update(mover=a["id"], goal=(gx, gy), start=(a["x"], a["y"]), other=own[1]["id"])
+        every = c.observe(all_units=True)
+        seen = {u["id"] for u in obs["units"]}
+        foreign = next(u["id"] for u in every["units"] if u["team"] != 0)
+        hidden = next(u["id"] for u in every["units"] if u["team"] != 0 and u["id"] not in seen)
+        bad = [mc2bot.order([foreign], mc2bot.MOVE, gx, gy),
+               mc2bot.order([987654], mc2bot.STOP),
+               mc2bot.order([], mc2bot.STOP),
+               mc2bot.order([a["id"]], mc2bot.ATTACK, target=own[1]["id"]),
+               mc2bot.order([a["id"]], mc2bot.CAPTURE, target=987654),
+               mc2bot.order([a["id"]], mc2bot.ATTACK, target=hidden)]
+        hangar = next((b for b in obs["buildings"] if b["team"] == 1 and not b["destroyed"]), None)
+        if not hangar:
+            problems.append("no enemy building: %r" % obs["buildings"])
+        else:
+            state["hangar"] = hangar
+        errors = c.orders([mc2bot.order([a["id"]], mc2bot.MOVE, gx, gy)] + bad)
+        if len(errors) != 1 + len(bad) or errors[0]:
+            problems.append("move order: %r" % errors)
+        elif not all(errors[1:]):
+            problems.append("a bad order was taken: %r" % errors)
+        else:
+            state["errors"] = errors[1:]
+    elif tick == 900 and "mover" in state:
+        obs = c.observe(all_units=True)
+        units = {u["id"]: u for u in obs["units"]}
+        a = units.get(state["mover"])
+        gx, gy = state["goal"]
+        sx, sy = state["start"]
+        before = ((sx - gx) ** 2 + (sy - gy) ** 2) ** 0.5
+        after = ((a["x"] - gx) ** 2 + (a["y"] - gy) ** 2) ** 0.5 if a else before
+        if after > before * 0.6:
+            problems.append("ordered unit only got from %.0f to %.0f from its goal" % (before, after))
+        state["stop_at"] = (a["x"], a["y"]) if a else None
+        orders = [mc2bot.order([state["mover"]], mc2bot.STOP)]
+        b = units.get(state["other"])
+        h = state.get("hangar")
+        if b and h:
+            orders.append(mc2bot.order([b["id"]], mc2bot.ATTACK, target=h["id"]))
+            state["attacker_from"] = ((b["x"] - h["x"]) ** 2 + (b["y"] - h["y"]) ** 2) ** 0.5
+        errors = c.orders(orders)
+        if any(errors) or len(errors) != len(orders):
+            problems.append("stop/attack orders: %r" % errors)
+        state["attack"] = len(orders) > 1
+    elif tick == 1200 and state.get("stop_at"):
+        a = next((u for u in c.observe()["units"] if u["id"] == state["mover"]), None)
+        if a:
+            sx, sy = state["stop_at"]
+            moved = ((a["x"] - sx) ** 2 + (a["y"] - sy) ** 2) ** 0.5
+            if moved > 250:
+                problems.append("stopped unit went on %.0f units" % moved)
+        h = state.get("hangar")
+        b = next((u for u in c.observe()["units"] if u["id"] == state["other"]), None)
+        if h and b and state.get("attacker_from"):
+            now = ((b["x"] - h["x"]) ** 2 + (b["y"] - h["y"]) ** 2) ** 0.5
+            if now > state["attacker_from"] * 0.85:
+                problems.append("attacker went from %.0f to %.0f from its target" % (state["attacker_from"], now))
+    return problems
+
+
 def connect(port, proc, deadline):
     while time.time() < deadline:
         if proc.poll() is not None:
@@ -128,7 +206,7 @@ def run(name, chunk, game_dir, out, renderer, display, timeout):
                 problems.append("tick %d before the first Step (should wait)" % info["tick"])
             if info["step_ms"] != 33:
                 problems.append("step_ms %r" % info["step_ms"])
-            tick, last_t, checked = 0, None, False
+            tick, last_t, checked, state = 0, None, False, {}
             while tick < TOTAL and time.time() < deadline:
                 n = min(chunk, TOTAL - tick)
                 new_tick, t = c.step(n)
@@ -151,6 +229,11 @@ def run(name, chunk, game_dir, out, renderer, display, timeout):
                     if not still["in_mission"] or still["mission"].lower() != "mc2_01":
                         problems.append("mission not loaded by tick %d: %r" % (tick, still))
                     problems += check_observations(c)
+                problems += order_steps(c, tick, state)
+            if not state.get("errors"):
+                problems.append("orders not checked")
+            else:
+                print("%s: order errors %r, attack given %s" % (name, state["errors"], state.get("attack")))
             if tick != TOTAL:
                 problems.append("only got to tick %d" % tick)
             if not last_t:

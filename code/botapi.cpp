@@ -1,21 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// What a bot (-bot-port, proto/mc2api.proto) can read about the game:
-// game info (M8 A3) and one team's view of the battle (M8 A4). GameOS
-// encodes and sends it (GameOS/gameos/bot/). Nothing here may change the
-// game: only reads, no random numbers, objectives by their resolved state.
+// The game's side of the bot interface (-bot-port, proto/mc2api.proto):
+// game info (M8 A3), one team's view of the battle (M8 A4) and orders
+// (M8 A5). GameOS encodes and sends it (GameOS/gameos/bot/). Observing may
+// not change the game: only reads, no random numbers, objectives by their
+// resolved state. Orders go through the same code as the player's clicks
+// (missiongui.cpp handleOrders, controlgui.cpp doStop).
 
 #include "botapi.h"
 
+#include "bldng.h"
+#include "comndr.h"
 #include "gos_bot.h"
+#include "group.h"
 #include "mclib.h"
 #include "mission.h"
 #include "mover.h"
+#include "multplyr.h"
 #include "objmgr.h"
+#include "tacordr.h"
 #include "team.h"
 #include "terrain.h"
+#include "turret.h"
 #include "warrior.h"
 #include "coop/gamerules.h"
 
+#include <algorithm>
 #include <cmath>
 
 extern float WeaponRanges[NUM_WEAPON_RANGE_TYPES][2];
@@ -108,6 +117,45 @@ void objectives(TeamPtr team, gosBotObservation* out)
 	}
 }
 
+// Units and turrets have watch ids. Many buildings get one only when
+// something targets them, and giving one here would change the game, so
+// those are named by their object handle with the top bit set.
+const uint32_t kHandleId = 0x80000000u;
+
+uint32_t objectId(GameObjectPtr o)
+{
+	const uint32_t w = o->getWatchID(false);
+	return w ? w : (kHandleId | (uint32_t)o->getHandle());
+}
+
+GameObjectPtr objectById(uint32_t id)
+{
+	if (id & kHandleId)
+		return ObjectManager->get((GameObjectHandle)(id & ~kHandleId));
+	return ObjectManager->getByWatchID(id);
+}
+
+void addBuilding(GameObjectPtr b, uint32_t kind, TeamPtr viewer, bool always, gosBotObservation* out)
+{
+	if (!b || b->getFlag(OBJECT_FLAG_REMOVED))
+		return;
+	TeamPtr bt = b->getTeam();
+	const bool capturable = viewer && b->isCaptureable(viewer->getId());
+	if (!always && !bt && !capturable)
+		return; // scenery
+	gosBotBuilding g;
+	g.id = objectId(b);
+	g.team = bt ? bt->getId() : -1;
+	g.name = b->getName() ? b->getName() : "";
+	g.kind = kind;
+	const Stuff::Vector3D p = b->getPosition();
+	g.x = p.x;
+	g.y = p.y;
+	g.destroyed = b->isDestroyed();
+	g.capturable = capturable;
+	out->buildings.push_back(g);
+}
+
 void observe(const gosBotObserveRequest& req, gosBotObservation* out)
 {
 	if (!playing() || !ObjectManager)
@@ -162,6 +210,148 @@ void observe(const gosBotObserveRequest& req, gosBotObservation* out)
 		out->units.push_back(u);
 	}
 	objectives(team, out);
+	for (long i = 0; i < ObjectManager->numTurrets; i++)
+		addBuilding(ObjectManager->getTurret(i), 2, team, true, out);
+	for (long i = 0; i < ObjectManager->numBuildings; i++)
+		addBuilding(ObjectManager->getBuilding(i), 1, team, false, out);
+}
+
+// ---- Orders ----
+
+Stuff::Vector3D groundPoint(float x, float y)
+{
+	Stuff::Vector3D p;
+	p.x = x;
+	p.y = y;
+	p.z = land ? land->getTerrainElevation(p) : 0.0f;
+	return p;
+}
+
+// One unit takes the order: locally, or through the host in a LAN client
+void give(MoverPtr m, TacticalOrder& order)
+{
+	order.pack(NULL, NULL);
+	if (MPlayer && !MPlayer->isServer()) {
+		MPlayer->sendPlayerOrder(&order, false, 1, &m);
+		return;
+	}
+	order.attackParams.range = (FireRangeType)m->attackRange;
+	order.pack(NULL, NULL);
+	m->handleTacticalOrder(order);
+}
+
+std::string order(int teamId, const gosBotOrder& o)
+{
+	if (!playing() || !ObjectManager)
+		return "no mission";
+	TeamPtr team = (teamId >= 0 && teamId < Team::numTeams) ? Team::teams[teamId] : Team::home;
+	if (!team)
+		return "no such team";
+	std::vector<MoverPtr> units;
+	for (uint32_t id : o.units) {
+		GameObjectPtr obj = ObjectManager->getByWatchID(id);
+		if (!obj || !obj->isMover())
+			return "unit " + std::to_string(id) + " does not exist";
+		MoverPtr m = (MoverPtr)obj;
+		if (m->getTeam() != team)
+			return "unit " + std::to_string(id) + " is not on team " + std::to_string(team->getId());
+		if (MPlayer && team == Team::home && (!Commander::home || m->getCommander() != Commander::home))
+			return "unit " + std::to_string(id) + " belongs to another player";
+		if (m->isDestroyed() || m->isDisabled())
+			return "unit " + std::to_string(id) + " is out of action";
+		if (std::find(units.begin(), units.end(), m) == units.end())
+			units.push_back(m);
+	}
+	if (units.empty())
+		return "no units";
+
+	GameObjectPtr target = NULL;
+	if (o.kind == GOS_BOT_ORDER_ATTACK || o.kind == GOS_BOT_ORDER_CAPTURE) {
+		target = objectById(o.target);
+		if (!target || target->getFlag(OBJECT_FLAG_REMOVED) || target->isDestroyed())
+			return "target " + std::to_string(o.target) + " does not exist";
+	}
+	const long travel = o.walk ? TRAVEL_MODE_SLOW : TRAVEL_MODE_FAST;
+	TacticalOrder t;
+	switch (o.kind) {
+	case GOS_BOT_ORDER_MOVE:
+	case GOS_BOT_ORDER_JUMP: {
+		const bool jump = o.kind == GOS_BOT_ORDER_JUMP;
+		const Stuff::Vector3D goal = groundPoint(o.x, o.y);
+		if (!Terrain::IsGameSelectTerrainPosition(goal))
+			return "outside the map";
+		std::vector<Stuff::Vector3D> goals(units.size() < MAX_MOVERS ? MAX_MOVERS : units.size());
+		if (jump)
+			MoverGroup::calcJumpGoals(goal, (long)units.size(), goals.data(), NULL);
+		else
+			MoverGroup::calcMoveGoals(goal, (long)units.size(), goals.data());
+		for (size_t i = 0; i < units.size(); i++) {
+			TacticalOrder mo;
+			if (jump) {
+				mo.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_JUMPTO_POINT, false);
+				mo.moveParams.wayPath.mode[0] = TRAVEL_MODE_JUMP;
+				mo.setWayPoint(0, goals[i]);
+			} else {
+				LocationNode path;
+				path.location = goals[i];
+				path.run = !o.walk;
+				path.next = NULL;
+				mo.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_MOVETO_POINT, false);
+				mo.initWayPath(&path);
+				mo.moveParams.wayPath.mode[0] = travel;
+			}
+			mo.moveParams.wait = false;
+			give(units[i], mo);
+		}
+		return "";
+	}
+	case GOS_BOT_ORDER_ATTACK:
+		if (team->isFriendly(target->getTeam()) || target->getTeam() == team)
+			return "target " + std::to_string(o.target) + " is friendly";
+		if (target->isMover() && ((MoverPtr)target)->getContactStatus(team->getId(), true) == CONTACT_NONE)
+			return "target " + std::to_string(o.target) + " is not in sight";
+		t.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_ATTACK_OBJECT);
+		t.targetWID = target->getWatchID();
+		t.attackParams.type = ATTACK_TO_DESTROY;
+		t.attackParams.method = ATTACKMETHOD_RANGED;
+		t.attackParams.pursue = true;
+		t.moveParams.wayPath.mode[0] = travel;
+		break;
+	case GOS_BOT_ORDER_ATTACK_POINT:
+		t.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_ATTACK_POINT);
+		t.targetWID = 0;
+		t.attackParams.targetPoint = groundPoint(o.x, o.y);
+		t.attackParams.type = ATTACK_TO_DESTROY;
+		t.attackParams.method = ATTACKMETHOD_RANGED;
+		t.attackParams.pursue = true;
+		t.moveParams.wayPath.mode[0] = travel;
+		break;
+	case GOS_BOT_ORDER_STOP:
+		t.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_STOP);
+		break;
+	case GOS_BOT_ORDER_CAPTURE:
+		if (!target->isCaptureable(team->getId()))
+			return "target " + std::to_string(o.target) + " cannot be captured";
+		for (MoverPtr m : units)
+			if (m->getObjectClass() != BATTLEMECH || m->getMoveType() != MOVETYPE_GROUND)
+				return "only walking mechs capture";
+			else if (target->getCaptureBlocker(m))
+				return "an enemy is guarding the target";
+		t.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_CAPTURE);
+		t.targetWID = target->getWatchID();
+		t.attackParams.type = ATTACK_NONE;
+		t.attackParams.method = ATTACKMETHOD_RAMMING;
+		t.attackParams.pursue = true;
+		t.moveParams.wayPath.mode[0] = travel;
+		break;
+	default:
+		return "unknown order";
+	}
+	for (MoverPtr m : units) {
+		TacticalOrder mo = t;
+		give(m, mo);
+	}
+	return "";
 }
 
 } // namespace
@@ -170,4 +360,5 @@ void BotApiRegister()
 {
 	gos_BotSetGameInfo(gameInfo);
 	gos_BotSetObserver(observe);
+	gos_BotSetOrderHandler(order);
 }

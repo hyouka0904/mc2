@@ -10,12 +10,15 @@ runs), then:
     print(c.info())          # {'tick': ..., 'in_mission': ..., ...}
     c.step(30)               # run 30 game logic steps, then the game waits
     obs = c.observe()        # units, objectives, ... the player's team sees
+    c.orders([order([obs["units"][0]["id"]], MOVE, x, y)])  # [''] = taken
     c.resume()               # the game runs on its own again
     c.quit()
 
 or from the command line:
 
     mc2bot.py <port> info | step <n> | observe [all] | resume | quit
+    mc2bot.py <port> move <x> <y> <unit id>... | attack <target id> <unit id>...
+    mc2bot.py <port> stop <unit id>...
 
 No protobuf package is needed: the few messages are encoded here by hand,
 like the game does (GameOS/gameos/bot/bot_proto.cpp).
@@ -25,15 +28,17 @@ import socket
 import struct
 import sys
 
-API_VERSION = 2
+API_VERSION = 3
 
 # Request oneof field numbers
-PING, GET_INFO, STEP, RESUME, QUIT, GET_OBSERVATION = 2, 3, 4, 5, 6, 7
+PING, GET_INFO, STEP, RESUME, QUIT, GET_OBSERVATION, SEND_ORDERS = 2, 3, 4, 5, 6, 7, 8
 # Response oneof field numbers
-PONG, INFO, STEP_DONE, OK, OBSERVATION = 3, 4, 5, 6, 7
+PONG, INFO, STEP_DONE, OK, OBSERVATION, ORDERS_DONE = 3, 4, 5, 6, 7, 8
 
 # Unit.contact
 CONTACT_NONE, CONTACT_SENSOR, CONTACT_VISUAL, CONTACT_OWN = 0, 1, 2, 3
+# Order.kind
+MOVE, ATTACK, ATTACK_POINT, STOP, JUMP, CAPTURE = 0, 1, 2, 3, 4, 5
 
 
 def _varint(v):
@@ -120,9 +125,42 @@ UNIT = {1: ("id", "u"), 2: ("team", "i"), 3: ("commander", "i"), 4: ("name", "s"
         15: ("disabled", "b"), 16: ("contact", "u"), 17: ("weapons", ("r", WEAPON))}
 OBJECTIVE = {1: ("title", "s"), 2: ("primary", "b"), 3: ("status", "u"), 4: ("has_marker", "b"),
              5: ("marker_x", "f"), 6: ("marker_y", "f")}
+BUILDING = {1: ("id", "u"), 2: ("team", "i"), 3: ("name", "s"), 4: ("kind", "u"), 5: ("x", "f"),
+            6: ("y", "f"), 7: ("destroyed", "b"), 8: ("capturable", "b")}
 OBSERVATION = {1: ("tick", "u"), 2: ("scenario_time", "f"), 3: ("team", "i"), 4: ("map_x0", "f"),
                5: ("map_y0", "f"), 6: ("map_size", "f"), 7: ("grid", "u"), 8: ("heights", "pf"),
-               9: ("units", ("r", UNIT)), 10: ("objectives", ("r", OBJECTIVE))}
+               9: ("units", ("r", UNIT)), 10: ("objectives", ("r", OBJECTIVE)),
+               11: ("buildings", ("r", BUILDING))}
+
+
+def _len_field(number, body):
+    return _varint((number << 3) | 2) + _varint(len(body)) + body
+
+
+def _float_field(number, v):
+    return _varint((number << 3) | 5) + struct.pack("<f", v)
+
+
+def order(units, kind, x=0.0, y=0.0, target=0, walk=False):
+    """One order for Client.orders(): units is a list of Unit.id."""
+    return {"units": list(units), "kind": kind, "x": x, "y": y, "target": target, "walk": walk}
+
+
+def _encode_order(o):
+    body = b""
+    if o["units"]:
+        body += _len_field(1, b"".join(_varint(u) for u in o["units"]))
+    if o["kind"]:
+        body += b"\x10" + _varint(o["kind"])
+    if o["x"]:
+        body += _float_field(3, o["x"])
+    if o["y"]:
+        body += _float_field(4, o["y"])
+    if o["target"]:
+        body += b"\x28" + _varint(o["target"])
+    if o["walk"]:
+        body += b"\x30\x01"
+    return body
 
 
 class Error(Exception):
@@ -212,6 +250,17 @@ class Client:
         _, sub = self._call(GET_OBSERVATION, body)
         return _decode(sub, OBSERVATION)
 
+    def orders(self, orders, team=None):
+        """Gives orders (see order()) to units of the bot's team; returns one
+        error string per order, empty when the units took it."""
+        body = b""
+        if team is not None:
+            body += b"\x08" + _varint(team + 1)
+        for o in orders:
+            body += _len_field(2, _encode_order(o))
+        _, sub = self._call(SEND_ORDERS, body)
+        return [v.decode("utf-8", "replace") for n, v in _fields(sub) if n == 1]
+
     def resume(self):
         self._call(RESUME)
 
@@ -236,8 +285,20 @@ def main():
         for u in obs["units"]:
             print("  %(id)5d team %(team)d %(name)-14s (%(x).0f, %(y).0f) armor %(armor).0f/%(armor_max).0f "
                   "contact %(contact)d weapons %(nweap)d" % dict(u, nweap=len(u["weapons"])))
+        for b in obs["buildings"]:
+            print("  %(id)10d team %(team)d %(name)-14s (%(x).0f, %(y).0f) %(state)s" % dict(
+                b, state="destroyed" if b["destroyed"] else ("capturable" if b["capturable"] else "")))
         for o in obs["objectives"]:
             print("  objective %s %s: %s" % ("primary" if o["primary"] else "secondary", o["status"], o["title"]))
+    elif cmd in ("move", "attack", "stop"):
+        a = sys.argv[3:]
+        if cmd == "move":
+            o = order([int(u) for u in a[2:]], MOVE, float(a[0]), float(a[1]))
+        elif cmd == "attack":
+            o = order([int(u) for u in a[1:]], ATTACK, target=int(a[0]))
+        else:
+            o = order([int(u) for u in a], STOP)
+        print(c.orders([o]))
     elif cmd == "resume":
         c.resume()
     elif cmd == "quit":

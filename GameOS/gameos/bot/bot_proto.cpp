@@ -158,6 +158,63 @@ std::vector<uint8_t> encodeObjective(const gosBotObjective& b) {
     return o;
 }
 
+std::vector<uint8_t> encodeBuilding(const gosBotBuilding& g) {
+    std::vector<uint8_t> o;
+    putUint(o, 1, g.id);
+    putInt(o, 2, g.team);
+    putBytes(o, 3, g.name.data(), g.name.size());
+    putUint(o, 4, g.kind);
+    putFloat(o, 5, g.x);
+    putFloat(o, 6, g.y);
+    putUint(o, 7, g.destroyed);
+    putUint(o, 8, g.capturable);
+    return o;
+}
+
+std::vector<uint8_t> encodeOrder(const gosBotOrder& r) {
+    std::vector<uint8_t> o;
+    if (!r.units.empty()) {
+        std::vector<uint8_t> packed;
+        for (uint32_t id : r.units)
+            putVarint(packed, id);
+        putBytes(o, 1, packed.data(), packed.size());
+    }
+    putUint(o, 2, r.kind);
+    putFloat(o, 3, r.x);
+    putFloat(o, 4, r.y);
+    putUint(o, 5, r.target);
+    putUint(o, 6, r.walk);
+    return o;
+}
+
+bool decodeOrder(const Field& f, gosBotOrder& r) {
+    r = gosBotOrder();
+    return forFields(f.data, f.size, [&](const Field& s) {
+        switch (s.number) {
+        case 1:
+            if (s.wire == kLen) { // packed
+                const uint8_t* p = s.data;
+                const uint8_t* end = s.data + s.size;
+                while (p < end) {
+                    uint64_t v;
+                    if (!getVarint(p, end, v))
+                        return false;
+                    r.units.push_back(uint32_t(v));
+                }
+            } else if (s.wire == kVarint) {
+                r.units.push_back(uint32_t(s.value));
+            }
+            break;
+        case 2: r.kind = uint32_t(s.value); break;
+        case 3: r.x = fieldFloat(s); break;
+        case 4: r.y = fieldFloat(s); break;
+        case 5: r.target = uint32_t(s.value); break;
+        case 6: r.walk = s.value != 0; break;
+        }
+        return true;
+    });
+}
+
 void encodeObservation(std::vector<uint8_t>& o, uint64_t tick, const gosBotObservation& b) {
     putUint(o, 1, tick);
     putFloat(o, 2, b.scenario_time);
@@ -181,6 +238,8 @@ void encodeObservation(std::vector<uint8_t>& o, uint64_t tick, const gosBotObser
         putMessage(o, 9, encodeUnit(u));
     for (const gosBotObjective& j : b.objectives)
         putMessage(o, 10, encodeObjective(j));
+    for (const gosBotBuilding& g : b.buildings)
+        putMessage(o, 11, encodeBuilding(g));
 }
 
 bool decodeObservation(const Field& f, uint64_t& tick, gosBotObservation& b) {
@@ -254,6 +313,29 @@ bool decodeObservation(const Field& f, uint64_t& tick, gosBotObservation& b) {
             b.units.push_back(u);
             break;
         }
+        case 11: {
+            if (s.wire != kLen)
+                break;
+            gosBotBuilding g;
+            g.team = 0; // proto3: an absent field is 0
+            g.kind = 0;
+            if (!forFields(s.data, s.size, [&](const Field& k) {
+                    switch (k.number) {
+                    case 1: g.id = uint32_t(k.value); break;
+                    case 2: g.team = int32_t(k.value); break;
+                    case 3: g.name = asString(k); break;
+                    case 4: g.kind = uint32_t(k.value); break;
+                    case 5: g.x = fieldFloat(k); break;
+                    case 6: g.y = fieldFloat(k); break;
+                    case 7: g.destroyed = k.value != 0; break;
+                    case 8: g.capturable = k.value != 0; break;
+                    }
+                    return true;
+                }))
+                return false;
+            b.buildings.push_back(g);
+            break;
+        }
         case 10: {
             if (s.wire != kLen)
                 break;
@@ -306,13 +388,27 @@ bool decodeRequest(const uint8_t* data, size_t size, Request& out) {
     return forFields(data, size, [&](const Field& f) {
         if (f.number == 1 && f.wire == kVarint) {
             out.id = uint32_t(f.value);
-        } else if (f.number >= 2 && f.number <= 7 && f.wire == kLen) {
+        } else if (f.number >= 2 && f.number <= 8 && f.wire == kLen) {
             out.kind = Kind(f.number); // the last oneof member wins
             if (out.kind == Kind::Step) {
                 out.step_count = 0;
                 return forFields(f.data, f.size, [&](const Field& s) {
                     if (s.number == 1 && s.wire == kVarint)
                         out.step_count = uint32_t(s.value);
+                    return true;
+                });
+            }
+            if (out.kind == Kind::SendOrders) {
+                out.orders.clear();
+                return forFields(f.data, f.size, [&](const Field& s) {
+                    if (s.number == 1 && s.wire == kVarint)
+                        out.view_team = uint32_t(s.value);
+                    else if (s.number == 2 && s.wire == kLen) {
+                        gosBotOrder o;
+                        if (!decodeOrder(s, o))
+                            return false;
+                        out.orders.push_back(o);
+                    }
                     return true;
                 });
             }
@@ -341,6 +437,11 @@ std::vector<uint8_t> encodeRequest(const Request& r) {
         std::vector<uint8_t> sub;
         if (r.kind == Kind::Step)
             putUint(sub, 1, r.step_count);
+        if (r.kind == Kind::SendOrders) {
+            putUint(sub, 1, r.view_team);
+            for (const gosBotOrder& o : r.orders)
+                putMessage(sub, 2, encodeOrder(o));
+        }
         if (r.kind == Kind::GetObservation) {
             putUint(sub, 1, r.view_team);
             putUint(sub, 2, r.all);
@@ -358,8 +459,16 @@ bool decodeResponse(const uint8_t* data, size_t size, Response& out) {
             out.id = uint32_t(f.value);
         } else if (f.number == 2 && f.wire == kLen) {
             out.error.assign((const char*)f.data, f.size);
-        } else if (f.number >= 3 && f.number <= 7 && f.wire == kLen) {
+        } else if (f.number >= 3 && f.number <= 8 && f.wire == kLen) {
             out.kind = RKind(f.number);
+            if (out.kind == RKind::OrdersDone) {
+                out.errors.clear();
+                return forFields(f.data, f.size, [&](const Field& s) {
+                    if (s.number == 1 && s.wire == kLen)
+                        out.errors.push_back(asString(s));
+                    return true;
+                });
+            }
             if (out.kind == RKind::Observation)
                 return decodeObservation(f, out.tick, out.obs);
             if (out.kind == RKind::Info) {
@@ -420,6 +529,10 @@ std::vector<uint8_t> encodeResponse(const Response& r) {
         break;
     case RKind::Observation:
         encodeObservation(sub, r.tick, r.obs);
+        break;
+    case RKind::OrdersDone:
+        for (const std::string& e : r.errors)
+            putBytes(sub, 1, e.data(), e.size(), true); // repeated: empty strings count
         break;
     default:
         break;
