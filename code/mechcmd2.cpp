@@ -9,6 +9,7 @@
 //-----------------------------------
 // Include Files
 #ifndef MCLIB_H
+#include "replay.h"
 #include"mclib.h"
 #endif
 
@@ -1649,6 +1650,7 @@ void __stdcall InitializeGameEngine()
 		{
 			logistics->setLogisticsState(log_STARTMISSIONFROMCMDLINE);
 			char commandersToLoad[MAX_MC_PLAYERS][3] = {{0, 0, 0}, {1, 1, 1}, {2, 0, 2}, {3, 3, 3}, {4, 4, 4}, {5, 5, 5}, {6, 6, 6}, {7, 7, 7}};
+			replay::MissionLoading(missionName);
 			mission->init(missionName, MISSION_LOAD_SP_QUICKSTART, 0, NULL, commandersToLoad);
 			eye->activate();
 			eye->update();
@@ -1755,6 +1757,7 @@ void __stdcall InitializeGameEngine()
 
 void __stdcall TerminateGameEngine()
 {
+	replay::Finish("the game quit");
 	if (!gameStarted)
 		return;
 
@@ -2524,6 +2527,8 @@ void ParseCommandLine(const char *command_line)
 			i++;
 			if (i < n_args)
 				MaxResourcePoints = textToLong(argv[i]);
+		}
+		else if (replay::ParseArg(n_args, argv, i, missionName, justStartMission)) {
 		}
 		else if (S_stricmp(argv[i], "-registerzone") == 0) {
 			MultiPlayer::registerZone = true;

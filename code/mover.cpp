@@ -8,6 +8,7 @@
 // Copyright (C) Microsoft Corporation. All rights reserved.                 //
 //===========================================================================//
 
+#include "replay.h"
 #include "gos_env.h"
 #ifndef MCLIB_h
 #include"mclib.h"
@@ -3114,6 +3115,11 @@ bool Mover::hasNullSignature (void) {
 extern bool InitWayPath;
 
 long Mover::handleTacticalOrder (TacticalOrder tacOrder, long priority, bool queuePlayerOrder) {
+
+	// Replays record the player's orders, and give only recorded ones (M8 A2)
+	replay::OrderScope replayScope(this, tacOrder, priority, queuePlayerOrder);
+	if (!replayScope.allowed)
+		return(NO_ERR);
 
 if (queuePlayerOrder)
 	tacOrder.pack(NULL, NULL);

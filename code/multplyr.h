@@ -921,6 +921,13 @@ class MCMSG_EndMission {
 		int             teamScore[MAX_MC_PLAYERS];
 		int             playerScore[MAX_MC_PLAYERS];
 		int             result;
+		// final match stats: a hit just before the end may not have reached
+		// the clients in a mover update yet
+		short           kills[MAX_MC_PLAYERS];
+		short           mechKills[MAX_MC_PLAYERS];
+		short           losses[MAX_MC_PLAYERS];
+		int             damageDealt[MAX_MC_PLAYERS];
+		int             damageTaken[MAX_MC_PLAYERS];
 
 	public:
 

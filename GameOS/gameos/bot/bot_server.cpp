@@ -51,7 +51,7 @@ struct State {
 State& g = *new State; // never destroyed: the main loop may poll during exit
 
 gosBotGameInfo game_info() {
-    gosBotGameInfo gi = {0.0f, "", false};
+    gosBotGameInfo gi = {0.0f, "", false, 0};
     if (g_info_fn)
         g_info_fn(&gi);
     if (!gi.mission)
@@ -273,7 +273,9 @@ void stepRan(uint64_t tick) {
     r.id = g.step_id;
     r.kind = bot_proto::RKind::StepDone;
     r.tick = tick;
-    r.scenario_time = game_info().scenario_time;
+    const gosBotGameInfo gi = game_info();
+    r.scenario_time = gi.scenario_time;
+    r.state_hash = gi.state_hash;
     send_response(r);
 }
 

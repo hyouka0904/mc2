@@ -118,6 +118,13 @@ TEST(bot_proto_response_round_trip)
     done.scenario_time = 1.0f;
     // id = 4, step_done { tick = 30, scenario_time = 1.0f }
     CHECK(encodeResponse(done) == bytes({0x08, 0x04, 0x2a, 0x07, 0x08, 0x1e, 0x15, 0x00, 0x00, 0x80, 0x3f}));
+    done.state_hash = 0x0102030405060708ull;
+    // ... state_hash = 0x0102030405060708 (fixed64, little endian)
+    CHECK(encodeResponse(done) == bytes({0x08, 0x04, 0x2a, 0x10, 0x08, 0x1e, 0x15, 0x00, 0x00, 0x80, 0x3f,
+                                         0x19, 0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01}));
+    const std::vector<uint8_t> de = encodeResponse(done);
+    CHECK(decodeResponse(de.data(), de.size(), back));
+    CHECK(back.kind == RKind::StepDone && back.tick == 30 && back.state_hash == done.state_hash);
 
     Response err;
     err.id = 5;

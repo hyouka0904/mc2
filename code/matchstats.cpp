@@ -25,7 +25,8 @@ void Reset (void) {
 }
 
 void NoteHit (GameObject* target, long attackerWID, float damage) {
-	if (!target || (damage <= 0.0f) || (MPlayer && !MPlayer->isServer()))
+	// after the end the results are fixed (the clients got them with END_MISSION)
+	if (!target || (damage <= 0.0f) || (MPlayer && (!MPlayer->isServer() || MPlayer->endMission)))
 		return;
 	GameObjectPtr attacker = ObjectManager ? ObjectManager->getByWatchID(attackerWID) : NULL;
 	if (attacker == target)

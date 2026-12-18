@@ -45,3 +45,17 @@ TEST(random_number_in_range)
         CHECK(r >= 0 && r < 6);
     }
 }
+
+TEST(gos_rand_is_the_visual_cpp_sequence)
+{
+    // Visual C++ rand() after srand(1): every platform draws these (M8 A2)
+    gos_srand(1);
+    const int want[] = {41, 18467, 6334, 26500, 19169};
+    for (int w : want)
+        CHECK_EQ(gos_rand(), w);
+    const unsigned int state = gos_GetRandomState();
+    const int a = gos_rand(), b = gos_rand();
+    gos_SetRandomState(state);
+    CHECK_EQ(gos_rand(), a);
+    CHECK_EQ(gos_rand(), b);
+}

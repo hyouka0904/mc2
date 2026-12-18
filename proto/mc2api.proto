@@ -80,6 +80,7 @@ message Step {
 message StepDone {
   uint64 tick = 1;
   float scenario_time = 2;
+  fixed64 state_hash = 3;  // api 4: hash of the simulation state (M8 A2); equal runs give equal hashes
 }
 
 // Leaves lockstep: the game logic runs on its own again.

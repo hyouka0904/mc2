@@ -1,0 +1,15 @@
+# select a unit by its portrait, order it to move, queue waypoints with ctrl, pause and go on
+1 move 400 300
+600 move 205 520
+602 click left
+620 move 600 200
+622 click left
+700 keydown Left Ctrl
+702 move 650 260
+704 click left
+720 move 520 150
+722 click left
+740 keyup Left Ctrl
+900 key P
+1000 key P
+1500 quit

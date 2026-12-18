@@ -76,13 +76,13 @@ players get the two-player budget (data/coop/budget.csv) and each machine
 receives the other's drop (NetLoadout), again after the client prepares a
 second time.
 --scenario ammo: as battle, in a co-op room (MC2_GAME_MODE=coop): ammo is
-limited, so the fight uses it up; MC2_COOP_TEST_SUPPLY=80 refills every unit
-80 seconds in (the fight starts at about 50). Both machines must agree on each unit's ammo (once a second
+limited, so the fight uses it up; MC2_COOP_TEST_SUPPLY=60 refills every unit
+60 seconds in (the fight starts at about 50). Both machines must agree on each unit's ammo (once a second
 the host sends it) and the refill must show on both.
 --scenario mission: as battle, in a co-op room on the co-op map (coop01):
 the map's enemy force loads on both machines (scaled for two players), the
 host's units charge it, and both machines must agree on the fight. The host
-completes a primary objective every 12 seconds (MC2_COOP_TEST_OBJECTIVES):
+completes a primary objective every 20 seconds (MC2_COOP_TEST_OBJECTIVES):
 the phases must follow in order, the first reinforcements must set out, and
 both machines must see the players win after the extraction, with the
 co-op result (objectives 5/5, optional 0/2, rating B).
@@ -1058,7 +1058,7 @@ def check_mission(host_dir, client_dir):
             problems.append("live enemy units differ for 3 seconds at %d: %s" % (sec, sorted(diff)))
             break
     print("  enemy units: %d at the start, %d at the end" % (len(first), len(last)))
-    # the phases: the host completes one primary objective every 12 seconds
+    # the phases: the host completes one primary objective every 20 seconds
     # (MC2_COOP_TEST_OBJECTIVES); the hidden phase 3 trigger (3) follows by
     # itself, then the command center (4) and the extraction (5) win
     host_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
@@ -1370,12 +1370,12 @@ def main():
         else:
             env = {"MC2_NET_TEST_CHARGE": "1"}
             if args.scenario == "ammo":
-                env.update({"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_SUPPLY": "80"})
+                env.update({"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_SUPPLY": "60"})
             if args.scenario == "groupspeed":
                 env = {"MC2_GAME_MODE": "coop", "MC2_TRACK_UNITS": "1"}
             if args.scenario == "mission":
                 env.update({"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "coop01",
-                            "MC2_COOP_TEST_OBJECTIVES": "12"})
+                            "MC2_COOP_TEST_OBJECTIVES": "20"})
             frames = HOST_FRAMES
             if args.scenario == "groupspeed":
                 frames = GROUPSPEED_FRAMES + 600

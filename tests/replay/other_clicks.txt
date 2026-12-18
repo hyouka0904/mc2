@@ -1,0 +1,9 @@
+# during a replay: other clicks must not reach the units
+1 move 400 300
+600 move 265 520
+602 click left
+640 move 300 400
+642 click left
+800 move 700 500
+802 click left
+1500 quit

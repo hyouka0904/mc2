@@ -11,6 +11,8 @@
 #ifndef WARRIOR_H
 #define	WARRIOR_H
 
+#include "replay.h"
+
 #ifndef MCLIB_H
 #include"mclib.h"
 #endif
@@ -1303,10 +1305,14 @@ class MechWarrior {
 		void executeTacOrderQueue (void);
 
 		void setExecutingQueue (bool setting) {
+			if (!replay::QueueSwitch(this, 'x', setting))
+				return;
 			tacOrderQueueExecuting = setting;
 		}
 
 		void setTacOrderQueueLooping (bool setting) {
+			if (!replay::QueueSwitch(this, 'l', setting))
+				return;
 			tacOrderQueueLooping = setting;
 		}
 

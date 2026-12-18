@@ -21,6 +21,7 @@ struct gosBotGameInfo {
     float scenario_time;   // seconds of the current mission
     const char* mission;   // file name of the current mission, or ""
     bool in_mission;       // a mission is being played
+    uint64_t state_hash;   // hash of the simulation state (M8 A2), 0 outside missions
 };
 
 // fn is called on the main thread between game logic steps

@@ -18,6 +18,7 @@
 #include"coop/coophooks.h"
 #include"coop/gamerules.h"
 #include"coop/coopmission.h"
+#include"replay.h"
 #include"coop/coopconfig.h"
 #include"gen/genmap.h"
 #include<vector>
@@ -330,7 +331,7 @@ extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, b
 static bool MissionSimPaused (MissionInterfaceManagerPtr iface) {
 	if (MPlayer)
 		return(false);
-	return(iface && iface->isPaused());
+	return replay::SimPaused(iface && iface->isPaused());
 }
 
 #include <chrono>
@@ -528,8 +529,10 @@ long Mission::update (void)
 
 		mcTextureManager->clearArrays();
 		
+		replay::BeforeInterface();	// replays: the recorded orders (M8 A2)
 		if (missionInterface)
 			ProfileTime(MCTimeInterfaceUpdate,missionInterface->update());
+		replay::AfterInterface(missionInterface && missionInterface->isPaused());
 		
 		ProfileTime(MCTimeCameraUpdate,eye->update());
 		
@@ -613,8 +616,10 @@ long Mission::update (void)
 					ProfileTime(MCTimeMissionScript,missionBrain->execute());
 				}
 				long missionResult = missionBrain->getInteger();
-				if (missionResult == 9999)
+				if (missionResult == 9999) {
+					replay::EndStep();
 					return(terminationResult = 9999);
+				}
 				if (!MPlayer)
 					terminationResult = missionResult;
 			}
@@ -830,6 +835,7 @@ long Mission::update (void)
 #endif
 	}
 
+	replay::EndStep();
 	return scenarioResult;
 }
 
@@ -3206,6 +3212,7 @@ void Mission::initTGLForMission()
 //----------------------------------------------------------------------------------
 void Mission::destroy (bool initLogistics)
 {
+	replay::Finish("the mission ended");
 	// The movers and turrets are about to go away: forget them in the
 	// multiplayer rosters so no network update touches freed objects.
 	if (MPlayer)

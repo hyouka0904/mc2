@@ -38,6 +38,14 @@ void putInt(std::vector<uint8_t>& out, uint32_t field, int32_t v) {
     putVarint(out, uint64_t(int64_t(v))); // proto int32: negative numbers take 10 bytes
 }
 
+void putFixed64(std::vector<uint8_t>& out, uint32_t field, uint64_t v) {
+    if (!v)
+        return;
+    putTag(out, field, kFixed64);
+    for (int i = 0; i < 8; ++i)
+        out.push_back(uint8_t(v >> (8 * i)));
+}
+
 void putFloat(std::vector<uint8_t>& out, uint32_t field, float f) {
     if (f == 0.0f)
         return;
@@ -495,6 +503,8 @@ bool decodeResponse(const uint8_t* data, size_t size, Response& out) {
                         out.tick = s.value;
                     else if (s.number == 2 && s.wire == kFixed32)
                         out.scenario_time = asFloat(s.value);
+                    else if (s.number == 3 && s.wire == kFixed64)
+                        out.state_hash = s.value;
                     return true;
                 });
             }
@@ -526,6 +536,7 @@ std::vector<uint8_t> encodeResponse(const Response& r) {
     case RKind::StepDone:
         putUint(sub, 1, r.tick);
         putFloat(sub, 2, r.scenario_time);
+        putFixed64(sub, 3, r.state_hash);
         break;
     case RKind::Observation:
         encodeObservation(sub, r.tick, r.obs);

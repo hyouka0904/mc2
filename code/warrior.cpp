@@ -367,7 +367,7 @@ GameObjectPtr LastCoreAttackTarget = NULL;
 
 void SeedRandomNumbers (void) {
 
-	srand(gos_GetRandomSeed());
+	gos_srand(gos_GetRandomSeed());
 }
 
 //---------------------------------------------------------------------------
@@ -1561,6 +1561,9 @@ bool MechWarrior::enableTacOrderQueue (void) {
 
 long MechWarrior::addQueuedTacOrder (TacticalOrder tacOrder) {
 
+	if (!replay::QueuedOrder(this, tacOrder))
+		return(NO_ERR);
+
 	if (!tacOrderQueue)
 	{
 		gosASSERT( !"No TacOrder Queue" );
@@ -1706,6 +1709,9 @@ void MechWarrior::clearTacOrderQueue (void) {
 //---------------------------------------------------------------------------
 
 void MechWarrior::executeTacOrderQueue (void) {
+
+	if (!replay::QueueRun(this))
+		return;
 
 	if (numTacOrdersQueued > 0) {
 		tacOrderQueueExecuting = true;

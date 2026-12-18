@@ -25,6 +25,7 @@
 //--------------------------------------------------------------------------------------
 // Include Files
 #ifndef MISSIONGUI_H
+#include "replay.h"
 #include"missiongui.h"
 #include "statsoverlay.h"
 #endif
@@ -4137,6 +4138,8 @@ long MissionInterfaceManager::makeNoTargetCursor( bool passable, bool lineOfSigh
 
 void MissionInterfaceManager::addAirstrike()
 {
+	if (!replay::SupportPower("air strike"))
+		return;
 	if ( controlGui.isButtonPressed( ControlGui::LARGE_AIRSTRIKE ) )
 		bigAirStrike();
 	else if ( controlGui.isButtonPressed( ControlGui::LARGE_AIRSTRIKE ) )
@@ -4242,6 +4245,8 @@ void MissionInterfaceManager::addVehicle( const Stuff::Vector3D& pos )
 
 void MissionInterfaceManager::beginVtol (long supportID, long commanderID, Stuff::Vector3D* reinforcePos, MoverPtr salvageTarget)
 {
+	if (!MPlayer && !replay::SupportPower("support vehicle"))
+		return;
 	Stuff::Vector3D vtolPos = wPos;
 	if (reinforcePos)
 		vtolPos = *reinforcePos;

@@ -14,7 +14,7 @@
 
 namespace bot_proto {
 
-const uint32_t kApiVersion = 3;
+const uint32_t kApiVersion = 4;
 const uint32_t kMaxGrid = 256;
 const uint32_t kMaxMessage = 1 << 20; // longer frames close the connection
 
@@ -56,6 +56,7 @@ struct Response {
     Info info;                 // Info
     uint64_t tick = 0;         // StepDone
     float scenario_time = 0;   // StepDone
+    uint64_t state_hash = 0;   // StepDone
     gosBotObservation obs;     // Observation (its tick is `tick`)
     std::vector<std::string> errors; // OrdersDone
 };

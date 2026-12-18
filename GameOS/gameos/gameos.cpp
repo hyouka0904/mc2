@@ -351,11 +351,16 @@ void __stdcall gos_Free(void* ptr)
 static bool g_fixed_seed_enabled = false;
 static unsigned int g_fixed_seed = 0;
 
+// The game's random numbers: the generator of the Visual C++ runtime the
+// original was built with, so every platform draws the same sequence, and
+// its state can be read and set (replays and state hashes, M8 A2).
+static uint32_t g_rand_state = 1;
+
 void gos_SetFixedRandomSeed(unsigned int seed)
 {
     g_fixed_seed_enabled = true;
     g_fixed_seed = seed;
-    srand(seed);
+    g_rand_state = seed;
 }
 
 unsigned int __stdcall gos_GetRandomSeed()
@@ -371,12 +376,23 @@ void __stdcall gos_srand(unsigned int seed)
     // reseeds at different moments still produce different sequences.
     if (g_fixed_seed_enabled)
         seed ^= g_fixed_seed;
-    srand(seed);
+    g_rand_state = seed;
 }
 
 int __stdcall gos_rand()
 {
-    return rand() % (1<<15);
+    g_rand_state = g_rand_state * 214013u + 2531011u;
+    return (int)((g_rand_state >> 16) & 0x7fff);
+}
+
+unsigned int gos_GetRandomState()
+{
+    return g_rand_state;
+}
+
+void gos_SetRandomState(unsigned int state)
+{
+    g_rand_state = state;
 }
 ////////////////////////////////////////////////////////////////////////////////
 void __stdcall gos_EnableIME(bool enabledDisabled)

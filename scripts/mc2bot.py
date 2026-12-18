@@ -28,7 +28,7 @@ import socket
 import struct
 import sys
 
-API_VERSION = 3
+API_VERSION = 4
 
 # Request oneof field numbers
 PING, GET_INFO, STEP, RESUME, QUIT, GET_OBSERVATION, SEND_ORDERS = 2, 3, 4, 5, 6, 7, 8
@@ -172,6 +172,7 @@ class Client:
         self.sock = socket.create_connection((host, port), timeout=timeout)
         self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.next_id = 1
+        self.state_hash = 0
 
     def close(self):
         self.sock.close()
@@ -225,14 +226,18 @@ class Client:
         return out
 
     def step(self, count=1):
-        """Runs count game logic steps; returns (tick, scenario_time)."""
+        """Runs count game logic steps; returns (tick, scenario_time). The
+        state hash after them is in self.state_hash (same game, same hash)."""
         _, sub = self._call(STEP, b"\x08" + _varint(count))
         tick, t = 0, 0.0
+        self.state_hash = 0
         for number, value in _fields(sub):
             if number == 1:
                 tick = value
             elif number == 2:
                 t = value
+            elif number == 3:
+                self.state_hash = value
         return tick, t
 
     def observe(self, team=None, all_units=False, grid=0):

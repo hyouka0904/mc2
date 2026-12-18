@@ -1017,9 +1017,16 @@ void MultiPlayer::sendEndMission (long result) {
 	if (!isServer())
 		return;
 	MCMSG_EndMission msg;
+	memset(&msg, 0, sizeof(msg));
+	msg.init();
 	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 		msg.teamScore[i] = teamScore[i];
 		msg.playerScore[i] = playerInfo[i].score;
+		msg.kills[i] = (short)playerInfo[i].kills;
+		msg.mechKills[i] = (short)playerInfo[i].mechKills;
+		msg.losses[i] = (short)playerInfo[i].losses;
+		msg.damageDealt[i] = (int)matchstats::DamageDealt(i);
+		msg.damageTaken[i] = (int)matchstats::DamageTaken(i);
 	}
 	// result: winning team, or -1 for nobody
 	msg.result = (int)winningTeam;
@@ -1040,12 +1047,17 @@ void MultiPlayer::handleEndMission (NETPLAYER sender, MCMSG_EndMission* msg) {
 	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 		teamScore[i] = msg->teamScore[i];
 		playerInfo[i].score = msg->playerScore[i];
+		playerInfo[i].kills = msg->kills[i];
+		playerInfo[i].mechKills = msg->mechKills[i];
+		playerInfo[i].losses = msg->losses[i];
+		matchstats::SetFromHost(i, msg->damageDealt[i], msg->damageTaken[i]);
 	}
 	winningTeam = msg->result;
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
 		playerInfo[i].winner = (playerInfo[i].commanderID > -1) && (winningTeam > -1)
 			&& (playerInfo[i].team == winningTeam);
-	endMission = true;	printf("[net] mission over, winning team %ld\n", winningTeam);
+	endMission = true;
+	printf("[net] mission over, winning team %ld\n", winningTeam);
 	fflush(stdout);
 }
 
@@ -1272,7 +1284,9 @@ void MultiPlayer::handleMoverUpdate (NETPLAYER sender, MCMSG_MoverUpdate* msg) {
 	hostMissionTime = hdr.missionTime;
 	if (commanderID >= 0 && commanderID < MAX_MC_PLAYERS)
 		LogisticsData::instance->syncResourcePoints(hdr.resourcePoints[commanderID]);
-	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
+	// after END_MISSION the stats it carried are final; a mover update sent
+	// before it can still arrive later
+	for (long i = 0; (i < MAX_MC_PLAYERS) && !endMission; i++) {
 		teamScore[i] = hdr.teamScore[i];
 		playerInfo[i].score = hdr.playerScore[i];
 		playerInfo[i].kills = hdr.kills[i];
@@ -1282,8 +1296,9 @@ void MultiPlayer::handleMoverUpdate (NETPLAYER sender, MCMSG_MoverUpdate* msg) {
 		// (cleared again when the player came back, F14)
 		playerInfo[i].leftSession = (hdr.leftSession & (1 << i)) != 0;
 		matchstats::SetFromHost(i, hdr.damageDealt[i], hdr.damageTaken[i]);
-		hostPingMs[i] = hdr.pingMs[i];
 	}
+	for (long i = 0; i < MAX_MC_PLAYERS; i++)
+		hostPingMs[i] = hdr.pingMs[i];
 	const unsigned char* data = (const unsigned char*)msg + sizeof(NetMoverUpdate);
 	for (long i = 0; i < hdr.numEntries; i++) {
 		NetMoverEntry e;

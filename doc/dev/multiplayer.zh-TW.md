@@ -43,10 +43,10 @@
 - `scripts/run_net_test.py game --scenario solo`：房主用 coop 模式開房（`MC2_GAME_MODE=coop`，新模式還沒有選單入口），一個人開始，任務不能自己結束，最後從暫停選單中止。原版房間只有一人時不能開始。新模式設定在 `data/coop/`（`code/coop/coopconfig.h`），原版不讀這裡。
 - `scripts/run_net_test.py game --scenario effects`：同 solo，但 `MC2_COOP_TEST_BURN=1` 在開局 20 秒後讓主機的單位著火（持續傷害狀態效果，`code/coop/modifiers.h`），單位要燒毀，任務自己以無人獲勝結束。
 - `scripts/run_net_test.py game --scenario coop`：同 logistics，但在 coop 房間。兩人都拿到兩人份預算（`data/coop/budget.csv`），也都收到對方的出戰配置（`NetLoadout`，顯示在玩家列表下方），客端重新整備後再收到一次。
-- `scripts/run_net_test.py game --scenario ammo`：同 battle，但在 coop 房間。彈藥有限，交火會消耗，`MC2_COOP_TEST_SUPPLY=80` 把所有單位補滿，客端彈藥跟著主機（`MCMSG_AMMO_UPDATE` 每秒一次；新模式下客端不自己扣彈）。
+- `scripts/run_net_test.py game --scenario ammo`：同 battle，但在 coop 房間。彈藥有限，交火會消耗，`MC2_COOP_TEST_SUPPLY=60` 把所有單位補滿，客端彈藥跟著主機（`MCMSG_AMMO_UPDATE` 每秒一次；新模式下客端不自己扣彈）。
 - `scripts/run_net_test.py game --scenario classic_ammo`：原版房間由房主取消「無限彈藥」，雖然雙方選項畫面都開著無限彈藥（那個選項只管戰役和單人任務），兩邊彈藥都要會減少。
 - `scripts/run_net_test.py game --scenario tutorial`：coop 房間的教學（`code/mptutorial.h`、`data/tutorial/coop.fit`），一個人分三次執行：進房間時的詢問、按「是」、用 Enter 和點擊翻頁、Esc 跳過、房間的「教學」按鈕重新開始；接著按「不再提示」，`options.cfg` 要記下 `ModeTutorialsOff`，重開遊戲後不再詢問。其他情境一開始就關掉詢問（`ModeTutorialsOff = 30`），以免擋住房間。
-- `scripts/run_net_test.py game --scenario mission`：兩人玩合作地圖 `coop01`（由 `scripts/build_coop_maps.py` 產生，見「合作地圖」）。雙方都要載入地圖上的敵軍（兩人份），主機的部隊衝向敵軍（`MC2_NET_TEST_CHARGE`），雙方看到的存活敵軍要一致。`MC2_COOP_TEST_OBJECTIVES=12` 讓主機每 12 秒完成下一個主要目標：各階段要依序完成（0、1、2，隱藏的第三階段觸發後是 4、5），第一波增援要離開集結點，雙方都要看到玩家勝利。開場時敵軍要一台不少（以前玩家機甲會佔掉最前面幾台敵方機甲的位置）。上面的 M2 情境都在 WetWork 上跑（`MC2_NET_TEST_MAP=mc2_m01`），以免碰到敵軍。
+- `scripts/run_net_test.py game --scenario mission`：兩人玩合作地圖 `coop01`（由 `scripts/build_coop_maps.py` 產生，見「合作地圖」）。雙方都要載入地圖上的敵軍（兩人份），主機的部隊衝向敵軍（`MC2_NET_TEST_CHARGE`），雙方看到的存活敵軍要一致。`MC2_COOP_TEST_OBJECTIVES=20` 讓主機每 20 秒完成下一個主要目標：各階段要依序完成（0、1、2，隱藏的第三階段觸發後是 4、5），第一波增援要離開集結點，雙方都要看到玩家勝利。開場時敵軍要一台不少（以前玩家機甲會佔掉最前面幾台敵方機甲的位置）。上面的 M2 情境都在 WetWork 上跑（`MC2_NET_TEST_MAP=mc2_m01`），以免碰到敵軍。
 - `scripts/run_net_test.py game --scenario genmap`：一個人在合作房間玩產生的地圖 `gen_poc`（先跑 `scripts/genmap_poc.py`，見「產生地圖」）。載入時要建好移動資料，敵方機甲要從山脊西側繞過北端走到東側的目標，不能穿過山脊。
 - `scripts/run_net_test.py game --scenario stress`：兩個玩家玩 `gen_stress`（`scripts/genmap_poc.py --stress 120`）：120 台敵方機甲（一個隊伍的上限）對玩家兩台。兩台電腦的聯機編號都從 130 開始，所以單位會用到 127 以上的編號（chunk 裡 8 位元）；兩邊的名單要一致、客端上每台敵機都要移動，另外照常比對位置和毀損。會印出兩台電腦的流量和每幀模擬成本。
 

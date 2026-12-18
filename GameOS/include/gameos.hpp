@@ -1975,9 +1975,14 @@ unsigned int __stdcall gos_GetRandomSeed();
 void gos_SetFixedRandomSeed(unsigned int seed);
 void __stdcall gos_srand( unsigned int seed );
 //
-// Return a random number between 0 and 32767
+// Return a random number between 0 and 32767 (the Visual C++ rand()
+// sequence on every platform)
 //
 int __stdcall gos_rand();
+// The generator's state: replays start missions from a recorded state and
+// hash it (M8 A2)
+unsigned int gos_GetRandomState();
+void gos_SetRandomState(unsigned int state);
 
 
 

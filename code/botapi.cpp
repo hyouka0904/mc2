@@ -17,6 +17,7 @@
 #include "mover.h"
 #include "multplyr.h"
 #include "objmgr.h"
+#include "replay.h"
 #include "tacordr.h"
 #include "team.h"
 #include "terrain.h"
@@ -40,6 +41,7 @@ void gameInfo(gosBotGameInfo* info)
 	info->in_mission = p;
 	info->scenario_time = p ? scenarioTime : 0.0f;
 	info->mission = p ? mission->getMissionFileName() : "";
+	info->state_hash = p ? replay::StateHash() : 0;
 }
 
 uint32_t unitKind(MoverPtr m)
