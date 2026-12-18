@@ -135,7 +135,11 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan＋UBSan：見 `doc/dev/testing.zh-TW.md`「記憶體與未定義行為檢查」（Debug、`-fno-sanitize-recover`，執行加 `ASAN_OPTIONS=detect_leaks=0`；同時跑太多聯機情境會記憶體不足，一次 3 個）。
 
-## 最近一次結果（2026-12-17）
+## 最近一次結果（2026-12-18）
+
+- 找 bug：`abort` 偶發主機結束時 double free（崩潰堆疊在 log_file.cpp 的靜態解構，pump 執行緒在那之前已 join，根因未重現：修改前後各跑 abort 8 次與 3 次都通過）。log_file 的狀態（路徑、兩個串流、等待清單）改成永不解構，結束時不再跑這段解構。ctest 35/35，abort×3、battle、kick 通過，e2e 27 組全過。若之後在別處再看到結束時崩潰，可能是其他地方的記憶體損毀。
+
+## 之前的結果（2026-12-17）
 
 - 使用者回報（test.98）：主色色卡與機甲顏色相反 → 已修（介面 ARGB 顏色交給上色前轉成 BGR，選項／機甲庫／百科／聯機偏好預覽與戰場上的玩家機甲都和色卡一致；玩家預設黃色，截圖基準 mc2_01／05／07、繁中 mc2_01_hud／paused／mech_bay 已更新）。百科全書繁中說明改用 AgencyFB14（字串表覆寫字型 ID）。手把開關改成「手把：ON／OFF」。未做：高解析度時介面放大但文字不放大（文字仍偏小）、作業系統 DPI 放大造成的模糊。主選單「原版連機對戰」改名「多人連線」（使用者決定；裡面也有合作模式），相關說明與繁中手冊一併改。e2e 27 組在顏色修改後只有 shots-gpu 的 mc2_07 不符（玩家機甲變色，已更新基準）。
 
@@ -143,7 +147,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 - Release run 94（dev 332d6ba）Windows 打包測試失敗：runner 的 Git Bash 拿掉了 `unzip`。release.yml 改用 Python `zipfile` 解壓後，test.96 已發布（Linux、Windows），README 連結已更新。
 
-- 聯機拿掉快速儲存／讀取（使用者要求）：暫停選單隱藏兩鈕、其餘往上補位，房主的「踢出玩家」在第二格並有自己的說明文字；除錯鍵的快速存讀在聯機也不動作。客端、房主截圖確認。另修：主機暫停中有人重連，重連者不知道在暫停（快照結束時補送暫停狀態）。未解：`abort` 偶發主機結束時 double free（log_file 靜態解構，約 1/10，ASan 無報告）。
+- 聯機拿掉快速儲存／讀取（使用者要求）：暫停選單隱藏兩鈕、其餘往上補位，房主的「踢出玩家」在第二格並有自己的說明文字；除錯鍵的快速存讀在聯機也不動作。客端、房主截圖確認。另修：主機暫停中有人重連，重連者不知道在暫停（快照結束時補送暫停狀態）。`abort` 偶發 double free 見 2026-12-18。
 
 - 修 F14：客端斷線超過 10 秒（主機已判定掉線）才回來時，新連線沿用舊連線編號，主機把加入請求當重複而忽略（ASan 版較慢時抓到）。現在保留給任務的空位不擋加入，`findPlayer` 先找在線的位子，已離開的位子再斷線不再重跑掉線流程。`reconnect` 改成等主機判定掉線後才重開客端。
 

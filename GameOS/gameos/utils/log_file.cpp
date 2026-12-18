@@ -75,13 +75,16 @@ std::mutex g_mutex; // start / stop
 std::mutex g_fileMutex;
 FILE* g_file = nullptr;
 int g_fileFd = -1;
-std::string g_path;
-Stream g_streams[2];
+// The state below is never destroyed: the pipe threads, the crash handler and
+// late messages at exit may still use it, and a double free was seen in its
+// static destruction at exit (about 1 run in 10 of the abort net test)
+std::string& g_path = *new std::string;
+Stream (&g_streams)[2] = *new Stream[1][2];
 std::atomic<bool> g_running{false};
 std::chrono::steady_clock::time_point g_start;
 bool g_atexit = false;
 std::mutex g_watchMutex;
-std::vector<std::string> g_watch;   // every wait's text, in script order
+std::vector<std::string>& g_watch = *new std::vector<std::string>;   // every wait's text, in script order
 std::atomic<bool> g_watching{false};
 std::atomic<size_t> g_matched{0};   // how many of them were printed
 bool g_crashHandler = false;
