@@ -374,6 +374,18 @@ TEST(run_options_logic_steps)
     CHECK(!parseArgs({"-logic-steps", "9"}, bad));
 }
 
+TEST(run_options_bot_port)
+{
+    Options o;
+    CHECK(o.bot_port == 0);
+    CHECK(parseArgs({"-bot-port", "27100"}, o));
+    CHECK(o.bot_port == 27100);
+    Options bad;
+    CHECK(!parseArgs({"-bot-port", "0"}, bad));
+    CHECK(!parseArgs({"-bot-port", "70000"}, bad));
+    CHECK(!parseArgs({"-bot-port"}, bad));
+}
+
 TEST(run_options_shader_reload_flag)
 {
     Options o;

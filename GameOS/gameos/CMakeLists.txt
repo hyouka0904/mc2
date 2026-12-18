@@ -37,6 +37,8 @@ set(SOURCES ${SOURCES}
     utils/input_script.cpp
     utils/gamepad_map.cpp
     net/gos_net.cpp
+    bot/bot_proto.cpp
+    bot/bot_server.cpp
     update/gos_update.cpp
     update/gos_update_install.cpp
     update/gos_update_delta.cpp
@@ -63,7 +65,7 @@ target_link_libraries(gameos MC2::SDL MC2::Mixer mc2mods ZLIB::ZLIB MC2::ENet)
 find_package(Threads REQUIRED)
 target_link_libraries(gameos Threads::Threads ${CMAKE_DL_LIBS})
 if(WIN32)
-    target_link_libraries(gameos winhttp)
+    target_link_libraries(gameos winhttp ws2_32)
 endif()
 
 # The OpenGL backend (-renderer gl) is a separate library: only the game

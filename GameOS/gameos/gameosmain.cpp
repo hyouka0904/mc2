@@ -13,6 +13,7 @@
 #include "render/render_device.h"
 #include "utils/timing.h"
 #include "utils/run_options.h"
+#include "bot/bot_server.h"
 #include "utils/png_writer.h"
 #include "utils/input_script.h"
 #include "utils/log_file.h"
@@ -542,13 +543,29 @@ int main(int argc, char** argv)
     auto last_time = std::chrono::steady_clock::now();
     frameRate = 1e6f / (float)step_us;
 
+    // -bot-port: an outside program may hold the game logic in lockstep
+    // (bot/bot_server.h). Then each drawn frame runs the steps it asked for,
+    // up to kMaxBotSteps, and none while it has not asked.
+    const uint32_t kMaxBotSteps = 60;
+    if (run_opts.bot_port && !bot_server::start(run_opts.bot_port, MC2_VERSION, step_us))
+        g_exit = true;
+
     uint32_t frame_number = 0;
     while( !g_exit ) {
 
 		const auto perf_start = std::chrono::steady_clock::now();
 		const double perf_cpu_start = perf_csv ? timing::thread_cpu_ms() : 0.0;
 		uint32_t steps = run_opts.logic_steps;
-		if (!fixed) {
+		bot_server::poll(frame_number);
+		if (bot_server::quitRequested())
+			g_exit = true;
+		if (bot_server::lockstep()) {
+			steps = std::min(bot_server::stepBudget(), kMaxBotSteps);
+			if (!steps)
+				std::this_thread::sleep_for(std::chrono::milliseconds(2)); // waiting for the bot
+			behind_us = 0; // real time does not pile up meanwhile
+			last_time = std::chrono::steady_clock::now();
+		} else if (!fixed) {
 			// wait for the next step, then count the steps that are due
 			auto now = std::chrono::steady_clock::now();
 			behind_us += (uint64_t)std::chrono::duration_cast<std::chrono::microseconds>(now - last_time).count();
@@ -582,6 +599,7 @@ int main(int argc, char** argv)
 			} else {
 				Environment.DoGameLogic();
 			}
+			bot_server::stepRan(frame_number);
 			g_exit |= gosExitGameOS();
 		}
 
@@ -617,13 +635,14 @@ int main(int argc, char** argv)
             g_exit = true;
         }
 
-        if (fixed) {
+        if (fixed && steps) { // the clock stands still while a bot holds the logic
             platform_clock::advance_frame();
             if (run_opts.frame_pace_us)
                 std::this_thread::sleep_until(perf_start + std::chrono::microseconds(run_opts.frame_pace_us * steps));
         }
     }
     
+    bot_server::stop();
     if (perf_csv)
         fclose(perf_csv);
 

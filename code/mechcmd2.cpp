@@ -75,6 +75,7 @@ extern CPrefs prefs;
 #include<gosfx/gosfxheaders.hpp>
 
 #include "platform_str.h"
+#include "gos_bot.h"
 
 //------------------------------------------------------------------------------------------------------------
 // MechCmdr2 Global Instances of Things
@@ -2546,6 +2547,15 @@ bool notFirstTime = false;
 //
 // Setup the GameOS structure -- This tells GameOS what I am using
 //
+// What a bot (-bot-port, proto/mc2api.proto) can read about the game
+static void BotGameInfo(gosBotGameInfo* info)
+{
+	const bool playing = mission && mission->isActive();
+	info->in_mission = playing;
+	info->scenario_time = playing ? scenarioTime : 0.0f;
+	info->mission = playing ? mission->getMissionFileName() : "";
+}
+
 void __stdcall GetGameOSEnvironment(const char* CommandLine )
 {
 	ParseCommandLine(CommandLine);
@@ -2560,6 +2570,7 @@ void __stdcall GetGameOSEnvironment(const char* CommandLine )
 	Environment.UpdateRenderers			= UpdateRenderers;
 	Environment.InitializeGameEngine	= InitializeGameEngine;
 	Environment.DoGameLogic				= DoGameLogic;
+	gos_BotSetGameInfo(BotGameInfo);
 	Environment.TerminateGameEngine		= TerminateGameEngine;
 
 	Environment.Renderer				= 0;

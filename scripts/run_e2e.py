@@ -63,7 +63,7 @@ TYPICAL = {"smoke-gl": 13, "smoke-gpu": 13, "shots-gl": 13, "shots-gpu": 15, "sh
            "net-battle": 31, "net-groupspeed": 31, "net-mission": 31, "net-hostlost": 30,
            "net-coop": 28, "net-logistics": 27, "net-away": 27, "net-genmap": 26, "net-abort": 25,
            "net-rejoin": 25, "net-solo": 24, "net-effects": 20, "net-gamemods": 18,
-           "net-tutorial": 16, "net-version": 11, "logic-steps": 40}
+           "net-tutorial": 16, "net-version": 11, "logic-steps": 40, "bot": 8}
 
 
 # Mesa's software renderers start a thread per CPU in every game; one each
@@ -123,6 +123,7 @@ def all_jobs(game_dir, out, renderers, smoke_seconds, frame_pace=3):
     # drawing does not change the simulation (-logic-steps 1, 2, 3)
     jobs.append(Job("logic-steps", [PY, script("run_logic_steps_test.py"), game_dir,
                                     "--out", os.path.join(out, "logic-steps")]))
+    jobs.append(Job("bot", [PY, script("run_bot_test.py"), game_dir, "--out", os.path.join(out, "bot")]))
     for code in packs:
         # each pack's own screens (tests/golden/l10n/<code>), as players see them
         jobs.append(Job("shots-" + code, [PY, script("run_screenshot_tests.py"), game_dir,

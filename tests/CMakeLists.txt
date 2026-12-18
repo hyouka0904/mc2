@@ -84,6 +84,10 @@ mc2_add_unit_test(unit_run_options
     INCLUDES ${MC2_GAMEOS_DIR} ${CMAKE_SOURCE_DIR}/GameOS/include
     LIBS windows ZLIB::ZLIB)
 
+mc2_add_unit_test(unit_bot_proto
+    SOURCES unit/test_bot_proto.cpp ${MC2_GAMEOS_DIR}/bot/bot_proto.cpp
+    INCLUDES ${MC2_GAMEOS_DIR})
+
 mc2_add_unit_test(unit_pqueue
     SOURCES unit/test_pqueue.cpp ${CMAKE_SOURCE_DIR}/mclib/pqueue.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/mclib)

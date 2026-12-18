@@ -117,6 +117,12 @@ bool parse(int argc, const char* const* argv, Options& out, std::string* error)
                 return fail(a, "expected a number of steps in 1..8");
             out.logic_steps = n;
             ++i;
+        } else if (!strcmp(a, "-bot-port")) {
+            uint32_t n = 0;
+            if (!parse_uint(value, 65535, n) || n == 0)
+                return fail(a, "expected a TCP port in 1..65535");
+            out.bot_port = (uint16_t)n;
+            ++i;
         } else if (!strcmp(a, "-windowed")) {
             out.windowed = true;
         } else if (!strcmp(a, "-renderer")) {

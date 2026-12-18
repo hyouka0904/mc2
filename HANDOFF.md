@@ -138,6 +138,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-18）
 
+- M8 A3 bot 協定第一版：`-bot-port` 開本機 TCP，`proto/mc2api.proto`（Ping、GetInfo、Step、Resume、Quit），手寫編解碼（不引入 protobuf 函式庫），Python 客戶端 `scripts/mc2bot.py`。遊戲一開始就鎖步，Step 才跑。新 `unit_bot_proto`、e2e `bot`（6 秒：每次 1 步與每次 100 步跑 1500 步軌跡相同、閒置時 tick 不動、Resume、Quit）。
 - M8 A0 模擬與畫面脫鉤：主迴圈改成固定步長，遊戲邏輯每步 1/60 秒；慢的一幀先補跑積欠的步數（最多 4 步，再慢就整體變慢）再畫一次，步與步之間只結算輸入不收新事件。`-fixedstep` 每步推進虛擬時鐘，新選項 `-logic-steps N`（每畫一幀跑 N 步，模擬慢機器）；腳本、截圖、`-exit-after` 的幀號都算邏輯步。`scenarioTime` 改成累加 frameLength（原本用 timeGetTime 差值）。新測試 `run_logic_steps_test.py`（e2e 的 logic-steps）：mission_commands 用 1、2、3 步各跑一次，單位軌跡 348 行完全相同。真實時間下畫面上限 60fps（沒有插值），要實機看手感。截圖 20/20 相同，ctest 35/35，e2e 28 組全過。
 
 - 高解析度文字：查證後文字本來就跟著版面放大，問題是字形只有 800×600 的解析度、放大後粗糙。語言包每個字型多產生兩倍大的 `.x2`（原字形放大＋中文用兩倍字級重新點陣化，8 位元灰階，12 個共 16MB），視窗 ≥1.5 倍時文字改用它畫，版面不變。另修 `Image::loadBMP` 8 位元圖讀錯調色盤（從像素區讀）。新流程 `big_window_text`（1600×1200：繁中要用到 `.x2`、英文不會），流程測試的 Xvfb 改 1600×1200。英文字只有原版點陣，大視窗時仍是放大的像素。教學截圖基準 tutorial_ask／card（含繁中）更新為 1500000 C-BILLS。

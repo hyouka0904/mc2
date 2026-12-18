@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// MechCommander 2 bot interface (M8 A3): an outside program (a bot, a
+// training loop) talks to a running game over TCP on 127.0.0.1.
+//
+// Start the game with -bot-port <port>. It accepts one connection at a time.
+// The game logic starts in lockstep: nothing happens (the window still
+// draws) until the client sends Step, so a bot sees every game logic step
+// from the first one and a run with -fixedstep repeats exactly. Resume, or
+// closing the connection, lets the game run on its own.
+// Every message is a 4-byte little-endian length followed by that many
+// bytes of a serialized Request (to the game) or Response (from the game).
+// The game answers each Request with one Response carrying the same id, in
+// order. Unknown fields are skipped, so newer clients can talk to older
+// games and the other way round; api_version says what the game knows.
+//
+// The game encodes and decodes these messages itself (GameOS/gameos/bot/
+// bot_proto.*, no protobuf library); any protobuf implementation can
+// generate a client from this file.
+//
+// Version 1: ping, game info, lockstep stepping, quit. Observations,
+// orders, matches and replays (M8 A2, A4, A5) come in later versions with
+// new oneof members.
+
+syntax = "proto3";
+
+package mc2api;
+
+message Request {
+  uint32 id = 1;           // echoed in the Response
+  oneof kind {
+    Ping ping = 2;
+    GetInfo get_info = 3;
+    Step step = 4;
+    Resume resume = 5;
+    Quit quit = 6;
+  }
+}
+
+message Response {
+  uint32 id = 1;
+  string error = 2;        // empty when the request worked
+  oneof kind {
+    Pong pong = 3;
+    Info info = 4;
+    StepDone step_done = 5;
+    Ok ok = 6;
+  }
+}
+
+message Ping {}
+message Pong {}
+message GetInfo {}
+message Ok {}
+
+message Info {
+  string version = 1;      // the game's version (mc2 -version)
+  uint32 api_version = 2;  // this protocol's version (1)
+  uint64 tick = 3;         // game logic steps since the game started
+  float scenario_time = 4; // seconds of the current mission
+  string mission = 5;      // the current mission's file name, or empty
+  bool in_mission = 6;     // a mission is being played
+  bool lockstep = 7;       // the game logic waits for Step requests
+  uint32 step_ms = 8;      // length of one game logic step
+}
+
+// Switches the game back to lockstep (if Resume left it) and runs `count`
+// game logic steps (at least 1). The Response (StepDone) comes once they
+// have run; until the next Step the game logic stands still while the
+// window keeps drawing.
+message Step {
+  uint32 count = 1;
+}
+
+message StepDone {
+  uint64 tick = 1;
+  float scenario_time = 2;
+}
+
+// Leaves lockstep: the game logic runs on its own again.
+message Resume {}
+
+// Ends the game (as closing its window does).
+message Quit {}
