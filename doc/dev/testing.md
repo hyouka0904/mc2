@@ -112,6 +112,7 @@ A few GameOS-level command-line options make every run produce pixel-identical f
 | `-perf-csv <file>` | One line per frame: frame number, wall time (ms), draw calls, pipeline state changes, distinct pipelines seen, main thread CPU time (ms) |
 | `-datapath <dir>` | Game directory (the one containing `data/`) |
 | `-version` | Print the version and exit |
+| `-report` | Write a bug report zip (logs, settings, replays, system; `MC2_REPORT_DIR` instead of the desktop), print `Bug report: <path>` and exit (flow `bug_report`) |
 | `-mods <dir>` / `-modpack <file>` | Enable mods / a modpack (see [doc/modding.md](../modding.md)) |
 | `-windowed` | Ignore the game's fullscreen setting and always use a window (fullscreen depends on the window manager and would make screenshots environment-dependent) |
 | `-shader-reload` | Development: recompile shaders in game when their source changes (checked every half second, off by default) |

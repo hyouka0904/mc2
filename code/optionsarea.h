@@ -132,6 +132,11 @@ private:
 	aDropList		resolutionList;
 	aDropList		cardList;
 	bool			bExpanded = false;
+	// bug report button (roadmap T1), left of the Default button
+	aFont			reportFont;
+	char			reportSaved[256] = "";	// file name of the bundle made, or a failure
+	void			reportButtonRect( GUI_RECT& rect );
+	void			renderReportButton();
 
     int             findResolution( int xRes, int yRes ) const;
     ResModes        *resolutionModes;

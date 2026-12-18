@@ -15,6 +15,8 @@ STOP, assertion or crash in the log, nor a translated file name
 language pack (zh-TW, ...):
 
   options        main menu -> Options: every tab, Accept keeps the resolution
+  bug_report     Options > Graphics > Make a bug report, then mc2 -report:
+                 both zips hold the log, the settings and system.txt
   encyclopedia   every section, Close
   exit           Exit -> Yes quits
   campaign       new campaign, win the first mission (debug key), results,
@@ -94,10 +96,12 @@ import io
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
 import time
+import zipfile
 import tarfile
 import tempfile
 import threading
@@ -187,6 +191,69 @@ FLOWS["gamepad_options"] = {
               click(860, 400, 423) + button(910, OPTIONS_ACCEPT_ID),
     "frames": 1000,
     "expect_cfg": {"UseGamepad": "FALSE", "GamepadCursorSpeed": "150"},
+}
+# Options > Graphics > Make a bug report (T1): a zip with the run's log,
+# the settings and the system, named in the button. Then `mc2 -report`
+# makes another from the command line, with both runs' logs.
+REPORT_BUTTON = (250, 426)
+
+
+def report_entries(path):
+    """The names in a bug report zip, or a problem."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            if z.testzip() is not None:
+                return None, "%s is damaged" % path
+            names = z.namelist()
+            system = z.read("system.txt").decode("utf-8", "replace") if "system.txt" in names else ""
+    except (OSError, zipfile.BadZipFile, KeyError) as e:
+        return None, "%s: %s" % (path, e)
+    if "MechCommander 2" not in system:
+        return None, "%s: system.txt lacks the version line" % path
+    return names, None
+
+
+def report_check(text):
+    m = re.search(r"\[report\] saved (.+\.zip)", text)
+    if not m:
+        return ["no [report] saved line"]
+    names, problem = report_entries(m.group(1).strip())
+    if problem:
+        return [problem]
+    want = ["system.txt", "settings/options.cfg"]
+    problems = ["the bundle lacks %s (has %s)" % (w, names) for w in want if w not in names]
+    if len([n for n in names if n.startswith("logs/mc2-")]) != 1:
+        problems.append("the bundle should hold this run's log: %s" % names)
+    return problems
+
+
+def report_command(exe, game_dir, env):
+    """mc2 -report: prints the bundle's path, takes both logs, makes no log."""
+    out = subprocess.run([exe, "-report"], cwd=game_dir, env=env, capture_output=True,
+                         text=True, timeout=60)
+    m = re.search(r"Bug report: (.+\.zip)", out.stdout)
+    if out.returncode != 0 or not m:
+        return ["mc2 -report: exit %d, output %r" % (out.returncode, (out.stdout + out.stderr)[-300:])]
+    names, problem = report_entries(m.group(1).strip())
+    if problem:
+        return [problem]
+    logs = [n for n in names if n.startswith("logs/mc2-")]
+    problems = [] if len(logs) == 1 else ["mc2 -report should take the one log there: %s" % names]
+    # the button's bundle is still there (same second: another name)
+    made = glob.glob(os.path.join(env["MC2_REPORT_DIR"], "mc2-report-*.zip"))
+    if len(made) != 2:
+        problems.append("expected two bundles, found %s" % made)
+    return problems
+
+
+FLOWS["bug_report"] = {
+    "args": [],
+    "script": menu(600, "options") + click(700, *REPORT_BUTTON) + button(800, OPTIONS_CANCEL_ID),
+    "frames": 900,
+    "env": {"MC2_REPORT_DIR": "work"},
+    "expect": ["[report] saved "],
+    "check": report_check,
+    "after": report_command,
 }
 # Encyclopedia: every section, then Close
 FLOWS["encyclopedia"] = {
@@ -1150,6 +1217,9 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
                MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir, MC2_DEBUG_KEYS="1")
     env.update(flow.get("env", {}))
     env.update(per_language.get("env", {}))
+    if env.get("MC2_REPORT_DIR") == "work":
+        # bug report bundles in the flow's folder, not on the desktop
+        env["MC2_REPORT_DIR"] = os.path.join(work, "reports")
     if env.get("MC2_NET_TEST_PORT") == "0":
         # rooms of flows running at the same time must not share a port
         # (net tests use 28000-32000, screenshots 32000-36000)
@@ -1199,6 +1269,9 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     problems += ["log has %r" % b for b in FORBIDDEN if b in text]
     if "check" in flow:
         problems += flow["check"](text)
+    if "after" in flow:
+        # a second run of the game, after the flow (with its user folder)
+        problems += flow["after"](exe, game_dir, env)
     problems += ["log has %r" % b for b in list(flow.get("forbid", [])) + list(per_language.get("forbid", []))
                  if b in text]
     for f in flow.get("expect_files", []):

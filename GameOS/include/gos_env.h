@@ -19,6 +19,7 @@
 	X(UPDATE_URL,             "release feed for the update check (update tests)") \
 	X(NO_UPDATE_CHECK,        "1: never ask GitHub for a newer release") \
 	X(NO_LOG_FILE,            "set: no log file in the user folder") \
+	X(REPORT_DIR,             "folder for bug report bundles instead of the desktop") \
 	/* tests: dialogs, movies, text */ \
 	X(NO_DIALOGS,             "set: dialogs and asserts go to stderr instead of a window") \
 	X(NO_MOVIES,              "1: skip the movies") \

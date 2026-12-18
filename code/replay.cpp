@@ -310,6 +310,26 @@ void apply(const Entry& e)
 
 // A bare file name means <user dir>/replays/<name>: the bug report bundle
 // (mc2 -report) takes the newest replays from there.
+static bool FileExistsReplay(const char* path)
+{
+	FILE* f = fopen(path, "rb");
+	if (f)
+		fclose(f);
+	return f != NULL;
+}
+
+static std::string inReplaysFolder(const char* name)
+{
+	if (strchr(name, '/') || strchr(name, '\\'))
+		return name;
+	char user[1024];
+	if (!gos_GetUserDataDirectory(user, sizeof(user)))
+		return name;
+	const std::string dir = std::string(user) + "/replays";
+	gos_CreateDirectory(dir.c_str());
+	return dir + "/" + name;
+}
+
 bool ParseArg(int argc, char** argv, int& i, char* missionName, bool& startMission)
 {
 	const char* a = argv[i];
@@ -325,6 +345,8 @@ bool ParseArg(int argc, char** argv, int& i, char* missionName, bool& startMissi
 		return true;
 	}
 	g_path = argv[++i];
+	if (rec || !FileExistsReplay(g_path.c_str()))
+		g_path = inReplaysFolder(g_path.c_str());
 	if (rec) {
 		g_mode = Mode::Record;
 		return true;

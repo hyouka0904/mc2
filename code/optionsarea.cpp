@@ -27,6 +27,7 @@ CPrefs originalSettings;
 
 #include"mission.h"
 #include "update/gos_update.h"
+#include "utils/report_bundle.h"
 #include "mc2_version.h"
 #include "gos_mods.h"
 #include <algorithm>
@@ -607,6 +608,7 @@ void OptionsGraphics::init(long xOffset, long yOffset)
 	}
 
 	getButton( MSG_RESET )->setMessageOnRelease();
+	reportFont.init( IDS_CHAT_FONT );
 
 	resolutionList.init( &file, "PlayerNameComboBox" );
 	resolutionList.move( globalX(), globalY() );
@@ -783,6 +785,38 @@ void OptionsGraphics::render()
 	
 	cardList.render();
 
+	renderReportButton();
+}
+
+// Under the resolution list, from its left edge to the Default button
+void OptionsGraphics::reportButtonRect( GUI_RECT& rect )
+{
+	aButton* reset = getButton( MSG_RESET );
+	rect.left = (long)resolutionList.globalX();
+	rect.right = reset ? (long)reset->globalX() - 16 : rect.left + (long)resolutionList.width();
+	rect.top = reset ? (long)( reset->globalY() + ( reset->height() - 16 ) / 2 ) : (long)resolutionList.globalY() + 70;
+	rect.bottom = rect.top + 16;
+}
+
+// Drawn as the gameplay tab's text buttons
+void OptionsGraphics::renderReportButton()
+{
+	GUI_RECT r;
+	reportButtonRect( r );
+	char text[512];
+	if ( reportSaved[0] )
+		strcpy( text, reportSaved );
+	else
+		cLoadString( IDS_REPORT_BUTTON, text, 255 );
+	const long mx = userInput->getMouseX(), my = userInput->getMouseY();
+	const bool hovered = !bExpanded && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
+	const DWORD color = hovered ? 0xffffb14a : 0xffff941e;
+	drawEmptyRect( r, color, color );
+	DWORD width, height;
+	reportFont.getSize( width, height, text );
+	const long left = r.left + 6;
+	const long top = r.top + ( r.bottom - r.top - (long)height ) / 2;
+	reportFont.render( text, left, top, r.right - left, r.bottom - top, color, false, 0 );
 }
 
 void OptionsGraphics::update()
@@ -810,6 +844,38 @@ void OptionsGraphics::update()
 	}
 
 		cardList.update();
+
+	if ( !bExpanded && !resolutionList.IsExpanded() )
+	{
+		GUI_RECT r;
+		reportButtonRect( r );
+		const long mx = userInput->getMouseX(), my = userInput->getMouseY();
+		if ( mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom )
+		{
+			textObjects[helpTextArrayID].setText( IDS_REPORT_HELP );
+			helpTextID = IDS_REPORT_HELP;
+			if ( userInput->isLeftClick() )
+			{
+				soundSystem->playDigitalSample( LOG_SELECT );
+				std::string error;
+				const std::string path = report_bundle::make( &error );
+				char fmt[256];
+				if ( path.empty() )
+				{
+					fprintf( stderr, "[report] failed: %s\n", error.c_str() );
+					cLoadString( IDS_REPORT_FAILED, reportSaved, 255 );
+				}
+				else
+				{
+					fprintf( stderr, "[report] saved %s\n", path.c_str() );
+					cLoadString( IDS_REPORT_SAVED, fmt, 255 );
+					const size_t slash = path.find_last_of( "/\\" );
+					snprintf( reportSaved, sizeof(reportSaved), fmt,
+						path.c_str() + ( slash == std::string::npos ? 0 : slash + 1 ) );
+				}
+			}
+		}
+	}
 
 	if ( !mission || !strlen( mission->getMissionFileName() ) )
 	{

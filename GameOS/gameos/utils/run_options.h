@@ -28,6 +28,8 @@
 //                            next to it (Linux packages), mc2.app/Contents/
 //                            Resources or the folder of mc2.app
 //   -version                 print the version and exit
+//   -report                  write a bug report zip (logs, settings, replays,
+//                            system) to the desktop, print its path and exit
 //   -renderer gl|gpu         graphics backend: SDL3 GPU (Vulkan / D3D12 /
 //                            Metal) or OpenGL. Without it the game uses SDL3
 //                            GPU and falls back to OpenGL if that cannot start
@@ -91,6 +93,7 @@ struct Options {
     std::string modpack;            // empty = none
     std::string data_path;          // empty = search (see -datapath)
     bool print_version = false;     // -version
+    bool make_report = false;       // -report
     bool no_update_check = false;   // -noupdatecheck
     bool draw_captures_only = false; // -draw-captures-only
     uint32_t frame_pace_us = 0;     // -frame-pace (0 = as fast as possible)

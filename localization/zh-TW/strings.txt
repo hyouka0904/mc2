@@ -2302,6 +2302,10 @@ IDS_MP_KICK_NEXT	下一位
 IDS_MP_KICK_YES	移出
 IDS_MP_PLAYER_KICKED_AI	%s 被房主移出遊戲，AI 接管其部隊。
 IDS_MP_KICK_PLAYER_HELP	把一位玩家移出任務，他的部隊交給 AI。
+IDS_REPORT_BUTTON	產生錯誤回報
+IDS_REPORT_SAVED	已存到：%s
+IDS_REPORT_FAILED	無法寫入錯誤回報
+IDS_REPORT_HELP	錯誤回報     把最新的紀錄檔、設定、錄下的重播和系統資訊打包成一個壓縮檔放在桌面，回報問題時附上它。
 IDS_EN_LISTBOX_FONT	AgencyFB14.d3f
 IDS_EN_WEAPON_FONT	AgencyFB14.d3f
 IDS_EN_BUILDING_WEAPON_FONT	AgencyFB14.d3f

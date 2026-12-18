@@ -121,6 +121,7 @@ cd game && ./mc2
   遊戲會依序到執行檔旁邊、執行檔的 `../share/mechcommander2/`（Linux 安裝包）、macOS `.app` 的 `Contents/Resources/`、或 `.app` 旁邊尋找 `data/` 並切換過去。
   也可以用 `-datapath <目錄>` 直接指定遊戲目錄。注意其他參數裡的相對路徑（例如 `-mods`）會以該目錄為基準。
 - **記錄檔**：每次執行都會在使用者目錄寫 `logs/mc2-<日期>-<時間>-<pid>.log`，內容是標準輸出和標準錯誤的副本，每行附上啟動後的秒數；當掉時另外記下訊號或例外和堆疊（模組＋位移，用同一個建置執行 `addr2line -e mc2 <位移>`）。啟動時刪掉最舊的記錄，只留最新 5 個。`MC2_NO_LOG_FILE=1` 關閉。程式碼：`GameOS/gameos/utils/log_file.cpp`。
+- **錯誤回報包**（T1）：選項 → 畫面 → 產生錯誤回報，或 `mc2 -report`（印出路徑就結束，不另寫紀錄檔，免得擠掉舊的），在桌面寫 `mc2-report-<日期>-<時間>.zip`（`MC2_REPORT_DIR` 指定，沒有桌面時放使用者資料夾）：`system.txt`（版本、平台、處理器、記憶體、驅動）、最新 3 個紀錄檔、使用者資料夾的 `*.cfg`、`replays/` 最新 3 個檔（`-record <檔名>` 不帶資料夾時寫在這裡）。程式碼：`GameOS/gameos/utils/report_bundle.cpp`。
 - 錯誤訊息會以對話框顯示並等待選擇；以 `-fixedstep`、輸入腳本執行，或設定 `MC2_NO_DIALOGS=1` 時，
   只寫到標準錯誤輸出並自動回答（測試腳本都會設定）。
 - 設定 `MC2_NO_MOVIES=1` 時所有過場動畫立即結束。截圖測試與效能基準會設定它，讓結果與動畫檔（Git LFS 的真正影片或長度不同的測試畫面）無關。

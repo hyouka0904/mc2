@@ -47,6 +47,7 @@ extern void gos_SetGPUShapes(bool enable);
 #include "gameos_sound.h"
 #include "mods/gos_mods.h"
 #include "mc2_version.h"
+#include "utils/report_bundle.h"
 #include "update/gos_update.h"
 
 static bool g_exit = false;
@@ -356,6 +357,17 @@ int main(int argc, char** argv)
     }
     if (run_opts.print_version) {
         printf("MechCommander 2 %s\n", MC2_VERSION);
+        return 0;
+    }
+    // Before a log of its own: starting one would push out an older log
+    if (run_opts.make_report) {
+        std::string error;
+        const std::string path = report_bundle::make(&error);
+        if (path.empty()) {
+            fprintf(stderr, "error: %s\n", error.c_str());
+            return 1;
+        }
+        printf("Bug report: %s\n", path.c_str());
         return 0;
     }
     // Copy everything printed into <user dir>/logs (players send it with bug

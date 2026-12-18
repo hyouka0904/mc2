@@ -3,6 +3,7 @@
 #  unit_platform      string helpers and Win32 shims (GameOS/src)
 #  unit_user_dir      user data directory and migration from ~/.mechcommander2
 #  unit_log_file      per-run log file: copy of stdout/stderr, pruning
+#  unit_report_bundle bug report zip: what goes in, zip round trip
 #  unit_kv_registry   registry emulation (GameOS/gameos/utils/kv_registry)
 #  unit_image_tga     TGA and BMP texture decoding (GameOS/gameos/utils/Image)
 #  unit_sound         GameOS sound API on SDL3_mixer (no audio device needed)
@@ -67,6 +68,11 @@ mc2_add_unit_test(unit_log_file
     SOURCES unit/test_log_file.cpp ${MC2_GAMEOS_DIR}/utils/log_file.cpp
     INCLUDES ${MC2_GAMEOS_DIR}
     LIBS Threads::Threads)
+
+mc2_add_unit_test(unit_report_bundle
+    SOURCES unit/test_report_bundle.cpp
+    INCLUDES ${COMMON_INCLUDE_DIRS} ${MC2_GAMEOS_DIR}
+    LIBS gameos windows MC2::SDL MC2::Mixer ZLIB::ZLIB ${ADDITIONAL_LIBS})
 
 mc2_add_unit_test(unit_kv_registry
     SOURCES unit/test_kv_registry.cpp ${MC2_GAMEOS_DIR}/utils/kv_registry.cpp

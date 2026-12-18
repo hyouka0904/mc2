@@ -34,6 +34,7 @@ set(SOURCES ${SOURCES}
     render/render_types.cpp
     utils/run_options.cpp
     utils/png_writer.cpp
+    utils/report_bundle.cpp
     utils/input_script.cpp
     utils/gamepad_map.cpp
     net/gos_net.cpp
