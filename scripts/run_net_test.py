@@ -254,13 +254,14 @@ def prepare_mech(frame):
 
 
 def start(name, script, frames, game_dir, out, renderer, display, extra_env, captures=None,
-          tutorials=False, user_from=None, mods=(), user_text=None, port=None):
+          tutorials=False, user_from=None, mods=(), user_text=None, port=None, extra_args=()):
     """tutorials: keep the new modes' tutorial question (off for the other
     scenarios, it would cover the room); user_from: start with the user data
     of an earlier run (a restart); mods: packages (tests/golden/mods) put in
     the player's mods folder; user_text: {relative path: text} written into
     the user folder (mods.cfg); port: another room port, for a game that runs
-    beside this run's other games without meeting them."""
+    beside this run's other games without meeting them; extra_args: more
+    command line options (-bot-port)."""
     work = os.path.join(out, name)
     shutil.rmtree(work, ignore_errors=True)
     user_dir = os.path.join(work, "User Data", "MechCommander2")
@@ -299,7 +300,7 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
     if RUN["language"] and name.startswith(RUN["language_games"]):
         env["MC2_LANGUAGE"] = RUN["language"]
         env["MC2_L10N_MARK"] = "1"  # untranslated text counts as translated
-    cmd = ([os.path.join(game_dir, "mc2")] + RUN["args"] +
+    cmd = ([os.path.join(game_dir, "mc2")] + RUN["args"] + list(extra_args) +
            ["-renderer", renderer, "-input-script", script_path, "-exit-after", str(frames),
             "-capture-frames", captures or "%d" % (frames - 10), "-capture-dir", work])
     log = open(os.path.join(work, "game.log"), "w")

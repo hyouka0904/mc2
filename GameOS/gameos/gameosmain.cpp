@@ -573,10 +573,16 @@ int main(int argc, char** argv)
 			g_exit = true;
 		if (bot_server::lockstep()) {
 			steps = std::min(bot_server::stepBudget(), kMaxBotSteps);
-			if (!steps)
-				std::this_thread::sleep_for(std::chrono::milliseconds(2)); // waiting for the bot
 			behind_us = 0; // real time does not pile up meanwhile
 			last_time = std::chrono::steady_clock::now();
+			if (!steps) {
+				// waiting for the bot: no input handling or drawing either,
+				// which would take a scripted click's release away from the
+				// game logic (menus act on the release)
+				std::this_thread::sleep_for(std::chrono::milliseconds(2));
+				SDL_PumpEvents();
+				continue;
+			}
 		} else if (!fixed) {
 			// wait for the next step, then count the steps that are due
 			auto now = std::chrono::steady_clock::now();

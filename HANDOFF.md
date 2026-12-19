@@ -83,6 +83,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ## 最近一次結果（2026-12-18）
 
 - T1 錯誤回報包：選項 → 畫面 → 產生錯誤回報，或 `mc2 -report`，桌面產生 zip（最新 3 個紀錄檔、`*.cfg`、`replays/` 最新 3 個、system.txt）；`-record` 只給檔名時存到 `replays/`。新 `unit_report_bundle`、流程 `bug_report`（按鈕＋命令列各一個，檢查內容）。實機要看的：桌面位置（Windows／macOS），已加進驗證清單。
+- T3 腳本 bot 打通 coop01：`scripts/coop_bot.py`（讀目標、打建築、佔領、撤離）＋ `scripts/run_coop_bot_test.py`（e2e `coop-bot`，1 人和 2 人各一場，2 人每遊戲分鐘比對主機與客戶端的目標、建築、單位）。抓到並修掉兩個 bug：合作地圖每人只有一個出生點，第二台起的機甲出生在 (0,0)（`MPDropPosition` 在出生點周圍排開）；客戶端自己判定目標、比主機晚好幾分鐘才完成（新 `MCMSG_OBJECTIVES`：新模式只由主機判定，客戶端照主機結果顯示，`CObjective::hostDecides`）。
 - T2 模擬劣化網路：`MC2_NET_SIM_LAG_MS`／`MC2_NET_SIM_LOSS`（`run_net_test.py --net-lag/--net-loss`），送出前延遲、收到時丟包。新 `unit_net` 測試（120 ms、20% 掉包下 200 則可靠訊息依序到達）；e2e 多三組 `net-battle/coop/reconnect-lossy`（100 ms、3%），33 組全過。
 - M8 A4 觀察（bot 協定 api 2）：`GetObservation` 回傳一個隊伍看得到的單位（自己與友軍完整含武器，敵人視線內有型號與損傷、雷達上只有位置）、目標、地圖範圍與可選的高度格點；`mc2bot.py observe`。e2e `bot` 每 5 步觀察一次仍和不觀察的軌跡相同，並檢查內容。一次觀察約 5 ms。路線圖改成不等實機回報、新增驗證清單 `doc/VERIFY_ZH.md` 也在這次提交。
 - M8 A2 重播（api 4）：`-record`／`-replay`／`-replay-check`，記錄玩家或 bot 的指令、航點佇列、暫停和每 60 步的狀態雜湊；遊戲亂數改成 Visual C++ rand 序列（各平台相同、可存取狀態），mc2_07_0900、mc2_05_0600 截圖基準因此更新（只有動畫相位不同），聯機 ammo／mission 情境的補給與目標時間放寬（戰鬥結果變了）；順便修掉結算卡統計可能比主機少最後一擊（END_MISSION 帶最終擊殺與傷害，之後不再更新）。bot StepDone 帶 state_hash。e2e `replay`：bot 局、滑鼠局、即時模式都一致，竄改會報分歧。支援火力不錄（標記並擋掉），只限 `-mission` 單人任務。

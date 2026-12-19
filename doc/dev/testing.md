@@ -112,6 +112,7 @@ A few GameOS-level command-line options make every run produce pixel-identical f
 | `-perf-csv <file>` | One line per frame: frame number, wall time (ms), draw calls, pipeline state changes, distinct pipelines seen, main thread CPU time (ms) |
 | `-datapath <dir>` | Game directory (the one containing `data/`) |
 | `-version` | Print the version and exit |
+| (e2e `coop-bot`) | `scripts/run_coop_bot_test.py`: scripted players (`scripts/coop_bot.py`, one per game, on `-bot-port`) clear coop01 alone and as two players (host and client, each game stepped by its own thread because joining and the loading handshake wait inside one frame for the other machine). Checks the primary objectives finish in order and the host logs `[coop] result: success, objectives 5/5`; with two players the host's and client's observations are compared every game minute (objective states, destroyed buildings and units, own units within 400 of each other) |
 | `-report` | Write a bug report zip (logs, settings, replays, system; `MC2_REPORT_DIR` instead of the desktop), print `Bug report: <path>` and exit (flow `bug_report`) |
 | `-mods <dir>` / `-modpack <file>` | Enable mods / a modpack (see [doc/modding.md](../modding.md)) |
 | `-windowed` | Ignore the game's fullscreen setting and always use a window (fullscreen depends on the window manager and would make screenshots environment-dependent) |
