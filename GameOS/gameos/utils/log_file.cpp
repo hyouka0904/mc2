@@ -154,18 +154,38 @@ void checkWatch(Stream& s, const char* p, size_t n)
     }
 }
 
+// Passes whole lines on: stdout and stderr often end up in one file (the
+// log, a test script's capture), and a line one stream wrote in two pieces
+// must not get the other stream's text in its middle
+std::mutex g_outMutex;
+
+void emit(Stream* s, const char* p, size_t n)
+{
+    std::lock_guard<std::mutex> lock(g_outMutex);
+    writeAll(s->saved, p, n);
+    toFile(*s, p, n);
+    if (g_watching)
+        checkWatch(*s, p, n);
+}
+
 void pump(Stream* s)
 {
     char buf[4096];
+    std::string pending;   // the end of the last read, up to its line's end
     for (;;) {
         const int n = (int)LF_READ(s->reader, buf, sizeof(buf));
         if (n <= 0)
             break;
-        writeAll(s->saved, buf, (size_t)n);
-        toFile(*s, buf, (size_t)n);
-        if (g_watching)
-            checkWatch(*s, buf, (size_t)n);
+        pending.append(buf, (size_t)n);
+        const size_t nl = pending.rfind('\n');
+        if (nl == std::string::npos && pending.size() < sizeof(buf))
+            continue;   // a piece of a line: wait for the rest
+        const size_t whole = nl == std::string::npos ? pending.size() : nl + 1;
+        emit(s, pending.data(), whole);
+        pending.erase(0, whole);
     }
+    if (!pending.empty())
+        emit(s, pending.data(), pending.size());
 }
 
 // ---- crash handler ----------------------------------------------------------
