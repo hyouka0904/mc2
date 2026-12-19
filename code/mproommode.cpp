@@ -14,8 +14,8 @@
 #include "gamesound.h"
 #include "coop/coopconfig.h"
 #include "coop/run_game.h"
+#include "coop/synergy.h"
 #include "gos_env.h"
-#include "coop/run_game.h"
 #include "mploadmap.h"
 
 #define MP_LOAD_MAP 101
@@ -270,6 +270,37 @@ int MPParameterScreen::renderRunPanel(int y, int left, int right)
         }
         font.render(curses, left, y, right - left, line, 0xffff6040, false, 0);
         y += line;
+    }
+    // R4: the synergies of my own drop as it stands
+    if (const NetLoadout* drop = MPlayer->getLoadout(MPlayer->commanderID))
+    {
+        int counts[coop::TAG_COUNT] = {};
+        for (int m = 0; m < drop->numMechs; ++m)
+        {
+            const unsigned tags = coop::RunSynergyTags(
+                gos_GetEnglishResourceString(gosResourceHandle, drop->mechs[m].chassisNameID));
+            for (int t = 0; t < coop::TAG_COUNT; t++)
+                counts[t] += (tags >> t) & 1;
+        }
+        EString syn;
+        for (int t = 0; t < coop::TAG_COUNT; t++)
+        {
+            const int step = coop::SynergyStep(counts[t]);
+            if (!step)
+                continue;
+            cLoadString(IDS_SYN_TAG_0 + t, text, sizeof(text) - 1);
+            char part[160];
+            snprintf(part, sizeof(part), "%s%s %d/4", syn.Length() ? ", " : " ", text, counts[t] > 4 ? 4 : counts[t]);
+            syn += part;
+        }
+        if (syn.Length())
+        {
+            cLoadString(IDS_RUN_SYNERGY, text, sizeof(text) - 1);
+            EString all = text;
+            all += syn;
+            font.render(all, left, y, right - left, line, 0xff60d0ff, false, 0);
+            y += line;
+        }
     }
     if (run->choosing)
     {

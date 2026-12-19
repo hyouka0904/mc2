@@ -1,0 +1,39 @@
+# Synergy tags of roguelike runs (ROADMAP M6 R4, code/coop/synergy.h).
+# Chassis (the name in the 'Mech's data, any case), then one or two tags:
+#   assault  damage +8 / +15 / +25 %
+#   sniper   range +10 / +18 / +25 %
+#   scout    hit chance +5 / +8 / +12 %
+#   heavy    damage taken -8 / -15 / -22 %
+#   missile  ammo per shot -10 / -18 / -25 %
+#   energy   weapon heat -10 / -18 / -25 %
+#   command  hit chance +4 / +7 / +10 %
+# for 2 / 3 / 4 of one player's own deployed 'Mechs with the tag.
+Flea,scout
+Raven,scout,missile
+UrbanMech,heavy
+Wolfhound,scout,energy
+Hunchback,assault
+Hollander,sniper
+Enfield,assault,energy
+Catapult,missile,sniper
+Bushwacker,assault,missile
+Jaegermech,sniper
+Cougar,missile
+Uller,scout,missile
+Shadowcat,scout,sniper
+Menshen,energy
+Werewolf,energy,scout
+Madcat,missile,assault
+Ryoken,missile
+Thor,assault,energy
+Vulture,missile
+Zeus,heavy,energy
+Starslayer,energy,assault
+Cyclops,command,missile
+Bloodasp,sniper,heavy
+Atlas,heavy,command
+Highlander,heavy,missile
+Anubis,scout,energy
+Shootist,energy,sniper
+LaoHu,assault,heavy
+ShaYu,missile,heavy

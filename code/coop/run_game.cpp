@@ -5,6 +5,7 @@
 #include "coopconfig.h"
 #include "coopmission.h"
 #include "modifiers.h"
+#include "synergy.h"
 #include "mclib.h"
 #include "gameobj.h"
 #include "mover.h"
@@ -228,9 +229,58 @@ int RunDropTonnage(int mode, int tonnage)
 
 static std::set<uint32_t> g_cursed;	// the units that have their multipliers
 
+static bool g_synergyDone[MAX_MC_PLAYERS];
+static Modifiers g_synergy[MAX_MC_PLAYERS];
+
 void RunMissionReset()
 {
 	g_cursed.clear();
+	for (bool& d : g_synergyDone)
+		d = false;
+}
+
+static const SynergyTable& Synergies()
+{
+	static SynergyTable table;
+	static bool loaded = false;
+	if (!loaded) {
+		loaded = true;
+		std::vector<char> text;
+		if (ReadGameFile("data" PATH_SEPARATOR "coop" PATH_SEPARATOR "synergy.csv", text))
+			table = ParseSynergyCsv(text.data(), text.size());
+	}
+	return table;
+}
+
+unsigned RunSynergyTags(const char* chassis)
+{
+	return chassis ? SynergyTagsOf(Synergies(), chassis) : 0;
+}
+
+// R4: one player's bonus from the tags of their own 'Mechs in the mission.
+static const Modifiers& PlayerSynergy(long cid)
+{
+	if (g_synergyDone[cid])
+		return g_synergy[cid];
+	g_synergyDone[cid] = true;
+	int counts[TAG_COUNT] = {};
+	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
+		MoverPtr mover = ObjectManager->getMover(i);
+		if (!mover || !mover->getExists() || mover->getCommanderId() != cid || mover->getObjectClass() != BATTLEMECH)
+			continue;
+		const unsigned tags = SynergyTagsOf(Synergies(), mover->getName());
+		for (int t = 0; t < TAG_COUNT; t++)
+			counts[t] += (tags >> t) & 1;
+	}
+	g_synergy[cid] = SynergyBonus(counts);
+	char text[256];
+	int n = snprintf(text, sizeof(text), "[run] synergy of commander %ld:", cid);
+	for (int t = 0; t < TAG_COUNT && n > 0 && n < (int)sizeof(text); t++)
+		if (SynergyStep(counts[t]))
+			n += snprintf(text + n, sizeof(text) - n, " %s %d", SynergyTagName((SynergyTag)t), counts[t]);
+	printf("%s\n", text);
+	fflush(stdout);
+	return g_synergy[cid];
 }
 
 void RunMissionUpdate()
@@ -238,7 +288,7 @@ void RunMissionUpdate()
 	if (!MPlayer || !MPlayer->isServer() || !ObjectManager || !IsRogueMode(MPlayer->missionSettings.gameMode))
 		return;
 	const RunState* run = RunView(MPlayer->missionSettings.gameMode);
-	if (!run || !run->numCurses)
+	if (!run)
 		return;
 	auto times = [](float f, int n) {
 		float v = 1.0f;
@@ -263,10 +313,10 @@ void RunMissionUpdate()
 		const long cid = mover->getCommanderId();
 		const uint32_t id = mover->getWatchID();
 		if (cid >= 0 && cid < MAX_MC_PLAYERS && MPlayer->playerInfo[cid].commanderID > -1) {
-			Modifiers m;
-			m.value[STAT_ACCURACY] = accuracy;
-			m.value[STAT_HEAT] = heat;
-			m.value[STAT_DAMAGE_TAKEN] = taken;
+			Modifiers m = PlayerSynergy(cid);
+			m.value[STAT_ACCURACY] *= accuracy;
+			m.value[STAT_HEAT] *= heat;
+			m.value[STAT_DAMAGE_TAKEN] *= taken;
 			SetModifiers(id, m);
 			players++;
 		}

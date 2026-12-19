@@ -42,6 +42,9 @@ void RunMissionReset();
 void RunMissionUpdate();
 float RunExtractionScale();
 
+// R4: the synergy tags (bits of SynergyTag) of a chassis by its English name.
+unsigned RunSynergyTags(const char* chassis);
+
 // What the room shows: the host's run, or what the host sent.
 void RunSetView(const RunState& run);
 void RunClearView();

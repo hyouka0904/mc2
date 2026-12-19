@@ -344,7 +344,8 @@ def run_rogue(args, game_dir, n):
         p = run_game(game_dir, out, args.renderer, n, None, args.port + 10 * n, args.timeout, args.capture,
                      env=env, names=names, user_from=user_from, user_text=user_text)
         log = open(os.path.join(out, names[0], "game.log"), errors="replace").read()
-        want = ["[run] level %d won" % level]
+        # R4: the host works out each player's synergy as their units appear
+        want = ["[run] level %d won" % level, "[run] synergy of commander 0:"]
         if level == first and first > 1:
             # hit chance -8% for the players, enemy armor +15%: the host gives the units their multipliers
             want += ["[run] picked curse 5, enemy blessing 0 (1 curses)", "[run] curses on "]
