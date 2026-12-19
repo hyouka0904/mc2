@@ -72,6 +72,7 @@ extern CPrefs prefs;
 #include"missionresults.h"
 #include"paths.h"
 #include"mpspawn.h"
+#include"objective.h"
 #include"coop/coopconfig.h"
 
 extern bool quitGame;
@@ -571,6 +572,8 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 		useUnlimitedAmmo = MPlayer->missionSettings.unlimitedAmmo;
 	}
 
+	// a client of a LAN new mode shows the objectives the host judges
+	CObjective::hostDecides = MPlayer && !MPlayer->isServer() && IsNewGameMode(MPlayer->missionSettings);
 	mission->init((char*)(const char*)LogisticsData::instance->getCurrentMission(), missionLoadType, dropZoneID, dropZoneList, commandersToLoad);
 
 	LogisticsData::instance->rpJustAdded = 0;

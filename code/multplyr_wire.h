@@ -161,6 +161,26 @@ typedef struct _NetCoopResult {
 	int				damage[8];			// by commander id
 } NetCoopResult;
 
+// MCMSG_OBJECTIVES (LAN new modes): host -> all whenever the objectives of
+// the host's team change, and every few seconds. The clients do not judge
+// objectives themselves (CObjective::hostDecides): they show what the host
+// decided, so every machine agrees on what is done and when.
+#define NET_MAX_OBJECTIVES	64
+typedef struct _NetObjectiveState {
+	unsigned char	active;
+	unsigned char	resolved;
+	unsigned char	status;				// objective_status_type when resolved
+	unsigned char	pad;
+} NetObjectiveState;
+
+typedef struct _NetObjectives {
+	unsigned char	type;				// MCMSG_OBJECTIVES
+	unsigned char	team;				// whose objectives
+	unsigned char	count;
+	unsigned char	pad;
+	NetObjectiveState	o[NET_MAX_OBJECTIVES];
+} NetObjectives;
+
 // MCMSG_REJOIN (F14): host -> a player who came back mid-mission, once that
 // player loaded the mission again. The game goes on meanwhile; the host
 // spreads the picture of the world over a few frames: BEGIN (clock and

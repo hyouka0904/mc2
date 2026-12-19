@@ -1676,6 +1676,8 @@ long MultiPlayer::updateServer (void) {
 		lastAmmoSend = now;
 		sendAmmoUpdate();
 	}
+	if (IsNewGameMode(missionSettings))
+		sendObjectives();
 	return(MPLAYER_NO_ERR);
 }
 

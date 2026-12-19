@@ -47,6 +47,8 @@
 - `--net-lag 毫秒 --net-loss 百分比`（任何情境，T2）：每個遊戲送出的聯機訊息都先壓住這麼久（`MC2_NET_SIM_LAG_MS`，依序放出），收到的封包丟掉這個比例（`MC2_NET_SIM_LOSS`；可靠訊息 ENet 會重送）。`run_e2e.py` 把 `battle`、`coop`、`reconnect` 用 100 ms／3% 再跑一次（`net-<s>-lossy`，`LOSSY_SCENARIOS`）。
 - `scripts/run_net_test.py game --scenario classic_ammo`：原版房間由房主取消「無限彈藥」，雖然雙方選項畫面都開著無限彈藥（那個選項只管戰役和單人任務），兩邊彈藥都要會減少。
 - `scripts/run_net_test.py game --scenario tutorial`：coop 房間的教學（`code/mptutorial.h`、`data/tutorial/coop.fit`），一個人分三次執行：進房間時的詢問、按「是」、用 Enter 和點擊翻頁、Esc 跳過、房間的「教學」按鈕重新開始；接著按「不再提示」，`options.cfg` 要記下 `ModeTutorialsOff`，重開遊戲後不再詢問。其他情境一開始就關掉詢問（`ModeTutorialsOff = 30`），以免擋住房間。
+- 新模式的目標只由主機判定（`MultiPlayer::sendObjectives`，`MCMSG_OBJECTIVES`，每次變動和每 5 秒送一次）；客戶端的 `CObjective::hostDecides` 讓它不自己判定（客戶端的世界比主機慢一點，以前會晚好幾分鐘才完成目標），`ApplyHostStatus` 照主機結果播音效、執行動作。原版房間仍各機器自己判定。
+- `scripts/run_coop_bot_test.py game`（e2e `coop-bot`）：腳本玩家單人和兩人各打通一次 coop01，兩人時每遊戲分鐘比對兩台機器的目標、建築和單位。
 - `scripts/run_net_test.py game --scenario mission`：兩人玩合作地圖 `coop01`（由 `scripts/build_coop_maps.py` 產生，見「合作地圖」）。雙方都要載入地圖上的敵軍（兩人份），主機的部隊衝向敵軍（`MC2_NET_TEST_CHARGE`），雙方看到的存活敵軍要一致。`MC2_COOP_TEST_OBJECTIVES=20` 讓主機每 20 秒完成下一個主要目標：各階段要依序完成（0、1、2，隱藏的第三階段觸發後是 4、5），第一波增援要離開集結點，雙方都要看到玩家勝利。開場時敵軍要一台不少（以前玩家機甲會佔掉最前面幾台敵方機甲的位置）。上面的 M2 情境都在 WetWork 上跑（`MC2_NET_TEST_MAP=mc2_m01`），以免碰到敵軍。
 - `scripts/run_net_test.py game --scenario genmap`：一個人在合作房間玩產生的地圖 `gen_poc`（先跑 `scripts/genmap_poc.py`，見「產生地圖」）。載入時要建好移動資料，敵方機甲要從山脊西側繞過北端走到東側的目標，不能穿過山脊。
 - `scripts/run_net_test.py game --scenario stress`：兩個玩家玩 `gen_stress`（`scripts/genmap_poc.py --stress 120`）：120 台敵方機甲（一個隊伍的上限）對玩家兩台。兩台電腦的聯機編號都從 130 開始，所以單位會用到 127 以上的編號（chunk 裡 8 位元）；兩邊的名單要一致、客端上每台敵機都要移動，另外照常比對位置和毀損。會印出兩台電腦的流量和每幀模擬成本。

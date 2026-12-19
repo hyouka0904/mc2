@@ -707,6 +707,10 @@ public:
 	void Status(objective_status_type newStatus);
 	/* Test aid (co-op missions): resolves the objective as successful and runs its actions. */
 	void ForceSuccess();
+	/* LAN new modes: on a client the host decides the objectives (hostDecides);
+	ApplyHostStatus resolves the objective as the host reported, with its sound and actions. */
+	static bool hostDecides;
+	void ApplyHostStatus(objective_status_type newStatus);
 	/* The following function evaluates the status of the objective in the context of the given
 	objectives. It returns a bool telling me if the objective has failed or been completed since I last checked!*/
 	bool StatusChangedSuccess (void);

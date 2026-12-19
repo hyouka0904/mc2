@@ -1860,12 +1860,16 @@ bool CObjective::Read( FitIniFile* missionFile, int objectiveNum, int version, i
 	return true;
 }
 
+bool CObjective::hostDecides = false;
+
 objective_status_type CObjective::Status() {
 	if (!IsActive()) {
 		return OS_UNDETERMINED;
 	}
 	if (m_resolved) {
 		return m_resolvedStatus;
+	} else if (hostDecides) {
+		return OS_UNDETERMINED; // until the host says otherwise (ApplyHostStatus)
 	} else { 
 		objective_status_type objectiveStatus = OS_SUCCESSFUL;
 		{
@@ -1988,6 +1992,17 @@ void CObjective::Status(objective_status_type newStatus) {
 	}
 	m_resolvedStatus = newStatus;
 	m_changedStatus = true;
+}
+
+void CObjective::ApplyHostStatus(objective_status_type newStatus) {
+	if (m_resolved || (OS_UNDETERMINED == newStatus))
+		return;
+	Status(newStatus);
+	if (!IsHiddenTrigger())
+		soundSystem->playBettySample((OS_FAILED == newStatus) ? BETTY_CANNOT_COMP_OBJ : BETTY_OBJECTIVE_COMPLETE);
+	action_list_type& actions = (OS_FAILED == newStatus) ? m_failureActionList : m_actionList;
+	for (action_list_type::EIterator it = actions.Begin(); !it.IsDone(); it++)
+		(*it)->Execute();
 }
 
 void CObjective::ForceSuccess() {
@@ -2203,13 +2218,15 @@ objective_status_type CObjectives::Status() {
 				statusOfPreviousPrimaryObjective = status;
 			}
 		} else {
-			/* check if inactive objective needs to become active */
+			/* check if inactive objective needs to become active (a client
+			of a LAN new mode: the host says when) */
 			if ((*it)->ActivateOnFlag()) {
 				if (1 == (*it)->Priority()) {
 					/* do not end the mission if a primary objective is still inactive */
 					retval = OS_UNDETERMINED;
 				}
-				if (Team::teams[Alignment()]->objectives.boolFlags.getElementValue((*it)->ActivateFlagID())) {
+				if (!CObjective::hostDecides &&
+					Team::teams[Alignment()]->objectives.boolFlags.getElementValue((*it)->ActivateFlagID())) {
 					(*it)->IsActive(true);
 					(*it)->ActivationTime(mission->actualTime);
 					mission->missionInterface->showObjectives(true);

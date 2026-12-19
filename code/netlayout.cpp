@@ -32,6 +32,8 @@ uint32_t NetLayoutHash()
         sizeof(NetAmmoUpdate),
         sizeof(NetAmmoEntry),
         sizeof(NetCoopResult),
+        sizeof(NetObjectiveState),
+        sizeof(NetObjectives),
         sizeof(NetRejoin),
         sizeof(NetRejoinRoster),
         sizeof(NetRejoinObject),

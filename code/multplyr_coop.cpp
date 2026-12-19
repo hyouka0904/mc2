@@ -10,6 +10,10 @@
 #include"logisticsmech.h"
 #include"logisticspilot.h"
 #include"mover.h"
+#include"mission.h"
+#include"missiongui.h"
+#include"objective.h"
+#include"team.h"
 
 #include <cstdio>
 #include <cstring>
@@ -257,4 +261,59 @@ void MultiPlayer::handleCoopResult (NETPLAYER sender, const unsigned char* data,
 	printf("[coop] result: %s, objectives %d/%d, optional %d/%d, rating %c\n", result.success ? "success" : "failed",
 		   result.primaryDone, result.primaryTotal, result.optionalDone, result.optionalTotal, coop::CoopRating(result));
 	fflush(stdout);
+}
+
+//---------------------------------------------------------------------------
+// The objectives of the host's team, host -> all in the new modes, whenever
+// one changes and every 5 seconds. Only the host judges them (the clients'
+// view of the world lags, and judging there finished objectives at other
+// times on each machine); the clients take its word (CObjective::hostDecides).
+
+void MultiPlayer::sendObjectives (void) {
+
+	if (!iAmHost || !Team::home)
+		return;
+	// judge the objectives (activations too) once a frame, then report changes
+	Team::home->objectives.Status();
+	NetObjectives msg;
+	memset(&msg, 0, sizeof(msg));
+	msg.type = MCMSG_OBJECTIVES;
+	msg.team = (unsigned char)Team::home->getId();
+	long n = 0;
+	for (CObjectives::EIterator it = Team::home->objectives.Begin(); !it.IsDone() && (n < NET_MAX_OBJECTIVES); it++, n++) {
+		CObjective* o = *it;
+		msg.o[n].active = o->IsActive() ? 1 : 0;
+		msg.o[n].resolved = o->IsResolved() ? 1 : 0;
+		msg.o[n].status = o->IsResolved() ? (unsigned char)o->ResolvedStatus() : 0;
+	}
+	msg.count = (unsigned char)n;
+	static NetObjectives lastSent;
+	static float lastTime = -1.0f;
+	const bool changed = memcmp(&msg, &lastSent, sizeof(msg)) != 0;
+	if (!changed && (lastTime >= 0.0f) && (scenarioTime >= lastTime) && (scenarioTime - lastTime < 5.0f))
+		return;
+	lastSent = msg;
+	lastTime = scenarioTime;
+	sendMessage(0, &msg, sizeof(msg), true);
+}
+
+void MultiPlayer::handleObjectives (NETPLAYER sender, const unsigned char* data, int size) {
+
+	if ((size < (int)sizeof(NetObjectives)) || !Team::home || !CObjective::hostDecides)
+		return;
+	NetObjectives msg;
+	memcpy(&msg, data, sizeof(msg));
+	if (msg.team != Team::home->getId())
+		return;
+	long n = 0;
+	for (CObjectives::EIterator it = Team::home->objectives.Begin(); !it.IsDone() && (n < msg.count); it++, n++) {
+		CObjective* o = *it;
+		if (msg.o[n].active && !o->IsActive()) {
+			o->IsActive(true);
+			o->ActivationTime(mission->actualTime);
+			mission->missionInterface->showObjectives(true);
+		}
+		if (msg.o[n].resolved)
+			o->ApplyHostStatus((objective_status_type)msg.o[n].status);
+	}
 }

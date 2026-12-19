@@ -2440,6 +2440,10 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 			if (iAmHost) return;
 			handleRejoin(sender, buffer, size);
 			break;
+		case MCMSG_OBJECTIVES:
+			if (iAmHost) return;
+			handleObjectives(sender, buffer, size);
+			break;
 		case MCMSG_WORLD_UPDATE:
 			if (iAmHost) return;
 			NEED(MCMSG_WorldUpdate);
