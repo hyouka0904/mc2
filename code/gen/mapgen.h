@@ -164,6 +164,16 @@ std::string FitFile(const GeneratedMap& map);
 std::vector<uint8_t> ColorMapTga(const GeneratedMap& map);
 std::vector<uint8_t> PassabilityFile(const GeneratedMap& map);
 
+// M6 R3: a roguelike level (spec.rogue) has its own shop, a purchase file
+// <map name>shop.fit: kShopSize 'Mechs, two of them common, the others drawn
+// by rarity with weights that grow with the level. Every machine makes the
+// same shop from the map's name.
+const int kShopSize = 6;
+int ShopWeight(int tier, int level);	// tiers 0 common .. 3 legendary
+std::vector<std::string> ShopMechs(const MapSpec& spec);
+std::string ShopName(const GeneratedMap& map);
+std::string ShopFile(const GeneratedMap& map);
+
 // 32-bit hash of everything the map is made of (heights, passability,
 // buildings, units, objectives): the same on every machine for one MapSpec.
 uint32_t ContentHash(const GeneratedMap& map);

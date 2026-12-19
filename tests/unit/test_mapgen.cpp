@@ -189,3 +189,35 @@ TEST(golden)
 		CHECK_EQ(h, g.hash);
 	}
 }
+
+TEST(roguelike_shops)
+{
+	// M6 R3: a level's shop is fixed by its name; rarer 'Mechs come later
+	MapSpec early = Spec(0x77, 1, MAP_ASSAULT), late = Spec(0x77, 12, MAP_ASSAULT);
+	early.rogue = late.rogue = true;
+	const std::vector<std::string> a = ShopMechs(early);
+	CHECK_EQ(a.size(), (size_t)kShopSize);
+	CHECK(a == ShopMechs(early));
+	CHECK_EQ(ShopWeight(2, 1), 0);
+	CHECK_EQ(ShopWeight(3, 5), 0);
+	CHECK(ShopWeight(3, 12) > 0);
+	int rareEarly = 0, rareLate = 0;
+	for (uint32_t seed = 1; seed <= 200; seed++) {
+		early.seed = late.seed = seed;
+		for (const std::string& m : ShopMechs(early))
+			rareEarly += m == "Atlas" || m == "Madcat" || m == "Highlander" || m == "Thor";
+		const std::vector<std::string> l = ShopMechs(late);
+		for (size_t i = 0; i < l.size(); i++) {
+			rareLate += l[i] == "Atlas" || l[i] == "Madcat" || l[i] == "Highlander" || l[i] == "Thor";
+			for (size_t j = 0; j < i; j++)
+				CHECK(l[i] != l[j]);
+		}
+	}
+	CHECK_EQ(rareEarly, 0);
+	CHECK(rareLate > 20);
+	GeneratedMap map;
+	early.seed = 0x77;
+	CHECK(Generate(early, map, nullptr));
+	CHECK(FitFile(map).find("PurchaseFile = \"" + ShopName(map) + "\"") != std::string::npos);
+	CHECK(ShopFile(map).find("st Mech0 = ") != std::string::npos);
+}

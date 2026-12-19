@@ -1632,6 +1632,93 @@ std::vector<uint8_t> PassabilityFile(const GeneratedMap& map)
 	return out;
 }
 
+// --- M6 R3: a roguelike level's shop ---------------------------------------------
+
+namespace {
+// Rarity tiers; a tier's weight grows with the level (ShopWeight).
+const char* const kShopMechs[4][8] = {
+	{"Flea", "Raven", "UrbanMech", "Wolfhound", "Hunchback", "Hollander", "Enfield", "Catapult"},
+	{"Bushwacker", "Jaegermech", "Cougar", "Uller", "Shadowcat", "Menshen", "Werewolf", nullptr},
+	{"Madcat", "Ryoken", "Thor", "Vulture", "Zeus", "Starslayer", "Cyclops", "Bloodasp"},
+	{"Atlas", "Highlander", "Anubis", "Shootist", "LaoHu", "ShaYu", nullptr, nullptr},
+};
+// the co-op shop's Inner Sphere weapons and equipment (data/missions/coop01purchase.fit)
+const int kShopComponents[] = {7, 10, 25, 156, 145, 140, 155, 100, 101, 102, 114, 125, 120, 144, 142, 143, 141, 104};
+// and its pilots (a purchase file without pilots leaves the pilot list empty)
+const char* const kShopPilots[] = {"Chopper", "Claymore", "Creep", "Flash", "Hacksaw", "Hammer", "Jinx",
+	"Longshot", "Psycho", "Shadow", "Cobra", "Dagger", "Palerider", "Payback", "Nuke", "Twitch", "Worm",
+	"Bubba", "Scooter", "Steel", "Venom", "Wicked", "Ghost", "Meat", "Mother", "Rooster"};
+}
+
+int ShopWeight(int tier, int level)
+{
+	switch (tier) {
+	case 0: return 100;
+	case 1: return 20 + 10 * level;
+	case 2: return Max(0, (level - 3) * 12);
+	default: return Max(0, (level - 7) * 10);
+	}
+}
+
+std::vector<std::string> ShopMechs(const MapSpec& spec)
+{
+	Rng rng(Hash3(spec.seed, 0x5409, spec.difficulty));
+	std::vector<std::string> out;
+	bool taken[4][8] = {};
+	// two common 'Mechs in every shop, so a drop can always be bought
+	for (int i = 0; i < kShopSize; i++) {
+		int tier = 0;
+		if (i >= 2) {
+			int total = 0;
+			for (int t = 0; t < 4; t++)
+				total += ShopWeight(t, spec.difficulty);
+			int roll = rng.range(0, total - 1);
+			while (tier < 3 && roll >= ShopWeight(tier, spec.difficulty))
+				roll -= ShopWeight(tier++, spec.difficulty);
+		}
+		int count = 0;
+		while (count < 8 && kShopMechs[tier][count])
+			count++;
+		int pick = rng.range(0, count - 1);
+		for (int tries = 0; tries < count && taken[tier][pick]; tries++)
+			pick = (pick + 1) % count;
+		if (taken[tier][pick])
+			continue;
+		taken[tier][pick] = true;
+		out.push_back(kShopMechs[tier][pick]);
+	}
+	return out;
+}
+
+std::string ShopName(const GeneratedMap& m)
+{
+	return m.name + "shop";
+}
+
+std::string ShopFile(const GeneratedMap& m)
+{
+	std::string s = "FITini\n\n// The shop of a roguelike level (code/gen/mapgen.cpp ShopMechs): made with the map.\n\n[Components]\n\nb AllComponents = FALSE\n\n";
+	char line[96];
+	int n = 0;
+	for (int c : kShopComponents) {
+		snprintf(line, sizeof(line), "l Component%d = %d\n", n++, c);
+		s += line;
+	}
+	s += "\n[Mechs]\n\n";
+	n = 0;
+	for (const std::string& mech : ShopMechs(m.spec)) {
+		snprintf(line, sizeof(line), "st Mech%d = \"%s\"\n", n++, mech.c_str());
+		s += line;
+	}
+	s += "\n[Pilots]\n\n";
+	n = 0;
+	for (const char* pilot : kShopPilots) {
+		snprintf(line, sizeof(line), "st Pilot%d = \"pmp_%s\"\n", n++, pilot);
+		s += line;
+	}
+	return s + "\nFITend\n";
+}
+
 std::string FitFile(const GeneratedMap& m)
 {
 	Fit f;
@@ -1822,7 +1909,7 @@ std::string FitFile(const GeneratedMap& m)
 	f.kb("ArtilleryPieceEnabledDefault", true);
 	f.kb("RPsForMechsEnabledDefault", false);
 	f.ks("GameMode", !rogue ? "coop" : mode == MAP_ASSAULT ? "rogue_assault" : "rogue_defense");
-	f.ks("PurchaseFile", "coop01purchase");
+	f.ks("PurchaseFile", rogue ? ShopName(m) : std::string("coop01purchase"));	// M6 R3: each level its own shop
 	f.kb("GeneratedMap", true);
 	f.kb("FogOfWar", true);  // M4 G9: generated maps always have fog of war
 	f.end();

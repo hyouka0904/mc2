@@ -60,7 +60,7 @@ bool Wanted(const std::string& path, std::string& name, std::string& suffix)
 		if (!ParseMapName(name.c_str(), spec))
 			return false;
 		if (d == 0)
-			return suffix == ".fit" || suffix == ".pak" || suffix == ".pass";
+			return suffix == ".fit" || suffix == ".pak" || suffix == ".pass" || (spec.rogue && suffix == "shop.fit");
 		return suffix == ".burnin.tga";
 	}
 	return false;
@@ -95,6 +95,8 @@ const char* Provide(const char* gamePath)
 	g_files["data/missions/" + name + ".pak"] = root + "missions/" + name + ".pak";
 	g_files["data/missions/" + name + ".pass"] = root + "missions/" + name + ".pass";
 	g_files["data/textures/" + name + ".burnin.tga"] = root + "textures/" + name + ".burnin.tga";
+	if (spec.rogue)
+		g_files["data/missions/" + ShopName(map) + ".fit"] = root + "missions/" + ShopName(map) + ".fit";
 	fprintf(stderr, "[gen] made %s: landform %d, %d tries, %d buildings, %d enemy units, %d objectives, guid %s\n",
 			name.c_str(), map.templ, map.attempts, (int)map.buildings.size(), (int)map.units.size(),
 			(int)map.objectives.size(), GuidText(map.guid).c_str());
@@ -162,6 +164,11 @@ bool WriteGeneratedMap(const GeneratedMap& map, const std::string& root, std::st
 	const std::filesystem::path textures = std::filesystem::path(root) / "data" / "textures";
 	const std::vector<uint8_t> pak = PakFile(map), pass = PassabilityFile(map), tga = ColorMapTga(map);
 	const std::string fit = FitFile(map);
+	if (map.spec.rogue) {
+		const std::string shop = ShopFile(map);
+		if (!WriteBytes(missions / (ShopName(map) + ".fit"), shop.data(), shop.size(), error))
+			return false;
+	}
 	return WriteBytes(missions / (map.name + ".pak"), pak.data(), pak.size(), error)
 		&& WriteBytes(missions / (map.name + ".fit"), fit.data(), fit.size(), error)
 		&& WriteBytes(missions / (map.name + ".pass"), pass.data(), pass.size(), error)
