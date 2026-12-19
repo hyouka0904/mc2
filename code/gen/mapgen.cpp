@@ -547,7 +547,12 @@ struct Builder {
 	{
 		if ((int)m.units.size() >= kMaxEnemies)
 			return;
-		Point want = Offset(anchor, rng.range(-spread, spread), rng.range(-spread, spread));
+		// one draw per statement: the order of a call's arguments differs between
+		// compilers (gcc and MSVC take the last first, clang the first), and every
+		// machine must make the same map; this keeps the gcc / MSVC order
+		const int dc = rng.range(-spread, spread);
+		const int dr = rng.range(-spread, spread);
+		Point want = Offset(anchor, dr, dc);
 		Point at;
 		if (!NearestFree(reach, taken, want, 30, at))
 			return;
