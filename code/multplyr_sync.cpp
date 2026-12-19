@@ -495,7 +495,11 @@ long MultiPlayer::addScoreChunk (long commanderID, long score) {
 
 long MultiPlayer::addKillLossChunk (long killerCID, long loserCID, bool mech) {
 
-	// The host keeps the tallies; they travel in every mover update.
+	// The host keeps the tallies; they travel in every mover update. After
+	// the end they are final (the clients got them with END_MISSION) while
+	// the world goes on behind the results screen.
+	if (endMission)
+		return(0);
 	if ((killerCID >= 0) && (killerCID < MAX_MC_PLAYERS)) {
 		playerInfo[killerCID].kills++;
 		if (mech)
