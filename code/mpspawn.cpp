@@ -244,3 +244,23 @@ bool PickSpawnZones(const char* missionName, const char* const players, int numP
     fprintf(stderr, "\n");
     return true;
 }
+
+Stuff::Vector3D MPDropPosition(const Stuff::Vector3D* positions, long numPositions, long index)
+{
+    if (numPositions <= 0) {
+        Stuff::Vector3D none;
+        none.x = none.y = none.z = 0.f;
+        return none;
+    }
+    if (index < numPositions)
+        return positions[index];
+    // eight to a ring, 110 apart per ring, round the zone's positions in turn
+    const long extra = index - numPositions;
+    Stuff::Vector3D at = positions[extra % numPositions];
+    const long slot = extra / numPositions;
+    const float angle = (float)(slot % 8) * 0.785398163f + (float)(slot / 8) * 0.392699082f;
+    const float radius = 110.f * (float)(1 + slot / 8);
+    at.x += radius * cosf(angle);
+    at.y += radius * sinf(angle);
+    return at;
+}

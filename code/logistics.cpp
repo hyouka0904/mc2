@@ -71,6 +71,7 @@ extern CPrefs prefs;
 
 #include"missionresults.h"
 #include"paths.h"
+#include"mpspawn.h"
 #include"coop/coopconfig.h"
 
 extern bool quitGame;
@@ -614,8 +615,9 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 				strcpy(mechData.variantName, (*iter)->getName());
 				mechData.variantNum = (*iter)->getVariant()->getFileID();
 				mechData.cBills = (*iter)->getVariant()->getCost();
-				mechData.pos[0] = dropZoneList[dropZoneIndex].x;
-				mechData.pos[1] = dropZoneList[dropZoneIndex++].y;
+				Stuff::Vector3D dropAt = MPDropPosition(dropZoneList, mission->numDropPositions, dropZoneIndex++);
+				mechData.pos[0] = dropAt.x;
+				mechData.pos[1] = dropAt.y;
 				mechData.designerMech = (*iter)->getVariant()->isDesignerMech();
 				mechData.numComponents = (*iter)->getComponentCount();
 				if (mechData.numComponents > 50)

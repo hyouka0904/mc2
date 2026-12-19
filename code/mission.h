@@ -177,6 +177,9 @@ class Mission
 		// enemy force); the players' units are added after them
 		long							numPartMechs = 0;
 		long							numPartVehicles = 0;
+		// drop positions the map has for this player's zone (a co-op map
+		// has one per player; the other mechs stand around it)
+		long							numDropPositions = 0;
 
 
 		static bool						terminationCounterStarted;

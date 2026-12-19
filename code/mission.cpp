@@ -2864,6 +2864,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 	numPartMechs = curMech;
 	numPartVehicles = curVehicle;
+	numDropPositions = numDropZonePositions;
 
 #ifdef LAB_ONLY
 	x1=GetCycles();
