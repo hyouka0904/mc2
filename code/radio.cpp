@@ -133,6 +133,19 @@ void Radio::destroy (void)
 }
 		
 #define NO_PLAY			-1
+
+// Which wording a pilot uses comes from its own random numbers, not the
+// game's: whether a message plays at all depends on when the one before it
+// finished playing (the audio thread), so the game's random sequence
+// would follow the wall clock and the same orders would no longer give the
+// same game (replays, bots, M8 A7).
+static long RadioRandomNumber (long range)
+{
+	static unsigned long state = 12345;
+	state = state * 1103515245UL + 12345UL;
+	return (long)((state >> 16) & 0x7fff) % range;
+}
+
 //------------------------------------------------------------------------------------------
 long Radio::playMessage (RadioMessageType msgType)
 {
@@ -155,7 +168,7 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
 	
 	if (messageInfo[msgType].styleCount > 1)
 	{
-		roll = RandomNumber(100);	// choose which style of message to play
+		roll = RadioRandomNumber(100);	// choose which style of message to play
 		for (i=0; i<messageInfo[msgType].styleCount; i++)
 		{
 			dropOut += messageInfo[msgType].styleChance[i];
@@ -202,7 +215,7 @@ long i, roll, callsign, fragmentNum, dropOut = 0;
 	{
 		if (messageInfo[RADIO_CALLSIGN].styleCount > 1)
 		{
-			roll = RandomNumber(100);	// choose which style of message to play
+			roll = RadioRandomNumber(100);	// choose which style of message to play
 			for (i=0; i<messageInfo[RADIO_CALLSIGN].styleCount; i++)
 			{
 				dropOut += messageInfo[RADIO_CALLSIGN].styleChance[i];
