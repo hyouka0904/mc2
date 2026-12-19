@@ -1707,6 +1707,8 @@ void MultiPlayer::hostHandleJoinRequest (NETPLAYER sender, MCMSG_PlayerUpdate* m
 			sendMessage(sender, &update, sizeof(update), true);
 		}
 	// Everybody else learns about the new player from syncLobbyState().
+	// M6: the run at once (unchanged, it would only be resent every few seconds)
+	sendRunState(true);
 
 	char format[256];
 	char text[512];

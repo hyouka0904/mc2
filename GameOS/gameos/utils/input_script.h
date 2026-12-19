@@ -58,7 +58,12 @@ struct Event {
                         // among the script's waits (from 0)
     float value = 0;    // PadAxis
     std::string key;    // KeyDown / KeyUp; the text for Text and Wait
+    int optional = 0;   // 'button? <id>': the click's events share this number (from 1);
+                        // they are skipped when the button does not come within
+                        // kOptionalButtonFrames
 };
+
+const uint32_t kOptionalButtonFrames = 60;
 
 // Events are returned sorted by frame (stable for equal frames). On error
 // returns false and sets *error to "line N: reason".
@@ -91,6 +96,9 @@ private:
     size_t next_ = 0;
     uint32_t delay_ = 0;
     bool held_ = false;
+    size_t holdIndex_ = (size_t)-1;	// the optional button being waited for
+    uint32_t holdSince_ = 0;
+    int skip_ = 0;					// the optional click given up
 };
 
 } // namespace input_script

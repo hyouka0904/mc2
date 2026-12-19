@@ -508,6 +508,15 @@ bool MPParameterScreen::updateRunPanel()
     }
     if (pick < 0 || !coop::RunHostPick(mode, pick))
         return false;
+    // a curse may make the level harder: that is another map
+    const char* level = coop::RunRoomMap(mode);
+    if (strcmp(level, MPlayer->missionSettings.map) != 0)
+    {
+        snprintf(MPlayer->missionSettings.map, sizeof(MPlayer->missionSettings.map), "%s", level);
+        setMission(MPlayer->missionSettings.map, true);
+        printf("[run] room map %s\n", level);
+        fflush(stdout);
+    }
     soundSystem->playDigitalSample(LOG_SELECT);
     MPlayer->sendRunState(true);
     return true;

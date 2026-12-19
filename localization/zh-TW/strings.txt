@@ -2414,6 +2414,14 @@ IDS_RUNMOD_7	輕量彈藥
 IDS_RUNMOD_8	反應爐超載
 IDS_RUNMOD_9	重型裝甲殼
 IDS_RUNMOD_10	狙擊套件
+IDS_TUT_ROGUE_1	闖關：連續十關的生成地圖。房主保存這一輪，房間的地圖一定是下一關。輸掉一關這一輪就結束；房主下次開房可以接著打。
+IDS_TUT_ROGUE_2	金錢：每位玩家的錢各自帶到下一關：沒花完的錢、存活機甲依健康度換回的錢，加上過關獎金（擊殺、可選目標、沒損失機甲都會加）。
+IDS_TUT_ROGUE_3	商店：每一關有自己的機甲商店，越後面越容易出現稀有機甲。第 5、10 關比其他關難。
+IDS_TUT_ROGUE_4	協同：自己出擊的機甲有 2、3、4 台同標籤（Atlas：重裝＋指揮；Catapult：狙擊＋飛彈……）時，你的機甲得到加成。房間會顯示你目前的協同。
+IDS_TUT_ROGUE_5	改裝：房間的改裝商店每關出 3 個改裝。解鎖一次整輪都能用，選中後點自己的機甲裝上（每台一個，費用不退）。綠色只有好處，黃色和紅色有代價。
+IDS_TUT_ROGUE_6	詛咒：第 3、5、7、9 關前，房主從 3 組中選 1 組：我方的詛咒加上敵方的祝福，一直生效到這一輪結束。
+IDS_TUT_ROGUE_ASSAULT	突擊：摧毀敵方基地，再在時限內把所有存活機甲帶到撤離區。
+IDS_TUT_ROGUE_DEFENSE	防守：守住基地直到時間結束，不要失去總部。
 IDS_EN_LISTBOX_FONT	AgencyFB14.d3f
 IDS_EN_WEAPON_FONT	AgencyFB14.d3f
 IDS_EN_BUILDING_WEAPON_FONT	AgencyFB14.d3f

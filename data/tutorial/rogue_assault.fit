@@ -1,0 +1,69 @@
+FITini
+
+// Tutorial of the roguelike assault mode (ROADMAP M6 R9): shown in a rogue_assault room.
+// W = 0: the card shows in the middle.
+
+[Step0]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60362
+st Next = "click"
+
+[Step1]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60363
+st Next = "click"
+
+[Step2]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60364
+st Next = "click"
+
+[Step3]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60365
+st Next = "click"
+
+[Step4]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60366
+st Next = "click"
+
+[Step5]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60367
+st Next = "click"
+
+[Step6]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60368
+st Next = "click"
+
+FITend

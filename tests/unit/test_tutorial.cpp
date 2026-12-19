@@ -75,6 +75,19 @@ TEST(not_a_fit_file)
 	CHECK(!ParseTutorial(nullptr, 0, t));
 }
 
+TEST(shipped_rogue_tutorials)
+{
+	const std::string table = ReadRepoFile("res/strings/strings.res.h");
+	for (const char* name : {"data/tutorial/rogue_assault.fit", "data/tutorial/rogue_defense.fit"}) {
+		const std::string text = ReadRepoFile(name);
+		Tutorial t;
+		CHECK(ParseTutorial(text.data(), text.size(), t));
+		CHECK_EQ(t.count, 7);
+		for (int i = 0; i < t.count; ++i)
+			CHECK(table.find("= " + std::to_string(t.steps[i].textId) + ",") != std::string::npos);
+	}
+}
+
 TEST(shipped_coop_tutorial)
 {
 	const std::string text = ReadRepoFile("data/tutorial/coop.fit");

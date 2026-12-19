@@ -136,6 +136,12 @@ def button(frame, button_id):
     return ["%d button %d" % (frame - 10, button_id)]
 
 
+def optional_button(frame, button_id):
+    """Like button(), but given up after a while when the button does not
+    come (input script 'button?'): a fourth 'Mech that does not fit."""
+    return ["%d button? %d" % (frame - 10, button_id)]
+
+
 def wait(frame, text):
     """Hold the script at `frame` until the game prints a line with text."""
     return ["%d wait %s" % (frame, text)]

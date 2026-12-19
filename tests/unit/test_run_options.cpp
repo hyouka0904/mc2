@@ -317,6 +317,25 @@ TEST(input_script_holds_move_later_events_back)
     CHECK_EQ(p.take(15, test_ready).size(), (size_t)1);   // the key, 2 frames after the wait
 }
 
+TEST(input_script_optional_button_gives_up)
+{
+    std::vector<Event> ev;
+    REQUIRE(input_script::parse("5 button? 7\n30 key A\n", ev, nullptr));
+    REQUIRE(ev.size() == (size_t)5);
+    CHECK(ev[0].optional != 0 && ev[1].optional == ev[0].optional && ev[2].optional == ev[0].optional);
+    input_script::Player p(ev);
+    g_ready = false;
+    for (uint32_t f = 5; f < 5 + input_script::kOptionalButtonFrames; ++f)
+        CHECK(p.take(f, test_ready).empty());		// held for a while
+    // then the click is dropped, and the key comes as late as the hold was long
+    CHECK(p.take(5 + input_script::kOptionalButtonFrames, test_ready).empty());
+    const uint32_t keyAt = 30 + input_script::kOptionalButtonFrames;
+    CHECK(p.take(keyAt - 1, test_ready).empty());
+    const std::vector<Event> due = p.take(keyAt, test_ready);
+    REQUIRE(due.size() == (size_t)1);
+    CHECK(due[0].type == Type::KeyDown);
+}
+
 TEST(input_script_button_fills_in_its_position)
 {
     std::vector<Event> ev;

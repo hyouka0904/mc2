@@ -36,6 +36,7 @@ assertion, crash or translated file name.
 """
 
 import argparse
+import json
 import math
 import os
 import re
@@ -49,6 +50,7 @@ import mc2bot  # noqa: E402
 import run_net_test as rn  # noqa: E402
 from log_checks import SANITIZER_ERRORS, l10n_problems  # noqa: E402
 from run_screenshot_tests import start_xvfb  # noqa: E402
+from run_flow_tests import optional_button  # noqa: E402
 
 FORBIDDEN = ["STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation"] + list(SANITIZER_ERRORS)
 MECHS = 4                   # Catapults each player buys
@@ -60,12 +62,21 @@ CHUNK = 30                  # logic steps between the bots' looks
 
 
 def prepare_mechs(frame, n):
-    """Briefing -> buy n of the top 'mech -> deploy all -> a pilot each."""
+    """Briefing -> buy n of the top 'mech -> deploy all -> a pilot each.
+    Only the first of each is sure: a roguelike shop's top 'Mech may be so
+    heavy that fewer fit the drop (the others are given up, 'button?')."""
     actions = [rn.PREPARE_ID, rn.NEXT_ID, rn.PURCHASE_TAB_ID]
-    actions += [(619, 104), rn.BUY_ID] * n + [rn.NEXT_ID]
-    actions += [(625, 104), rn.ADD_ID] * n + [rn.NEXT_ID]
-    actions += [(635, 105), rn.ASSIGN_ID] * n + [rn.NEXT_ID]
-    return rn.run_actions(frame, tuple(actions)), frame + 100 * len(actions)
+    actions += [(619, 104), rn.BUY_ID] + [(619, 104), ("?", rn.BUY_ID)] * (n - 1) + [rn.NEXT_ID]
+    actions += [(625, 104), rn.ADD_ID] + [(625, 104), ("?", rn.ADD_ID)] * (n - 1) + [rn.NEXT_ID]
+    actions += [(635, 105), rn.ASSIGN_ID] + [(635, 105), ("?", rn.ASSIGN_ID)] * (n - 1) + [rn.NEXT_ID]
+    events = []
+    for i, action in enumerate(actions):
+        at = frame + 100 * i
+        if isinstance(action, tuple) and action[0] == "?":
+            events += optional_button(at, action[1])
+        else:
+            events += rn.run_actions(at, (action,))
+    return events, frame + 100 * len(actions)
 
 
 def connect(port, proc, deadline):
@@ -166,6 +177,7 @@ def play(players, deadline, problems):
     next_compare = COMPARE_EVERY_S
     suspect = []
     last_obs = {}
+    lost_at = None  # game time the host's units were all lost: the host ends the mission a moment later
 
     def chunk(p):
         p.client.step(CHUNK)
@@ -181,6 +193,12 @@ def play(players, deadline, problems):
         if host.info["scenario_time"] > MAX_GAME_S:
             problems.append("mission still running after %d game seconds" % MAX_GAME_S)
             return
+        if lost_at is not None:
+            # the end check runs every half second of real time: let it see the loss
+            if host.info["scenario_time"] - lost_at > 120:
+                problems.append("all the host's units were lost, and the mission went on")
+                return
+            continue
         for p in players:
             if not p.info["in_mission"]:
                 continue
@@ -189,7 +207,7 @@ def play(players, deadline, problems):
             p.note(obs)
             if not p.bot.think(obs) and p is host and len(players) == 1:
                 problems.append("all the host's units were lost")
-                return
+                lost_at = host.info["scenario_time"]
         if len(players) > 1 and host.info["scenario_time"] >= next_compare and len(last_obs) == len(players):
             # the two observations are a few frames apart: a change on its way
             # (an objective done in between) shows once; a real difference stays
@@ -324,7 +342,7 @@ def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout, capture
 def run_file(mode, seed, level, players):
     """A saved run on `level` with a curse choice due (code/coop/run.cpp RunSave)."""
     text = "FITini\n[Run]\nl Mode = %d\nul Seed = %d\nl Level = %d\nl Choosing = 1\n" % (mode, seed, level)
-    text += "l Offer0 = %d\nl Offer1 = %d\nl Offer2 = %d\nl Picks = 0\n" % (5 * 256 + 0, 0 * 256 + 2, 6 * 256 + 1)
+    text += "l Offer0 = %d\nl Offer1 = %d\nl Offer2 = %d\nl Picks = 0\n" % (5 * 256 + 4, 0 * 256 + 2, 6 * 256 + 1)
     for i, (name, money) in enumerate(players):
         text += "\n[Player%d]\nst Name = \"%s\"\nl Money = %d\n" % (i, name, money)
     return text + "\nFITend\n"
@@ -333,7 +351,7 @@ def run_file(mode, seed, level, players):
 def run_rogue(args, game_dir, n):
     """A roguelike run over args.levels levels; returns problems."""
     mode = {"assault": 2, "defense": 3}[args.rogue]
-    seed = 0x5eed0001
+    seed = int(args.seed, 16)
     out = os.path.abspath(os.path.join(args.out, "%dp" % n))
     os.makedirs(out, exist_ok=True)
     # MC2_RUN_MOD: every player unlocks the level's first mod and fits it on their first 'Mech (R5)
@@ -350,6 +368,7 @@ def run_rogue(args, game_dir, n):
     for level in range(first, first + args.levels):
         names = ["host%d" % level] + (["client%d" % level] if n > 1 else [])
         print("level %d" % level, flush=True)
+        started = time.time()
         p = run_game(game_dir, out, args.renderer, n, None, args.port + 10 * n, args.timeout, args.capture,
                      env=env, names=names, user_from=user_from, user_text=user_text)
         log = open(os.path.join(out, names[0], "game.log"), errors="replace").read()
@@ -365,8 +384,11 @@ def run_rogue(args, game_dir, n):
             if level == first:
                 want.append("[run] %s unlocks mod " % name)
         if level == first and first > 1:
-            # hit chance -8% for the players, enemy armor +15%: the host gives the units their multipliers
-            want += ["[run] picked curse 5, enemy blessing 0 (1 curses)", "[run] curses on "]
+            # hit chance -8% for the players (the host gives the units their multipliers); the
+            # enemy's blessing makes the level a step harder: the room changes to that map at once
+            want += ["[run] picked curse 5, enemy blessing 4 (1 curses)", "[run] curses on "]
+            if not re.search(r"\[run\] room map gen1_[xz][0-9a-f]{8}_%02d\n" % (first + 1), log):
+                p.append("the room did not change to the harder map after the curse choice")
         if level > first:
             want += ["[run] rogue_%s: carrying on, seed %08x, level %d" % (args.rogue, seed, level)]
             # every player brings what the last level left them
@@ -375,6 +397,13 @@ def run_rogue(args, game_dir, n):
             for name, money in re.findall(r", ([^,\n]+) (\d+)", ends[-1] if ends else ""):
                 want.append("[run] %s brings %s C-Bills" % (name, money))
         p += ["host log lacks %r" % w for w in want if w not in log]
+        if args.summary:
+            ends = re.findall(r"\[run\] level %d (won|lost)((?:, [^,\n]+ \d+)+)" % level, log)
+            money = [int(m) for m in re.findall(r" (\d+)(?=,|$)", ends[-1][1])] if ends else []
+            with open(args.summary, "a") as f:
+                f.write(json.dumps({"seed": args.seed, "players": n, "level": level,
+                                    "result": ends[-1][0] if ends else "none", "money": money,
+                                    "seconds": round(time.time() - started), "map": made_map(out, names[0])}) + "\n")
         if n > 1:
             clog = open(os.path.join(out, names[1], "game.log"), errors="replace").read()
             if "[run] host's run: level %d" % level not in clog:
@@ -400,6 +429,8 @@ def main():
     ap.add_argument("--rogue", choices=("assault", "defense"), help="play a roguelike run instead of --map")
     ap.add_argument("--levels", type=int, default=2, help="--rogue: levels to play")
     ap.add_argument("--start-level", type=int, help="--rogue: start from a saved run on this level")
+    ap.add_argument("--seed", default="5eed0001", help="--rogue: the run's seed (hex)")
+    ap.add_argument("--summary", help="--rogue: write each level's result here (JSON lines, scripts/rogue_sim.py)")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     counts = (1, 2) if args.players == "both" else (int(args.players),)

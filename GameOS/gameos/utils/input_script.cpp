@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "input_script.h"
+
+#include <cstdio>
 #include "gamepad_map.h"
 
 #include <algorithm>
@@ -146,14 +148,18 @@ bool parse(const std::string& text, std::vector<Event>& out, std::string* error)
                 return fail("expected 'buttons'");
             e.type = Type::ListButtons;
             events.push_back(e);
-        } else if (action == "button") {
+        } else if (action == "button" || action == "button?") {
             long id;
             if (tok.size() != 3 || !to_int(tok[2], 0, 0x7FFFFFFF, id))
                 return fail("expected 'button <id>'");
             e.type = Type::PointAtButton;
             e.button = (int)id;
+            static int optionals = 0;
+            if (action == "button?")
+                e.optional = ++optionals;
             events.push_back(e);
             Event press;
+            press.optional = e.optional;
             press.frame = e.frame + 10;
             press.type = Type::ButtonDown;
             events.push_back(press);
@@ -199,8 +205,25 @@ std::vector<Event> Player::take(uint32_t frame, Ready ready)
     held_ = false;
     while (next_ < events_.size() && events_[next_].frame + delay_ <= frame) {
         Event& e = events_[next_];
+        if (e.optional && e.optional == skip_) {	// the rest of a click given up
+            ++next_;
+            continue;
+        }
         if (e.type == Type::Wait || e.type == Type::PointAtButton) {
             if (ready && !ready(e)) {
+                if (e.optional) {
+                    if (holdIndex_ != next_) {
+                        holdIndex_ = next_;
+                        holdSince_ = frame;
+                    }
+                    if (frame - holdSince_ >= kOptionalButtonFrames) {
+                        fprintf(stderr, "[input] no button %d: skipped\n", e.button);
+                        skip_ = e.optional;
+                        delay_ = frame - e.frame;
+                        ++next_;
+                        continue;
+                    }
+                }
                 // held: everything after it moves back a frame
                 delay_ = frame - e.frame + 1;
                 held_ = true;
