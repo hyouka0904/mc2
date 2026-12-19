@@ -20,6 +20,7 @@
 #include"coop/coopmission.h"
 #include"replay.h"
 #include"coop/coopconfig.h"
+#include"coop/fog.h"
 #include"gen/genmap.h"
 #include<vector>
 
@@ -581,6 +582,7 @@ long Mission::update (void)
 			coop::UpdateUnitEffects(frameLength);	// new LAN modes (M2 S4)
 			coop::UpdateCoopMission();				// co-op maps (M3)
 			gen::TrackUnits();						// test aid (M4)
+			coop::FogUpdate();						// fog of war (M4 G9)
 		}
 
 		ProfileTime(MCTimeCraterUpdate,craterManager->update());
@@ -2885,6 +2887,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	}
 	else
 		coop::CoopMissionReset();
+	coop::FogBeginMission(missionFile);
 
 	loadProgress = 98.0f;
 
@@ -3277,6 +3280,7 @@ void Mission::destroy (bool initLogistics)
 	//
 	if (ObjectManager)
 	{
+		coop::FogEndMission();
 		ObjectManager->destroy();
 		coop::ResetModifiers();
 		delete ObjectManager;

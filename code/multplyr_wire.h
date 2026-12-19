@@ -181,6 +181,21 @@ typedef struct _NetObjectives {
 	NetObjectiveState	o[NET_MAX_OBJECTIVES];
 } NetObjectives;
 
+// MCMSG_FOG (M4 G9): host -> all, rows of a team's explored grid
+// (coop::FogGrid), one bit per terrain vertex: the rows that changed every
+// half second, and a few unchanged ones in turn so a client that came back
+// catches up. Only the host marks what is explored.
+#define NET_FOG_ROWS		16
+#define NET_FOG_ROW_BYTES	32		// 256 vertices
+typedef struct _NetFogRows {
+	unsigned char	type;				// MCMSG_FOG
+	unsigned char	team;
+	unsigned char	count;				// rows used
+	unsigned char	side;				// vertices per side - 1 (the grid's size check)
+	unsigned char	row[NET_FOG_ROWS];
+	unsigned char	bits[NET_FOG_ROWS][NET_FOG_ROW_BYTES];
+} NetFogRows;
+
 // MCMSG_REJOIN (F14): host -> a player who came back mid-mission, once that
 // player loaded the mission again. The game goes on meanwhile; the host
 // spreads the picture of the world over a few frames: BEGIN (clock and

@@ -64,6 +64,7 @@ set(SOURCES ${SOURCES}
     crater.cpp
     mapdata.cpp
     quad.cpp
+    terrfog.cpp
     terrain.cpp
     terrtxm.cpp
     terrtxm2.cpp

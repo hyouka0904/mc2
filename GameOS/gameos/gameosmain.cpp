@@ -601,6 +601,7 @@ int main(int argc, char** argv)
 		}
 		frameRate = 1e6f / (float)step_us;
 
+		const uint32_t first_frame = frame_number;
 		for (uint32_t step = 0; step < steps && !g_exit; ++step) {
 			++frame_number;
 			if (step > 0) {
@@ -626,12 +627,13 @@ int main(int argc, char** argv)
 		gos_RendererHandleEvents();
 
         graphics::make_current_context(ctx);
+        const uint32_t capture = run_opts.capture_in(first_frame, frame_number);
         if (run_opts.draw_captures_only)
-            gos_render::device()->setSkipDraws(!run_opts.should_capture(frame_number));
+            gos_render::device()->setSkipDraws(!capture);
         gos_ScriptNewFrame();
         draw_screen();
-        if (run_opts.should_capture(frame_number))
-            capture_frame(win, run_opts, frame_number);
+        if (capture)
+            capture_frame(win, run_opts, capture);
         graphics::swap_window(win);
 
         if (perf_csv) {

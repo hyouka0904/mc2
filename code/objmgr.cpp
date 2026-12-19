@@ -12,6 +12,7 @@
 //=============
 #ifndef MCLIB_H
 #include"mclib.h"
+#include"terrfog.h"
 #endif
 
 #ifndef DOBJMGR_H
@@ -1459,7 +1460,8 @@ void GameObjectManager::render (bool terrain, bool movers, bool other) {
 				for (long terrainObj = 0; terrainObj < numObjs; terrainObj++, objIndex++) 
 				{
 					if (objList[objIndex] &&
-						Terrain::objVertexActive[objList[objIndex]->getVertexNum()])
+						Terrain::objVertexActive[objList[objIndex]->getVertexNum()] &&
+						!TerrainFog::Hidden(objList[objIndex]->getVertexNum()))
 					{
 						objList[objIndex]->render();
 						if (MaxObjectsDrawn) 
@@ -1590,7 +1592,8 @@ void GameObjectManager::renderShadows (bool terrain, bool movers, bool other) {
 				for (long terrainObj = 0; terrainObj < numObjs; terrainObj++, objIndex++) 
 				{
 					if (objList[objIndex] &&
-						Terrain::objVertexActive[objList[objIndex]->getVertexNum()]) 
+						Terrain::objVertexActive[objList[objIndex]->getVertexNum()] &&
+						!TerrainFog::Hidden(objList[objIndex]->getVertexNum()))
 					{
 						objList[objIndex]->renderShadows();
 						if (MaxObjectsDrawn) {

@@ -101,6 +101,10 @@ struct Options {
     uint16_t bot_port = 0;          // -bot-port (0 = no bot interface)
 
     bool should_capture(uint32_t frame) const;
+    // a capture frame in (after, upto]: a drawn frame that ran several
+    // logic steps (bot lockstep) still takes the shot it stepped over
+    // returns that frame (it names the file), 0 for none
+    uint32_t capture_in(uint32_t after, uint32_t upto) const;
 };
 
 // Returns false and sets *error for malformed values. Unknown arguments are

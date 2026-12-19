@@ -94,6 +94,7 @@ struct gosBotObservation {
     std::vector<gosBotUnit> units;
     std::vector<gosBotObjective> objectives;
     std::vector<gosBotBuilding> buildings; // turrets, owned and capturable buildings
+    int32_t explored = -1;             // api 6: share of the map the team explored, in thousandths; -1 no fog of war
 };
 
 void gos_BotSetObserver(void (*fn)(const gosBotObserveRequest& req, gosBotObservation* out));

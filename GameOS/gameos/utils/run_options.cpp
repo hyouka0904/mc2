@@ -52,6 +52,12 @@ bool Options::should_capture(uint32_t frame) const
     return std::binary_search(capture_frames.begin(), capture_frames.end(), frame);
 }
 
+uint32_t Options::capture_in(uint32_t after, uint32_t upto) const
+{
+    auto it = std::upper_bound(capture_frames.begin(), capture_frames.end(), after);
+    return it != capture_frames.end() && *it <= upto ? *it : 0;
+}
+
 bool parse(int argc, const char* const* argv, Options& out, std::string* error)
 {
     auto fail = [&](const char* opt, const char* why) {

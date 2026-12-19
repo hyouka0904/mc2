@@ -111,6 +111,7 @@ message Observation {
   repeated Unit units = 9;
   repeated Objective objectives = 10;
   repeated Building buildings = 11; // turrets, owned and capturable buildings
+  int32 explored = 12;     // api 6: thousandths of the map the team explored (fog of war); -1 without fog
 }
 
 message Unit {

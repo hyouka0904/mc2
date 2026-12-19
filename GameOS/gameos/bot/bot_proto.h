@@ -14,7 +14,7 @@
 
 namespace bot_proto {
 
-const uint32_t kApiVersion = 5;
+const uint32_t kApiVersion = 6;
 const uint32_t kMaxGrid = 256;
 const uint32_t kMaxMessage = 1 << 20; // longer frames close the connection
 

@@ -36,6 +36,7 @@ class GameTacMap: public TacMap
 	void init( unsigned char* bitmapData, int dataSize );
 	void update(); // do not call these two functions from editor
 	void render();
+	void renderFog();	// M4 G9
 	
 	bool animate (long objectiveId, long nFlashes);
 

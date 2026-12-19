@@ -211,6 +211,7 @@ TEST(bot_proto_observation_round_trip)
     blip.team = 0;
     blip.contact = GOS_BOT_CONTACT_SENSOR;
     r.obs.units.push_back(blip);
+    r.obs.explored = 437;
     gosBotObjective o;
     o.title = "Destroy the turrets";
     o.primary = true;
@@ -250,6 +251,7 @@ TEST(bot_proto_observation_round_trip)
     CHECK(back.obs.objectives[0].primary && back.obs.objectives[0].status == 1);
     CHECK(back.obs.objectives[0].has_marker && back.obs.objectives[0].marker_x == 5.0f);
     CHECK(back.obs.objectives[0].targets == std::vector<uint32_t>({7u, 0x80000012u}));
+    CHECK_EQ(back.obs.explored, 437);
 }
 
 TEST(bot_proto_orders_and_buildings)

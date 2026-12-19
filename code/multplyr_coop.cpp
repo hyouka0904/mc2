@@ -3,6 +3,7 @@
 // share their preparation (NetLoadout) so the teammate panel can show it.
 // The original multiplayer game never sends or reads these messages.
 #include "coop/coopmission.h"
+#include "coop/fog.h"
 #include"mclib.h"
 #include"multplyr.h"
 #include"multplyr_wire.h"
@@ -318,4 +319,25 @@ void MultiPlayer::handleObjectives (NETPLAYER sender, const unsigned char* data,
 		if (msg.o[n].resolved)
 			o->ApplyHostStatus((objective_status_type)msg.o[n].status);
 	}
+}
+
+//---------------------------------------------------------------------------
+// Fog of war (M4 G9): the host's explored rows; see code/coop/fog.h.
+
+void MultiPlayer::sendFog (void) {
+
+	if (!isServer())
+		return;
+	NetFogRows msg;
+	while (coop::FogNextRows(msg))
+		sendMessage(0, &msg, sizeof(msg), true);
+}
+
+void MultiPlayer::handleFog (NETPLAYER sender, const unsigned char* data, int size) {
+
+	if (size < (int)sizeof(NetFogRows))
+		return;
+	NetFogRows msg;
+	memcpy(&msg, data, sizeof(msg));
+	coop::FogApplyRows(msg);
 }

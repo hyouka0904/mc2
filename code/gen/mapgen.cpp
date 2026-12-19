@@ -1548,6 +1548,7 @@ std::string FitFile(const GeneratedMap& m)
 	f.ks("GameMode", "coop");
 	f.ks("PurchaseFile", "coop01purchase");
 	f.kb("GeneratedMap", true);
+	f.kb("FogOfWar", true);  // M4 G9: generated maps always have fog of war
 	f.end();
 	f.block("Weather");
 	for (const char* l : {"ul MaxRainDrops = 0", "f StartingRainLevel = 0.000000", "l ChanceOfRain = 0", "f BaseLighteningChance = 0.000000"})

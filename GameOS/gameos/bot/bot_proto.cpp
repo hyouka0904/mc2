@@ -250,10 +250,12 @@ void encodeObservation(std::vector<uint8_t>& o, uint64_t tick, const gosBotObser
         putMessage(o, 10, encodeObjective(j));
     for (const gosBotBuilding& g : b.buildings)
         putMessage(o, 11, encodeBuilding(g));
+    putInt(o, 12, b.explored);
 }
 
 bool decodeObservation(const Field& f, uint64_t& tick, gosBotObservation& b) {
     b = gosBotObservation();
+    b.explored = 0; // proto3: an absent field is 0 (-1 is sent)
     b.team = 0;
     return forFields(f.data, f.size, [&](const Field& s) {
         switch (s.number) {
@@ -264,6 +266,7 @@ bool decodeObservation(const Field& f, uint64_t& tick, gosBotObservation& b) {
         case 5: b.map_y0 = fieldFloat(s); break;
         case 6: b.map_size = fieldFloat(s); break;
         case 7: b.grid = uint32_t(s.value); break;
+        case 12: b.explored = int32_t(s.value); break;
         case 8:
             if (s.wire == kLen && s.size % 4 == 0) {
                 for (size_t i = 0; i < s.size; i += 4) {

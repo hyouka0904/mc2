@@ -48,6 +48,7 @@ MECHS = 4                   # Catapults each player buys
 MAX_GAME_S = 1500           # the mission must be over by then (game seconds)
 COMPARE_EVERY_S = 60        # two players: compare the machines this often
 POSITION_TOLERANCE = 400.0  # a live unit's place on both machines (a few cells)
+EXPLORED_TOLERANCE = 15     # fog of war: thousandths (the client is up to half a second behind)
 CHUNK = 30                  # logic steps between the bots' looks
 
 
@@ -78,6 +79,9 @@ def compare(host_obs, client_obs, when):
     co = {o["title"]: o["status"] for o in client_obs["objectives"]}
     if ho != co:
         problems.append("%s: objectives differ: host %r, client %r" % (when, ho, co))
+    he, ce = host_obs.get("explored", 0), client_obs.get("explored", 0)
+    if abs(he - ce) > EXPLORED_TOLERANCE:
+        problems.append("%s: explored %d/1000 on the host, %d/1000 on the client" % (when, he, ce))
     hb = {b["id"]: b for b in host_obs["buildings"]}
     cb = {b["id"]: b for b in client_obs["buildings"]}
     for i in sorted(set(hb) & set(cb)):
@@ -198,6 +202,16 @@ def check_logs(out, names, nplayers, map_name, primaries):
             problems.append("a machine did not make the map: %r" % guids)
         elif len(set(guids.values())) > 1:
             problems.append("the machines made different maps: %r" % guids)
+        # fog of war: on, something explored, the same on every machine
+        ends = {}
+        for name in names:
+            log = open(os.path.join(out, name, "game.log"), errors="replace").read()
+            m = re.findall(r"\[fog\] mission end: explored (\d+)\.(\d)%", log)
+            ends[name] = int(m[-1][0]) * 10 + int(m[-1][1]) if m else None
+        if None in ends.values() or not all(ends.values()):
+            problems.append("fog of war: explored at the end %r" % ends)
+        elif max(ends.values()) - min(ends.values()) > EXPLORED_TOLERANCE:
+            problems.append("fog of war: the machines explored different shares %r" % ends)
     host_log = open(os.path.join(out, names[0], "game.log"), errors="replace").read()
     want = ["[coop] enemy force:", "for %d players" % nplayers,
             "[coop] result: success, objectives %d/%d" % (primaries, primaries)]
@@ -205,7 +219,7 @@ def check_logs(out, names, nplayers, map_name, primaries):
     return problems
 
 
-def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout):
+def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout, capture=None):
     """One game; returns problems."""
     problems = []
     primaries = 0
@@ -224,14 +238,14 @@ def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout):
         host_script += rn.button(start_at, rn.START_GAME_ID)
         env = {"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": map_name}
         host, _ = rn.start("host", host_script, 10 ** 7, game_dir, out, renderer, display, env,
-                           extra_args=["-bot-port", str(port + 1)], captures="99999999")
+                           extra_args=["-bot-port", str(port + 1)], captures=capture or "99999999")
         procs.append(host)
         clients.append(connect(port + 1, host, deadline))
         if nplayers > 1:
             client_prep, _ = prepare_mechs(2200, MECHS)
             client, _ = rn.start("client", rn.join_room_script() + client_prep, 10 ** 7, game_dir, out,
                                  renderer, display, {}, extra_args=["-bot-port", str(port + 2)],
-                                 captures="99999999")
+                                 captures=capture or "99999999")
             procs.append(client)
             clients.append(connect(port + 2, client, deadline))
         players = []
@@ -283,6 +297,7 @@ def main():
     ap.add_argument("--timeout", type=int, default=600, help="seconds per game")
     ap.add_argument("--players", default="both", choices=("1", "2", "both"))
     ap.add_argument("--map", default="coop01")
+    ap.add_argument("--capture", help="frames to screenshot (comma separated), into each game's folder")
     ap.add_argument("--port", type=int, default=29700, help="room port (bot ports follow it)")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
@@ -291,7 +306,8 @@ def main():
     for n in counts:
         out = os.path.abspath(os.path.join(args.out, "%dp" % n))
         os.makedirs(out, exist_ok=True)
-        problems = run_game(game_dir, out, args.renderer, n, args.map, args.port + 10 * n, args.timeout)
+        problems = run_game(game_dir, out, args.renderer, n, args.map, args.port + 10 * n, args.timeout,
+                            args.capture)
         for p in problems:
             print("  FAIL %s" % p)
         print("%d player(s): %s" % (n, "FAIL" if problems else "ok"), flush=True)

@@ -24,6 +24,7 @@
 #include "turret.h"
 #include "warrior.h"
 #include "coop/gamerules.h"
+#include "coop/fog.h"
 
 #include <algorithm>
 #include <cmath>
@@ -168,6 +169,7 @@ void observe(const gosBotObserveRequest& req, gosBotObservation* out)
 	TeamPtr team = (req.team >= 0 && req.team < Team::numTeams) ? Team::teams[req.team] : Team::home;
 	out->scenario_time = scenarioTime;
 	out->team = team ? team->getId() : -1;
+	out->explored = coop::FogExploredPermille(out->team);
 	if (land) {
 		out->map_x0 = Terrain::mapTopLeft3d.x;
 		out->map_y0 = Terrain::mapTopLeft3d.y;

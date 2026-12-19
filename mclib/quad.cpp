@@ -12,6 +12,7 @@
 // Include Files
 #ifndef QUAD_H
 #include"quad.h"
+#include"terrfog.h"
 #endif
 
 #ifndef VERTEX_H
@@ -1461,6 +1462,9 @@ void TerrainQuad::draw (void)
 			lightRGB0 = vertices[0]->pVertex->selected ? SELECTION_COLOR : lightRGB0;
 			lightRGB1 = vertices[1]->pVertex->selected ? SELECTION_COLOR : lightRGB1;
 			lightRGB2 = vertices[2]->pVertex->selected ? SELECTION_COLOR : lightRGB2;
+			lightRGB0 = TerrainFog::Apply(vertices[0]->vertexNum, lightRGB0);
+			lightRGB1 = TerrainFog::Apply(vertices[1]->vertexNum, lightRGB1);
+			lightRGB2 = TerrainFog::Apply(vertices[2]->vertexNum, lightRGB2);
 
 			gVertex[0].x		= vertices[0]->px;
 			gVertex[0].y		= vertices[0]->py;
@@ -1522,9 +1526,9 @@ void TerrainQuad::draw (void)
 						oVertex[2].v		= oldmaxV;
 
 						//Light the overlays!!
-						oVertex[0].argb		= vertices[0]->lightRGB;
-						oVertex[1].argb		= vertices[1]->lightRGB;
-						oVertex[2].argb		= vertices[2]->lightRGB;
+						oVertex[0].argb		= TerrainFog::Apply(vertices[0]->vertexNum, vertices[0]->lightRGB);
+						oVertex[1].argb		= TerrainFog::Apply(vertices[1]->vertexNum, vertices[1]->lightRGB);
+						oVertex[2].argb		= TerrainFog::Apply(vertices[2]->vertexNum, vertices[2]->lightRGB);
 						
 						mcTextureManager->addVertices(overlayHandle,oVertex,MC2_ISTERRAIN | MC2_DRAWALPHA | MC2_ISCRATERS);
 					}
@@ -1577,9 +1581,9 @@ void TerrainQuad::draw (void)
 						//Light the Detail Texture
 						if (Terrain::terrainTextures2)
 						{
-							sVertex[0].argb		= 
-							sVertex[1].argb		= 
-							sVertex[2].argb		= 0xffffffff;
+							sVertex[0].argb		= TerrainFog::Apply(vertices[0]->vertexNum, 0xffffffff);
+							sVertex[1].argb		= TerrainFog::Apply(vertices[1]->vertexNum, 0xffffffff);
+							sVertex[2].argb		= TerrainFog::Apply(vertices[2]->vertexNum, 0xffffffff);
 						}
 
 						mcTextureManager->addVertices(terrainDetailHandle,sVertex,MC2_ISTERRAIN | MC2_DRAWALPHA);	
@@ -1598,6 +1602,7 @@ void TerrainQuad::draw (void)
 				lightRGB3 = 0xffffffff;
 
 			lightRGB3 = vertices[3]->pVertex->selected ? SELECTION_COLOR : lightRGB3;
+			lightRGB3 = TerrainFog::Apply(vertices[3]->vertexNum, lightRGB3);
 
 			gVertex[1].x		= gVertex[2].x;	
 			gVertex[1].y		= gVertex[2].y;	
@@ -1651,9 +1656,9 @@ void TerrainQuad::draw (void)
 						oVertex[2].v		= oldmaxV;
 						
 						//Light the overlays!!
-						oVertex[0].argb		= vertices[0]->lightRGB;
-						oVertex[1].argb		= vertices[2]->lightRGB;
-						oVertex[2].argb		= vertices[3]->lightRGB;
+						oVertex[0].argb		= TerrainFog::Apply(vertices[0]->vertexNum, vertices[0]->lightRGB);
+						oVertex[1].argb		= TerrainFog::Apply(vertices[2]->vertexNum, vertices[2]->lightRGB);
+						oVertex[2].argb		= TerrainFog::Apply(vertices[3]->vertexNum, vertices[3]->lightRGB);
 
 						mcTextureManager->addVertices(overlayHandle,oVertex,MC2_ISTERRAIN | MC2_DRAWALPHA | MC2_ISCRATERS);
 					}
@@ -1706,9 +1711,9 @@ void TerrainQuad::draw (void)
 						//Light the Detail Texture
 						if (Terrain::terrainTextures2)
 						{
-							sVertex[0].argb		= 
-							sVertex[1].argb		= 
-							sVertex[2].argb		= 0xffffffff;
+							sVertex[0].argb		= TerrainFog::Apply(vertices[0]->vertexNum, 0xffffffff);
+							sVertex[1].argb		= TerrainFog::Apply(vertices[2]->vertexNum, 0xffffffff);
+							sVertex[2].argb		= TerrainFog::Apply(vertices[3]->vertexNum, 0xffffffff);
 						}
 
 						mcTextureManager->addVertices(terrainDetailHandle,sVertex,MC2_ISTERRAIN | MC2_DRAWALPHA);
@@ -1731,6 +1736,9 @@ void TerrainQuad::draw (void)
 			lightRGB0 = vertices[0]->pVertex->selected ? SELECTION_COLOR : lightRGB0;
 			lightRGB1 = vertices[1]->pVertex->selected ? SELECTION_COLOR : lightRGB1;
 			lightRGB3 = vertices[3]->pVertex->selected ? SELECTION_COLOR : lightRGB3;
+			lightRGB0 = TerrainFog::Apply(vertices[0]->vertexNum, lightRGB0);
+			lightRGB1 = TerrainFog::Apply(vertices[1]->vertexNum, lightRGB1);
+			lightRGB3 = TerrainFog::Apply(vertices[3]->vertexNum, lightRGB3);
 
 			gVertex[0].x		= vertices[0]->px;
 			gVertex[0].y		= vertices[0]->py;
@@ -1823,9 +1831,9 @@ void TerrainQuad::draw (void)
 						//Light the Detail Texture
 						if (Terrain::terrainTextures2)
 						{
-							sVertex[0].argb		= 
-							sVertex[1].argb		= 
-							sVertex[2].argb		= 0xffffffff;
+							sVertex[0].argb		= TerrainFog::Apply(vertices[0]->vertexNum, 0xffffffff);
+							sVertex[1].argb		= TerrainFog::Apply(vertices[1]->vertexNum, 0xffffffff);
+							sVertex[2].argb		= TerrainFog::Apply(vertices[3]->vertexNum, 0xffffffff);
 						}
 						mcTextureManager->addVertices(terrainDetailHandle,sVertex,MC2_ISTERRAIN | MC2_DRAWALPHA);
 					}
@@ -1846,9 +1854,9 @@ void TerrainQuad::draw (void)
 						oVertex[2].v		= oldmaxV;
 						
 						//Light the overlays!!
-						oVertex[0].argb		= vertices[0]->lightRGB;
-						oVertex[1].argb		= vertices[1]->lightRGB;
-						oVertex[2].argb		= vertices[3]->lightRGB;
+						oVertex[0].argb		= TerrainFog::Apply(vertices[0]->vertexNum, vertices[0]->lightRGB);
+						oVertex[1].argb		= TerrainFog::Apply(vertices[1]->vertexNum, vertices[1]->lightRGB);
+						oVertex[2].argb		= TerrainFog::Apply(vertices[3]->vertexNum, vertices[3]->lightRGB);
 
 						mcTextureManager->addVertices(overlayHandle,oVertex,MC2_ISTERRAIN | MC2_DRAWALPHA | MC2_ISCRATERS);
 					}
@@ -1865,6 +1873,7 @@ void TerrainQuad::draw (void)
 				lightRGB2 = 0xffffffff;
 
 			lightRGB2 = vertices[2]->pVertex->selected ? SELECTION_COLOR : lightRGB2;
+			lightRGB2 = TerrainFog::Apply(vertices[2]->vertexNum, lightRGB2);
 
 			gVertex[0].x		= gVertex[1].x;	
 			gVertex[0].y		= gVertex[1].y;	
@@ -1948,9 +1957,9 @@ void TerrainQuad::draw (void)
 						//Light the Detail Texture
 						if (Terrain::terrainTextures2)
 						{
-							sVertex[0].argb		= 
-							sVertex[1].argb		= 
-							sVertex[2].argb		= 0xffffffff;
+							sVertex[0].argb		= TerrainFog::Apply(vertices[1]->vertexNum, 0xffffffff);
+							sVertex[1].argb		= TerrainFog::Apply(vertices[2]->vertexNum, 0xffffffff);
+							sVertex[2].argb		= TerrainFog::Apply(vertices[3]->vertexNum, 0xffffffff);
 						}
 						mcTextureManager->addVertices(terrainDetailHandle,sVertex,MC2_ISTERRAIN | MC2_DRAWALPHA);
 					}
@@ -1971,9 +1980,9 @@ void TerrainQuad::draw (void)
 						oVertex[2].v		= oldmaxV;
 						
 						//Light the overlays!!
-						oVertex[0].argb		= vertices[1]->lightRGB;
-						oVertex[1].argb		= vertices[2]->lightRGB;
-						oVertex[2].argb		= vertices[3]->lightRGB;
+						oVertex[0].argb		= TerrainFog::Apply(vertices[1]->vertexNum, vertices[1]->lightRGB);
+						oVertex[1].argb		= TerrainFog::Apply(vertices[2]->vertexNum, vertices[2]->lightRGB);
+						oVertex[2].argb		= TerrainFog::Apply(vertices[3]->vertexNum, vertices[3]->lightRGB);
 
 						mcTextureManager->addVertices(overlayHandle,oVertex,MC2_ISTERRAIN | MC2_DRAWALPHA | MC2_ISCRATERS);
 					}

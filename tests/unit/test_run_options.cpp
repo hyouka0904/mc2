@@ -44,6 +44,9 @@ TEST(run_options_parses_deterministic_flags)
     CHECK_EQ(o.capture_frames[2], 900u);
     CHECK(o.should_capture(600));
     CHECK(!o.should_capture(601));
+    CHECK_EQ(o.capture_in(590, 650), 600u);
+    CHECK_EQ(o.capture_in(599, 600), 600u);
+    CHECK_EQ(o.capture_in(600, 650), 0u);
     CHECK(o.capture_dir == "/tmp/x");
     CHECK_EQ(o.exit_after_frame, 900u); // defaults to the last capture
 }

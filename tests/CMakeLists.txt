@@ -15,6 +15,7 @@
 #  unit_netlayout     LAN wire structures match the protocol stamp
 #  env_vars           every MC2_* variable is listed in gos_env.h and read through gos_Env
 #  unit_coopconfig    new LAN modes' settings (data/coop)
+#  unit_foggrid       fog of war grid: marking, rows for clients (M4 G9)
 #  unit_mapgen        map generator: 200 seeds pass, determinism, golden
 #  unit_modifiers     new LAN modes' stat multipliers and status effects
 #  translations       every language pack: language.ini, names, placeholders, file names
@@ -187,6 +188,10 @@ mc2_add_unit_test(unit_savelayout
 mc2_add_unit_test(unit_netlayout
     SOURCES unit/test_netlayout.cpp unit/savelayout_stubs.cpp ${CMAKE_SOURCE_DIR}/code/netlayout.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/code)
+
+mc2_add_unit_test(unit_foggrid
+    SOURCES unit/test_foggrid.cpp ${CMAKE_SOURCE_DIR}/code/coop/foggrid.cpp
+    INCLUDES ${CMAKE_SOURCE_DIR}/code/coop)
 
 mc2_add_unit_test(unit_coopconfig
     SOURCES unit/test_coopconfig.cpp ${CMAKE_SOURCE_DIR}/code/coop/coopconfig.cpp

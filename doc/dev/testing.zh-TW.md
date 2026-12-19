@@ -24,6 +24,7 @@ ctest --test-dir build --output-on-failure
 | `unit_update` | 版本檢查，見[版本檢查](updates-saves.zh-TW.md#版本檢查) |
 | `unit_savelayout` | 快速存檔寫入的資料結構大小，見[存檔相容性](updates-saves.zh-TW.md#存檔相容性) |
 | `unit_netlayout` | 聯機訊息與封包結構的大小和協定 stamp 相符 |
+| `unit_foggrid` | 戰爭迷霧格（M4 G9）：感測器圓、`MCMSG_FOG` 的列打包、探索千分比 |
 | `translations` | 每個語言包 `localization/<代碼>/`：`language.ini` 的代碼和資料夾同名；`strings.txt` 每個名稱都存在且有英文原文、沒有重複、printf 佔位符一致，原文是檔名（例如字型 `AgencyFB11.d3f`）的字串只能譯成 ASCII 檔名（`scripts/check_translations.py`） |
 | `render_isolation` | 檢查 OpenGL 只出現在 `GameOS/gameos/render/gl/` |
 | `shader_validation` | 以 glslangValidator 離線編譯並連結所有著色器變體（與執行時相同的 `#version 420`、`ALPHA_TEST` 定義與 `#include` 展開），不需要 GPU；未安裝 `glslang-tools` 時略過 |
@@ -112,7 +113,7 @@ SDL3 GPU 後端在沒有 GPU 的環境使用 Mesa 的軟體 Vulkan（lavapipe）
 | `-datapath <dir>` | 指定遊戲目錄（含 `data/` 的目錄） |
 | `-version` | 顯示版本後結束 |
 | `-genmap <種子> <關卡> <assault|defense> <資料夾>` | 把生成地圖 `gen1_...`（M4，`code/gen/mapgen.*`）和 512 像素俯視預覽 `<名稱>.preview.tga` 寫到 `<資料夾>`，印出摘要後結束。遊戲第一次讀這張地圖的任何檔案時也會自己生成（使用者資料夾 `generated/`） |
-| （e2e `gen-bot`、`gen-bot-defense`） | `run_coop_bot_test.py --map gen1_...`：腳本玩家打完生成的攻堅地圖（單人和雙人）和防守地圖；必要目標從觀察資料取（api 5 的目標帶 `targets`，即條件指到的單位和建築的監看編號），攻堅地圖最後一個必須是撤離，每台機器記錄的 `[gen] made ... guid` 必須相同 |
+| （e2e `gen-bot`、`gen-bot-defense`） | `run_coop_bot_test.py --map gen1_...`：腳本玩家打完生成的攻堅地圖（單人和雙人）和防守地圖；必要目標從觀察資料取（api 5 的目標帶 `targets`，即條件指到的單位和建築的監看編號），攻堅地圖最後一個必須是撤離，每台機器記錄的 `[gen] made ... guid` 必須相同。生成地圖有戰爭迷霧（M4 G9）：每台機器的 `[fog] mission end: explored` 要大於 0、主客端相差不超過 1.5%，每 30 秒的探索比例也要一致（api 6 的觀察資料有 `explored`，千分比）。`--capture 9000,16000` 存下每台機器那幾幀（lockstep 一次跑多步時跨過的幀也會拍） |
 | `-mods <dir>` / `-modpack <file>` | 啟用 Mod / Modpack（見 [doc/modding.zh-TW.md](../modding.zh-TW.md)） |
 | `-windowed` | 忽略遊戲的全螢幕設定，一律以視窗執行（全螢幕行為取決於視窗管理員，會讓截圖因環境而異） |
 | `-shader-reload` | 開發用：著色器原始碼變更時在遊戲中重新編譯（每半秒檢查一次，預設關閉） |

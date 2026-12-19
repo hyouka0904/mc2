@@ -5,6 +5,7 @@ gameTacMap.cpp			: Implementation of the gameTacMap component.
 //===========================================================================//
 \*************************************************************************************************/
 
+#include "terrfog.h"
 #include"gametacmap.h"
 #include"team.h"
 #include"comndr.h"
@@ -130,6 +131,49 @@ bool GameTacMap::animate (long objectiveId, long nFlashes)
 	return false;
 }
 
+// Fog of war (M4 G9): darken the map where the terrain is dark, from the
+// same per-vertex brightness (mclib/terrfog.h), on a coarse grid.
+void GameTacMap::renderFog()
+{
+	if (!TerrainFog::shade || (TerrainFog::side < 2))
+		return;
+	const int n = 40;
+	const long side = TerrainFog::side;
+	static gos_VERTEX tris[n * n * 6]; // gos_DrawQuads draws nothing here
+	int used = 0;
+	auto alphaAt = [&](int gx, int gy) -> DWORD {
+		const long vx = (gx * (side - 1)) / n, vy = (gy * (side - 1)) / n;
+		return 255 - TerrainFog::shade[vy * side + vx];
+	};
+	for (int gy = 0; gy < n; gy++)
+		for (int gx = 0; gx < n; gx++) {
+			const DWORD a[4] = {alphaAt(gx, gy), alphaAt(gx + 1, gy), alphaAt(gx + 1, gy + 1), alphaAt(gx, gy + 1)};
+			if (!(a[0] | a[1] | a[2] | a[3]))
+				continue;
+			const float xs[4] = {(float)gx, (float)(gx + 1), (float)(gx + 1), (float)gx};
+			const float ys[4] = {(float)gy, (float)gy, (float)(gy + 1), (float)(gy + 1)};
+			static const int order[6] = {0, 1, 2, 0, 2, 3};
+			for (int o = 0; o < 6; o++) {
+				const int k = order[o];
+				gos_VERTEX& v = tris[used++];
+				v.x = left + (right - left) * xs[k] / n;
+				v.y = top + (bottom - top) * ys[k] / n;
+				v.z = 0.0f;
+				v.rhw = 1.0f;
+				v.u = v.v = 0.0f;
+				v.argb = a[k] << 24;
+				v.frgb = 0;
+			}
+		}
+	if (!used)
+		return;
+	gos_SetRenderState( gos_State_Texture, 0 );
+	gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_AlphaInvAlpha );
+	gos_SetRenderState( gos_State_ShadeMode, gos_ShadeGouraud );
+	gos_DrawTriangles( tris, used );
+	gos_SetRenderState( gos_State_AlphaMode, gos_Alpha_OneZero );
+}
+
 void GameTacMap::render()
 {
 	if (turn < 2)		//Terrain not setup yet.  Left,Right,Top,Bottom are poopy!
@@ -173,6 +217,8 @@ void GameTacMap::render()
 	
 	gos_DrawTriangles( corners, 3 );
 	gos_DrawTriangles( &corners[1], 3 );
+
+	renderFog();
 
 
 	Stuff::Vector2DOf<long> screen;

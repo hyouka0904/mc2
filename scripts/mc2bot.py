@@ -28,7 +28,7 @@ import socket
 import struct
 import sys
 
-API_VERSION = 5
+API_VERSION = 6
 
 # Request oneof field numbers
 PING, GET_INFO, STEP, RESUME, QUIT, GET_OBSERVATION, SEND_ORDERS = 2, 3, 4, 5, 6, 7, 8
@@ -132,7 +132,7 @@ BUILDING = {1: ("id", "u"), 2: ("team", "i"), 3: ("name", "s"), 4: ("kind", "u")
 OBSERVATION = {1: ("tick", "u"), 2: ("scenario_time", "f"), 3: ("team", "i"), 4: ("map_x0", "f"),
                5: ("map_y0", "f"), 6: ("map_size", "f"), 7: ("grid", "u"), 8: ("heights", "pf"),
                9: ("units", ("r", UNIT)), 10: ("objectives", ("r", OBJECTIVE)),
-               11: ("buildings", ("r", BUILDING))}
+               11: ("buildings", ("r", BUILDING)), 12: ("explored", "i")}
 
 
 def _len_field(number, body):
