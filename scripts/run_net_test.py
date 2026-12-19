@@ -887,6 +887,8 @@ def check_coop(host_dir, client_dir):
     return problems
 
 
+TEST_SUPPLY_S = 60  # mission second of the ammo scenario's refill
+
 def load_ammo(path):
     """Ammo per second and unit (the 9th field of the state file)."""
     ammo = defaultdict(dict)
@@ -924,9 +926,10 @@ def check_ammo(host_dir, client_dir):
             problems.append("client ammo at %d is no recent host value: %s" %
                             (s, ["%d: client %d, host %d" % (u, c[s][u], h[s][u]) for u in diff]))
             break
-    # the refill at 80 s: some unit has more ammo afterwards than before
-    before = [s for s in common if s < 80]
-    after = [s for s in common if s >= 85]
+    # the refill (MC2_COOP_TEST_SUPPLY): some unit has more ammo a few
+    # seconds afterwards, on the client, than just before on the host
+    before = [s for s in common if s < TEST_SUPPLY_S]
+    after = [s for s in common if s >= TEST_SUPPLY_S + 2]
     if before and after:
         b, a = h[before[-1]], c[after[0]]
         if not any(a.get(u, 0) > v for u, v in b.items()):
@@ -1388,7 +1391,7 @@ def main():
         else:
             env = {"MC2_NET_TEST_CHARGE": "1"}
             if args.scenario == "ammo":
-                env.update({"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_SUPPLY": "60"})
+                env.update({"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_SUPPLY": str(TEST_SUPPLY_S)})
             if args.scenario == "groupspeed":
                 env = {"MC2_GAME_MODE": "coop", "MC2_TRACK_UNITS": "1"}
             if args.scenario == "mission":
