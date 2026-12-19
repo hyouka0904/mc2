@@ -20,6 +20,13 @@ Each second (step_chunk game logic steps) it looks at what its team sees:
   objective is still open, the enemy's other buildings with that name are
   next ("destroy both turret generators" marks only one); a marker with no
   building is a place to go to (extraction);
+- a primary objective the game decides itself with no marker (a flag, no
+  targets; M5) is worked on through the open optional objectives with
+  markers, nearest first (salvage wrecks, recon survey points), then by
+  sweeping the map (recon);
+- an allied convoy (units of the team under the allied commander, M5
+  escort) is guarded: enemies near it are fought, else the units keep a
+  little ahead of its lead vehicle on the way to the marker;
 - with every primary done or none open, the units gather at the last marker.
 
 Use: CoopBot(client, commander).play(until) from a test script; the bot
@@ -35,6 +42,11 @@ NEAR_MARKER = 700.0      # a building this close to an objective marker belongs 
 FIGHT_RANGE = 650.0      # enemy units this close to one of ours are fought
 KEEP_FIGHT_RANGE = 1000.0  # ... and the one being fought until it is this far
 REISSUE_STEPS = 300      # a move order is given again after this many steps
+ALLY_COMMANDER = 6       # code/coop/coopmission.h kAllyCommander (the escorted convoy)
+CONVOY_LEAD = 300.0      # the units keep this far ahead of the convoy
+SWEEP_GRID = 4           # a mapping objective with nothing else to go to: visit an n x n grid
+SWEEP_REACHED = 450.0    # a grid point this close to one of ours counts as seen
+SWEEP_GIVE_UP = 3600     # steps spent heading for one grid point before it is skipped
 VERBOSE = bool(os.environ.get("COOP_BOT_VERBOSE"))  # log every order
 
 
@@ -54,6 +66,8 @@ class CoopBot:
         self.last_marker = None
         self.objectives_seen = {}
         self.fight_target = None  # id of the enemy unit being fought
+        self.swept = set()       # grid points seen (mapping objectives)
+        self.sweep_goal = None   # (point, tick started)
 
     # ------------------------------------------------------------ looking
     def mine(self, obs):
@@ -64,6 +78,10 @@ class CoopBot:
         return [u for u in obs["units"] if u.get("team", -1) not in (obs["team"], -1) and
                 u.get("contact", 0) in (mc2bot.CONTACT_SENSOR, mc2bot.CONTACT_VISUAL) and
                 not u.get("destroyed") and not u.get("disabled")]
+
+    def convoy(self, obs):
+        return [u for u in obs["units"] if u.get("commander", -1) == ALLY_COMMANDER and
+                u.get("team", -1) == obs["team"] and not u.get("destroyed") and not u.get("disabled")]
 
     def note_objectives(self, obs):
         for o in obs.get("objectives", []):
@@ -107,13 +125,31 @@ class CoopBot:
         enemy_buildings = [b for b in obs.get("buildings", []) if not b.get("destroyed") and
                            b.get("team", -1) != obs["team"]]
         for o in obs.get("objectives", []):
-            if not o.get("primary") or o.get("status", 0) != 0 or not o.get("has_marker"):
+            if not o.get("primary") or o.get("status", 0) != 0:
+                continue
+            if not o.get("has_marker"):
+                if o.get("targets"):
+                    continue
+                extra = self.optional_marker(obs, center) or self.sweep_point(obs, units, center)
+                if extra:
+                    return mc2bot.MOVE, 0, extra
                 continue
             marker = (o["marker_x"], o["marker_y"])
             self.last_marker = marker
             goal = self.target_of(obs, o, center)
             if goal:
                 return goal
+            if not o.get("targets"):
+                convoy = self.convoy(obs)
+                if convoy:
+                    # escort: ahead of the vehicle nearest the goal
+                    lead = min(convoy, key=lambda u: dist((u["x"], u["y"]), marker))
+                    d = dist((lead["x"], lead["y"]), marker)
+                    if d < 1.0:
+                        return mc2bot.MOVE, 0, marker
+                    k = min(1.0, CONVOY_LEAD / d)
+                    return mc2bot.MOVE, 0, (lead["x"] + (marker[0] - lead["x"]) * k,
+                                            lead["y"] + (marker[1] - lead["y"]) * k)
             name = self.objective_building.get(o["title"])
             if name is None:
                 every = [b for b in obs.get("buildings", []) if b.get("kind") == 1 and
@@ -131,6 +167,34 @@ class CoopBot:
                 return mc2bot.ATTACK, b["id"], (b["x"], b["y"])
             return mc2bot.MOVE, 0, marker
         return (mc2bot.MOVE, 0, self.last_marker) if self.last_marker else None
+
+    def optional_marker(self, obs, center):
+        """The nearest marker of an open optional objective, or None."""
+        spots = [(o["marker_x"], o["marker_y"]) for o in obs.get("objectives", [])
+                 if not o.get("primary") and o.get("status", 0) == 0 and o.get("has_marker")]
+        return min(spots, key=lambda p: dist(p, center)) if spots else None
+
+    def sweep_point(self, obs, units, center):
+        """The nearest grid point not yet seen, for an objective that is
+        about mapping the area (recon: no marker, no targets)."""
+        if obs.get("explored", -1) < 0 or not obs.get("map_size"):
+            return None
+        size, x0, y0 = obs["map_size"], obs["map_x0"], obs["map_y0"]
+        step = size / SWEEP_GRID
+        points = [(x0 + (i + 0.5) * step, y0 - (j + 0.5) * step)
+                  for i in range(SWEEP_GRID) for j in range(SWEEP_GRID)]
+        for p in points:
+            if any(dist(p, (u["x"], u["y"])) < SWEEP_REACHED for u in units):
+                self.swept.add(p)
+        if self.sweep_goal and obs["tick"] - self.sweep_goal[1] > SWEEP_GIVE_UP:
+            self.swept.add(self.sweep_goal[0])  # cannot get there
+        left = [p for p in points if p not in self.swept]
+        if not left:
+            return None
+        goal = min(left, key=lambda p: dist(p, center))
+        if not self.sweep_goal or self.sweep_goal[0] != goal:
+            self.sweep_goal = (goal, obs["tick"])
+        return goal
 
     def target_of(self, obs, o, center):
         """(kind, id, point) from the objective's own targets, or None."""
@@ -171,8 +235,11 @@ class CoopBot:
             return min(dist((e["x"], e["y"]), (u["x"], u["y"])) for u in units)
         # the enemy being fought stays the target while it is a bit farther
         # than FIGHT_RANGE: switching back and forth stops the shooting
+        guarded = units + self.convoy(obs)
+        def nearest_guarded(e):
+            return min(dist((e["x"], e["y"]), (u["x"], u["y"])) for u in guarded)
         held = [e for e in foes if e["id"] == self.fight_target and nearest_own(e) < KEEP_FIGHT_RANGE]
-        close = held or [e for e in foes if nearest_own(e) < FIGHT_RANGE]
+        close = held or [e for e in foes if nearest_guarded(e) < FIGHT_RANGE]
         if close:
             center = (sum(u["x"] for u in units) / len(units), sum(u["y"] for u in units) / len(units))
             e = min(close, key=lambda e: dist((e["x"], e["y"]), center))

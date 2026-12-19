@@ -21,6 +21,7 @@
 #include"replay.h"
 #include"coop/coopconfig.h"
 #include"coop/fog.h"
+#include"coop/coopgoals.h"
 #include"gen/genmap.h"
 #include<vector>
 
@@ -583,6 +584,7 @@ long Mission::update (void)
 			coop::UpdateCoopMission();				// co-op maps (M3)
 			gen::TrackUnits();						// test aid (M4)
 			coop::FogUpdate();						// fog of war (M4 G9)
+			coop::UpdateGoals();					// escort, salvage, recon (M5)
 		}
 
 		ProfileTime(MCTimeCraterUpdate,craterManager->update());
@@ -2020,6 +2022,15 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	}
 
 	coop::SetEnemyTeamActive(coopEnemies);
+	{
+		long playersTeam = 0;
+		for (long i = 0; i < MAX_MC_PLAYERS; i++)
+			if (commandersToLoad[i][0] > -1) {
+				playersTeam = commandersToLoad[i][1];
+				break;
+			}
+		coop::SetPlayersTeam(playersTeam);
+	}
 
 	if (!dropZoneList) {
 		result = missionFile->seekBlock("Multiplayer");
@@ -2148,8 +2159,10 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		for (long i = 0; i <= maxCommanderID; i++)
 			if (MPlayer->playerInfo[i].commanderID > -1)
 				Commander::commanders[MPlayer->playerInfo[i].commanderID]->setTeam(Team::teams[MPlayer->playerInfo[i].team]);
-		if (coopEnemies)
+		if (coopEnemies) {
 			Commander::commanders[coop::kEnemyCommander]->setTeam(Team::teams[coop::kEnemyTeam]);
+			Commander::commanders[coop::kAllyCommander]->setTeam(Team::teams[coop::PlayersTeam()]);
+		}
 		}
 	else {
 		Team::home = Team::teams[0];
@@ -2716,8 +2729,17 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 				long tier = 1;
 				if (missionFile->readIdLong("CoopTier", tier) != NO_ERR)
 					tier = 1;
+				long ally = 0;
+				if (missionFile->readIdLong("CoopAlly", ally) != NO_ERR)
+					ally = 0;
 				// a team holds at most MAX_MOVERS_PER_TEAM units (Team::roster)
-				if (!playerPart && coop::EnemyPartLoads(tier, coopPlayers)
+				if (!playerPart && ally && coop::EnemyPartLoads(tier, coopPlayers)) {
+					// M5: the players' side, run by the host (an escorted convoy)
+					coopEnemyPart[i] = 1;
+					parts[i].commanderID = coop::kAllyCommander;
+					parts[i].teamId = coop::PlayersTeam();
+				}
+				else if (!playerPart && coop::EnemyPartLoads(tier, coopPlayers)
 					&& (coopEnemyParts < MAX_MOVERS_PER_TEAM)) {
 					coopEnemyParts++;
 					coopEnemyPart[i] = 1;
@@ -2888,6 +2910,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	else
 		coop::CoopMissionReset();
 	coop::FogBeginMission(missionFile);
+	coop::GoalsLoad(missionFile);	// escort, salvage, recon (M5)
 
 	loadProgress = 98.0f;
 
@@ -2959,8 +2982,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		char headingStr[128];
 		
 		long groupCommander = commandersToLoad[curCommanderId][0];
-		if (coopEnemies && (curCommanderId == coop::kEnemyCommander))
-			groupCommander = coop::kEnemyCommander;	// M3: the map's enemy groups
+		if (coopEnemies && ((curCommanderId == coop::kEnemyCommander) || (curCommanderId == coop::kAllyCommander)))
+			groupCommander = curCommanderId;	// M3/M5: the map's enemy and allied groups
 		if (groupCommander == -1)
 			continue;
 
@@ -3281,6 +3304,7 @@ void Mission::destroy (bool initLogistics)
 	if (ObjectManager)
 	{
 		coop::FogEndMission();
+		coop::GoalsReset();
 		ObjectManager->destroy();
 		coop::ResetModifiers();
 		delete ObjectManager;

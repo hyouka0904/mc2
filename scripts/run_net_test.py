@@ -272,7 +272,7 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
         with open(os.path.join(game_dir, "minprefs.cfg"), newline="") as f:
             prefs = f.read()
         if not tutorials:
-            prefs = prefs.replace("b Tutorials = TRUE\r\n", "b Tutorials = TRUE\r\nl ModeTutorialsOff = 30\r\n")
+            prefs = prefs.replace("b Tutorials = TRUE\r\n", "b Tutorials = TRUE\r\nl ModeTutorialsOff = 254\r\n")  # every mode and M5 mission
         if RUN["language"] and name.startswith(RUN["language_games"]):
             # pilots talk with their picture or video: the lookup by name runs
             prefs = re.sub(r"b PilotVideos = \w+", "b PilotVideos = true", prefs)
@@ -1132,7 +1132,9 @@ def run_tutorial(game_dir, out, renderer, display, deadline):
     a: the question, Yes, cards (Enter, a click), Esc skips; the Tutorial
        button starts it again, Esc
     b: the question, Don't ask again (kept in options.cfg)
-    c: b's user data, a restart: no question"""
+    c: b's user data, a restart: no question
+    d: a co-op room on a generated escort map (M5 K4): the escort mission's
+       own cards, Yes, Enter through all four"""
     problems = []
     env = {"MC2_GAME_MODE": "coop"}
     runs = (
@@ -1141,6 +1143,8 @@ def run_tutorial(game_dir, out, renderer, display, deadline):
          ["2000 key Escape"], 2200, "1400,1550,1650,1750,1850,1950,2100", None),
         ("tutorial_b", host_room_script() + button(1450, TUTORIAL_NEVER_ID), 1700, "1400,1550", None),
         ("tutorial_c", host_room_script(), 1700, "1550", "tutorial_b"),
+        ("tutorial_d", host_room_script() + button(1450, TUTORIAL_YES_ID) +
+         ["%d key Return" % f for f in (1600, 1650, 1700, 1750)], 1900, "1550", None),
     )
     logs = {}
 
@@ -1162,7 +1166,8 @@ def run_tutorial(game_dir, out, renderer, display, deadline):
             for run in started:
                 finish(*run)
             started = []
-        proc, work = start(name, script, frames, game_dir, out, renderer, display, env,
+        run_env = dict(env, MC2_NET_TEST_MAP="gen1_e00000002_03") if name == "tutorial_d" else env
+        proc, work = start(name, script, frames, game_dir, out, renderer, display, run_env,
                            captures=captures, tutorials=True, user_from=user_from,
                            port=other_port() if started else None)
         started.append((name, proc, work))
@@ -1173,6 +1178,10 @@ def run_tutorial(game_dir, out, renderer, display, deadline):
             "[tutorial] coop skipped"]
     if logs["tutorial_a"] != want:
         problems.append("run a: tutorial log %s, expected %s" % (logs["tutorial_a"], want))
+    want_d = ["[tutorial] ask escort"] + ["[tutorial] escort step %d/4" % i for i in range(1, 5)] + \
+        ["[tutorial] escort done"]
+    if logs["tutorial_d"] != want_d:
+        problems.append("run d: tutorial log %s, expected %s" % (logs["tutorial_d"], want_d))
     if logs["tutorial_b"] != ["[tutorial] ask coop", "[tutorial] coop never ask again"]:
         problems.append("run b: tutorial log %s" % logs["tutorial_b"])
     cfg = open(os.path.join(out, "tutorial_b", "User Data", "MechCommander2", "options.cfg"),

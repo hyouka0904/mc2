@@ -22,6 +22,9 @@ namespace gen {
 enum MapMode {
 	MAP_ASSAULT = 0,	// destroy targets (and a commander), then extraction
 	MAP_DEFENSE = 1,	// hold the base against waves until the time is up
+	MAP_ESCORT = 2,		// M5 K1: bring a convoy along the road to the depot
+	MAP_SALVAGE = 3,	// M5 K2: recover disabled mechs, then extraction
+	MAP_RECON = 4,		// M5 K3: map a share of the area in time, then extraction
 	NUM_MAP_MODES
 };
 
@@ -41,7 +44,8 @@ struct MapSpec {
 };
 
 // Map names: "gen1_<mode letter><seed, 8 hex digits>_<difficulty, 2 digits>",
-// for example gen1_a0000002a_03 (17 characters; the room allows 24).
+// for example gen1_a0000002a_03 (17 characters; the room allows 24). Mode
+// letters: a assault, d defense, e escort, s salvage, r recon.
 std::string MapName(const MapSpec& spec);
 bool ParseMapName(const char* name, MapSpec& spec);
 
@@ -53,6 +57,7 @@ const int kHalf = kSide * kWorldPerVertex / 2;	// the map spans -kHalf..kHalf
 const int kColorMapSide = 1536;		// 12.8 pixels per vertex, as the originals
 const int kTacMapSide = 128;
 const int kEnemyTeam = 7;			// code/coop/coopmission.h
+const int kAllyCommander = 6;		// code/coop/coopmission.h
 const int kPlayerSlots = 4;
 
 struct Point {
@@ -80,10 +85,12 @@ struct Unit {
 	Point		target;				// CoopWave: where it goes
 	bool		mech = false;
 	bool		elite = false;
+	bool		ally = false;			// M5: the players' side, run by the host (the convoy)
+	bool		wreck = false;			// M5: starts disabled, to be recovered
 };
 
 struct Condition {
-	enum Kind { DESTROY_STRUCTURE, DESTROY_UNIT, MOVE_MECHS_TO_AREA, FLAG_SET, ELAPSED_TIME };
+	enum Kind { DESTROY_STRUCTURE, DESTROY_UNIT, MOVE_MECHS_TO_AREA, FLAG_SET, ELAPSED_TIME, MOVE_ANY_TO_AREA };
 	Kind	kind = DESTROY_STRUCTURE;
 	int		ref = -1;				// building or unit index
 	Point	at;						// area centre
@@ -123,6 +130,12 @@ struct GeneratedMap {
 	std::vector<Objective> objectives;
 	int			extractObjective = -1;
 	int			extractSeconds = 0;
+	// M5 goals ([CoopMission], code/coop/coopgoals.h)
+	std::vector<Point> route;		// escort: the convoy's route, spawn to depot
+	int			escortNeeded = 0;
+	int			salvageNeeded = 0;
+	int			reconPermille = 0;
+	int			reconSeconds = 0;
 	int			reachableCells = 0;
 	uint8_t		guid[16] = {};		// hash of all the content
 };

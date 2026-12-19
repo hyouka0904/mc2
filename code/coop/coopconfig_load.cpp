@@ -52,14 +52,34 @@ const CoopConfig& Coop()
 
 namespace coop {
 
-bool TutorialLoad(int mode, Tutorial& out)
+int TutorialKey(int mode, const char* map)
+{
+	// gen1_<e|s|r>...: code/gen/mapgen.h MapName
+	static const char kKinds[] = "esr";
+	if (mode == MODE_COOP && map && !strncmp(map, "gen1_", 5) && map[5])
+		if (const char* k = strchr(kKinds, map[5]))
+			return MODE_COUNT + (int)(k - kKinds);
+	return mode;
+}
+
+const char* TutorialName(int key)
+{
+	static const char* const kMissions[kMissionTutorials] = {"escort", "salvage", "scout"};
+	if (key > MODE_CLASSIC && key < MODE_COUNT)
+		return ModeName((GameMode)key);
+	if (key >= MODE_COUNT && key < MODE_COUNT + kMissionTutorials)
+		return kMissions[key - MODE_COUNT];
+	return nullptr;
+}
+
+bool TutorialLoad(int key, Tutorial& out)
 {
 	std::memset(&out, 0, sizeof(out));
-	if (mode <= MODE_CLASSIC || mode >= MODE_COUNT)
+	const char* name = TutorialName(key);
+	if (!name)
 		return false;
 	char path[256];
-	snprintf(path, sizeof(path), "data" PATH_SEPARATOR "tutorial" PATH_SEPARATOR "%s.fit",
-			 ModeName((GameMode)mode));
+	snprintf(path, sizeof(path), "data" PATH_SEPARATOR "tutorial" PATH_SEPARATOR "%s.fit", name);
 	std::vector<char> text;
 	if (!ReadWhole(path, text))
 		return false;

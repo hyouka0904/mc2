@@ -29,6 +29,13 @@ TEST(names_round_trip)
 	CHECK_EQ(back.seed, 0x2au);
 	CHECK_EQ(back.difficulty, 3);
 	CHECK_EQ(back.mode, (int)MAP_DEFENSE);
+	const char* modes = "adesr";	// assault, defense, escort, salvage, recon
+	for (int mode = 0; mode < NUM_MAP_MODES; mode++) {
+		std::string name = MapName(Spec(7, 2, mode));
+		CHECK_EQ(name[5], modes[mode]);
+		CHECK(ParseMapName(name.c_str(), back));
+		CHECK_EQ(back.mode, mode);
+	}
 	CHECK(!ParseMapName("gen1_x0000002a_03", back));
 	CHECK(!ParseMapName("gen1_a0000002A_03", back));
 	CHECK(!ParseMapName("gen1_a0000002a_00", back));
@@ -55,7 +62,7 @@ static bool Reachable(const GeneratedMap& m, const Point& p)
 	return m.passable[p.r * kCellSide + p.c] != 0;
 }
 
-// G3: a hundred seeds of each mode at rising difficulty all pass the checks
+// G3, M5: a hundred seeds of each mode at rising difficulty all pass the checks
 TEST(hundred_seeds_pass)
 {
 	int retries = 0;
@@ -83,6 +90,23 @@ TEST(hundred_seeds_pass)
 			CHECK(primaries >= 1);
 			if (mode == MAP_ASSAULT)
 				CHECK(m.extractObjective >= 0);
+			// M5: the convoy, the wrecks and the mapping goal are there
+			int allies = 0, wrecks = 0;
+			for (const Unit& u : m.units) {
+				allies += u.ally ? 1 : 0;
+				wrecks += u.wreck ? 1 : 0;
+			}
+			CHECK_EQ(allies > 0, mode == MAP_ESCORT);
+			CHECK_EQ(wrecks > 0, mode == MAP_SALVAGE);
+			if (mode == MAP_ESCORT) {
+				CHECK(m.route.size() >= 2);
+				CHECK(m.escortNeeded >= 1 && m.escortNeeded <= allies);
+				for (const Point& p : m.route)
+					CHECK(Reachable(m, p));
+			}
+			if (mode == MAP_SALVAGE)
+				CHECK(m.salvageNeeded >= 1 && m.salvageNeeded < wrecks);
+			CHECK_EQ(m.reconPermille > 0, mode == MAP_RECON);
 			for (const Unit& u : m.units) {
 				CHECK(Reachable(m, u.cell));
 				CHECK(u.tier >= 1 && u.tier <= kPlayerSlots);
@@ -94,7 +118,7 @@ TEST(hundred_seeds_pass)
 				tier1 += u.tier == 1 ? 1 : 0;
 			CHECK(tier1 >= 2);
 		}
-	fprintf(stderr, "200 maps, %d retries\n", retries);
+	fprintf(stderr, "%d maps, %d retries\n", 100 * NUM_MAP_MODES, retries);
 }
 
 // G7: the same spec gives the same bytes; another seed, another map

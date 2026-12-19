@@ -113,6 +113,7 @@ SDL3 GPU 後端在沒有 GPU 的環境使用 Mesa 的軟體 Vulkan（lavapipe）
 | `-datapath <dir>` | 指定遊戲目錄（含 `data/` 的目錄） |
 | `-version` | 顯示版本後結束 |
 | `-genmap <種子> <關卡> <assault|defense> <資料夾>` | 把生成地圖 `gen1_...`（M4，`code/gen/mapgen.*`）和 512 像素俯視預覽 `<名稱>.preview.tga` 寫到 `<資料夾>`，印出摘要後結束。遊戲第一次讀這張地圖的任何檔案時也會自己生成（使用者資料夾 `generated/`） |
+| （e2e `gen-bot-escort`、`gen-bot-salvage`、`gen-bot-recon`） | 生成地圖上的 M5 任務（護送用雙人）。bot 走在友軍車隊前面、打靠近車隊的敵人；只有旗標的主目標就去最近的未完成可選目標標記（殘骸、調查點），沒有了就掃 4×4 格（偵查）。主機 log 除了成功那行，還要有該任務的旗標（`[coop] flag convoy_done`、`salvage_done`、`scout_done`） |
 | （e2e `gen-bot`、`gen-bot-defense`） | `run_coop_bot_test.py --map gen1_...`：腳本玩家打完生成的攻堅地圖（單人和雙人）和防守地圖；必要目標從觀察資料取（api 5 的目標帶 `targets`，即條件指到的單位和建築的監看編號），攻堅地圖最後一個必須是撤離，每台機器記錄的 `[gen] made ... guid` 必須相同。生成地圖有戰爭迷霧（M4 G9）：每台機器的 `[fog] mission end: explored` 要大於 0、主客端相差不超過 1.5%，每 30 秒的探索比例也要一致（api 6 的觀察資料有 `explored`，千分比）。`--capture 9000,16000` 存下每台機器那幾幀（lockstep 一次跑多步時跨過的幀也會拍） |
 | `-mods <dir>` / `-modpack <file>` | 啟用 Mod / Modpack（見 [doc/modding.zh-TW.md](../modding.zh-TW.md)） |
 | `-windowed` | 忽略遊戲的全螢幕設定，一律以視窗執行（全螢幕行為取決於視窗管理員，會讓截圖因環境而異） |

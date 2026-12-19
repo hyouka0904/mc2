@@ -1285,7 +1285,7 @@ void MPParameterScreen::update()
 	if ( coop::NewModeRoom() && !bMapInfoDlg && !bHostLeftDlg && !bErrorDlg
 		&& !bShowNoMapDlg && !bBootDlg && !bDisconnectDlg && !bLoading )
 	{
-		const int mode = MPlayer->missionSettings.gameMode;
+		const int mode = coop::TutorialKey( MPlayer->missionSettings.gameMode, MPlayer->missionSettings.map );
 		if ( MPlayer->missionSettings.inProgress )
 			tutorial.close();
 		else if ( tutorial.active() )

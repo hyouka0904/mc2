@@ -17,6 +17,17 @@ namespace coop {
 
 const int kEnemyCommander = 7;
 const int kEnemyTeam = 7;
+// M5: map units on the players' side ([PartN] l CoopAlly = 1, such as an
+// escorted convoy) belong to this commander on the players' team; the host
+// runs them like the enemy force. A co-op map holds at most 4 players.
+// M5 K4: the co-op missions after coop01 are generated maps with fixed
+// seeds (escort, salvage, recon); the room's map list shows them under the
+// co-op heading. Every machine makes them itself (code/gen/mapinstall.h).
+extern const char* const kGeneratedCoopMaps[3];
+
+const int kAllyCommander = 6;
+void SetPlayersTeam(long team);
+long PlayersTeam();
 
 // True while a mission with a co-op enemy force loads or runs: the enemy
 // team is part of the session even though no player is on it.

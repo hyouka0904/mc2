@@ -2322,6 +2322,36 @@ IDS_GEN_MSG_EXTRACT	目標已摧毀。在時間結束前把所有機甲帶到降
 IDS_GEN_MSG_OUTPOST	哨站已攻破。下一個目標已標記。
 IDS_GEN_OBJ_OUTPOST2	哨站 2：摧毀它的砲塔發電機
 IDS_GEN_OBJ_OUTPOST3	哨站 3：摧毀它的砲塔發電機
+IDS_GEN_NAME_ESCORT	生成地圖：護送
+IDS_GEN_NAME_SALVAGE	生成地圖：回收
+IDS_GEN_NAME_RECON	生成地圖：偵查
+IDS_GEN_BLURB_ESCORT	為這次作戰產生的戰場：沿著道路護送補給車隊到倉庫。附近有敵人時車隊會停下。
+IDS_GEN_BLURB_SALVAGE	為這次作戰產生的戰場：地圖上散落著失去行動能力的機甲。清掉附近的敵人，站在殘骸旁邊把它回收，然後撤離。
+IDS_GEN_BLURB_RECON	為這次作戰產生的戰場：在時限內探索足夠的區域，避開敵方雷達，然後撤離。
+IDS_GEN_OBJ_ESCORT	護送車隊：足夠數量的車輛必須抵達倉庫
+IDS_GEN_OBJ_ESCORT_ALL	選擇性：所有車輛都平安抵達
+IDS_GEN_OBJ_SALVAGE	回收足夠數量的失能機甲
+IDS_GEN_OBJ_WRECK	選擇性：回收這具殘骸（站在旁邊）
+IDS_GEN_OBJ_WRECK_HEAVY	選擇性：回收敵方重型機甲
+IDS_GEN_OBJ_RECON	探索規定比例的區域
+IDS_GEN_OBJ_SURVEY	選擇性：抵達這個觀測點
+IDS_GEN_MSG_SPOTTED	敵方雷達發現你了：援軍正在趕來！
+IDS_COOP_CONVOY_LOST	車隊損失一輛：剩 %d 輛，必須抵達 %d 輛。
+IDS_COOP_CONVOY_LEFT	車隊：距離倉庫 %d 公尺。
+IDS_COOP_RECON_MAPPED	已探索 %d%%（目標 %d%%）。
+IDS_COOP_RECON_LEFT	偵查剩餘 %d 秒。
+IDS_TUT_ESCORT_1	護送：一支卡車車隊跟你們一起出發。把足夠數量的車送到藍色標記的補給站，目標會寫要幾輛抵達。
+IDS_TUT_ESCORT_2	車隊要等你們的機甲靠近才會出發。敵人接近時會停車，遭到攻擊時會開到最近的友方機甲旁邊。
+IDS_TUT_ESCORT_3	路上有伏兵，之後還會有增援。走在車隊前面一點，先把路清乾淨。
+IDS_TUT_ESCORT_4	損失太多車輛任務就失敗。全部車輛都送到是可選目標；聊天區會報告損失和剩餘距離。
+IDS_TUT_SALVAGE_1	回收：地圖上散落著無法行動的機甲，每具都有自己的標記。回收足夠數量後撤離。
+IDS_TUT_SALVAGE_2	回收方法：讓一台機甲停在殘骸旁邊幾秒鐘。附近有敵人也能回收，但他們會開火。
+IDS_TUT_SALVAGE_3	回收殘骸會引來敵方增援。重型機甲殘骸是可選目標，分數較高。
+IDS_TUT_SALVAGE_4	回收數量達標後撤離倒數開始：在時限內把所有存活的機甲帶到降落區。
+IDS_TUT_SCOUT_1	偵查：地圖一開始是黑的。在時限內把指定比例的區域探索出來，聊天區會報告進度和剩餘時間。
+IDS_TUT_SCOUT_2	調查點是可選目標，會帶你們走遍地圖。分頭行動可以一次看到更多。
+IDS_TUT_SCOUT_3	雷達站監視著周圍。被發現就會有敵方增援：摧毀雷達，或避開它的範圍。
+IDS_TUT_SCOUT_4	探索完成後，把所有存活的機甲帶到降落區。
 IDS_EN_LISTBOX_FONT	AgencyFB14.d3f
 IDS_EN_WEAPON_FONT	AgencyFB14.d3f
 IDS_EN_BUILDING_WEAPON_FONT	AgencyFB14.d3f

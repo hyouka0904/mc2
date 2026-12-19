@@ -48,7 +48,7 @@ void ModeTutorial::init()
 
 void ModeTutorial::offer(int newMode)
 {
-	if (state != OFF || newMode <= coop::MODE_CLASSIC || newMode >= coop::MODE_COUNT)
+	if (state != OFF || !coop::TutorialName(newMode))
 		return;
 	const unsigned bit = 1u << newMode;
 	if (askedThisRun & bit)
@@ -61,7 +61,7 @@ void ModeTutorial::offer(int newMode)
 		return;		// this mode has no tutorial yet
 	mode = newMode;
 	state = ASK;
-	fprintf(stderr, "[tutorial] ask %s\n", coop::ModeName((coop::GameMode)mode));
+	fprintf(stderr, "[tutorial] ask %s\n", coop::TutorialName(mode));
 }
 
 void ModeTutorial::start(int newMode)
@@ -71,13 +71,13 @@ void ModeTutorial::start(int newMode)
 	mode = newMode;
 	step = 0;
 	state = CARD;
-	fprintf(stderr, "[tutorial] %s step 1/%d\n", coop::ModeName((coop::GameMode)mode), data.count);
+	fprintf(stderr, "[tutorial] %s step 1/%d\n", coop::TutorialName(mode), data.count);
 }
 
 void ModeTutorial::finish(const char* why)
 {
 	state = OFF;
-	fprintf(stderr, "[tutorial] %s %s\n", coop::ModeName((coop::GameMode)mode), why);
+	fprintf(stderr, "[tutorial] %s %s\n", coop::TutorialName(mode), why);
 }
 
 void ModeTutorial::update()
@@ -115,7 +115,7 @@ void ModeTutorial::update()
 			if (++step >= data.count)
 				finish("done");
 			else
-				fprintf(stderr, "[tutorial] %s step %d/%d\n", coop::ModeName((coop::GameMode)mode),
+				fprintf(stderr, "[tutorial] %s step %d/%d\n", coop::TutorialName(mode),
 						step + 1, data.count);
 		}
 	}

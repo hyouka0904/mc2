@@ -1,0 +1,42 @@
+FITini
+
+// Tutorial of the co-op escort mission (ROADMAP M5 K4): shown in a co-op room
+// whose map is a generated escort map. W = 0: the card shows in the middle.
+
+[Step0]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60288
+st Next = "click"
+
+[Step1]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60289
+st Next = "click"
+
+[Step2]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60290
+st Next = "click"
+
+[Step3]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60291
+st Next = "click"
+
+FITend

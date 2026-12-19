@@ -447,6 +447,13 @@ const PrefabPart kOutpost[] = {
 	{171, 380, 260, 1},
 	{19, 0, 420, -1},
 };
+// M5 K3: an outpost with a radar tower
+const PrefabPart kRadar[] = {
+	{72, -320, -260, -1},	// 0 turret generator
+	{71, 320, -260, 0},		// 1 turret control
+	{349, -380, 260, 1},
+	{37, 0, 420, -1},		// sensor tower
+};
 const PrefabPart kPlayerBase[] = {
 	{438, 0, 420, -1},		// headquarters (the players', the one to hold)
 	{32, -420, 300, -1},
@@ -602,11 +609,16 @@ struct Builder {
 			return v;
 		};
 		const Point spawnV = cornerPoint(corner, 12);
-		const Point extractV = spec.mode == MAP_ASSAULT ? cornerPoint(corner ^ (rng.range(0, 1) ? 1 : 2), 12) : spawnV;
-		const int numSites = spec.mode == MAP_ASSAULT ? Min(4, 2 + (level >= 3) + (level >= 6)) : 2 + (level >= 4);
+		const bool escortMode = spec.mode == MAP_ESCORT;
+		const bool hasExtract = spec.mode != MAP_DEFENSE;	// escort: the depot
+		const Point extractV = escortMode ? cornerPoint(corner ^ 3, 12)
+			: (hasExtract ? cornerPoint(corner ^ (rng.range(0, 1) ? 1 : 2), 12) : spawnV);
+		int numSites = spec.mode == MAP_ASSAULT ? Min(4, 2 + (level >= 3) + (level >= 6)) : 2 + (level >= 4);
+		if (spec.mode == MAP_RECON)
+			numSites = 2 + (level >= 3);
 		std::vector<Point> sitesV;
 		std::vector<Point> avoid = {spawnV};
-		if (spec.mode == MAP_ASSAULT)
+		if (hasExtract)
 			avoid.push_back(extractV);
 		for (int tries = 0; (int)sitesV.size() < numSites && tries < 400; tries++) {
 			const int r = rng.range(14, kSide - 15), c = rng.range(14, kSide - 15);
@@ -641,30 +653,35 @@ struct Builder {
 
 		// G2: pads, then roads between them
 		Flatten(m, spawnV.r, spawnV.c, 6);
-		if (spec.mode == MAP_ASSAULT)
+		if (hasExtract)
 			Flatten(m, extractV.r, extractV.c, 5);
 		for (const Point& s : ordered)
 			Flatten(m, s.r, s.c, 7);
 		std::vector<std::pair<Point, Point>> links;
-		if (spec.mode == MAP_ASSAULT) {
+		if (hasExtract) {
 			Point at = spawnV;
 			for (const Point& s : ordered) {
 				links.push_back(std::make_pair(at, s));
 				at = s;
 			}
 			links.push_back(std::make_pair(at, extractV));
-			links.push_back(std::make_pair(spawnV, extractV));
+			if (!escortMode)
+				links.push_back(std::make_pair(spawnV, extractV));
 		}
 		else
 			for (const Point& s : ordered)
 				links.push_back(std::make_pair(s, spawnV));
-		for (const auto& l : links) {
+		std::vector<int> convoyPath;	// escort: the road from the players to the depot
+		for (size_t li = 0; li < links.size(); li++) {
+			const auto& l = links[li];
 			const std::vector<int> path = RoadPath(m, l.first.r, l.first.c, l.second.r, l.second.c);
 			if (path.empty()) {
 				why = "no road";
 				return false;
 			}
 			LayRoad(m, path);
+			if (escortMode)
+				convoyPath.insert(convoyPath.end(), path.begin(), path.end());
 		}
 
 		// G3: passability, then the buildings must leave the way open
@@ -676,10 +693,12 @@ struct Builder {
 
 		std::vector<int> siteFirst;	// first building of each site
 		int playerBase = -1;
-		for (size_t i = 0; i < m.sites.size(); i++) {
+		for (size_t i = 0; i < m.sites.size() && !escortMode; i++) {
 			const bool main = spec.mode == MAP_ASSAULT && i + 1 == m.sites.size();
-			const PrefabPart* parts = main ? kBase : kOutpost;
-			const int n = main ? (int)(sizeof(kBase) / sizeof(kBase[0])) : (int)(sizeof(kOutpost) / sizeof(kOutpost[0]));
+			const bool radar = spec.mode == MAP_RECON;
+			const PrefabPart* parts = main ? kBase : (radar ? kRadar : kOutpost);
+			const int n = main ? (int)(sizeof(kBase) / sizeof(kBase[0]))
+				: (radar ? (int)(sizeof(kRadar) / sizeof(kRadar[0])) : (int)(sizeof(kOutpost) / sizeof(kOutpost[0])));
 			int placed = -1;
 			const int rot0 = rng.range(0, 3);
 			for (int k = 0; k < 4 && placed < 0; k++) {
@@ -735,19 +754,40 @@ struct Builder {
 		taken.assign(kCellSide * kCellSide, 0);
 		for (int i = 0; i < kCellSide * kCellSide; i++)
 			taken[i] = blocked[i];
+		if (escortMode) {
+			// the convoy's route: points along the road, about ten vertices apart
+			const int len = (int)convoyPath.size();
+			const int stride = Max(10, (len + 14) / 15);
+			for (int k = 0; k < len; k += stride)
+				m.route.push_back(VertexCell(convoyPath[k] / kSide, convoyPath[k] % kSide));
+			m.route.push_back(VertexCell(extractV.r, extractV.c));
+			PlaceConvoy();
+		}
 		Take(taken, m.spawn, 24);
-		if (spec.mode == MAP_ASSAULT)
+		if (hasExtract)
 			Take(taken, m.extract, 10);
 
 		const int budget = EnemyBudget(level);
 		const int waves = ReinforcementWaves(level);
-		const int guardShare = spec.mode == MAP_ASSAULT ? 70 : 30;
+		int guardShare = spec.mode == MAP_ASSAULT ? 70 : 30;
+		if (spec.mode == MAP_ESCORT)
+			guardShare = 70;
+		else if (spec.mode == MAP_SALVAGE)
+			guardShare = 60;
+		else if (spec.mode == MAP_RECON)
+			guardShare = 50;
 
 		// G5: objectives first (the waves need their indices)
 		if (spec.mode == MAP_ASSAULT)
 			AssaultObjectives(siteFirst, waves);
-		else
+		else if (spec.mode == MAP_DEFENSE)
 			DefenseObjectives(siteFirst, playerBase, waves);
+		else if (spec.mode == MAP_ESCORT)
+			EscortObjectives(waves);
+		else if (spec.mode == MAP_SALVAGE)
+			SalvageObjectives(waves);
+		else
+			ReconObjectives();
 
 		// guards around the bases, split evenly; each extra player adds half again (tiers)
 		for (int tier = 1; tier <= kPlayerSlots; tier++) {
@@ -755,8 +795,9 @@ struct Builder {
 			const int perSite = b * guardShare / 100 / (int)m.sites.size();
 			for (size_t i = 0; i < m.sites.size(); i++)
 				Squads(perSite, m.sites[i], 600, tier, "CoopGuard", 500, -1, Point());
-			const int perWave = b * (100 - guardShare) / 100 / waves;
-			for (int w = 0; w < waves; w++) {
+			const int numWaves = Max(1, (int)waveInfo.size());
+			const int perWave = b * (100 - guardShare) / 100 / numWaves;
+			for (int w = 0; w < (int)waveInfo.size(); w++) {
 				const WaveInfo& wi = waveInfo[w];
 				Squads(perWave, wi.staging, 500, tier, "CoopWave", 500, wi.trigger, wi.target);
 			}
@@ -903,6 +944,217 @@ struct Builder {
 			wi.staging = Offset(m.sites[n - 1], kDirs[(w * 5) % 16][0] * 9 / 10, kDirs[(w * 5) % 16][1] * 9 / 10);
 			wi.target = wi.trigger == n - 1 ? m.extract : m.sites[wi.trigger];
 			waveInfo.push_back(wi);
+		}
+	}
+
+	Condition AnyInArea(const Point& at, int radius)
+	{
+		Condition c;
+		c.kind = Condition::MOVE_ANY_TO_AREA;
+		c.at = at;
+		c.radius = radius;
+		return c;
+	}
+
+	void Extraction(const char* activate)
+	{
+		Objective o;
+		o.titleString = 60260;
+		o.points = 30000;
+		o.activateFlag = activate;
+		Condition c;
+		c.kind = Condition::MOVE_MECHS_TO_AREA;
+		c.at = m.extract;
+		c.radius = 500;
+		o.conditions.push_back(c);
+		Marker(o, m.extract);
+		o.model = "ExtractionMarker";
+		o.modelType = 289;
+		m.extractObjective = (int)m.objectives.size();
+		m.extractSeconds = Max(150, 300 - 15 * (m.spec.difficulty - 1));
+		m.objectives.push_back(o);
+	}
+
+	// K1: four vehicles a little way down the road from the drop zone
+	void PlaceConvoy()
+	{
+		static const UnitType kConvoy[] = {{150, "CargoTruck", 0, false}, {148, "FuelTruck", 0, false},
+			{150, "CargoTruck", 0, false}, {117, "APC", 0, false}};
+		const Point& from = m.route[0];
+		const Point& to = m.route.size() > 1 ? m.route[1] : m.extract;
+		const int dr = to.r - from.r, dc = to.c - from.c;
+		const int len = Max(1, Max(Abs(dr), Abs(dc)));
+		for (int k = 0; k < 4; k++) {
+			const int along = 12 + (k / 2) * 5;		// cells
+			const int side = (k % 2) ? 3 : -3;
+			Point want;
+			want.r = Clamp(from.r + dr * along / len - dc * side / len, 2, kCellSide - 3);
+			want.c = Clamp(from.c + dc * along / len + dr * side / len, 2, kCellSide - 3);
+			Point at;
+			if (!NearestFree(reach, taken, want, 12, at))
+				continue;
+			Take(taken, at, 2);
+			Unit u;
+			u.object = kConvoy[k].object;
+			u.csv = kConvoy[k].csv;
+			u.profile = "pv20500";
+			u.pilot = "PMWRegular";
+			u.brain = "CoopConvoy";
+			u.cell = at;
+			u.ally = true;
+			m.units.push_back(u);
+		}
+	}
+
+	void EscortObjectives(int waves)
+	{
+		int convoy = 0;
+		for (const Unit& u : m.units)
+			convoy += u.ally;
+		m.escortNeeded = Max(1, convoy - 2 + (m.spec.difficulty >= 5));
+		{
+			Objective o;
+			o.titleString = 60275;
+			o.points = 50000;
+			o.conditions.push_back(Flag("convoy_done"));
+			Marker(o, m.extract);
+			o.model = "CargoTruck";
+			o.modelType = 0;
+			m.objectives.push_back(o);
+		}
+		{
+			Objective o;
+			o.titleString = 60276;
+			o.priority = 2;
+			o.points = 20000;
+			o.conditions.push_back(Flag("convoy_intact"));
+			m.objectives.push_back(o);
+		}
+		// reinforcements on a clock, each heading for a later stretch of the road
+		const int n = (int)m.route.size();
+		for (int w = 0; w < waves; w++) {
+			Objective o;
+			o.priority = 2;
+			o.hidden = true;
+			o.conditions.push_back(Elapsed(150 + 150 * w));
+			o.messageString = 60264;
+			WaveInfo wi;
+			wi.trigger = (int)m.objectives.size();
+			wi.target = m.route[Min(n - 1, (w + 1) * n / (waves + 1))];
+			wi.staging = Offset(wi.target, kDirs[(w * 5 + 3) % 16][0] * 2, kDirs[(w * 5 + 3) % 16][1] * 2);
+			waveInfo.push_back(wi);
+			m.objectives.push_back(o);
+		}
+	}
+
+	// K2: disabled mechs; the first ones near the enemy outposts, a heavy one at the last
+	void SalvageObjectives(int waves)
+	{
+		const int level = m.spec.difficulty;
+		const int count = 4 + (level >= 3) + (level >= 6);
+		std::vector<int> wreckUnits;
+		auto addWreck = [&](const UnitType& t, const Point& anchor, int spread) {
+			const size_t before = m.units.size();
+			AddUnit(t, anchor, spread, 1, false, "CoopGuard", 500);
+			if (m.units.size() > before) {
+				m.units.back().wreck = true;
+				wreckUnits.push_back((int)m.units.size() - 1);
+			}
+		};
+		int mechs = 0;
+		while (mechs < kNumUnitTypes && !(kUnitTypes[mechs].mech))
+			mechs++;
+		int top = mechs;
+		while (top + 1 < kNumUnitTypes && kUnitTypes[top + 1].cost <= MaxUnitCost(level))
+			top++;
+		for (int k = 0; k < count; k++) {
+			const UnitType& t = kUnitTypes[rng.range(mechs, Max(mechs, top))];
+			Point anchor;
+			if (k < (int)m.sites.size())
+				anchor = Offset(m.sites[k], kDirs[(k * 7) % 16][0] * 8 / 10, kDirs[(k * 7) % 16][1] * 8 / 10);
+			else {
+				anchor.r = rng.range(20, kCellSide - 21);
+				anchor.c = rng.range(20, kCellSide - 21);
+			}
+			addWreck(t, anchor, 200);
+		}
+		const int normal = (int)wreckUnits.size();
+		addWreck(kUnitTypes[level >= 4 ? kNumUnitTypes - 1 : kNumUnitTypes - 2], m.sites.back(), 300);
+		const bool heavy = (int)wreckUnits.size() > normal;
+		m.salvageNeeded = Max(1, normal - 1);
+		{
+			Objective o;
+			o.titleString = 60277;
+			o.points = 40000;
+			o.conditions.push_back(Flag("salvage_done"));	// each wreck has its own marker
+			m.objectives.push_back(o);
+		}
+		std::vector<int> wreckObjective;
+		for (size_t k = 0; k < wreckUnits.size(); k++) {
+			Objective o;
+			const bool isHeavy = heavy && k + 1 == wreckUnits.size();
+			o.titleString = isHeavy ? 60279 : 60278;
+			o.priority = 2;
+			o.points = isHeavy ? 15000 : 5000;
+			char flag[32];
+			snprintf(flag, sizeof(flag), "wreck%d", (int)k);
+			o.conditions.push_back(Flag(flag));
+			Marker(o, m.units[wreckUnits[k]].cell);
+			wreckObjective.push_back((int)m.objectives.size());
+			m.objectives.push_back(o);
+		}
+		Extraction("salvage_done");
+		// recovering the first wrecks calls in reinforcements
+		for (int w = 0; w < waves && w < (int)wreckUnits.size(); w++) {
+			WaveInfo wi;
+			wi.trigger = wreckObjective[w];
+			wi.target = m.units[wreckUnits[w]].cell;
+			wi.staging = Offset(wi.target, kDirs[(w * 5 + 2) % 16][0] * 22 / 10, kDirs[(w * 5 + 2) % 16][1] * 22 / 10);
+			waveInfo.push_back(wi);
+		}
+	}
+
+	// K3: map a share of the area; the radar towers call reinforcements when someone comes near
+	void ReconObjectives()
+	{
+		m.reconPermille = 240;	// bots reach 27-31% in 20 minutes on rough land
+		m.reconSeconds = 1200;
+		{
+			Objective o;
+			o.titleString = 60280;
+			o.points = 40000;
+			o.conditions.push_back(Flag("scout_done"));
+			m.objectives.push_back(o);
+		}
+		Extraction("scout_done");
+		static const int kSurvey[5][2] = {{30, 30}, {30, 90}, {90, 30}, {90, 90}, {60, 60}};
+		const std::vector<uint8_t> none(kCellSide * kCellSide, 0);
+		for (int k = 0; k < 5; k++) {
+			const Point want = VertexCell(Clamp(kSurvey[k][0] + rng.range(-8, 8), 8, kSide - 9),
+				Clamp(kSurvey[k][1] + rng.range(-8, 8), 8, kSide - 9));
+			Point at;
+			if (Dist2(want, m.spawn) < 20 * 20 * 9 || !NearestFree(reach, none, want, 30, at))
+				continue;
+			Objective o;
+			o.titleString = 60281;
+			o.priority = 2;
+			o.points = 5000;
+			o.conditions.push_back(AnyInArea(at, 400));
+			Marker(o, at);
+			m.objectives.push_back(o);
+		}
+		for (size_t i = 0; i < m.sites.size(); i++) {
+			Objective o;
+			o.priority = 2;
+			o.hidden = true;
+			o.conditions.push_back(AnyInArea(m.sites[i], 1100));
+			o.messageString = 60282;
+			WaveInfo wi;
+			wi.trigger = (int)m.objectives.size();
+			wi.target = m.sites[i];
+			wi.staging = Offset(m.sites[i], kDirs[(i * 5 + 1) % 16][0] * 18 / 10, kDirs[(i * 5 + 1) % 16][1] * 18 / 10);
+			waveInfo.push_back(wi);
+			m.objectives.push_back(o);
 		}
 	}
 
@@ -1144,6 +1396,12 @@ void ConditionLines(Fit& f, const GeneratedMap& m, const Condition& c, const cha
 		f.kv("f", "TargetCenterY", Thirds(Y3(c.at)));
 		f.kv("f", "TargetRadius", Whole(c.radius));
 		break;
+	case Condition::MOVE_ANY_TO_AREA:
+		f.ks(speciesKey, "MoveAnyUnitToArea");
+		f.kv("f", "TargetCenterX", Thirds(X3(c.at)));
+		f.kv("f", "TargetCenterY", Thirds(Y3(c.at)));
+		f.kv("f", "TargetRadius", Whole(c.radius));
+		break;
 	case Condition::FLAG_SET:
 		f.ks(speciesKey, "BooleanFlagIsSet");
 		f.ks("FlagID", c.flag);
@@ -1241,7 +1499,8 @@ void ObjectiveBlocks(Fit& f, const GeneratedMap& m)
 std::string MapName(const MapSpec& spec)
 {
 	char buf[32];
-	snprintf(buf, sizeof(buf), "gen1_%c%08x_%02d", spec.mode == MAP_DEFENSE ? 'd' : 'a', spec.seed,
+	static const char kLetters[NUM_MAP_MODES + 1] = "adesr";
+	snprintf(buf, sizeof(buf), "gen1_%c%08x_%02d", kLetters[Clamp(spec.mode, 0, NUM_MAP_MODES - 1)], spec.seed,
 		Clamp(spec.difficulty, 1, 99));
 	return buf;
 }
@@ -1250,8 +1509,9 @@ bool ParseMapName(const char* name, MapSpec& spec)
 {
 	if (!name || strlen(name) != 17 || strncmp(name, "gen1_", 5) != 0 || name[14] != '_')
 		return false;
-	const char mode = name[5];
-	if (mode != 'a' && mode != 'd')
+	static const char kLetters[NUM_MAP_MODES + 1] = "adesr";
+	const char* letter = strchr(kLetters, name[5]);
+	if (!name[5] || !letter)
 		return false;
 	uint32_t seed = 0;
 	for (int i = 6; i < 14; i++) {
@@ -1271,7 +1531,7 @@ bool ParseMapName(const char* name, MapSpec& spec)
 	if (difficulty < 1)
 		return false;
 	spec.seed = seed;
-	spec.mode = mode == 'd' ? MAP_DEFENSE : MAP_ASSAULT;
+	spec.mode = (int)(letter - kLetters);
 	spec.difficulty = difficulty;
 	return true;
 }
@@ -1465,8 +1725,10 @@ std::string FitFile(const GeneratedMap& m)
 		f.kl("ul", "ControlType", 2);
 		f.kb("PlayerPart", !u);
 		f.kl("c", "MyIcon", 0);
-		f.kl("c", "TeamID", u ? kEnemyTeam : slot);
-		f.kl("c", "CommanderID", u ? kEnemyTeam : slot);
+		f.kl("c", "TeamID", u ? (u->ally ? 0 : kEnemyTeam) : slot);
+		f.kl("c", "CommanderID", u ? (u->ally ? kAllyCommander : kEnemyTeam) : slot);
+		if (u && u->ally)
+			f.kl("l", "CoopAlly", 1);
 		f.kl("ul", "Pilot", i);
 		f.kv("f", "PositionX", Thirds(X3(at)));
 		f.kv("f", "PositionY", Thirds(Y3(at)));
@@ -1474,7 +1736,7 @@ std::string FitFile(const GeneratedMap& m)
 		f.kl("l", "Active", 1);
 		f.kl("l", "Exists", 1);
 		f.kl("l", "CoopTier", u ? u->tier : 1);
-		f.kv("f", "Damage", Whole(0));
+		f.kv("f", "Damage", Whole(u && u->wreck ? 1 : 0));
 		f.kl("ul", "BaseColor", colour);
 		f.kl("ul", "HighlightColor1", colour);
 		f.kl("ul", "HighlightColor2", colour);
@@ -1496,28 +1758,37 @@ std::string FitFile(const GeneratedMap& m)
 		f.line("l[12] Mates = " + std::to_string(i + 1) + ",0,0,0,0,0,0,0,0,0,0,0,");
 		f.end();
 	}
-	for (int k = 0, g = 0; k < (int)m.units.size(); k += 12, g++) {
-		f.blockf("Commander%dGroup:%d", kEnemyTeam, g);
-		std::string mates = "l[12] Mates = ";
-		for (int j = 0; j < 12; j++)
-			mates += std::to_string(k + j < (int)m.units.size() ? kPlayerSlots + 1 + k + j : 0) + ",";
-		f.line(mates);
-		f.end();
+	for (int side = 0; side < 2; side++) {
+		std::vector<int> members;	// part numbers
+		for (int k = 0; k < (int)m.units.size(); k++)
+			if (m.units[k].ally == (side == 1))
+				members.push_back(kPlayerSlots + 1 + k);
+		for (int k = 0, g = 0; k < (int)members.size(); k += 12, g++) {
+			f.blockf("Commander%dGroup:%d", side ? kAllyCommander : kEnemyTeam, g);
+			std::string mates = "l[12] Mates = ";
+			for (int j = 0; j < 12; j++)
+				mates += std::to_string(k + j < (int)members.size() ? members[k + j] : 0) + ",";
+			f.line(mates);
+			f.end();
+		}
 	}
 	f.block("Artillery");
 	for (const char* l : {"l NumLargeStrikes = 0", "l NumSmallStrikes = 0", "l NumSensorStrikes = 0", "l NumCameraStrikes = 0"})
 		f.line(l);
 	f.end();
 
-	const bool defense = m.spec.mode == MAP_DEFENSE;
+	// IDS_GEN_NAME_* and IDS_GEN_BLURB_* by mode
+	static const int kNames[NUM_MAP_MODES] = {60253, 60254, 60269, 60270, 60271};
+	static const int kBlurbs[NUM_MAP_MODES] = {60255, 60256, 60272, 60273, 60274};
+	const int mode = Clamp(m.spec.mode, 0, NUM_MAP_MODES - 1);
 	f.block("MissionSettings");
 	f.ks("MissionName", m.name);
 	f.kb("MissionNameUseResourceString", true);
-	f.kl("ul", "MissionNameResourceStringID", defense ? 60254 : 60253);
+	f.kl("ul", "MissionNameResourceStringID", kNames[mode]);
 	f.ks("Author", "MechCommander 2 source port map generator");
 	f.ks("Blurb", m.name);
 	f.kb("BlurbUseResourceString", true);
-	f.kl("ul", "BlurbResourceStringID", defense ? 60256 : 60255);
+	f.kl("ul", "BlurbResourceStringID", kBlurbs[mode]);
 	f.ks("Blurb2", "");
 	f.kb("Blurb2UseResourceString", false);
 	f.kl("ul", "Blurb2ResourceStringID", 0);
@@ -1570,6 +1841,24 @@ std::string FitFile(const GeneratedMap& m)
 	f.kl("l", "ExtractionObjective", m.extractObjective);
 	f.kv("f", "ExtractionTime", Whole(m.extractSeconds));
 	f.kl("l", "ResupplyObjective", -1);
+	if (m.escortNeeded > 0) {
+		f.kl("l", "EscortNeeded", m.escortNeeded);
+		f.kv("f", "EscortRadius", Whole(600));
+		f.kl("l", "EscortPoints", (long)m.route.size());
+		for (size_t i = 0; i < m.route.size(); i++) {
+			f.kv("f", ("EscortX" + std::to_string(i)).c_str(), Thirds(X3(m.route[i])));
+			f.kv("f", ("EscortY" + std::to_string(i)).c_str(), Thirds(Y3(m.route[i])));
+		}
+	}
+	if (m.salvageNeeded > 0) {
+		f.kl("l", "SalvageNeeded", m.salvageNeeded);
+		f.kv("f", "SalvageRadius", Whole(250));
+		f.kv("f", "SalvageSeconds", Whole(6));
+	}
+	if (m.reconPermille > 0) {
+		f.kl("l", "ReconPermille", m.reconPermille);
+		f.kv("f", "ReconTime", Whole(m.reconSeconds));
+	}
 	f.end();
 	ObjectiveBlocks(f, m);
 	for (int i = 0; i < 8; i++) {

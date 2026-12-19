@@ -138,7 +138,7 @@ std::vector<uint8_t> Preview(const GeneratedMap& map)
 	for (const Building& b : map.buildings)
 		dot(b.cell, 3, b.team == kEnemyTeam ? 120 : 40, 20, b.team == kEnemyTeam ? 20 : 160);
 	for (const Unit& u : map.units)
-		dot(u.cell, 2, 255, u.elite ? 230 : 140, 0);
+		dot(u.cell, 2, u.ally ? 40 : (u.wreck ? 150 : 255), u.ally ? 200 : (u.wreck ? 150 : (u.elite ? 230 : 140)), u.ally ? 255 : (u.wreck ? 150 : 0));
 	dot(map.spawn, 6, 40, 220, 60);
 	if (map.spec.mode == MAP_ASSAULT)
 		dot(map.extract, 6, 40, 90, 230);
@@ -175,10 +175,13 @@ int RunGenMapCommand(const char* seed, const char* difficulty, const char* mode,
 	spec.seed = (uint32_t)strtoul(seed ? seed : "", &end, 0);
 	const bool seedOk = seed && *seed && end && !*end;
 	spec.difficulty = difficulty ? atoi(difficulty) : 0;
-	spec.mode = (mode && !strcmp(mode, "defense")) ? MAP_DEFENSE : MAP_ASSAULT;
-	if (!seedOk || spec.difficulty < 1 || spec.difficulty > 99 || !mode
-		|| (strcmp(mode, "assault") && strcmp(mode, "defense")) || !dir || !*dir) {
-		fprintf(stderr, "usage: mc2 -genmap <seed> <difficulty 1-99> <assault|defense> <output folder>\n");
+	static const char* const kModes[NUM_MAP_MODES] = {"assault", "defense", "escort", "salvage", "recon"};
+	spec.mode = -1;
+	for (int i = 0; i < NUM_MAP_MODES; i++)
+		if (mode && !strcmp(mode, kModes[i]))
+			spec.mode = i;
+	if (!seedOk || spec.difficulty < 1 || spec.difficulty > 99 || spec.mode < 0 || !dir || !*dir) {
+		fprintf(stderr, "usage: mc2 -genmap <seed> <difficulty 1-99> <assault|defense|escort|salvage|recon> <output folder>\n");
 		return 2;
 	}
 	GeneratedMap map;

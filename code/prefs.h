@@ -73,7 +73,7 @@ public:
 
 	bool	saveTranscripts;
 	bool	tutorials;
-	long	modeTutorialsOff;	// M2 S6: bit per coop::GameMode, "don't ask again"
+	long	modeTutorialsOff;	// M2 S6: bit per coop::TutorialKey (mode or M5 mission), "don't ask again"
 
 	bool	useGamepad;			// F10: a gamepad stands in for the mouse and keys
 	long	gamepadCursorSpeed;	// F10: percent; 100 crosses the screen height in a second

@@ -838,13 +838,15 @@ FLOWS["debug_keys_off"] = {
 # Room game mode list (F13): the host opens it in the map name row, picks
 # co-op (the last mode), the room loads the mode's first map (No to the
 # mode's tutorial question), and LOAD MAP lists that mode's maps only
+# (coop01 and the three generated M5 missions)
 FLOWS["mp_mode"] = {
     "args": [],
     "env": {"MC2_NET_TEST_PORT": "0"},
     "script": host_room() + click(1300, 755, 72) + ["1340 move 755 205"] + click(1400, 755, 205) +
               click(1500, 399, 338) + click(1600, 700, 120),
     "frames": 1900,
-    "expect": ["[room] mode 60155 map coop01", "[room] map list: 1 headings"],
+    "expect": ["[room] mode 60155 map coop01", "[room] map list: 1 headings",
+               "[gen] made gen1_e00000002_03", "[gen] made gen1_r00000002_03"],
 }
 # Hold-Tab match stats panel (F12): shown while Tab is held, gone on release;
 # Q switches the control panel tab (it was Tab)

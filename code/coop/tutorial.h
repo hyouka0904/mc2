@@ -47,8 +47,20 @@ struct Tutorial {
 // False (count 0) when the text is not a FIT file.
 bool ParseTutorial(const char* text, size_t len, Tutorial& out);
 
-// Reads data/tutorial/<mode name>.fit through the game's file system
-// (coopconfig_load.cpp). False when the mode has no tutorial.
-bool TutorialLoad(int mode, Tutorial& out);
+// A tutorial key is a mode (MODE_COOP .. MODE_COUNT - 1) or, after them,
+// one of the M5 co-op missions (escort, salvage, scout): a co-op room on a
+// generated map of that kind shows the mission's cards (M5 K4).
+const int kMissionTutorials = 3;
+
+// The key for a room: the mission's when `map` is an M5 generated map in
+// a co-op room, else the mode.
+int TutorialKey(int mode, const char* map);
+
+// "coop", "escort", ...: the file name under data/tutorial; null for no key.
+const char* TutorialName(int key);
+
+// Reads data/tutorial/<TutorialName(key)>.fit through the game's file
+// system (coopconfig_load.cpp). False when there is no such tutorial.
+bool TutorialLoad(int key, Tutorial& out);
 
 } // namespace coop

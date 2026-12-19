@@ -18,9 +18,10 @@ class ModeTutorial {
 public:
 	void init();
 
-	// The room of `mode` is showing and free of other dialogs.
-	void offer(int mode);
-	void start(int mode);
+	// The room of `key` (coop::TutorialKey: a mode, or an M5 mission on
+	// its map) is showing and free of other dialogs.
+	void offer(int key);
+	void start(int key);
 	bool active() const { return state != OFF; }
 	void close() { state = OFF; }	// leaving the room: no message
 
@@ -38,10 +39,10 @@ private:
 	void finish(const char* why);
 
 	State			state = OFF;
-	int				mode = 0;
+	int				mode = 0;		// tutorial key
 	int				step = 0;
 	coop::Tutorial	data = {};
-	unsigned		askedThisRun = 0;	// bit per mode
+	unsigned		askedThisRun = 0;	// bit per key
 	aFont			font;
 	aFont			buttonFont;
 };

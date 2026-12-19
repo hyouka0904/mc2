@@ -8,6 +8,7 @@ MPLoadMap.cpp			: Implementation of the MPLoadMap component.
 
 #include"mploadmap.h"
 #include "coop/coopconfig.h"
+#include "coop/coopmission.h"
 #include"prefs.h"
 #include"inifile.h"
 #include"userinput.h"
@@ -157,6 +158,14 @@ void MPLoadMap::seedDialog( bool bSeedSingle )
 	}
 
 	FindClose(searchHandle);
+
+	if ( !bSeedSingle )
+		for ( const char* gen : coop::kGeneratedCoopMaps )
+		{
+			char name[64];
+			snprintf( name, sizeof(name), "%s.fit", gen );	// addFile cuts the extension off in place
+			addFile( name, false );
+		}
 
 	if ( bSeedSingle )
 	{

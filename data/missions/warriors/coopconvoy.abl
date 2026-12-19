@@ -1,0 +1,38 @@
+//****************************************************************************************//
+//
+//		CoopConvoy (ROADMAP M5, co-op escort)
+//		An escorted vehicle. The brain gives no orders of its own: the host
+//		drives the convoy from route point to route point and stops it while
+//		enemies are near (code/coop/coopgoals.cpp).
+//
+//****************************************************************************************//
+
+module CoopConvoy : integer;
+
+const
+    #include_ "OConst.abi"
+    #include_ "UnitConst.abi"
+type
+
+var
+
+//----------------------------------------------------------------------------------------
+function Init;
+
+    code
+         #include_ "UBInit.abi"
+
+         SetSpeed(true);
+         MoveAndFireOFF;
+
+endfunction;
+
+//----------------------------------------------------------------------------------------
+// Main Code
+//----------------------------------------------------------------------------------------
+
+code
+
+    return(1);
+
+endmodule.

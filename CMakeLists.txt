@@ -246,6 +246,7 @@ set(SOURCES
     "code/coop/gamerules.cpp"
     "code/coop/tutorial.cpp"
     "code/coop/fog.cpp"
+    "code/coop/coopgoals.cpp"
     "code/coop/foggrid.cpp"
     "code/mc2movie.cpp"
     )

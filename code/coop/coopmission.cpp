@@ -2,6 +2,7 @@
 // Co-op missions (ROADMAP M3): what a co-op map asks for beyond the original
 // objectives. See coopmission.h.
 #include "coop/coopmission.h"
+#include "coop/coopgoals.h"
 #include "gos_env.h"
 #include "coop/coophooks.h"
 
@@ -20,6 +21,9 @@
 #include <cstdlib>
 
 namespace coop {
+
+// seeds a bot clears alone and in pairs (scripts/run_e2e.py gen-bot-*)
+const char* const kGeneratedCoopMaps[3] = {"gen1_e00000002_03", "gen1_s00000002_03", "gen1_r00000002_03"};
 
 namespace {
 
@@ -81,6 +85,10 @@ void SetEnemyTeamActive(bool active)
 	g_enemyTeam = active;
 }
 
+static long g_playersTeam = 0;
+void SetPlayersTeam(long team) { g_playersTeam = (team >= 0 && team < kEnemyTeam) ? team : 0; }
+long PlayersTeam() { return g_playersTeam; }
+
 bool EnemyTeamActive()
 {
 	return g_enemyTeam;
@@ -117,7 +125,7 @@ float CoopExtractionLeft()
 
 bool CoopMissionFailed()
 {
-	return g.active && CoopExtractionLeft() == 0.0f;
+	return (g.active && CoopExtractionLeft() == 0.0f) || GoalsFailed();
 }
 
 void UpdateCoopMission()

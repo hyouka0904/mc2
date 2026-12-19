@@ -18,6 +18,7 @@ changes:
   bot, replay      scripts/run_bot_test.py, run_replay_test.py
   coop-bot         scripts/run_coop_bot_test.py (scripted players clear coop01)
   gen-bot[-defense] the same on generated maps (M4), alone and in pairs
+  gen-bot-escort|salvage|recon  the M5 co-op missions on generated maps
   shots-<code>     run_screenshot_tests.py --language <code> for each
                    language pack in the game directory (its own images)
 
@@ -72,6 +73,7 @@ TYPICAL = {"smoke-gl": 13, "smoke-gpu": 13, "shots-gl": 13, "shots-gpu": 15, "sh
            "net-rejoin": 25, "net-solo": 24, "net-effects": 20, "net-gamemods": 18,
            "net-tutorial": 16, "net-version": 11, "logic-steps": 40, "bot": 8, "replay": 60, "coop-bot": 75,
            "gen-bot": 60, "gen-bot-defense": 30,
+           "gen-bot-escort": 45, "gen-bot-salvage": 30, "gen-bot-recon": 30,
            "net-battle-lossy": 35, "net-coop-lossy": 32, "net-reconnect-lossy": 40}
 
 
@@ -141,6 +143,12 @@ def all_jobs(game_dir, out, renderers, smoke_seconds, frame_pace=3):
     jobs.append(Job("gen-bot-defense", [PY, script("run_coop_bot_test.py"), game_dir, "--map", "gen1_d00000007_02",
                                         "--players", "1", "--port", "29770",
                                         "--out", os.path.join(out, "gen-bot-defense")]))
+    # M5: escort in a pair (host drives the convoy, the client sees it), salvage and recon alone
+    for name, mapname, players, port in (("gen-bot-escort", "gen1_e00000002_03", "2", "29800"),
+                                         ("gen-bot-salvage", "gen1_s00000002_03", "1", "29830"),
+                                         ("gen-bot-recon", "gen1_r00000002_03", "1", "29860")):
+        jobs.append(Job(name, [PY, script("run_coop_bot_test.py"), game_dir, "--map", mapname,
+                               "--players", players, "--port", port, "--out", os.path.join(out, name)]))
     for code in packs:
         # each pack's own screens (tests/golden/l10n/<code>), as players see them
         jobs.append(Job("shots-" + code, [PY, script("run_screenshot_tests.py"), game_dir,

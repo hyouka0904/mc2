@@ -215,6 +215,11 @@ def check_logs(out, names, nplayers, map_name, primaries):
     host_log = open(os.path.join(out, names[0], "game.log"), errors="replace").read()
     want = ["[coop] enemy force:", "for %d players" % nplayers,
             "[coop] result: success, objectives %d/%d" % (primaries, primaries)]
+    # M5 missions: the host decided the flag-driven primary itself
+    flag = {"gen1_e": "[coop] flag convoy_done", "gen1_s": "[coop] flag salvage_done",
+            "gen1_r": "[coop] flag scout_done"}.get(map_name[:6])
+    if flag:
+        want.append(flag)
     problems += ["host log lacks %r" % w for w in want if w not in host_log]
     return problems
 
