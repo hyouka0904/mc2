@@ -1,0 +1,21 @@
+FITini
+
+// Two-player versus (ROADMAP M7, code/coop/versus.h). Change a number and
+// restart the game: no rebuild. doc/roadmap/m7.md explains each value.
+//
+//   CaptureSeconds  seconds one side alone needs inside a point to take it
+//   DrainPercent    an empty point's capture bar drains at this share of the capture speed
+//   NeutralRate     victory units a second for each neutral point held
+//   EnemyBaseRate   victory units a second while holding the other side's base
+//   BarTarget       victory units to win
+//   Radius          a point's radius in world units (a map cell is about 43)
+
+[Capture]
+f CaptureSeconds = 15.0
+l DrainPercent = 50
+l NeutralRate = 1
+l EnemyBaseRate = 4
+l BarTarget = 300
+l Radius = 400
+
+FITend

@@ -1,0 +1,42 @@
+FITini
+
+// Tutorial of the versus capture mode (ROADMAP M7 V5): shown in a versus room on a
+// generated capture map (gen1_v...). W = 0: the card shows in the middle.
+
+[Step0]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60381
+st Next = "click"
+
+[Step1]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60382
+st Next = "click"
+
+[Step2]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60383
+st Next = "click"
+
+[Step3]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60384
+st Next = "click"
+
+FITend

@@ -460,6 +460,16 @@ const PrefabPart kPlayerBase[] = {
 	{33, 420, 300, -1},		// repair bay
 };
 
+// M7: a versus side's base
+const PrefabPart kVersusBase[] = {
+	{438, 0, 420, -1},		// 0 headquarters (the other side's target)
+	{33, 420, 300, -1},		// 1 repair bay
+	{71, -420, 300, -1},	// 2 turret control
+	{349, -420, -300, 2},	// turrets
+	{349, 420, -300, 2},
+};
+const int kVersusBaseParts = (int)(sizeof(kVersusBase) / sizeof(kVersusBase[0]));
+
 struct UnitType {
 	int object;
 	const char* csv;
@@ -599,6 +609,9 @@ struct Builder {
 				const int a = TemplateHeight(m.templ, sh, r, c), b = TemplateHeight(second, sh, r, c);
 				H(m, r, c) = Max(0, W(kBaseHeight) + ((3 * a + b) / 4 + Mountains(sh, r, c)) * relief / 100);
 			}
+
+		if (spec.mode == MAP_CAPTURE || spec.mode == MAP_ANNIHILATE)
+			return BuildVersus(why);
 
 		// layout: the players in a corner, the extraction in another, the enemy bases apart
 		const int corner = rng.range(0, 3);
@@ -801,6 +814,189 @@ struct Builder {
 				const WaveInfo& wi = waveInfo[w];
 				Squads(perWave, wi.staging, 500, tier, "CoopWave", 500, wi.trigger, wi.target);
 			}
+		}
+		return true;
+	}
+
+	// --- M7 versus: everything mirrored through the centre (point symmetry) ---
+
+	// The world's centre is vertex (kSide/2, kSide/2) (a cell's centre lies
+	// at (2r+1)/6 vertices): vertex v mirrors to kSide - v. Row and column 0
+	// have no twin (kept as they are).
+	static int MirrorVertex(int v)
+	{
+		const int r = v / kSide, c = v % kSide;
+		if (r == 0 || c == 0)
+			return v;
+		return (kSide - r) * kSide + (kSide - c);
+	}
+	static int MirrorV(int x) { return kSide - x; }
+	static Point MirrorCell(const Point& p)
+	{
+		Point q;
+		q.r = kCellSide - 1 - p.r;
+		q.c = kCellSide - 1 - p.c;
+		return q;
+	}
+
+	// a pirate and its twin on the other half
+	void PirateSquads(int budget, const Point& anchor, int spread)
+	{
+		const int level = m.spec.difficulty;
+		while (budget >= 6 && (int)m.units.size() + 2 <= kMaxEnemies) {
+			const UnitType& t = PickUnit(rng, level, budget);
+			budget -= t.cost;
+			const bool elite = rng.percent(ElitePercent(level));
+			const size_t before = m.units.size();
+			AddUnit(t, anchor, spread, 1, elite, "CoopGuard", 500);
+			if (m.units.size() == before)
+				continue;
+			Point twin;
+			if (!NearestFree(reach, taken, MirrorCell(m.units.back().cell), 30, twin)) {
+				m.units.pop_back();
+				continue;
+			}
+			Take(taken, twin, 2);
+			Unit u = m.units.back();
+			u.cell = twin;
+			m.units.push_back(u);
+		}
+	}
+
+	bool BuildVersus(std::string& why)
+	{
+		const bool capture = m.spec.mode == MAP_CAPTURE;
+		const int level = Clamp(m.spec.difficulty, 1, 99);
+		// the same ground for both sides: the mean of each vertex and its mirror
+		for (int v = 0; v < kSide * kSide; v++) {
+			const int w = MirrorVertex(v);
+			if (w > v) {
+				const int h = (m.height[v] + m.height[w]) / 2;
+				m.height[v] = m.height[w] = h;
+			}
+		}
+		// side 0 in a corner, side 1 in the opposite one; the flanks in the other two corners
+		const int corner = rng.range(0, 3);
+		const int inset = 16 + rng.range(0, 4);
+		auto at = [&](int k, int in) {
+			Point v;
+			v.r = (k & 1) ? kSide - in : in;	// mirrors exactly
+			v.c = (k & 2) ? kSide - in : in;
+			return v;
+		};
+		const Point baseV = at(corner, inset);
+		const int towards = (inset + kSide / 2) / 2;	// the drop zone: between the base and the centre
+		const Point spawnV = at(corner, towards);
+		Point centreV;
+		centreV.r = centreV.c = kSide / 2;
+		const int flankIn = 26 + rng.range(0, 6);
+		const Point flankV = at(corner ^ 1, flankIn);
+		Flatten(m, baseV.r, baseV.c, 7);
+		Flatten(m, MirrorV(baseV.r), MirrorV(baseV.c), 7);
+		Flatten(m, spawnV.r, spawnV.c, 5);
+		Flatten(m, MirrorV(spawnV.r), MirrorV(spawnV.c), 5);
+		Flatten(m, centreV.r, centreV.c, 5);
+		Flatten(m, flankV.r, flankV.c, 5);
+		Flatten(m, MirrorV(flankV.r), MirrorV(flankV.c), 5);
+		// roads from side 0 (and their mirrors from side 1)
+		const Point targets[3] = {centreV, flankV, at(corner ^ 2, flankIn)};
+		for (const Point& t : targets) {
+			const std::vector<int> path = RoadPath(m, baseV.r, baseV.c, t.r, t.c);
+			if (path.empty()) {
+				why = "no road";
+				return false;
+			}
+			std::vector<int> twin(path.size());
+			for (size_t i = 0; i < path.size(); i++)
+				twin[i] = MirrorVertex(path[i]);
+			LayRoad(m, path);
+			LayRoad(m, twin);
+		}
+		// laying a road changed the ground near the other: even it out again
+		for (int v = 0; v < kSide * kSide; v++) {
+			const int w = MirrorVertex(v);
+			if (w > v) {
+				const int h = (m.height[v] + m.height[w]) / 2;
+				m.height[v] = m.height[w] = h;
+				m.road[v] = m.road[w] = (uint8_t)(m.road[v] | m.road[w]);
+			}
+		}
+		ComputePassable(m);
+		m.spawn = VertexCell(spawnV.r, spawnV.c);
+		m.spawn2 = MirrorCell(m.spawn);
+		m.extract = m.spawn2;
+		const Point base0 = VertexCell(baseV.r, baseV.c), base1 = MirrorCell(base0);
+		int hq[2] = {-1, -1};
+		for (int k = 0; k < 4 && hq[0] < 0; k++) {
+			const size_t keep = m.buildings.size();
+			const int first0 = AddPrefab(kVersusBase, kVersusBaseParts, base0, k, 0);
+			const int first1 = AddPrefab(kVersusBase, kVersusBaseParts, base1, (k + 2) % 4, 1);
+			for (int i = first1; i < (int)m.buildings.size(); i++)
+				m.buildings[i].rotation = 180;
+			const std::vector<uint8_t> seen = Flood(m, BlockedByBuildings(m), m.spawn, nullptr);
+			if (seen[base0.r * kCellSide + base0.c] && seen[base1.r * kCellSide + base1.c]
+				&& seen[m.spawn2.r * kCellSide + m.spawn2.c]) {
+				hq[0] = first0;
+				hq[1] = first1;
+			}
+			else
+				m.buildings.resize(keep);
+		}
+		if (hq[0] < 0) {
+			why = "a base blocks the way";
+			return false;
+		}
+		const std::vector<uint8_t> blocked = BlockedByBuildings(m);
+		reach = Flood(m, blocked, m.spawn, &m.reachableCells);
+		const Point flank0 = VertexCell(flankV.r, flankV.c);
+		const Point points[3] = {VertexCell(centreV.r, centreV.c), flank0, MirrorCell(flank0)};
+		for (const Point& p : points)
+			if (!reach[p.r * kCellSide + p.c]) {
+				why = "a capture point cannot be reached";
+				return false;
+			}
+		if (m.reachableCells < kCellSide * kCellSide * 35 / 100) {
+			why = "too little open ground";
+			return false;
+		}
+		// the capture points: the bases, then the neutral ones
+		m.versusPoints.resize(2);
+		m.versusPoints[0].at = base0;
+		m.versusPoints[0].base = 0;
+		m.versusPoints[1].at = base1;
+		m.versusPoints[1].base = 1;
+		if (capture)
+			for (const Point& p : points) {
+				GeneratedMap::VersusPoint vp;
+				vp.at = p;
+				m.versusPoints.push_back(vp);
+			}
+		// each side: destroy the other's headquarters
+		for (int side = 0; side < 2; side++) {
+			Objective o;
+			o.team = side;
+			o.titleString = 60258;	// IDS_GEN_OBJ_HQ
+			o.points = 40000;
+			o.conditions.push_back(DestroyBuilding(hq[1 - side]));
+			Marker(o, m.buildings[hq[1 - side]].cell);
+			o.model = "S_HQ";
+			o.modelType = 438;
+			m.objectives.push_back(o);
+		}
+		// pirates (team 7): they fight both sides; more of them in annihilation
+		taken.assign(kCellSide * kCellSide, 0);
+		for (int i = 0; i < kCellSide * kCellSide; i++)
+			taken[i] = blocked[i];
+		Take(taken, m.spawn, 24);
+		Take(taken, m.spawn2, 24);
+		Take(taken, base0, 14);
+		Take(taken, base1, 14);
+		const int budget = EnemyBudget(level) * (capture ? 1 : 2);
+		PirateSquads(budget / 3, points[0], 300);	// each squad is doubled: half the budget
+		PirateSquads(budget / 3, points[1], 400);
+		if (m.units.empty()) {
+			why = "no room for the pirates";
+			return false;
 		}
 		return true;
 	}
@@ -1419,14 +1615,18 @@ void ObjectiveBlocks(Fit& f, const GeneratedMap& m)
 	f.kl("ul", "Version", 3);
 	f.end();
 	for (int team = 0; team < 8; team++) {
-		const size_t count = team == 0 ? m.objectives.size() : 0;
+		std::vector<const Objective*> list;	// M7: each versus side has its own
+		for (const Objective& o : m.objectives)
+			if (o.team == team)
+				list.push_back(&o);
+		const size_t count = list.size();
 		f.blockf("Team%dObjectives", team);
 		f.kl("ul", "NumObjectives", (long)count);
 		f.end();
 		for (size_t i = 0; i < count; i++) {
-			const Objective& o = m.objectives[i];
+			const Objective& o = *list[i];
 			char head[64];
-			snprintf(head, sizeof(head), "Team0Objective%d", (int)i);
+			snprintf(head, sizeof(head), "Team%dObjective%d", team, (int)i);
 			f.block(head);
 			const std::string id = "objective" + std::to_string(i);
 			f.ks("Title", id);
@@ -1499,7 +1699,7 @@ void ObjectiveBlocks(Fit& f, const GeneratedMap& m)
 std::string MapName(const MapSpec& spec)
 {
 	char buf[32];
-	static const char kLetters[NUM_MAP_MODES + 1] = "adesr";
+	static const char kLetters[NUM_MAP_MODES + 1] = "adesrvw";
 	char letter = kLetters[Clamp(spec.mode, 0, NUM_MAP_MODES - 1)];
 	if (spec.rogue && (spec.mode == MAP_ASSAULT || spec.mode == MAP_DEFENSE))
 		letter = spec.mode == MAP_ASSAULT ? 'x' : 'z';	// file names are lower case
@@ -1511,7 +1711,7 @@ bool ParseMapName(const char* name, MapSpec& spec)
 {
 	if (!name || strlen(name) != 17 || strncmp(name, "gen1_", 5) != 0 || name[14] != '_')
 		return false;
-	static const char kLetters[NUM_MAP_MODES + 1] = "adesr";
+	static const char kLetters[NUM_MAP_MODES + 1] = "adesrvw";
 	const bool rogue = name[5] == 'x' || name[5] == 'z';
 	const char* letter = strchr(kLetters, rogue ? (name[5] == 'x' ? 'a' : 'd') : name[5]);
 	if (!name[5] || !letter)
@@ -1758,6 +1958,7 @@ std::string FitFile(const GeneratedMap& m)
 		f.line(l);
 	f.end();
 
+	const bool versus = m.spec.mode == MAP_CAPTURE || m.spec.mode == MAP_ANNIHILATE;
 	// parts: the players' four drop zones, then the enemy force
 	const int numParts = kPlayerSlots + (int)m.units.size();
 	f.block("Warriors");
@@ -1809,7 +2010,9 @@ std::string FitFile(const GeneratedMap& m)
 	for (int i = 1; i <= numParts; i++) {
 		const Unit* u = i > kPlayerSlots ? &m.units[i - kPlayerSlots - 1] : nullptr;
 		const int slot = i - 1;
-		const Point at = u ? u->cell : Offset(m.spawn, (slot % 2) * 256 - 128, (slot / 2) * 256 - 128);
+		Point at = u ? u->cell : Offset(m.spawn, (slot % 2) * 256 - 128, (slot / 2) * 256 - 128);
+		if (!u && versus)	// M7: even slots drop at side 0, odd ones at side 1
+			at = Offset(slot % 2 ? m.spawn2 : m.spawn, (slot / 2) * 256 - 128, 0);
 		const long colour = u ? -65536 : -16711936;
 		f.blockf("Part%d", i);
 		f.kl("ul", "ObjectNumber", u ? u->object : 45);
@@ -1869,8 +2072,8 @@ std::string FitFile(const GeneratedMap& m)
 	f.end();
 
 	// IDS_GEN_NAME_* and IDS_GEN_BLURB_* by mode
-	static const int kNames[NUM_MAP_MODES] = {60253, 60254, 60269, 60270, 60271};
-	static const int kBlurbs[NUM_MAP_MODES] = {60255, 60256, 60272, 60273, 60274};
+	static const int kNames[NUM_MAP_MODES] = {60253, 60254, 60269, 60270, 60271, 60370, 60371};
+	static const int kBlurbs[NUM_MAP_MODES] = {60255, 60256, 60272, 60273, 60274, 60372, 60373};
 	const int mode = Clamp(m.spec.mode, 0, NUM_MAP_MODES - 1);
 	const bool rogue = m.spec.rogue && (mode == MAP_ASSAULT || mode == MAP_DEFENSE);
 	f.block("MissionSettings");
@@ -1888,8 +2091,8 @@ std::string FitFile(const GeneratedMap& m)
 	f.kv("f", "DropWeightLimit", "400.000000");
 	f.kl("l", "ResourcePoints", 0);
 	f.kl("ul", "IsSinglePlayer", 0);
-	f.kl("ul", "MaximumNumberOfTeams", 1);
-	f.kl("ul", "MaximumNumberOfPlayers", kPlayerSlots);
+	f.kl("ul", "MaximumNumberOfTeams", versus ? 2 : 1);
+	f.kl("ul", "MaximumNumberOfPlayers", versus ? 2 : kPlayerSlots);
 	f.kl("uc", "scenarioTuneNum", 0);
 	f.ks("AVIFilename", "");
 	f.kl("l", "AdditionalCBills", 0);
@@ -1908,7 +2111,7 @@ std::string FitFile(const GeneratedMap& m)
 	f.kb("NoVariantsEnabledDefault", false);
 	f.kb("ArtilleryPieceEnabledDefault", true);
 	f.kb("RPsForMechsEnabledDefault", false);
-	f.ks("GameMode", !rogue ? "coop" : mode == MAP_ASSAULT ? "rogue_assault" : "rogue_defense");
+	f.ks("GameMode", versus ? "versus" : !rogue ? "coop" : mode == MAP_ASSAULT ? "rogue_assault" : "rogue_defense");
 	f.ks("PurchaseFile", rogue ? ShopName(m) : std::string("coop01purchase"));	// M6 R3: each level its own shop
 	f.kb("GeneratedMap", true);
 	f.kb("FogOfWar", true);  // M4 G9: generated maps always have fog of war
@@ -1929,33 +2132,48 @@ std::string FitFile(const GeneratedMap& m)
 	f.block("ColorMap");
 	f.ks("ColorMapName", m.name);
 	f.end();
-	f.block("CoopMission");
-	f.kl("l", "ExtractionObjective", m.extractObjective);
-	f.kv("f", "ExtractionTime", Whole(m.extractSeconds));
-	f.kl("l", "ResupplyObjective", -1);
-	if (m.escortNeeded > 0) {
-		f.kl("l", "EscortNeeded", m.escortNeeded);
-		f.kv("f", "EscortRadius", Whole(600));
-		f.kl("l", "EscortPoints", (long)m.route.size());
-		for (size_t i = 0; i < m.route.size(); i++) {
-			f.kv("f", ("EscortX" + std::to_string(i)).c_str(), Thirds(X3(m.route[i])));
-			f.kv("f", ("EscortY" + std::to_string(i)).c_str(), Thirds(Y3(m.route[i])));
+	if (versus) {
+		// M7: code/coop/versus.h
+		f.block("Versus");
+		f.ks("Mode", mode == MAP_CAPTURE ? "capture" : "annihilate");
+		f.kl("l", "NumPoints", (long)m.versusPoints.size());
+		for (size_t i = 0; i < m.versusPoints.size(); i++) {
+			const GeneratedMap::VersusPoint& p = m.versusPoints[i];
+			f.kv("f", ("Point" + std::to_string(i) + "X").c_str(), Thirds(X3(p.at)));
+			f.kv("f", ("Point" + std::to_string(i) + "Y").c_str(), Thirds(Y3(p.at)));
+			f.kl("l", ("Point" + std::to_string(i) + "Base").c_str(), p.base);
 		}
+		f.end();
 	}
-	if (m.salvageNeeded > 0) {
-		f.kl("l", "SalvageNeeded", m.salvageNeeded);
-		f.kv("f", "SalvageRadius", Whole(250));
-		f.kv("f", "SalvageSeconds", Whole(6));
+	else {
+		f.block("CoopMission");
+		f.kl("l", "ExtractionObjective", m.extractObjective);
+		f.kv("f", "ExtractionTime", Whole(m.extractSeconds));
+		f.kl("l", "ResupplyObjective", -1);
+		if (m.escortNeeded > 0) {
+			f.kl("l", "EscortNeeded", m.escortNeeded);
+			f.kv("f", "EscortRadius", Whole(600));
+			f.kl("l", "EscortPoints", (long)m.route.size());
+			for (size_t i = 0; i < m.route.size(); i++) {
+				f.kv("f", ("EscortX" + std::to_string(i)).c_str(), Thirds(X3(m.route[i])));
+				f.kv("f", ("EscortY" + std::to_string(i)).c_str(), Thirds(Y3(m.route[i])));
+			}
+		}
+		if (m.salvageNeeded > 0) {
+			f.kl("l", "SalvageNeeded", m.salvageNeeded);
+			f.kv("f", "SalvageRadius", Whole(250));
+			f.kv("f", "SalvageSeconds", Whole(6));
+		}
+		if (m.reconPermille > 0) {
+			f.kl("l", "ReconPermille", m.reconPermille);
+			f.kv("f", "ReconTime", Whole(m.reconSeconds));
+		}
+		f.end();
 	}
-	if (m.reconPermille > 0) {
-		f.kl("l", "ReconPermille", m.reconPermille);
-		f.kv("f", "ReconTime", Whole(m.reconSeconds));
-	}
-	f.end();
 	ObjectiveBlocks(f, m);
 	for (int i = 0; i < 8; i++) {
 		f.blockf("Player%d", i);
-		f.kl("ul", "DefaultTeam", 0);
+		f.kl("ul", "DefaultTeam", versus ? i % 2 : 0);
 		f.end();
 	}
 	f.block("Script");

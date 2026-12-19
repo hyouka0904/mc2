@@ -5,6 +5,7 @@
 #include "coop/coopmission.h"
 #include "coop/fog.h"
 #include "coop/run_game.h"
+#include "coop/versus_game.h"
 #include "gos_env.h"
 #include"mclib.h"
 #include"multplyr.h"
@@ -270,37 +271,44 @@ void MultiPlayer::handleCoopResult (NETPLAYER sender, const unsigned char* data,
 }
 
 //---------------------------------------------------------------------------
-// The objectives of the host's team, host -> all in the new modes, whenever
-// one changes and every 5 seconds. Only the host judges them (the clients'
-// view of the world lags, and judging there finished objectives at other
-// times on each machine); the clients take its word (CObjective::hostDecides).
+// The objectives of every team that has some (the host's team, and in
+// versus the other side's too), host -> all in the new modes, whenever one
+// changes and every 5 seconds. Only the host judges them (the clients' view
+// of the world lags, and judging there finished objectives at other times
+// on each machine); the clients take its word for their own team
+// (CObjective::hostDecides).
 
 void MultiPlayer::sendObjectives (void) {
 
 	if (!iAmHost || !Team::home)
 		return;
-	// judge the objectives (activations too) once a frame, then report changes
-	Team::home->objectives.Status();
-	NetObjectives msg;
-	memset(&msg, 0, sizeof(msg));
-	msg.type = MCMSG_OBJECTIVES;
-	msg.team = (unsigned char)Team::home->getId();
-	long n = 0;
-	for (CObjectives::EIterator it = Team::home->objectives.Begin(); !it.IsDone() && (n < NET_MAX_OBJECTIVES); it++, n++) {
-		CObjective* o = *it;
-		msg.o[n].active = o->IsActive() ? 1 : 0;
-		msg.o[n].resolved = o->IsResolved() ? 1 : 0;
-		msg.o[n].status = o->IsResolved() ? (unsigned char)o->ResolvedStatus() : 0;
+	static NetObjectives lastSent[MAX_TEAMS];
+	static float lastTime[MAX_TEAMS] = {-1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f};
+	for (long t = 0; t < MAX_TEAMS; t++) {
+		Team* team = Team::teams[t];
+		if (!team || (t == coop::kEnemyTeam) || ((team != Team::home) && (team->objectives.Count() == 0)))
+			continue;
+		// judge the objectives (activations too) once a frame, then report changes
+		team->objectives.Status();
+		NetObjectives msg;
+		memset(&msg, 0, sizeof(msg));
+		msg.type = MCMSG_OBJECTIVES;
+		msg.team = (unsigned char)t;
+		long n = 0;
+		for (CObjectives::EIterator it = team->objectives.Begin(); !it.IsDone() && (n < NET_MAX_OBJECTIVES); it++, n++) {
+			CObjective* o = *it;
+			msg.o[n].active = o->IsActive() ? 1 : 0;
+			msg.o[n].resolved = o->IsResolved() ? 1 : 0;
+			msg.o[n].status = o->IsResolved() ? (unsigned char)o->ResolvedStatus() : 0;
+		}
+		msg.count = (unsigned char)n;
+		const bool changed = memcmp(&msg, &lastSent[t], sizeof(msg)) != 0;
+		if (!changed && (lastTime[t] >= 0.0f) && (scenarioTime >= lastTime[t]) && (scenarioTime - lastTime[t] < 5.0f))
+			continue;
+		memcpy(&lastSent[t], &msg, sizeof(msg));
+		lastTime[t] = scenarioTime;
+		sendMessage(0, &msg, sizeof(msg), true);
 	}
-	msg.count = (unsigned char)n;
-	static NetObjectives lastSent;
-	static float lastTime = -1.0f;
-	const bool changed = memcmp(&msg, &lastSent, sizeof(msg)) != 0;
-	if (!changed && (lastTime >= 0.0f) && (scenarioTime >= lastTime) && (scenarioTime - lastTime < 5.0f))
-		return;
-	lastSent = msg;
-	lastTime = scenarioTime;
-	sendMessage(0, &msg, sizeof(msg), true);
 }
 
 void MultiPlayer::handleObjectives (NETPLAYER sender, const unsigned char* data, int size) {
@@ -345,6 +353,27 @@ void MultiPlayer::handleFog (NETPLAYER sender, const unsigned char* data, int si
 	NetFogRows msg;
 	memcpy(&msg, data, sizeof(msg));
 	coop::FogApplyRows(msg);
+}
+
+//---------------------------------------------------------------------------
+// Versus (M7): the host's points and victory bars; see code/coop/versus_game.h.
+
+void MultiPlayer::sendVersus (void) {
+
+	if (!iAmHost)
+		return;
+	NetVersus msg;
+	if (coop::VersusNext(msg))
+		sendMessage(0, &msg, sizeof(msg), true);
+}
+
+void MultiPlayer::handleVersus (NETPLAYER sender, const unsigned char* data, int size) {
+
+	if ((size < (int)sizeof(NetVersus)) || !mission || !mission->isActive())
+		return;
+	NetVersus msg;
+	memcpy(&msg, data, sizeof(msg));
+	coop::VersusApply(msg);
 }
 
 //---------------------------------------------------------------------------

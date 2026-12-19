@@ -272,7 +272,7 @@ def start(name, script, frames, game_dir, out, renderer, display, extra_env, cap
         with open(os.path.join(game_dir, "minprefs.cfg"), newline="") as f:
             prefs = f.read()
         if not tutorials:
-            prefs = prefs.replace("b Tutorials = TRUE\r\n", "b Tutorials = TRUE\r\nl ModeTutorialsOff = 254\r\n")  # every mode and M5 mission
+            prefs = prefs.replace("b Tutorials = TRUE\r\n", "b Tutorials = TRUE\r\nl ModeTutorialsOff = 1022\r\n")  # every mode, M5 mission and M7 versus map
         if RUN["language"] and name.startswith(RUN["language_games"]):
             # pilots talk with their picture or video: the lookup by name runs
             prefs = re.sub(r"b PilotVideos = \w+", "b PilotVideos = true", prefs)

@@ -49,11 +49,12 @@ bool ParseTutorial(const char* text, size_t len, Tutorial& out);
 
 // A tutorial key is a mode (MODE_COOP .. MODE_COUNT - 1) or, after them,
 // one of the M5 co-op missions (escort, salvage, scout): a co-op room on a
-// generated map of that kind shows the mission's cards (M5 K4).
-const int kMissionTutorials = 3;
+// generated map of that kind shows the mission's cards (M5 K4); a versus
+// room on a generated capture or annihilation map shows that mode's (M7).
+const int kMissionTutorials = 5;	// escort, salvage, scout (M5), pvp_capture, pvp_annihilate (M7)
 
 // The key for a room: the mission's when `map` is an M5 generated map in
-// a co-op room, else the mode.
+// a co-op room or an M7 one in a versus room, else the mode.
 int TutorialKey(int mode, const char* map);
 
 // "coop", "escort", ...: the file name under data/tutorial; null for no key.

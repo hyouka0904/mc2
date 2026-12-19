@@ -29,7 +29,7 @@ TEST(names_round_trip)
 	CHECK_EQ(back.seed, 0x2au);
 	CHECK_EQ(back.difficulty, 3);
 	CHECK_EQ(back.mode, (int)MAP_DEFENSE);
-	const char* modes = "adesr";	// assault, defense, escort, salvage, recon
+	const char* modes = "adesrvw";	// assault, defense, escort, salvage, recon, capture, annihilate
 	for (int mode = 0; mode < NUM_MAP_MODES; mode++) {
 		std::string name = MapName(Spec(7, 2, mode));
 		CHECK_EQ(name[5], modes[mode]);
@@ -115,6 +115,21 @@ TEST(hundred_seeds_pass)
 			if (mode == MAP_SALVAGE)
 				CHECK(m.salvageNeeded >= 1 && m.salvageNeeded < wrecks);
 			CHECK_EQ(m.reconPermille > 0, mode == MAP_RECON);
+			// M7: two bases, each side's objective is the other's headquarters
+			const bool versus = mode == MAP_CAPTURE || mode == MAP_ANNIHILATE;
+			CHECK_EQ(m.versusPoints.size(), versus ? (mode == MAP_CAPTURE ? 5u : 2u) : 0u);
+			if (versus) {
+				CHECK(Reachable(m, m.spawn2));
+				for (const GeneratedMap::VersusPoint& p : m.versusPoints)
+					CHECK(Reachable(m, p.at));
+				CHECK_EQ(m.objectives.size(), 2u);
+				CHECK_EQ(m.objectives[0].team, 0);
+				CHECK_EQ(m.objectives[1].team, 1);
+				// mirrored: the same ground under each base and drop zone
+				CHECK_EQ(m.spawn2.r, kCellSide - 1 - m.spawn.r);
+				CHECK_EQ(CellHeight(m, m.spawn), CellHeight(m, m.spawn2));
+				CHECK_EQ(m.units.size() % 2, 0u);
+			}
 			for (const Unit& u : m.units) {
 				CHECK(Reachable(m, u.cell));
 				CHECK(u.tier >= 1 && u.tier <= kPlayerSlots);

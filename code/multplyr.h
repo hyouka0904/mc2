@@ -211,7 +211,8 @@ enum {
 	MCMSG_OBJECTIVES,					// new LAN modes: the host's objective states (NetObjectives)
 	MCMSG_FOG,							// fog of war: rows of the explored grid (NetFogRows)
 	MCMSG_RUN,							// roguelike modes: the host's run (NetRunState)
-	MCMSG_RUN_MOD						// roguelike modes: a player buys or fits a mod (NetRunMod)
+	MCMSG_RUN_MOD,						// roguelike modes: a player buys or fits a mod (NetRunMod)
+	MCMSG_VERSUS						// versus: the host's points and victory bars (NetVersus)
 };
 
 #define	MAXLEN_SESSION_NAME			25
@@ -1889,6 +1890,8 @@ class MultiPlayer {
 		void handleObjectives (NETPLAYER sender, const unsigned char* data, int size);
 		void sendFog (void);
 		void handleFog (NETPLAYER sender, const unsigned char* data, int size);
+		void sendVersus (void);
+		void handleVersus (NETPLAYER sender, const unsigned char* data, int size);
 		void sendRunState (bool force);
 		void reportRunLevel (bool success, int optionalDone);
 		void runPlayerName (long commanderID, char* out, int size);

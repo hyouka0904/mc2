@@ -1539,6 +1539,19 @@ void MultiPlayer::applyNewModeRules (void) {
 	missionSettings.defaultCBills = budget;
 	missionSettings.dropWeight = coop::RunDropTonnage(mode, cfg.modes[mode].dropTonnage);
 	missionSettings.unlimitedAmmo = cfg.modes[mode].unlimitedAmmo;	// S3: FALSE in every new mode
+	// M7: versus is one player a side: the k-th player plays side k
+	if (mode == coop::MODE_VERSUS) {
+		long side = 0;
+		for (long i = 0; i < MAX_MC_PLAYERS; i++)
+			if (IsHumanPlayer(playerInfo[i])) {
+				if (playerInfo[i].team != (char)side) {
+					printf("[versus] player %ld plays side %ld\n", i, side);
+					fflush(stdout);
+					playerInfo[i].team = (char)side;
+				}
+				side++;
+			}
+	}
 	// M6: in a roguelike run every player brings the C-Bills of the run
 	// (a player new to it starts with the budget)
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
@@ -2466,6 +2479,10 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 			if (!iAmHost) return;
 			handleRunMod(sender, buffer, size);
 			break;
+		case MCMSG_VERSUS:
+			if (iAmHost) return;
+			handleVersus(sender, buffer, size);
+			break;
 		case MCMSG_WORLD_UPDATE:
 			if (iAmHost) return;
 			NEED(MCMSG_WorldUpdate);
@@ -2503,7 +2520,10 @@ void MultiPlayer::calcDropZones (char dropZonesCID[MAX_MC_PLAYERS], char hqs[MAX
 				players[n++] = (char)i;
 	// The battle net test (MC2_NET_TEST_CHARGE) needs the first zones, which
 	// lie close together, to see a fight within its time
-	if (!missionName || gos_Env(GosEnv::NET_TEST_CHARGE) || !PickSpawnZones(missionName, players, (int)n, dropZonesCID))
+	// M7: in versus each side starts at its own base (zone = team; the
+	// players are sorted by team and a versus room has one per team)
+	const bool versus = missionSettings.gameMode == coop::MODE_VERSUS;
+	if (!missionName || versus || gos_Env(GosEnv::NET_TEST_CHARGE) || !PickSpawnZones(missionName, players, (int)n, dropZonesCID))
 		for (long i = 0; i < n; i++)
 			dropZonesCID[i] = players[i];
 	for (long i = 0; i < MAX_TEAMS; i++)

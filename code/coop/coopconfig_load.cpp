@@ -59,12 +59,15 @@ int TutorialKey(int mode, const char* map)
 	if (mode == MODE_COOP && map && !strncmp(map, "gen1_", 5) && map[5])
 		if (const char* k = strchr(kKinds, map[5]))
 			return MODE_COUNT + (int)(k - kKinds);
+	// M7: gen1_<v|w>... capture and annihilation
+	if (mode == MODE_VERSUS && map && !strncmp(map, "gen1_", 5) && (map[5] == 'v' || map[5] == 'w'))
+		return MODE_COUNT + 3 + (map[5] == 'w');
 	return mode;
 }
 
 const char* TutorialName(int key)
 {
-	static const char* const kMissions[kMissionTutorials] = {"escort", "salvage", "scout"};
+	static const char* const kMissions[kMissionTutorials] = {"escort", "salvage", "scout", "pvp_capture", "pvp_annihilate"};
 	if (key > MODE_CLASSIC && key < MODE_COUNT)
 		return ModeName((GameMode)key);
 	if (key >= MODE_COUNT && key < MODE_COUNT + kMissionTutorials)

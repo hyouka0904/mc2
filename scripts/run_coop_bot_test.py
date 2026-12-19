@@ -93,13 +93,16 @@ def connect(port, proc, deadline):
 def compare(host_obs, client_obs, when):
     """Differences between the host's and the client's view of the game."""
     problems = []
-    ho = {o["title"]: o["status"] for o in host_obs["objectives"]}
-    co = {o["title"]: o["status"] for o in client_obs["objectives"]}
-    if ho != co:
-        problems.append("%s: objectives differ: host %r, client %r" % (when, ho, co))
-    he, ce = host_obs.get("explored", 0), client_obs.get("explored", 0)
-    if abs(he - ce) > EXPLORED_TOLERANCE:
-        problems.append("%s: explored %d/1000 on the host, %d/1000 on the client" % (when, he, ce))
+    # objectives and fog are a team's own: compared only when both play on
+    # one team (in versus each side has its own)
+    if host_obs["team"] == client_obs["team"]:
+        ho = {o["title"]: o["status"] for o in host_obs["objectives"]}
+        co = {o["title"]: o["status"] for o in client_obs["objectives"]}
+        if ho != co:
+            problems.append("%s: objectives differ: host %r, client %r" % (when, ho, co))
+        he, ce = host_obs.get("explored", 0), client_obs.get("explored", 0)
+        if abs(he - ce) > EXPLORED_TOLERANCE:
+            problems.append("%s: explored %d/1000 on the host, %d/1000 on the client" % (when, he, ce))
     hb = {b["id"]: b for b in host_obs["buildings"]}
     cb = {b["id"]: b for b in client_obs["buildings"]}
     for i in sorted(set(hb) & set(cb)):

@@ -25,6 +25,8 @@ enum MapMode {
 	MAP_ESCORT = 2,		// M5 K1: bring a convoy along the road to the depot
 	MAP_SALVAGE = 3,	// M5 K2: recover disabled mechs, then extraction
 	MAP_RECON = 4,		// M5 K3: map a share of the area in time, then extraction
+	MAP_CAPTURE = 5,	// M7: two bases and capture points (versus)
+	MAP_ANNIHILATE = 6,	// M7: two bases, pirates between them (versus)
 	NUM_MAP_MODES
 };
 
@@ -46,7 +48,8 @@ struct MapSpec {
 
 // Map names: "gen1_<mode letter><seed, 8 hex digits>_<difficulty, 2 digits>",
 // for example gen1_a0000002a_03 (17 characters; the room allows 24). Mode
-// letters: a assault, d defense, e escort, s salvage, r recon; x and z are
+// letters: a assault, d defense, e escort, s salvage, r recon, v capture
+// and w annihilation (M7 versus, two players); x and z are
 // the assault and defense maps as a level of a roguelike run (M6: the room
 // plays rogue_assault / rogue_defense on them). The game's file names are
 // lower case: no letter may differ from another by case alone.
@@ -104,6 +107,7 @@ struct Condition {
 };
 
 struct Objective {
+	int		team = 0;				// M7: versus maps give each side its own
 	int		titleString = 0;		// resource string id (title and description)
 	int		priority = 1;			// 1 primary, 2 optional
 	bool	hidden = false;			// a trigger the players do not see
@@ -141,6 +145,14 @@ struct GeneratedMap {
 	int			reconPermille = 0;
 	int			reconSeconds = 0;
 	int			reachableCells = 0;
+	// M7 versus: the second side's drop zone (spawn is the first's) and the
+	// capture points, the two bases first ([Versus], code/coop/versus.h)
+	Point		spawn2;
+	struct VersusPoint {
+		Point	at;
+		int		base = -1;				// the side whose base it is, -1 neutral
+	};
+	std::vector<VersusPoint> versusPoints;
 	uint8_t		guid[16] = {};		// hash of all the content
 };
 

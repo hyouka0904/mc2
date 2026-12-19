@@ -22,8 +22,9 @@ const int kEnemyTeam = 7;
 // runs them like the enemy force. A co-op map holds at most 4 players.
 // M5 K4: the co-op missions after coop01 are generated maps with fixed
 // seeds (escort, salvage, recon); the room's map list shows them under the
-// co-op heading. Every machine makes them itself (code/gen/mapinstall.h).
-extern const char* const kGeneratedCoopMaps[3];
+// co-op heading, and M7 the versus maps under theirs. Every machine makes
+// them itself (code/gen/mapinstall.h).
+extern const char* const kGeneratedCoopMaps[5];
 
 const int kAllyCommander = 6;
 void SetPlayersTeam(long team);

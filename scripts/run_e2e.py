@@ -21,6 +21,7 @@ changes:
   gen-bot-escort|salvage|recon  the M5 co-op missions on generated maps
   rogue-assault    a roguelike run (M6): two levels in a pair, money carried on
   rogue-defense    a defense run from a saved level 3: the host picks a curse
+  versus-bot       two-player versus (M7): capture and annihilate, host bot wins
   shots-<code>     run_screenshot_tests.py --language <code> for each
                    language pack in the game directory (its own images)
 
@@ -76,7 +77,7 @@ TYPICAL = {"smoke-gl": 13, "smoke-gpu": 13, "shots-gl": 13, "shots-gpu": 15, "sh
            "net-tutorial": 16, "net-version": 11, "logic-steps": 40, "bot": 8, "replay": 60, "coop-bot": 75,
            "gen-bot": 60, "gen-bot-defense": 30,
            "gen-bot-escort": 45, "gen-bot-salvage": 30, "gen-bot-recon": 30,
-           "rogue-assault": 60, "rogue-defense": 30,
+           "rogue-assault": 60, "rogue-defense": 30, "versus-bot": 45,
            "net-battle-lossy": 35, "net-coop-lossy": 32, "net-reconnect-lossy": 40}
 
 
@@ -159,6 +160,9 @@ def all_jobs(game_dir, out, renderers, smoke_seconds, frame_pace=3):
     jobs.append(Job("rogue-defense", [PY, script("run_coop_bot_test.py"), game_dir, "--rogue", "defense",
                                       "--players", "1", "--levels", "1", "--start-level", "3", "--port", "30150",
                                       "--out", os.path.join(out, "rogue-defense")]))
+    # M7: both versus modes; the machines must agree on the points and bars
+    jobs.append(Job("versus-bot", [PY, script("run_versus_bot_test.py"), game_dir, "--port", "30200",
+                                   "--out", os.path.join(out, "versus-bot")]))
     for code in packs:
         # each pack's own screens (tests/golden/l10n/<code>), as players see them
         jobs.append(Job("shots-" + code, [PY, script("run_screenshot_tests.py"), game_dir,

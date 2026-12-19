@@ -24,7 +24,8 @@
 namespace coop {
 
 // seeds a bot clears alone and in pairs (scripts/run_e2e.py gen-bot-*)
-const char* const kGeneratedCoopMaps[3] = {"gen1_e00000002_03", "gen1_s00000002_03", "gen1_r00000002_03"};
+const char* const kGeneratedCoopMaps[5] = {"gen1_e00000002_03", "gen1_s00000002_03", "gen1_r00000002_03",
+										  "gen1_v00000001_03", "gen1_w00000001_03"};	// M7 versus
 
 namespace {
 

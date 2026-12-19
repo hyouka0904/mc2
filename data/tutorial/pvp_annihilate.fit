@@ -1,0 +1,33 @@
+FITini
+
+// Tutorial of the versus annihilation mode (ROADMAP M7 V5): shown in a versus room on a
+// generated annihilation map (gen1_w...). W = 0: the card shows in the middle.
+
+[Step0]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60381
+st Next = "click"
+
+[Step1]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60382
+st Next = "click"
+
+[Step2]
+st Screen = "room"
+l X = 0
+l Y = 0
+l W = 0
+l H = 0
+l Text = 60385
+st Next = "click"
+
+FITend

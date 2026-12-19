@@ -47,13 +47,14 @@ long ModeHeading(int mode, long missionType)
 	case MODE_COOP: return IDS_MP_LM_COOP;
 	case MODE_ROGUE_ASSAULT: return IDS_MP_LM_ROGUE_ASSAULT;
 	case MODE_ROGUE_DEFENSE: return IDS_MP_LM_ROGUE_DEFENSE;
+	case MODE_VERSUS: return IDS_MP_LM_VERSUS;
 	default: return IDS_MP_LM_TYPE0 + missionType;
 	}
 }
 
 bool IsModeHeading(long id)
 {
-	return id == IDS_MP_LM_COOP || id == IDS_MP_LM_ROGUE_ASSAULT || id == IDS_MP_LM_ROGUE_DEFENSE
+	return id == IDS_MP_LM_COOP || id == IDS_MP_LM_ROGUE_ASSAULT || id == IDS_MP_LM_ROGUE_DEFENSE || id == IDS_MP_LM_VERSUS
 		|| (id >= IDS_MP_LM_TYPE0 && id <= IDS_MP_LM_TYPE0 + 9);
 }
 

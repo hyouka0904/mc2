@@ -13,7 +13,7 @@
 #include <cstdio>
 #include <cstring>
 
-static const uint32_t kCurrent = 0xa01ec80du;
+static const uint32_t kCurrent = 0xd06bcc51u;
 
 TEST(net_layout_is_the_same_on_every_platform)
 {

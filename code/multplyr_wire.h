@@ -239,6 +239,21 @@ typedef struct _NetRunMod {
 	unsigned char	mod;
 } NetRunMod;
 
+// MCMSG_VERSUS (M7): host -> all on a versus capture map, the points and
+// the victory bars (code/coop/versus.h), when a point changes hands and
+// every two seconds. Only the host steps them; clients only draw them.
+#define NET_VERSUS_POINTS	8
+typedef struct _NetVersus {
+	unsigned char	type;				// MCMSG_VERSUS
+	unsigned char	mode;				// VERSUS_*
+	unsigned char	numPoints;
+	signed char		winner;				// side whose bar is full, -1
+	signed char		owner[NET_VERSUS_POINTS];
+	signed char		capturer[NET_VERSUS_POINTS];
+	unsigned short	progress[NET_VERSUS_POINTS];	// capture bar in ms
+	unsigned int	bar[2];				// victory units x 1000
+} NetVersus;
+
 // MCMSG_REJOIN (F14): host -> a player who came back mid-mission, once that
 // player loaded the mission again. The game goes on meanwhile; the host
 // spreads the picture of the world over a few frames: BEGIN (clock and

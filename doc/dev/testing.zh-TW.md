@@ -25,6 +25,7 @@ ctest --test-dir build --output-on-failure
 | `unit_savelayout` | 快速存檔寫入的資料結構大小，見[存檔相容性](updates-saves.zh-TW.md#存檔相容性) |
 | `unit_netlayout` | 聯機訊息與封包結構的大小和協定 stamp 相符 |
 | `unit_foggrid` | 戰爭迷霧格（M4 G9）：感測器圓、`MCMSG_FOG` 的列打包、探索千分比 |
+| `unit_versus` | 雙人對戰的佔領規則（M7）：佔領、雙方都在時暫停、倒退、勝利條和勝方、`data/coop/pvp.fit` 的 `[Capture]` |
 | `translations` | 每個語言包 `localization/<代碼>/`：`language.ini` 的代碼和資料夾同名；`strings.txt` 每個名稱都存在且有英文原文、沒有重複、printf 佔位符一致，原文是檔名（例如字型 `AgencyFB11.d3f`）的字串只能譯成 ASCII 檔名（`scripts/check_translations.py`） |
 | `render_isolation` | 檢查 OpenGL 只出現在 `GameOS/gameos/render/gl/` |
 | `shader_validation` | 以 glslangValidator 離線編譯並連結所有著色器變體（與執行時相同的 `#version 420`、`ALPHA_TEST` 定義與 `#include` 展開），不需要 GPU；未安裝 `glslang-tools` 時略過 |
@@ -115,6 +116,7 @@ SDL3 GPU 後端在沒有 GPU 的環境使用 Mesa 的軟體 Vulkan（lavapipe）
 | `-genmap <種子> <關卡> <assault|defense> <資料夾>` | 把生成地圖 `gen1_...`（M4，`code/gen/mapgen.*`）和 512 像素俯視預覽 `<名稱>.preview.tga` 寫到 `<資料夾>`，印出摘要後結束。遊戲第一次讀這張地圖的任何檔案時也會自己生成（使用者資料夾 `generated/`） |
 | （e2e `gen-bot-escort`、`gen-bot-salvage`、`gen-bot-recon`） | 生成地圖上的 M5 任務（護送用雙人）。bot 走在友軍車隊前面、打靠近車隊的敵人；只有旗標的主目標就去最近的未完成可選目標標記（殘骸、調查點），沒有了就掃 4×4 格（偵查）。主機 log 除了成功那行，還要有該任務的旗標（`[coop] flag convoy_done`、`salvage_done`、`scout_done`） |
 | （e2e `rogue-assault`、`rogue-defense`） | M6 闖關（`run_coop_bot_test.py --rogue assault|defense --levels N [--start-level L]`）：每關一局，`MC2_GAME_MODE=rogue_*`、`MC2_RUN_SEED`、`MC2_RUN_PICK=0`，主機的使用者資料夾帶到下一關，房間地圖由 run 決定。主機 log 要有每關過關、每位玩家帶進下一關的錢（`[run] <名稱> brings <n> C-Bills`）；從存好的第 3 關開始時要有選到的詛咒和套用倍率（`[run] curses on`）；每關要算出每位玩家的協同（`[run] synergy of commander 0:`），每位玩家都設 `MC2_RUN_MOD=1`，要有解鎖（第一關）、安裝和主機把改裝給單位（`[run] mod <id> on <型號> of <玩家>`）；雙人狀態比對要連續兩次都不同才算錯；客端要收到主機的 run。`--seed <hex>` 指定 run 種子，`--summary <檔案>` 每關加一行 JSON（種子、結果、C-Bills、牆鐘秒數、地圖）。`scripts/rogue_sim.py <遊戲> --mode assault|defense --runs N --out 目錄` 用它跑 N 個種子各 10 關，寫出 `levels.jsonl`、`summary.txt`（每關勝率、耗時、C-Bills；每輪過了幾關）和每輪 bot 輸出 `<種子>.txt`：平衡參考（doc/roadmap/m6.md R9），不是 CI 測試 |
+| （e2e `versus-bot`） | M7 雙人對戰（`scripts/run_versus_bot_test.py [--mode capture|annihilate|both]`）：對戰房間（`MC2_GAME_MODE=versus`）打 `gen1_v00000001_03` 和 `gen1_w00000001_03`，主機四台 Catapult，客端一台停在陣地不動。佔領：主機 bot 依 `[versus] point ... at` 的據點逐一佔領，勝利條要讀滿（`[versus] result: winner 0`）；殲滅：主機 bot 打自己的目標（摧毀對方指揮中心）。兩台機器的地圖 GUID、據點被哪一方佔領的順序、勝利條讀滿時的數字都要一致；每分鐘的狀態比對在兩人不同隊時不比目標和迷霧 |
 | （e2e `gen-bot`、`gen-bot-defense`） | `run_coop_bot_test.py --map gen1_...`：腳本玩家打完生成的攻堅地圖（單人和雙人）和防守地圖；必要目標從觀察資料取（api 5 的目標帶 `targets`，即條件指到的單位和建築的監看編號），攻堅地圖最後一個必須是撤離，每台機器記錄的 `[gen] made ... guid` 必須相同。生成地圖有戰爭迷霧（M4 G9）：每台機器的 `[fog] mission end: explored` 要大於 0、主客端相差不超過 1.5%，每 30 秒的探索比例也要一致（api 6 的觀察資料有 `explored`，千分比）。`--capture 9000,16000` 存下每台機器那幾幀（lockstep 一次跑多步時跨過的幀也會拍） |
 | `-mods <dir>` / `-modpack <file>` | 啟用 Mod / Modpack（見 [doc/modding.zh-TW.md](../modding.zh-TW.md)） |
 | `-windowed` | 忽略遊戲的全螢幕設定，一律以視窗執行（全螢幕行為取決於視窗管理員，會讓截圖因環境而異） |

@@ -23,6 +23,7 @@
 #include"coop/coopconfig.h"
 #include"coop/fog.h"
 #include"coop/coopgoals.h"
+#include "coop/versus_game.h"
 #include"gen/genmap.h"
 #include<vector>
 
@@ -585,6 +586,7 @@ long Mission::update (void)
 			coop::UpdateCoopMission();				// co-op maps (M3)
 			gen::TrackUnits();						// test aid (M4)
 			coop::FogUpdate();						// fog of war (M4 G9)
+			coop::VersusUpdate();					// versus points and bars (M7)
 			coop::UpdateGoals();					// escort, salvage, recon (M5)
 			coop::RunMissionUpdate();				// roguelike curses and blessings (M6)
 		}
@@ -2909,9 +2911,12 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	if (coopEnemies) {
 		coop::MarkBuildingsImpassable();
 		coop::CoopMissionLoad(missionFile);
+		coop::VersusLoad(missionFile);	// versus maps (M7)
 	}
-	else
+	else {
 		coop::CoopMissionReset();
+		coop::VersusEnd();
+	}
 	coop::FogBeginMission(missionFile);
 	coop::GoalsLoad(missionFile);	// escort, salvage, recon (M5)
 

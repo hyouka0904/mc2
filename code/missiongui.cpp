@@ -99,6 +99,7 @@
 #endif
 
 #include "../res/resource.h"
+#include "coop/versus_game.h"
 
 #include"platform_windows.h"
 
@@ -3069,6 +3070,7 @@ void MissionInterfaceManager::render (void)
 
 	controlGui.render( isPaused() && !isPausedWithoutMenu() );
 
+	coop::DrawVersusHud( controlGui.getStatsFont() );	// M7 versus
 	if ( bShowMatchStats )
 		DrawMatchStatsOverlay( controlGui.getStatsFont() );
 

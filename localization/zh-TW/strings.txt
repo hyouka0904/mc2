@@ -2422,6 +2422,22 @@ IDS_TUT_ROGUE_5	改裝：房間的改裝商店每關出 3 個改裝。解鎖一�
 IDS_TUT_ROGUE_6	詛咒：第 3、5、7、9 關前，房主從 3 組中選 1 組：我方的詛咒加上敵方的祝福，一直生效到這一輪結束。
 IDS_TUT_ROGUE_ASSAULT	突擊：摧毀敵方基地，再在時限內把所有存活機甲帶到撤離區。
 IDS_TUT_ROGUE_DEFENSE	防守：守住基地直到時間結束，不要失去總部。
+IDS_GEN_NAME_CAPTURE	生成地圖：佔領
+IDS_GEN_NAME_ANNIHILATE	生成地圖：殲滅
+IDS_GEN_BLURB_CAPTURE	雙方各有陣地，中間有中立據點。佔住中立據點和敵方陣地讓勝利條讀滿，或摧毀敵方司令部。
+IDS_GEN_BLURB_ANNIHILATE	雙方各有陣地，中間有海盜。擊毀敵方所有機甲或摧毀敵方司令部。海盜會攻擊雙方。
+IDS_MP_LM_VERSUS	雙人對戰
+IDS_VS_YOU	我方
+IDS_VS_ENEMY	敵方
+IDS_VS_ANNIHILATE_HUD	擊毀敵方所有機甲或摧毀敵方司令部
+IDS_VS_WE_TOOK	我方佔領了據點 %s
+IDS_VS_THEY_TOOK	敵方佔領了據點 %s
+IDS_VS_BASE	陣地
+IDS_TUT_PVP_1	雙人對戰：兩位玩家各有一座陣地（司令部、砲塔、維修站），你的機甲在自己的陣地出發。
+IDS_TUT_PVP_2	兩種模式都一樣：司令部被摧毀就直接輸。擊毀敵方所有機甲也會贏。
+IDS_TUT_PVP_CAPTURE_1	佔領：地圖上有中立據點，雙方陣地也是據點。只有你的單位在圈內時據點的佔領條會讀，雙方都在時暫停，沒人時慢慢倒退。
+IDS_TUT_PVP_CAPTURE_2	畫面上方的勝利條：每佔一個中立據點讀得越快，佔住敵方陣地時大幅加快；只佔自己的陣地不會讀。讀滿就獲勝。
+IDS_TUT_PVP_ANNIHILATE_1	殲滅：擊毀敵方所有機甲或摧毀敵方司令部。地圖中間有海盜，會攻擊雙方。
 IDS_EN_LISTBOX_FONT	AgencyFB14.d3f
 IDS_EN_WEAPON_FONT	AgencyFB14.d3f
 IDS_EN_BUILDING_WEAPON_FONT	AgencyFB14.d3f

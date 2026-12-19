@@ -19,6 +19,7 @@
 #endif
 
 #include"coop/coopmission.h"
+#include "coop/versus_game.h"
 
 #ifndef MULTPLYR_H
 #include"multplyr.h"
@@ -1165,9 +1166,14 @@ bool MultiPlayer::calcMissionStatus (void) {
 			over = true;
 			winner = -1;
 		}
+		// M7: a full victory bar wins a versus capture map
+		if (!over && (coop::VersusWinner() >= 0)) {
+			over = true;
+			winner = coop::VersusWinner();
+		}
 		// M3: a failed primary objective or a missed extraction loses the
-		// mission for everybody
-		for (long t = 0; t < MAX_TEAMS && !over; t++)
+		// mission for everybody (not in versus: there each side has its own)
+		for (long t = 0; t < MAX_TEAMS && !over && !coop::VersusActive(); t++)
 			if (teamPlaying[t] && Team::teams[t] && (Team::teams[t]->numPrimaryObjectives > 0)
 				&& (Team::teams[t]->objectives.Status() == OS_FAILED)) {
 				over = true;
@@ -1201,6 +1207,9 @@ bool MultiPlayer::calcMissionStatus (void) {
 	endMission = true;
 	printf("[net] mission over, winning team %ld\n", winner);
 	fflush(stdout);
+	if (coop::VersusActive())
+		fprintf(stderr, "[versus] result: winner %ld at %.0f s, bars %d %d\n", winner, scenarioTime,
+			coop::VersusNow().barMs[0] / 1000, coop::VersusNow().barMs[1] / 1000);
 	sendCoopResult(winner > -1);
 	sendEndMission(winner);
 	return(true);
@@ -1696,8 +1705,10 @@ long MultiPlayer::updateServer (void) {
 		lastAmmoSend = now;
 		sendAmmoUpdate();
 	}
-	if (IsNewGameMode(missionSettings))
+	if (IsNewGameMode(missionSettings)) {
 		sendObjectives();
+		sendVersus();
+	}
 	return(MPLAYER_NO_ERR);
 }
 
