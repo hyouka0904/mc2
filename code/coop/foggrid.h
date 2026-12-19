@@ -13,7 +13,7 @@ namespace coop {
 
 class FogGrid {
 public:
-	static const int kMaxSide = 256;  // vertices per side (the largest map is 120)
+	static constexpr int kMaxSide = 256;  // vertices per side (the largest map is 120)
 
 	void reset (int side);
 	void clear ();
