@@ -11,6 +11,7 @@
 // of the world over a few frames (MCMSG_REJOIN). Then the player commands
 // their units again.
 #include "multplyr.h"
+extern bool FromMP;
 #include "multplyr_wire.h"
 #include "mprejoin.h"
 
@@ -462,7 +463,9 @@ void MultiPlayer::handleRejoin (NETPLAYER sender, const unsigned char* data, int
 				// host falls here too, with its effects
 				WeaponShotInfo shot;
 				shot.init(0, -1, missing, 0, 0.0f);
+				FromMP = true;
 				obj->handleWeaponHit(&shot, false);
+				FromMP = false;
 			}
 			break;
 		case REJOIN_UNITS:

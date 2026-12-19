@@ -669,6 +669,11 @@ long MultiPlayer::updateWeaponHitChunks (void) {
 
 //---------------------------------------------------------------------------
 
+bool MPClientSkipsLocalHit (void) {
+
+	return MPlayer && !MPlayer->isServer() && !FromMP;
+}
+
 void MultiPlayer::handleWeaponHitUpdate (NETPLAYER sender, MCMSG_WeaponHitUpdate* msg) {
 
 	const NetChunkList* hdr = (const NetChunkList*)msg;
@@ -771,6 +776,21 @@ void MultiPlayer::handlePlayerOrder (NETPLAYER sender, MCMSG_PlayerOrder* msg) {
 	order.data[0] = msg->tacOrderChunk[0];
 	order.data[1] = msg->tacOrderChunk[1];
 	order.unpack();
+	switch (order.code) {
+		case TACTICAL_ORDER_ATTACK_OBJECT:
+		case TACTICAL_ORDER_MOVETO_OBJECT:
+		case TACTICAL_ORDER_JUMPTO_OBJECT:
+		case TACTICAL_ORDER_CAPTURE:
+		case TACTICAL_ORDER_REFIT:
+		case TACTICAL_ORDER_RECOVER:
+		case TACTICAL_ORDER_GETFIXED:
+			// the target can be gone on the host by the time the order arrives
+			if (!ObjectManager->getByWatchID(order.targetWID))
+				return;
+			break;
+		default:
+			break;
+	}
 	if (order.moveParams.wayPath.numPoints > 0) {
 		// the chunk only has the cell; use the exact point
 		Stuff::Vector3D wayPoint;

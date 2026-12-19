@@ -180,6 +180,10 @@ long RandomNumber (long range)
     //sebi
 	//gosASSERT(RAND_MAX==(1<<15)-1 );		// This is always TRUE in VC
 
+    // Original bug: Turret::handleWeaponFire asks for RandomNumber(0) (zero z miss offset)
+    // on network clients, a division by zero.
+    if (range == 0)
+        return 0;
     return gos_rand()%range;
 }
 

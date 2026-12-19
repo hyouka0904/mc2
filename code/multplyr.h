@@ -2074,5 +2074,10 @@ extern MultiPlayer* MPlayer;
 
 //***************************************************************************
 
+// Host-authoritative damage to buildings, terrain objects, turrets and gates:
+// a network client applies only the hits the host sends (MCMSG_WEAPONHITUPDATE),
+// not its own local ones, or it would count each hit twice.
+bool MPClientSkipsLocalHit (void);
+
 #endif
 

@@ -2194,6 +2194,8 @@ long Turret::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChunk
 
 	if (!shotInfo)
 		return(NO_ERR);
+	if (MPClientSkipsLocalHit())
+		return(NO_ERR);
 
 	if (addMultiplayChunk)
 		MPlayer->addWeaponHitChunk(this, shotInfo);

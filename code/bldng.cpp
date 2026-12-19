@@ -1413,6 +1413,8 @@ long Building::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChu
 {
 	if (!shotInfo)
 		return(NO_ERR);
+	if (MPClientSkipsLocalHit())
+		return(NO_ERR);
 
 	if (addMultiplayChunk) {
 		//----------------------------------

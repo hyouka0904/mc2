@@ -299,7 +299,9 @@ void MultiPlayer::sendObjectives (void) {
 
 void MultiPlayer::handleObjectives (NETPLAYER sender, const unsigned char* data, int size) {
 
-	if ((size < (int)sizeof(NetObjectives)) || !Team::home || !CObjective::hostDecides)
+	// A late message can arrive after the mission ended (results screen): nothing to update.
+	if ((size < (int)sizeof(NetObjectives)) || !Team::home || !CObjective::hostDecides || !mission ||
+		!mission->isActive() || !mission->missionInterface)
 		return;
 	NetObjectives msg;
 	memcpy(&msg, data, sizeof(msg));
