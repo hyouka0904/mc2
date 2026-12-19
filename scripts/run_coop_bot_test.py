@@ -164,6 +164,7 @@ def play(players, deadline, problems):
                 return
     in_parallel(players, to_mission)
     next_compare = COMPARE_EVERY_S
+    suspect = []
     last_obs = {}
 
     def chunk(p):
@@ -190,8 +191,13 @@ def play(players, deadline, problems):
                 problems.append("all the host's units were lost")
                 return
         if len(players) > 1 and host.info["scenario_time"] >= next_compare and len(last_obs) == len(players):
-            problems += compare(last_obs[players[0].name], last_obs[players[1].name],
-                                "%.0f s" % host.info["scenario_time"])
+            # the two observations are a few frames apart: a change on its way
+            # (an objective done in between) shows once; a real difference stays
+            found = compare(last_obs[players[0].name], last_obs[players[1].name],
+                            "%.0f s" % host.info["scenario_time"])
+            if found and suspect:
+                problems += suspect + found
+            suspect = found
             next_compare += COMPARE_EVERY_S
 
 
@@ -269,7 +275,8 @@ def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout, capture
         if nplayers > 1:
             client_prep, _ = prepare_mechs(2200, mechs)
             client, _ = rn.start(names[1], rn.join_room_script() + client_prep, 10 ** 7, game_dir, out,
-                                 renderer, display, {}, extra_args=["-bot-port", str(port + 2)],
+                                 renderer, display, {k: v for k, v in (env or {}).items() if k == "MC2_RUN_MOD"},
+                                 extra_args=["-bot-port", str(port + 2)],
                                  captures=capture or "99999999")
             procs.append(client)
             clients.append(connect(port + 2, client, deadline))
@@ -329,7 +336,9 @@ def run_rogue(args, game_dir, n):
     seed = 0x5eed0001
     out = os.path.abspath(os.path.join(args.out, "%dp" % n))
     os.makedirs(out, exist_ok=True)
-    env = {"MC2_GAME_MODE": "rogue_" + args.rogue, "MC2_RUN_SEED": "%08x" % seed, "MC2_RUN_PICK": "0"}
+    # MC2_RUN_MOD: every player unlocks the level's first mod and fits it on their first 'Mech (R5)
+    env = {"MC2_GAME_MODE": "rogue_" + args.rogue, "MC2_RUN_SEED": "%08x" % seed, "MC2_RUN_PICK": "0",
+           "MC2_RUN_MOD": "1"}
     user_from = None
     user_text = None
     first = args.start_level or 1
@@ -346,6 +355,15 @@ def run_rogue(args, game_dir, n):
         log = open(os.path.join(out, names[0], "game.log"), errors="replace").read()
         # R4: the host works out each player's synergy as their units appear
         want = ["[run] level %d won" % level, "[run] synergy of commander 0:"]
+        # R5: each player's unlock and fit reach the host, and the host gives the unit the mod
+        players = set(re.findall(r"\[run\] (.+?) (?:joins the run with|brings) \d+ C-Bills", log))
+        if len(players) != n:
+            p.append("the run has players %r" % sorted(players))
+        for name in sorted(players):
+            # a mod stays unlocked: later levels may offer it again
+            want += ["[run] %s fits mod " % name, " of %s\n" % name]
+            if level == first:
+                want.append("[run] %s unlocks mod " % name)
         if level == first and first > 1:
             # hit chance -8% for the players, enemy armor +15%: the host gives the units their multipliers
             want += ["[run] picked curse 5, enemy blessing 0 (1 curses)", "[run] curses on "]

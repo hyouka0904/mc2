@@ -15,7 +15,9 @@
 #include "coop/coopconfig.h"
 #include "coop/run_game.h"
 #include "coop/synergy.h"
+#include "coop/runmods.h"
 #include "gos_env.h"
+#include <SDL3/SDL.h>
 #include "mploadmap.h"
 
 #define MP_LOAD_MAP 101
@@ -302,6 +304,7 @@ int MPParameterScreen::renderRunPanel(int y, int left, int right)
             y += line;
         }
     }
+    y = renderModPanel(y, left, right, *run);
     if (run->choosing)
     {
         const bool host = MPlayer->isHost();
@@ -327,8 +330,164 @@ int MPParameterScreen::renderRunPanel(int y, int left, int right)
     return y + 6;
 }
 
+// R5: my run player (the host's numbers) and what I may spend on mods
+static const coop::RunPlayer* MyRunPlayer(const coop::RunState& run)
+{
+    char name[32];
+    MPlayer->runPlayerName(MPlayer->commanderID, name, sizeof(name));
+    for (int i = 0; i < run.numPlayers; i++)
+        if (strcmp(run.players[i].name, name) == 0)
+            return &run.players[i];
+    return nullptr;
+}
+
+static void ModText(char* out, size_t size, const coop::RunMod& m, int index)
+{
+    char name[128], stat[64];
+    cLoadString(IDS_RUNMOD_0 + index, name, sizeof(name) - 1);
+    int n = snprintf(out, size, "%s:", name);
+    for (int s = 0; s < coop::STAT_COUNT && n > 0 && n < (int)size; s++)
+    {
+        const float v = m.effect.value[s];
+        if (v == 1.0f)
+            continue;
+        cLoadString(IDS_RUN_STAT_0 + s, stat, sizeof(stat) - 1);
+        const int pct = (int)((v - 1.0f) * 100.0f + (v >= 1.0f ? 0.5f : -0.5f));
+        n += snprintf(out + n, size - n, " %s %+d%%", stat, pct);
+    }
+}
+
+int MPParameterScreen::renderModPanel(int y, int left, int right, const coop::RunState& run)
+{
+    for (GUI_RECT& r : modOfferRect)
+        r = GUI_RECT{0, 0, 0, 0};
+    for (GUI_RECT& r : modMechRect)
+        r = GUI_RECT{0, 0, 0, 0};
+    const coop::RunPlayer* me = MyRunPlayer(run);
+    if (!me || run.over || MPlayer->missionSettings.inProgress || coop::RunModCount() == 0)
+        return y;
+    aFont& font = textObjects[11].font;
+    const int line = (int)font.height() + 2;
+    const long mx = userInput->getMouseX(), my = userInput->getMouseY();
+    auto over = [&](const GUI_RECT& r) { return mx >= r.left && mx < r.right && my >= r.top && my < r.bottom; };
+    const auto* info = MPlayer->getPlayerInfo(MPlayer->commanderID);
+    const NetLoadout* drop = MPlayer->getLoadout(MPlayer->commanderID);
+    int spare = info ? (int)info->cBills : 0;
+    if (drop && drop->numMechs > 0)
+        spare = drop->budgetLeft;
+    char text[512], format[256];
+    cLoadString(IDS_RUN_MOD_SHOP, format, sizeof(format) - 1);
+    snprintf(text, sizeof(text), format, spare);
+    font.render(text, left, y, right - left, line, 0xffc0ff80, false, 0);
+    y += line + 2;
+    for (int i = 0; i < 3; i++)
+    {
+        const int mod = run.modOffers[i] - 1;
+        const coop::RunMod* m = coop::RunModAt(mod);
+        if (!m)
+            continue;
+        const bool unlocked = (me->unlocked >> mod) & 1;
+        char what[400], cost[64];
+        ModText(what, sizeof(what), *m, mod);
+        if (unlocked)
+            cLoadString(IDS_RUN_MOD_UNLOCKED, cost, sizeof(cost) - 1);
+        else
+        {
+            cLoadString(IDS_RUN_MOD_UNLOCK, format, sizeof(format) - 1);
+            snprintf(cost, sizeof(cost), format, m->unlockCost);
+        }
+        char tier[64];
+        cLoadString(IDS_RUN_MOD_TIER0 + m->tier, tier, sizeof(tier) - 1);
+        snprintf(text, sizeof(text), "%s %s (%s)", tier, what, cost);
+        const int h = std::max((int)font.height(text, right - left - 16 - 8), line);
+        const GUI_RECT r = {left + 16, y, right, y + h + 2};
+        modOfferRect[i] = r;
+        const unsigned tierColor[3] = {0xff60ff60, 0xffffe040, 0xffff5040};
+        drawRect(r, modChosen == mod ? 0xff304060 : (over(r) ? 0xff6a3000 : 0xc0000000));
+        drawEmptyRect(r, tierColor[m->tier], tierColor[m->tier]);
+        font.render(text, r.left + 4, r.top + 2, r.right - r.left - 8, h, unlocked ? 0xffffffff : 0xff9a9a9a, false, 0);
+        y += h + 5;
+    }
+    if (!drop || drop->numMechs <= 0)
+        return y + 2;
+    const coop::RunMod* chosen = coop::RunModAt(modChosen);
+    cLoadString(IDS_RUN_MOD_FIT, format, sizeof(format) - 1);
+    snprintf(text, sizeof(text), format, chosen ? chosen->installCost : 0);
+    const int hint = std::max((int)font.height(text, right - left), line);
+    font.render(text, left, y, right - left, hint, 0xff9a9a9a, false, 0);
+    y += hint + 2;
+    int x = left + 16;
+    for (int s = 0; s < drop->numMechs && s < 12; s++)
+    {
+        char modName[128];
+        const int fitted = me->installs[s] - 1;
+        if (fitted >= 0)
+            cLoadString(IDS_RUNMOD_0 + fitted, modName, sizeof(modName) - 1);
+        else
+            cLoadString(IDS_RUN_MOD_NONE, modName, sizeof(modName) - 1);
+        snprintf(text, sizeof(text), "%s: %s", drop->mechs[s].variantName, modName);
+        const int w = (int)font.width(text) + 10;
+        if (x + w > right && x > left + 16)
+        {
+            x = left + 16;
+            y += line + 5;
+        }
+        const GUI_RECT r = {x, y, x + w, y + line + 2};
+        modMechRect[s] = r;
+        drawRect(r, over(r) ? 0xff6a3000 : 0xc0000000);
+        drawEmptyRect(r, 0xff808080, 0xff808080);
+        font.render(text, r.left + 4, r.top + 2, w - 8, line, fitted >= 0 ? 0xffc0ff80 : 0xffffffff, false, 0);
+        x += w + 6;
+    }
+    return y + line + 8;
+}
+
+bool MPParameterScreen::updateModPanel()
+{
+    const int mode = MPlayer->missionSettings.gameMode;
+    if (MPlayer->missionSettings.inProgress || !coop::IsRogueMode(mode))
+        return false;
+    const coop::RunState* run = coop::RunView(mode);
+    const coop::RunPlayer* me = run ? MyRunPlayer(*run) : nullptr;
+    if (!me)
+        return false;
+    const bool left = userInput->isLeftClick(), rightClick = userInput->isRightClick();
+    if (!left && !rightClick)
+        return false;
+    const long x = userInput->getMouseX(), y = userInput->getMouseY();
+    auto in = [&](const GUI_RECT& r) { return r.right > r.left && x >= r.left && x < r.right && y >= r.top && y < r.bottom; };
+    for (int i = 0; i < 3 && left; i++)
+    {
+        if (!in(modOfferRect[i]))
+            continue;
+        const int mod = run->modOffers[i] - 1;
+        if ((me->unlocked >> mod) & 1)
+            modChosen = modChosen == mod ? -1 : mod;
+        else
+            MPlayer->requestRunMod(RUN_MOD_UNLOCK, 0, mod);
+        soundSystem->playDigitalSample(LOG_SELECT);
+        return true;
+    }
+    for (int s = 0; s < 12; s++)
+    {
+        if (!in(modMechRect[s]))
+            continue;
+        if (rightClick)
+            MPlayer->requestRunMod(RUN_MOD_INSTALL, s, -1);
+        else if (modChosen >= 0)
+            MPlayer->requestRunMod(RUN_MOD_INSTALL, s, modChosen);
+        else
+            return false;
+        soundSystem->playDigitalSample(LOG_SELECT);
+        return true;
+    }
+    return false;
+}
+
 bool MPParameterScreen::updateRunPanel()
 {
+    if (updateModPanel())
+        return true;
     const int mode = MPlayer->missionSettings.gameMode;
     if (!MPlayer->isHost() || MPlayer->missionSettings.inProgress || !coop::IsRogueMode(mode) ||
         !coop::HostRun(mode).choosing)

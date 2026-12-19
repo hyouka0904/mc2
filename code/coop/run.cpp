@@ -149,6 +149,11 @@ void RunLevelEnded(RunState& run, const RunRules& rules, const RunReport& report
 		p->kills += r.kills;
 		p->lost += r.mechsLost;
 	}
+	// R5: the 'Mechs were sold, their mods with them; the fees are in `left`
+	for (int i = 0; i < run.numPlayers; i++) {
+		run.players[i].modSpent = 0;
+		memset(run.players[i].installs, 0, sizeof(run.players[i].installs));
+	}
 	run.choosing = false;
 	if (!report.success || run.level >= rules.levels) {
 		run.over = true;
@@ -198,9 +203,14 @@ std::string RunSave(const RunState& run)
 	}
 	for (int i = 0; i < run.numPlayers; i++) {
 		const RunPlayer& p = run.players[i];
-		snprintf(line, sizeof(line), "\n[Player%d]\nst Name = \"%s\"\nl Money = %d\nl Kills = %d\nl Lost = %d\n", i,
-				 p.name, p.money, p.kills, p.lost);
+		snprintf(line, sizeof(line), "\n[Player%d]\nst Name = \"%s\"\nl Money = %d\nl Kills = %d\nl Lost = %d\nul Unlocked = %u\nl ModSpent = %d\n", i,
+				 p.name, p.money, p.kills, p.lost, (unsigned)p.unlocked, p.modSpent);
 		s += line;
+		for (int k = 0; k < kRunSlots; k++)
+			if (p.installs[k]) {
+				snprintf(line, sizeof(line), "l Install%d = %d\n", k, p.installs[k]);
+				s += line;
+			}
 	}
 	s += "\nFITend\n";
 	return s;
@@ -235,6 +245,15 @@ bool RunLoad(const char* text, size_t len, RunState& run)
 				player->kills = (int)v;
 			else if (key == "Lost")
 				player->lost = (int)v;
+			else if (key == "Unlocked")
+				player->unlocked = (uint32_t)strtoul(value.c_str(), nullptr, 10);
+			else if (key == "ModSpent")
+				player->modSpent = (int)v;
+			else if (key.compare(0, 7, "Install") == 0) {
+				const int k = atoi(key.c_str() + 7);
+				if (k >= 0 && k < kRunSlots && v >= 0 && v <= 255)
+					player->installs[k] = (uint8_t)v;
+			}
 			return;
 		}
 		if (block != "Run")

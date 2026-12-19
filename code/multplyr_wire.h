@@ -206,6 +206,9 @@ typedef struct _NetRunPlayer {
 	int				money;
 	short			kills;
 	short			lost;
+	unsigned int	unlocked;			// R5: mods (bit per row of mods.csv)
+	int				modSpent;			// fees paid this level
+	unsigned char	installs[12];		// mod + 1 per drop slot; 0 none
 } NetRunPlayer;
 
 typedef struct _NetRunState {
@@ -217,9 +220,24 @@ typedef struct _NetRunState {
 	unsigned char	blessings[NET_RUN_PICKS];
 	unsigned char	choosing, numPlayers;
 	unsigned char	offerCurse[3], offerBless[3];
+	unsigned char	modOffers[3];		// R5: the level's mod shop (mod + 1)
+	unsigned char	pad;
 	unsigned int	seed;
 	NetRunPlayer	players[NET_RUN_PLAYERS];
 } NetRunState;
+
+// MCMSG_RUN_MOD (M6 R5): a player -> the host. The host checks the money
+// and that the mod is offered or unlocked, then sends the run again.
+enum {
+	RUN_MOD_UNLOCK = 0,					// mod = the mod to unlock (one of the offers)
+	RUN_MOD_INSTALL						// mod on the 'Mech in drop slot `slot`; 255 takes it off
+};
+typedef struct _NetRunMod {
+	unsigned char	type;				// MCMSG_RUN_MOD
+	unsigned char	action;				// RUN_MOD_*
+	unsigned char	slot;
+	unsigned char	mod;
+} NetRunMod;
 
 // MCMSG_REJOIN (F14): host -> a player who came back mid-mission, once that
 // player loaded the mission again. The game goes on meanwhile; the host

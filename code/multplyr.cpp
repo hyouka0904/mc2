@@ -1514,6 +1514,7 @@ void MultiPlayer::syncLobbyState (void) {
 			sendPlayerUpdate(0, 5, commanderID);
 	}
 	sendLoadoutIfChanged();
+	runModBot();	// M6 R5 bot tests
 }
 
 //---------------------------------------------------------------------------
@@ -2458,6 +2459,10 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 		case MCMSG_RUN:
 			if (iAmHost) return;
 			handleRunState(sender, buffer, size);
+			break;
+		case MCMSG_RUN_MOD:
+			if (!iAmHost) return;
+			handleRunMod(sender, buffer, size);
 			break;
 		case MCMSG_WORLD_UPDATE:
 			if (iAmHost) return;

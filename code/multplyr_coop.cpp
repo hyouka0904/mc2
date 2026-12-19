@@ -5,6 +5,7 @@
 #include "coop/coopmission.h"
 #include "coop/fog.h"
 #include "coop/run_game.h"
+#include "gos_env.h"
 #include"mclib.h"
 #include"multplyr.h"
 #include"multplyr_wire.h"
@@ -427,7 +428,20 @@ void MultiPlayer::sendRunState (bool force) {
 
 	if (!iAmHost || !coop::IsRogueMode(missionSettings.gameMode))
 		return;
-	const coop::RunState& run = coop::HostRun((int)missionSettings.gameMode);
+	const int mode = (int)missionSettings.gameMode;
+	// R5: an install goes with its 'Mech: drop those whose slot changed
+	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
+		if (!IsHumanPlayer(playerInfo[i]) || teamLoadouts[i].commanderID != (char)i)
+			continue;
+		const char* variants[NET_LOADOUT_MAX_MECHS];
+		const int n = teamLoadouts[i].numMechs < NET_LOADOUT_MAX_MECHS ? teamLoadouts[i].numMechs : NET_LOADOUT_MAX_MECHS;
+		for (int m = 0; m < n; m++)
+			variants[m] = teamLoadouts[i].mechs[m].variantName;
+		char name[32];
+		runPlayerName(i, name, sizeof(name));
+		coop::RunHostCheckInstalls(mode, name, variants, n);
+	}
+	const coop::RunState& run = coop::HostRun(mode);
 	coop::RunSetView(run);
 	NetRunState msg;
 	memset(&msg, 0, sizeof(msg));
@@ -444,6 +458,7 @@ void MultiPlayer::sendRunState (bool force) {
 	msg.choosing = run.choosing ? 1 : 0;
 	memcpy(msg.offerCurse, run.offerCurse, sizeof(msg.offerCurse));
 	memcpy(msg.offerBless, run.offerBless, sizeof(msg.offerBless));
+	memcpy(msg.modOffers, run.modOffers, sizeof(msg.modOffers));
 	msg.seed = run.seed;
 	msg.numPlayers = (unsigned char)(run.numPlayers < NET_RUN_PLAYERS ? run.numPlayers : NET_RUN_PLAYERS);
 	for (int i = 0; i < msg.numPlayers; i++) {
@@ -451,6 +466,9 @@ void MultiPlayer::sendRunState (bool force) {
 		msg.players[i].money = run.players[i].money;
 		msg.players[i].kills = (short)run.players[i].kills;
 		msg.players[i].lost = (short)run.players[i].lost;
+		msg.players[i].unlocked = run.players[i].unlocked;
+		msg.players[i].modSpent = run.players[i].modSpent;
+		memcpy(msg.players[i].installs, run.players[i].installs, sizeof(msg.players[i].installs));
 	}
 	static NetRunState lastSent;
 	static double lastTime = -100.0;
@@ -481,12 +499,16 @@ void MultiPlayer::handleRunState (NETPLAYER sender, const unsigned char* data, i
 	run.choosing = msg.choosing != 0;
 	memcpy(run.offerCurse, msg.offerCurse, sizeof(run.offerCurse));
 	memcpy(run.offerBless, msg.offerBless, sizeof(run.offerBless));
+	memcpy(run.modOffers, msg.modOffers, sizeof(run.modOffers));
 	run.numPlayers = msg.numPlayers < coop::kRunPlayers ? msg.numPlayers : coop::kRunPlayers;
 	for (int i = 0; i < run.numPlayers; i++) {
 		snprintf(run.players[i].name, sizeof(run.players[i].name), "%.31s", msg.players[i].name);
 		run.players[i].money = msg.players[i].money;
 		run.players[i].kills = msg.players[i].kills;
 		run.players[i].lost = msg.players[i].lost;
+		run.players[i].unlocked = msg.players[i].unlocked;
+		run.players[i].modSpent = msg.players[i].modSpent;
+		memcpy(run.players[i].installs, msg.players[i].installs, sizeof(run.players[i].installs));
 	}
 	const coop::RunState* before = coop::RunView(run.mode);
 	if (!before || (before->level != run.level) || (before->numCurses != run.numCurses) || (before->choosing != run.choosing)) {
@@ -494,4 +516,89 @@ void MultiPlayer::handleRunState (NETPLAYER sender, const unsigned char* data, i
 		fflush(stdout);
 	}
 	coop::RunSetView(run);
+}
+
+//---------------------------------------------------------------------------
+// M6 R5: mods. A player asks; only the host changes the run (and the money).
+
+bool MultiPlayer::requestRunMod (int action, int slot, int mod) {
+
+	if (!coop::IsRogueMode(missionSettings.gameMode) || missionSettings.inProgress || (commanderID < 0))
+		return false;
+	NetRunMod msg;
+	msg.type = MCMSG_RUN_MOD;
+	msg.action = (unsigned char)action;
+	msg.slot = (unsigned char)slot;
+	msg.mod = (unsigned char)(mod < 0 ? 255 : mod);
+	if (iAmHost) {
+		handleRunMod(HOST_NETPLAYER_ID, (const unsigned char*)&msg, sizeof(msg));
+		return true;
+	}
+	sendMessage(MCGROUP_SERVER, &msg, sizeof(msg), true);
+	return true;
+}
+
+void MultiPlayer::handleRunMod (NETPLAYER sender, const unsigned char* data, int size) {
+
+	if (!iAmHost || (size < (int)sizeof(NetRunMod)) || missionSettings.inProgress)
+		return;
+	NetRunMod msg;
+	memcpy(&msg, data, sizeof(msg));
+	const long cid = (sender == HOST_NETPLAYER_ID) ? commanderID : findPlayer(sender);
+	if ((cid < 0) || (cid >= MAX_MC_PLAYERS) || !IsHumanPlayer(playerInfo[cid]))
+		return;
+	const int mod = msg.mod == 255 ? -1 : msg.mod;
+	const char* variant = nullptr;
+	if (msg.action == RUN_MOD_INSTALL) {
+		// the 'Mech in that slot as the host last heard of the player's drop
+		const NetLoadout& drop = teamLoadouts[cid];
+		if ((drop.commanderID != (char)cid) || (msg.slot >= drop.numMechs) || (msg.slot >= NET_LOADOUT_MAX_MECHS))
+			return;
+		variant = drop.mechs[msg.slot].variantName;
+	}
+	const NetLoadout& drop = teamLoadouts[cid];
+	const int spare = ((drop.commanderID == (char)cid) && drop.numMechs > 0) ? drop.budgetLeft : -1;
+	char name[32];
+	runPlayerName(cid, name, sizeof(name));
+	if (coop::RunHostMod((int)missionSettings.gameMode, name, msg.action, msg.slot, mod, variant, spare)) {
+		applyNewModeRules();	// the player's C-Bills less the fee
+		sendRunState(true);
+	}
+}
+
+// MC2_RUN_MOD=1 (bot tests): unlock the level's first mod, then fit it on the
+// first 'Mech once the drop has one. Runs in the room and its preparation
+// screens, after the drop went to the host (the same ordered channel).
+void MultiPlayer::runModBot (void) {
+
+	const char* env = gos_Env(GosEnv::RUN_MOD);
+	if (!env || (env[0] != '1') || !coop::IsRogueMode(missionSettings.gameMode) || missionSettings.inProgress ||
+		(commanderID < 0))
+		return;
+	const coop::RunState* run = coop::RunView((int)missionSettings.gameMode);
+	if (!run)
+		return;
+	char name[32];
+	runPlayerName(commanderID, name, sizeof(name));
+	const coop::RunPlayer* me = nullptr;
+	for (int i = 0; i < run->numPlayers; i++)
+		if (!strcmp(run->players[i].name, name))
+			me = &run->players[i];
+	const int mod = run->modOffers[0] - 1;
+	if (!me || (mod < 0))
+		return;
+	int action = -1;
+	if (!((me->unlocked >> mod) & 1))
+		action = RUN_MOD_UNLOCK;
+	else if ((me->installs[0] != mod + 1) && (teamLoadouts[commanderID].numMechs > 0))
+		action = RUN_MOD_INSTALL;
+	// a new request at once (the drop may be ready soon), the same one again after a second
+	static int lastAction = -1;
+	static double lastTime = 0.0;
+	const double now = (double)SDL_GetTicks() / 1000.0;
+	if ((action < 0) || ((action == lastAction) && (now - lastTime < 1.0)))
+		return;
+	lastAction = action;
+	lastTime = now;
+	requestRunMod(action, 0, mod);
 }

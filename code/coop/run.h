@@ -21,6 +21,7 @@ namespace coop {
 
 const int kRunPlayers = 8;
 const int kRunMaxPicks = 8;		// curses (and blessings) a run can gather
+const int kRunSlots = 12;		// 'Mechs of one player's drop (R5 installs)
 
 // Player curses and enemy blessings (R6). The numbers are saved in run files
 // and sent to clients: add at the end only.
@@ -62,6 +63,10 @@ struct RunPlayer {
 	int		money = 0;
 	int		kills = 0;				// over the run
 	int		lost = 0;				// 'Mechs lost over the run
+	// R5 mods (code/coop/runmods.h)
+	uint32_t	unlocked = 0;		// bit per mod, for the whole run
+	int		modSpent = 0;			// fees paid this level (out of `money`)
+	uint8_t	installs[kRunSlots] = {};	// mod + 1 per drop slot this level; 0 none
 };
 
 struct RunState {
@@ -78,6 +83,7 @@ struct RunState {
 	uint8_t		blessings[kRunMaxPicks] = {};	// pair i = curses[i] + blessings[i]
 	bool		choosing = false;	// the host has three pairs to pick from
 	uint8_t		offerCurse[3] = {}, offerBless[3] = {};
+	uint8_t		modOffers[3] = {};	// R5: the level's shop (mod + 1; 0 none)
 };
 
 // A new run of `mode` (fresh players, level 1).

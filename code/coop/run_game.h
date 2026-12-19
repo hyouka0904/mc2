@@ -42,6 +42,18 @@ void RunMissionReset();
 void RunMissionUpdate();
 float RunExtractionScale();
 
+// R5 mods (code/coop/runmods.h): data/coop/mods.csv; the host's side of
+// a player's unlock (action 0) or install (1, mod -1 takes it off) on the
+// 'Mech in drop slot `slot` (its variant name); false when refused.
+const struct RunMod* RunModAt(int mod);
+int RunModCount();
+// spare: what the player's drop left of their C-Bills (a fee may not take
+// more), -1 without a drop.
+bool RunHostMod(int mode, const char* name, int action, int slot, int mod, const char* variant, int spare);
+// The host drops the installs of a player's slots that now hold another
+// 'Mech (variants: the player's drop as it stands).
+void RunHostCheckInstalls(int mode, const char* name, const char* const* variants, int count);
+
 // R4: the synergy tags (bits of SynergyTag) of a chassis by its English name.
 unsigned RunSynergyTags(const char* chassis);
 

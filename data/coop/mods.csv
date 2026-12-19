@@ -1,0 +1,16 @@
+# Mods of roguelike runs (ROADMAP M6 R5, code/coop/runmods.h).
+# id, tier (green|yellow|red), unlock fee, install fee per 'Mech,
+# effects: stat=multiplier separated by ';' (damage_dealt damage_taken
+# accuracy range heat ammo; below 1 is less). Names: IDS_RUNMOD_0 + row.
+# Add rows at the end only: runs save the row numbers.
+focus,green,20000,10000,damage_dealt=1.06
+heatsink,green,20000,10000,heat=0.90
+fire_control,green,20000,10000,accuracy=1.06
+armor_plates,green,20000,10000,damage_taken=0.92
+long_optics,yellow,50000,25000,range=1.20;heat=1.15
+high_explosive,yellow,50000,25000,damage_dealt=1.18;ammo=1.25
+reinforced,yellow,50000,25000,damage_taken=0.80;accuracy=0.92
+light_ammo,yellow,50000,25000,ammo=0.70;damage_dealt=0.92
+overcharge,red,100000,50000,damage_dealt=1.40;heat=1.40
+heavy_shell,red,100000,50000,damage_taken=0.60;damage_dealt=0.80
+sniper_rig,red,100000,50000,range=1.40;accuracy=1.10;damage_taken=1.20

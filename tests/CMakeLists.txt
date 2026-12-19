@@ -20,6 +20,7 @@
 #  unit_modifiers     new LAN modes' stat multipliers and status effects
 #  unit_run           roguelike runs: levels, money, curses, run files (M6)
 #  unit_synergy       roguelike synergy tags: data/coop/synergy.csv, steps, bonuses (M6 R4)
+#  unit_runmods       roguelike mods: data/coop/mods.csv, shop offers, unlock and install fees (M6 R5)
 #  translations       every language pack: language.ini, names, placeholders, file names
 #  unit_l10n_mark     MC2_L10N_MARK: which texts count as untranslated
 #  unit_language      languages as data: language.ini, installed packs, settings
@@ -222,6 +223,12 @@ mc2_add_unit_test(unit_synergy
     SOURCES unit/test_synergy.cpp ${CMAKE_SOURCE_DIR}/code/coop/synergy.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/code/coop)
 target_compile_definitions(unit_synergy PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+mc2_add_unit_test(unit_runmods
+    SOURCES unit/test_runmods.cpp ${CMAKE_SOURCE_DIR}/code/coop/runmods.cpp ${CMAKE_SOURCE_DIR}/code/coop/run.cpp
+            ${CMAKE_SOURCE_DIR}/code/gen/mapgen.cpp
+    INCLUDES ${CMAKE_SOURCE_DIR}/code ${CMAKE_SOURCE_DIR}/code/coop)
+target_compile_definitions(unit_runmods PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 mc2_add_unit_test(unit_mods
     SOURCES unit/test_mods.cpp

@@ -210,7 +210,8 @@ enum {
 	MCMSG_REJOIN,						// F14: a player back mid-mission (NetRejoin*)
 	MCMSG_OBJECTIVES,					// new LAN modes: the host's objective states (NetObjectives)
 	MCMSG_FOG,							// fog of war: rows of the explored grid (NetFogRows)
-	MCMSG_RUN							// roguelike modes: the host's run (NetRunState)
+	MCMSG_RUN,							// roguelike modes: the host's run (NetRunState)
+	MCMSG_RUN_MOD						// roguelike modes: a player buys or fits a mod (NetRunMod)
 };
 
 #define	MAXLEN_SESSION_NAME			25
@@ -1892,6 +1893,9 @@ class MultiPlayer {
 		void reportRunLevel (bool success, int optionalDone);
 		void runPlayerName (long commanderID, char* out, int size);
 		void handleRunState (NETPLAYER sender, const unsigned char* data, int size);
+		bool requestRunMod (int action, int slot, int mod);	// R5: the local player
+		void runModBot (void);
+		void handleRunMod (NETPLAYER sender, const unsigned char* data, int size);
 		const struct _NetLoadout* getLoadout (long commanderID);	// null when unknown
 		bool waitFor (bool (MultiPlayer::*done)(void), float timeoutSeconds);
 		bool startLoadingReady (void);

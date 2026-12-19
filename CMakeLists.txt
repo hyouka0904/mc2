@@ -250,6 +250,7 @@ set(SOURCES
     "code/coop/run.cpp"
     "code/coop/run_game.cpp"
     "code/coop/synergy.cpp"
+    "code/coop/runmods.cpp"
     "code/coop/foggrid.cpp"
     "code/mc2movie.cpp"
     )

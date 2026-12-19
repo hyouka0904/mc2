@@ -6,9 +6,11 @@
 #include "coopmission.h"
 #include "modifiers.h"
 #include "synergy.h"
+#include "runmods.h"
 #include "mclib.h"
 #include "gameobj.h"
 #include "mover.h"
+#include "mech.h"
 #include "multplyr.h"
 #include "objmgr.h"
 #include "gameos.hpp"
@@ -21,6 +23,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <map>
 #include <set>
 #include <fstream>
 #include <sstream>
@@ -127,13 +130,47 @@ void Begin(int mode, RunState& run)
 
 } // namespace
 
+const RunModTable& RunMods()
+{
+	static RunModTable table;
+	static bool loaded = false;
+	if (!loaded) {
+		loaded = true;
+		std::vector<char> text;
+		if (ReadGameFile("data" PATH_SEPARATOR "coop" PATH_SEPARATOR "mods.csv", text))
+			table = ParseRunModsCsv(text.data(), text.size());
+	}
+	return table;
+}
+
+const RunMod* RunModAt(int mod)
+{
+	return mod >= 0 && mod < (int)RunMods().size() ? &RunMods()[mod] : nullptr;
+}
+
+int RunModCount()
+{
+	return (int)RunMods().size();
+}
+
+// R5: the level's mod shop follows the run's seed and level
+static void FreshModOffers(RunState& run)
+{
+	int offers[3];
+	RunModOffers(RunMods(), run.seed, run.level, offers);
+	for (int i = 0; i < 3; i++)
+		run.modOffers[i] = (uint8_t)(offers[i] + 1);
+}
+
 RunState& HostRun(int mode)
 {
 	if (mode < 0 || mode >= MODE_COUNT)
 		mode = MODE_ROGUE_ASSAULT;
 	RunState& run = g_runs[mode];
-	if (g_loaded[mode])
+	if (g_loaded[mode]) {
+		FreshModOffers(run);
 		return run;
+	}
 	g_loaded[mode] = true;
 	std::ifstream in(RunFile(mode), std::ios::binary);
 	std::stringstream text;
@@ -151,6 +188,7 @@ RunState& HostRun(int mode)
 		Begin(mode, run);
 		Save(mode);
 	}
+	FreshModOffers(run);
 	return run;
 }
 
@@ -180,7 +218,105 @@ int RunPlayerMoney(int mode, const char* name, int startMoney)
 		printf("[run] %s %s %d C-Bills\n", p->name, run.numPlayers != before ? "joins the run with" : "brings", p->money);
 		fflush(stdout);
 	}
-	return p->money;
+	return RunModAvailable(*p, p->money);	// R5: less the mod fees paid this level
+}
+
+// R5 ------------------------------------------------------------------------
+
+// host only: the variant each install went on, to drop it when the slot
+// holds another 'Mech later (name -> slot -> variant)
+static std::map<std::string, std::string> g_installVariant[kRunSlots];
+
+bool RunHostMod(int mode, const char* name, int action, int slot, int mod, const char* variant, int spare)
+{
+	if (!IsRogueMode(mode) || !name || !name[0])
+		return false;
+	RunState& run = HostRun(mode);
+	RunPlayer* p = RunFindPlayer(run, name, false, 0);
+	if (!p || run.over)
+		return false;
+	const RunModTable& mods = RunMods();
+	// what the fee may take: the C-Bills not yet paid out, and not what the drop already spent
+	int money = p->money;
+	if (spare >= 0 && RunModAvailable(*p, money) > spare)
+		money = p->modSpent + spare;
+	bool done = false;
+	if (action == 0) {
+		bool offered = false;
+		for (int i = 0; i < 3; i++)
+			offered |= run.modOffers[i] == mod + 1;
+		done = offered && RunModUnlock(*p, mods, mod, money);
+		if (done)
+			printf("[run] %s unlocks mod %s (%d C-Bills paid this level)\n", p->name, mods[mod].id.c_str(), p->modSpent);
+	}
+	else if (slot >= 0 && slot < kRunSlots && variant) {
+		done = RunModInstall(*p, mods, slot, mod, money);
+		if (done) {
+			g_installVariant[slot][p->name] = variant;
+			printf("[run] %s fits mod %s on %s (slot %d, %d C-Bills paid this level)\n", p->name,
+				   mod >= 0 ? mods[mod].id.c_str() : "none", variant, slot, p->modSpent);
+		}
+	}
+	if (!done)
+		printf("[run] %s's mod request refused (action %d, slot %d, mod %d, %d C-Bills to spend)\n", p->name, action,
+			   slot, mod, RunModAvailable(*p, money));
+	fflush(stdout);
+	if (done)
+		Save(mode);
+	return done;
+}
+
+void RunHostCheckInstalls(int mode, const char* name, const char* const* variants, int count)
+{
+	if (!IsRogueMode(mode) || !name)
+		return;
+	RunState& run = HostRun(mode);
+	RunPlayer* p = RunFindPlayer(run, name, false, 0);
+	if (!p)
+		return;
+	for (int s = 0; s < kRunSlots; s++) {
+		if (!p->installs[s])
+			continue;
+		auto it = g_installVariant[s].find(p->name);
+		// after a restart the host does not know: the 'Mech there keeps it
+		if (it == g_installVariant[s].end()) {
+			if (s < count)
+				g_installVariant[s][p->name] = variants[s];
+			else
+				p->installs[s] = 0;
+			continue;
+		}
+		if (s >= count || it->second != variants[s]) {
+			printf("[run] %s's mod on slot %d is gone with its 'Mech\n", p->name, s);
+			fflush(stdout);
+			p->installs[s] = 0;
+		}
+	}
+}
+
+// The mod a new unit of this player gets: the install whose variant it is
+// (each install goes on one unit).
+static int TakeInstall(const char* player, const char* variant, std::set<int>& used)
+{
+	if (!MPlayer || !player || !variant)
+		return -1;
+	const RunState& run = HostRun(MPlayer->missionSettings.gameMode);
+	const RunPlayer* p = nullptr;
+	for (int i = 0; i < run.numPlayers; i++)
+		if (strcmp(run.players[i].name, player) == 0)
+			p = &run.players[i];
+	if (!p)
+		return -1;
+	for (int s = 0; s < kRunSlots; s++) {
+		if (!p->installs[s] || used.count(s))
+			continue;
+		auto it = g_installVariant[s].find(p->name);
+		if (it == g_installVariant[s].end() || it->second != variant)
+			continue;
+		used.insert(s);
+		return p->installs[s] - 1;
+	}
+	return -1;
 }
 
 void RunHostLevelEnded(int mode, const RunReport& report)
@@ -230,6 +366,7 @@ int RunDropTonnage(int mode, int tonnage)
 static std::set<uint32_t> g_cursed;	// the units that have their multipliers
 
 static bool g_synergyDone[MAX_MC_PLAYERS];
+static std::set<int> g_installUsed[MAX_MC_PLAYERS];
 static Modifiers g_synergy[MAX_MC_PLAYERS];
 
 void RunMissionReset()
@@ -237,6 +374,8 @@ void RunMissionReset()
 	g_cursed.clear();
 	for (bool& d : g_synergyDone)
 		d = false;
+	for (std::set<int>& u : g_installUsed)
+		u.clear();
 }
 
 static const SynergyTable& Synergies()
@@ -317,6 +456,18 @@ void RunMissionUpdate()
 			m.value[STAT_ACCURACY] *= accuracy;
 			m.value[STAT_HEAT] *= heat;
 			m.value[STAT_DAMAGE_TAKEN] *= taken;
+			// R5: the mod fitted to this 'Mech
+			if (mover->getObjectClass() == BATTLEMECH) {
+				char name[32];
+				MPlayer->runPlayerName(cid, name, sizeof(name));
+				const int mod = TakeInstall(name, ((BattleMech*)mover)->variantName, g_installUsed[cid]);
+				if (mod >= 0 && mod < (int)RunMods().size()) {
+					for (int s = 0; s < STAT_COUNT; s++)
+						m.value[s] *= RunMods()[mod].effect.value[s];
+					printf("[run] mod %s on %s of %s\n", RunMods()[mod].id.c_str(), ((BattleMech*)mover)->variantName, name);
+					fflush(stdout);
+				}
+			}
 			SetModifiers(id, m);
 			players++;
 		}

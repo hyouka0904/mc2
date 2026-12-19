@@ -21,6 +21,7 @@ MPParameterScreen.h			: Interface for the MPParameterScreen component.
 #include"multplyr.h"
 #include"mploadmap.h"
 #include "mptutorial.h"
+namespace coop { struct RunState; }
 
 #ifndef AANIM_H
 #include"aanim.h"
@@ -226,6 +227,12 @@ private:
     int renderRunPanel(int y, int left, int right);
     bool updateRunPanel();       // true: the click picked a curse
     GUI_RECT runOfferRect[3] = {};
+    // R5: the mod shop and the local drop's 'Mechs to fit mods on
+    int renderModPanel(int y, int left, int right, const coop::RunState& run);
+    bool updateModPanel();
+    GUI_RECT modOfferRect[3] = {};
+    GUI_RECT modMechRect[12] = {};
+    int modChosen = -1;
     bool prepareLoadout();
     bool preparationValid();
     bool preparationCurrent();
