@@ -281,6 +281,12 @@ private:
 bool GLDevice::init()
 {
     GLenum err = glewInit();
+    // an EGL context (-headless on SDL's offscreen driver): GLEW's GLX part
+    // has no display, but the OpenGL functions it loaded are fine
+#ifdef GLEW_ERROR_NO_GLX_DISPLAY
+    if (err == GLEW_ERROR_NO_GLX_DISPLAY)
+        err = GLEW_OK;
+#endif
     if (err != GLEW_OK) {
         SPEW(("GLEW", "Error: %s\n", glewGetErrorString(err)));
         return false;

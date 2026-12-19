@@ -12,6 +12,8 @@ typedef RenderContext*   RenderContextHandle;
 void set_verbose(bool is_verbose);
 
 RenderWindowHandle  create_window           (const char* pwinname, int width, int height);
+// -headless (M8 A1): windows are created hidden and never shown
+void                set_hidden_windows      (bool hidden);
 bool                resize_window           (RenderWindowHandle rw_handle, int width, int height);
 // Window size to use whatever the game resolution (0 = the resolution)
 void                set_window_size_hint    (int width, int height);

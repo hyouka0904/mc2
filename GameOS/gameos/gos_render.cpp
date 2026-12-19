@@ -53,6 +53,13 @@ void set_verbose(bool is_verbose)
     VERBOSE_MODES = is_verbose;
 }
 
+static bool g_hidden_windows = false;
+
+void set_hidden_windows(bool hidden)
+{
+    g_hidden_windows = hidden;
+}
+
 //==============================================================================
 RenderWindow* create_window(const char* pwinname, int width, int height)
 {
@@ -113,14 +120,16 @@ RenderWindow* create_window(const char* pwinname, int width, int height)
     }
 
     SDL_Window* window = SDL_CreateWindow(pwinname ? pwinname : "--", width, height,
-                                          (use_gl ? SDL_WINDOW_OPENGL : 0) | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+                                          (use_gl ? SDL_WINDOW_OPENGL : 0) | SDL_WINDOW_HIGH_PIXEL_DENSITY |
+                                          (g_hidden_windows ? SDL_WINDOW_HIDDEN : 0));
     if (!window) {
         fprintf(stderr, "Couldn't create window: %s\n", SDL_GetError());
         return NULL;
     }
     SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     SDL_GetWindowSize(window, &width, &height);
-    SDL_ShowWindow(window);
+    if (!g_hidden_windows)
+        SDL_ShowWindow(window);
 
     RenderWindow* rw = new RenderWindow();
     rw->window_ = window;

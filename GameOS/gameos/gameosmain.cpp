@@ -400,8 +400,20 @@ int main(int argc, char** argv)
     gos_render::registerGLBackend();
 #endif
     const bool explicit_renderer = !run_opts.renderer.empty();
+    if (run_opts.headless) {
+        // M8 A1: no display needed where the offscreen driver works (a set
+        // SDL_VIDEO_DRIVER wins); no sound device
+        if (!SDL_getenv("SDL_VIDEO_DRIVER"))
+            SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+        SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
+        graphics::set_hidden_windows(true);
+    }
     {
+#ifndef MC2_NO_OPENGL
+        gos_render::Backend b = run_opts.headless ? gos_render::Backend::GL : gos_render::Backend::GPU;
+#else
         gos_render::Backend b = gos_render::Backend::GPU;
+#endif
         if (explicit_renderer)
             gos_render::parseBackend(run_opts.renderer.c_str(), &b);
         gos_render::setBackend(b);
@@ -483,12 +495,21 @@ int main(int argc, char** argv)
     int h = Environment.screenHeight;
 
     graphics::RenderWindowHandle win = graphics::create_window("MechCommander 2 " MC2_VERSION, w, h);
-    if(!win)
+    graphics::RenderContextHandle ctx = win ? graphics::init_render_context(win) : NULL;
+    if (!ctx && run_opts.headless && !SDL_getenv("SDL_VIDEO_DRIVER")) {
+        // no offscreen OpenGL here (EGL): a hidden window on the usual driver
+        fprintf(stderr, "headless: offscreen video unavailable (%s), using a hidden window\n", SDL_GetError());
+        if (win)
+            graphics::destroy_window(win);
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
+        win = graphics::create_window("MechCommander 2 " MC2_VERSION, w, h);
+        ctx = win ? graphics::init_render_context(win) : NULL;
+    }
+    if(!win || !ctx)
         return 1;
-
-    graphics::RenderContextHandle ctx = graphics::init_render_context(win);
-    if(!ctx)
-        return 1;
+    if (run_opts.headless)
+        fprintf(stderr, "headless: video driver %s\n", SDL_GetCurrentVideoDriver());
 
     graphics::make_current_context(ctx);
 

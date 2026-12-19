@@ -59,6 +59,13 @@
 //   -bot-port <port>         let one outside program (a bot) drive the game
 //                            over TCP on 127.0.0.1:<port> (proto/mc2api.proto,
 //                            bot/bot_server.h)
+//   -headless                no window, no sound (M8 A1): the window is
+//                            hidden and, where SDL's offscreen video driver
+//                            works (EGL), no display is needed; OpenGL unless
+//                            -renderer says otherwise; implies
+//                            -draw-captures-only, -windowed, -noupdatecheck
+//                            and the dummy audio driver. With -fixedstep and
+//                            -bot-port the game runs as fast as it can
 //   -draw-captures-only      tests: the game still runs all of its drawing
 //                            code every frame, but the renderer only draws
 //                            the frames given to -capture-frames (software
@@ -99,6 +106,7 @@ struct Options {
     uint32_t frame_pace_us = 0;     // -frame-pace (0 = as fast as possible)
     uint32_t logic_steps = 1;       // -logic-steps: game logic steps per drawn frame
     uint16_t bot_port = 0;          // -bot-port (0 = no bot interface)
+    bool headless = false;          // -headless
 
     bool should_capture(uint32_t frame) const;
     // a capture frame in (after, upto]: a drawn frame that ran several
