@@ -41,11 +41,15 @@ struct MapSpec {
 	uint32_t	seed = 1;
 	int			difficulty = 1;		// level of a run, 1 and up (G6)
 	int			mode = MAP_ASSAULT;
+	bool		rogue = false;		// M6: a level of a roguelike run (assault or defense only)
 };
 
 // Map names: "gen1_<mode letter><seed, 8 hex digits>_<difficulty, 2 digits>",
 // for example gen1_a0000002a_03 (17 characters; the room allows 24). Mode
-// letters: a assault, d defense, e escort, s salvage, r recon.
+// letters: a assault, d defense, e escort, s salvage, r recon; x and z are
+// the assault and defense maps as a level of a roguelike run (M6: the room
+// plays rogue_assault / rogue_defense on them). The game's file names are
+// lower case: no letter may differ from another by case alone.
 std::string MapName(const MapSpec& spec);
 bool ParseMapName(const char* name, MapSpec& spec);
 

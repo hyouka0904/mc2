@@ -10,6 +10,7 @@
 #include "multplyr.h"
 #include "statsicons.h"
 #include "coop/coopmission.h"
+#include "coop/run_game.h"
 #include "../res/resource.h"
 #include "gos_env.h"
 #include <cstdio>
@@ -129,7 +130,7 @@ void GiveAwards (void) {
 
 void ModeLine (char* out, size_t size) {
 	char mode[128];
-	cLoadString(IDS_MP_LM_COOP, mode, sizeof(mode));
+	cLoadString(coop::ModeHeading(MPlayer->missionSettings.gameMode, 0), mode, sizeof(mode));
 	snprintf(out, size, "%s  -  %s", mode, MPlayer->missionSettings.name);
 }
 

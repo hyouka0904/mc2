@@ -1,0 +1,27 @@
+FITini
+
+// Roguelike runs (ROADMAP M6, code/coop/run.h). Change a number and restart
+// the game: no rebuild. doc/roadmap/m6.md explains each value.
+//
+//   Levels           levels in a run
+//   BossEvery        every n-th level is made two difficulty steps harder
+//   RewardBase       C-Bills for a won level: RewardBase + RewardPerLevel x level
+//   RewardPerLevel
+//   RewardOptional   each optional objective done
+//   RewardKill       each enemy unit the player destroyed
+//   AllAlivePercent  bonus on the level reward when the player lost no 'Mech
+//   CurseFirstLevel  the first level preceded by a curse choice
+//   CurseEvery       then every n levels
+
+[Run]
+l Levels = 10
+l BossEvery = 5
+l RewardBase = 250000
+l RewardPerLevel = 50000
+l RewardOptional = 60000
+l RewardKill = 8000
+l AllAlivePercent = 20
+l CurseFirstLevel = 3
+l CurseEvery = 2
+
+FITend

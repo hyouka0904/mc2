@@ -74,6 +74,7 @@ extern CPrefs prefs;
 #include"mpspawn.h"
 #include"objective.h"
 #include"coop/coopconfig.h"
+#include "coop/run_game.h"
 
 extern bool quitGame;
 extern bool justStartMission;
@@ -489,8 +490,8 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 		}
 		//------------------------------------------------------------
 		// M3: on a co-op map every player fights on one team against the map.
-		if ((MPlayer->missionSettings.gameMode == coop::MODE_COOP)
-			&& (coop::MapGameMode(MPlayer->missionSettings.map) == coop::MODE_COOP))
+		if (coop::IsTeamMode(MPlayer->missionSettings.gameMode)
+			&& (coop::MapGameMode(MPlayer->missionSettings.map) == MPlayer->missionSettings.gameMode))
 			for (long i = 0; i < MAX_MC_PLAYERS; i++)
 				if (MPlayer->playerInfo[i].player)
 					MPlayer->playerInfo[i].team = 0;

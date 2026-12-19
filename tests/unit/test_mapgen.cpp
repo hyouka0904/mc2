@@ -36,7 +36,15 @@ TEST(names_round_trip)
 		CHECK(ParseMapName(name.c_str(), back));
 		CHECK_EQ(back.mode, mode);
 	}
-	CHECK(!ParseMapName("gen1_x0000002a_03", back));
+	// roguelike levels (M6): x assault, z defense
+	CHECK(ParseMapName("gen1_x0000002a_03", back));
+	CHECK(back.rogue);
+	CHECK_EQ(back.mode, (int)MAP_ASSAULT);
+	CHECK_EQ(MapName(back), std::string("gen1_x0000002a_03"));
+	CHECK(ParseMapName("gen1_z0000002a_03", back));
+	CHECK_EQ(back.mode, (int)MAP_DEFENSE);
+	CHECK(!ParseMapName("gen1_q0000002a_03", back));
+	CHECK(!ParseMapName("gen1_A0000002a_03", back));
 	CHECK(!ParseMapName("gen1_a0000002A_03", back));
 	CHECK(!ParseMapName("gen1_a0000002a_00", back));
 	CHECK(!ParseMapName("coop01", back));

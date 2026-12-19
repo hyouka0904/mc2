@@ -18,6 +18,7 @@
 #  unit_foggrid       fog of war grid: marking, rows for clients (M4 G9)
 #  unit_mapgen        map generator: 200 seeds pass, determinism, golden
 #  unit_modifiers     new LAN modes' stat multipliers and status effects
+#  unit_run           roguelike runs: levels, money, curses, run files (M6)
 #  translations       every language pack: language.ini, names, placeholders, file names
 #  unit_l10n_mark     MC2_L10N_MARK: which texts count as untranslated
 #  unit_language      languages as data: language.ini, installed packs, settings
@@ -210,6 +211,11 @@ target_compile_definitions(unit_tutorial PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_
 mc2_add_unit_test(unit_modifiers
     SOURCES unit/test_modifiers.cpp ${CMAKE_SOURCE_DIR}/code/coop/modifiers.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/code/coop)
+
+mc2_add_unit_test(unit_run
+    SOURCES unit/test_run.cpp ${CMAKE_SOURCE_DIR}/code/coop/run.cpp ${CMAKE_SOURCE_DIR}/code/gen/mapgen.cpp
+    INCLUDES ${CMAKE_SOURCE_DIR}/code ${CMAKE_SOURCE_DIR}/code/coop)
+target_compile_definitions(unit_run PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 mc2_add_unit_test(unit_mods
     SOURCES unit/test_mods.cpp

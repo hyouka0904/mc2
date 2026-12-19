@@ -9,6 +9,8 @@
 // reads the files through the game's file system (mods, loose files, .fst).
 #pragma once
 
+#include <vector>
+
 #include <cstddef>
 
 namespace coop {
@@ -75,5 +77,8 @@ bool MapPurchaseFile(const char* mapName, char* out, int size);
 // The game's copy, loaded on first use (CoopConfigLoad reloads it).
 const CoopConfig& Coop();
 void CoopConfigLoad();
+
+// A whole file through the game's file system (mods, loose files, .fst).
+bool ReadGameFile(const char* path, std::vector<char>& out);
 
 } // namespace coop

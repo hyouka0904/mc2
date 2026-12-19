@@ -15,6 +15,7 @@ MPGameBrowser.cpp			: Implementation of the MPGameBrowser component.
 #include "lanaddresses.h"
 #include"multplyr.h"
 #include "coop/coopconfig.h"
+#include "coop/run_game.h"
 #include"mechbayscreen.h"
 #include "net/gos_net.h"
 #include "update/gos_update.h"
@@ -243,7 +244,7 @@ bool MPGameBrowser::showsSession( const MC2Session& session ) const
 		return true;
 	if ( !session.modeKnown )
 		return false;
-	const bool coopRoom = session.gameMode == coop::MODE_COOP;
+	const bool coopRoom = coop::IsTeamMode( session.gameMode );
 	return coopRoom == (modeFilter == FILTER_COOP);
 }
 
@@ -843,8 +844,7 @@ void aGameListItem::setSessionInfo( MC2Session* pSession )
 		mapName.setText( pSession->map );
 	
 	if ( pSession->modeKnown )
-		modeName.setText( pSession->gameMode == coop::MODE_COOP ? IDS_MP_LM_COOP
-			: IDS_MP_LM_TYPE0 + pSession->missionType );
+		modeName.setText( coop::ModeHeading( pSession->gameMode, pSession->missionType ) );
 	else
 		modeName.setText( "" );
 

@@ -10,6 +10,7 @@
 #include "mission.h"
 #include "mover.h"
 #include "multplyr.h"
+#include "coop/run_game.h"
 #include "objmgr.h"
 #include "team.h"
 #include "statsicons.h"
@@ -88,7 +89,7 @@ void ModeText (char* out, size_t size) {
 		return;
 	char mode[128];
 	if (MPlayer->missionSettings.gameMode != 0)
-		cLoadString(IDS_MP_LM_COOP, mode, sizeof(mode));
+		cLoadString(coop::ModeHeading(MPlayer->missionSettings.gameMode, 0), mode, sizeof(mode));
 	else if ((MPlayer->missionSettings.missionType >= 0) && (MPlayer->missionSettings.missionType < kMissionTypeNames))
 		cLoadString(IDS_MP_LM_TYPE0 + MPlayer->missionSettings.missionType, mode, sizeof(mode));
 	else

@@ -15,6 +15,7 @@
 #include"mclib.h"
 #endif
 #include"coop/modifiers.h"
+#include "coop/run_game.h"
 #include"coop/coophooks.h"
 #include"coop/gamerules.h"
 #include"coop/coopmission.h"
@@ -585,6 +586,7 @@ long Mission::update (void)
 			gen::TrackUnits();						// test aid (M4)
 			coop::FogUpdate();						// fog of war (M4 G9)
 			coop::UpdateGoals();					// escort, salvage, recon (M5)
+			coop::RunMissionUpdate();				// roguelike curses and blessings (M6)
 		}
 
 		ProfileTime(MCTimeCraterUpdate,craterManager->update());
@@ -2246,6 +2248,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	if (!ObjectManager)
 		Fatal(0, " Mission.init: unable to create ObjectManager ");
 	coop::ResetModifiers();	// new LAN modes (M2 S4): nothing carries over between missions
+	coop::RunMissionReset();
 	matchstats::Reset();	// hold-Tab stats (F12)
 	ObjectManager->init("object2", 716799, 3072000);
 	gosASSERT(result == NO_ERR);

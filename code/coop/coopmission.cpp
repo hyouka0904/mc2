@@ -3,6 +3,7 @@
 // objectives. See coopmission.h.
 #include "coop/coopmission.h"
 #include "coop/coopgoals.h"
+#include "coop/run_game.h"
 #include "gos_env.h"
 #include "coop/coophooks.h"
 
@@ -119,7 +120,7 @@ float CoopExtractionLeft()
 	CObjective* o = g.active ? ObjectiveAt(g.extractObjective) : nullptr;
 	if (!o || !o->IsActive() || g.extractTime <= 0.0f || o->Status() == OS_SUCCESSFUL)
 		return -1.0f;
-	const float left = g.extractTime - (float)(mission->actualTime - o->ActivationTime());
+	const float left = g.extractTime * RunExtractionScale() - (float)(mission->actualTime - o->ActivationTime());
 	return left > 0.0f ? left : 0.0f;
 }
 

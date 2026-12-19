@@ -9,6 +9,8 @@ MPLoadMap.cpp			: Implementation of the MPLoadMap component.
 #include"mploadmap.h"
 #include "coop/coopconfig.h"
 #include "coop/coopmission.h"
+#include "coop/run_game.h"
+#include "multplyr.h"
 #include"prefs.h"
 #include"inifile.h"
 #include"userinput.h"
@@ -160,12 +162,22 @@ void MPLoadMap::seedDialog( bool bSeedSingle )
 	FindClose(searchHandle);
 
 	if ( !bSeedSingle )
+	{
 		for ( const char* gen : coop::kGeneratedCoopMaps )
 		{
 			char name[64];
 			snprintf( name, sizeof(name), "%s.fit", gen );	// addFile cuts the extension off in place
 			addFile( name, false );
 		}
+		// M6: the level each roguelike run is on (only the host picks maps)
+		if ( MPlayer && MPlayer->isHost() )
+			for ( int mode : { coop::MODE_ROGUE_ASSAULT, coop::MODE_ROGUE_DEFENSE } )
+			{
+				char name[64];
+				snprintf( name, sizeof(name), "%s.fit", coop::RunRoomMap( mode ) );
+				addFile( name, false );
+			}
+	}
 
 	if ( bSeedSingle )
 	{
@@ -179,7 +191,7 @@ void MPLoadMap::seedDialog( bool bSeedSingle )
 		for ( int i = 0; i < mapList.GetItemCount(); i++ )
 		{
 			const long id = mapList.GetItem( i )->getID();
-			headings += id == IDS_MP_LM_COOP || (id >= IDS_MP_LM_TYPE0 && id <= IDS_MP_LM_TYPE0 + 9);
+			headings += coop::IsModeHeading( id );
 		}
 		fprintf( stderr, "[room] map list: %ld headings, %ld lines (mode %ld)\n", headings,
 			(long)mapList.GetItemCount(), modeFilter );
@@ -243,8 +255,7 @@ void MPLoadMap::addFile( const char* pFileName, bool bSeedSingle )
 					// choosing one switches the room to that mode
 					char gameMode[32] = "";
 					tmp.readIdString( "GameMode", gameMode, 31 );
-					const long headerId = coop::ModeFromName( gameMode ) == coop::MODE_COOP
-						? IDS_MP_LM_COOP : IDS_MP_LM_TYPE0 + (long)type;
+					const long headerId = coop::ModeHeading( coop::ModeFromName( gameMode ), (long)type );
 
 					bool bFound = 0;
 					// now go looking for the appropriate header
@@ -301,7 +312,7 @@ long MPLoadMap::mapModeKey( const char* pFileName )
 	file.readIdULong( "MissionType", type );
 	char gameMode[32] = "";
 	file.readIdString( "GameMode", gameMode, 31 );
-	return coop::ModeFromName( gameMode ) == coop::MODE_COOP ? IDS_MP_LM_COOP : IDS_MP_LM_TYPE0 + (long)type;
+	return coop::ModeHeading( coop::ModeFromName( gameMode ), (long)type );
 }
 
 long MPLoadMap::listModes( long* keys, char (*firstMaps)[64], long maxModes )
@@ -351,6 +362,11 @@ long MPLoadMap::listModes( long* keys, char (*firstMaps)[64], long maxModes )
 		} while ( FindNextFile( searchHandle, &findResult ) != 0 );
 		FindClose( searchHandle );
 	}
+	// M6: the roguelike modes, each with its run's level (host only: the
+	// clients keep no run)
+	if ( MPlayer && MPlayer->isHost() )
+		for ( int mode : { coop::MODE_ROGUE_ASSAULT, coop::MODE_ROGUE_DEFENSE } )
+			add( coop::RunRoomMap( mode ) );
 	return count;
 }
 

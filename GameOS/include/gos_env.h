@@ -52,6 +52,8 @@
 	X(COOP_TEST_OBJECTIVES,   "seconds between automatic objective completions") \
 	X(COOP_TEST_BURN,         "set: drain the units' ammo 20 s into a new-mode mission (ammo tests)") \
 	X(COOP_TEST_SUPPLY,       "seconds after which the supply depot counts as captured") \
+	X(RUN_SEED,               "roguelike runs: the seed of a new run (hex) instead of a random one") \
+	X(RUN_PICK,               "roguelike runs: the host picks this curse pair (0-2) by itself (bot tests)") \
 	X(RESULTS_TEST_PLAYERS,   "new-mode results screen: copy the cards up to this many players (layout tests)")
 
 enum class GosEnv {

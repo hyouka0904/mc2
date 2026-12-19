@@ -1500,8 +1500,10 @@ std::string MapName(const MapSpec& spec)
 {
 	char buf[32];
 	static const char kLetters[NUM_MAP_MODES + 1] = "adesr";
-	snprintf(buf, sizeof(buf), "gen1_%c%08x_%02d", kLetters[Clamp(spec.mode, 0, NUM_MAP_MODES - 1)], spec.seed,
-		Clamp(spec.difficulty, 1, 99));
+	char letter = kLetters[Clamp(spec.mode, 0, NUM_MAP_MODES - 1)];
+	if (spec.rogue && (spec.mode == MAP_ASSAULT || spec.mode == MAP_DEFENSE))
+		letter = spec.mode == MAP_ASSAULT ? 'x' : 'z';	// file names are lower case
+	snprintf(buf, sizeof(buf), "gen1_%c%08x_%02d", letter, spec.seed, Clamp(spec.difficulty, 1, 99));
 	return buf;
 }
 
@@ -1510,7 +1512,8 @@ bool ParseMapName(const char* name, MapSpec& spec)
 	if (!name || strlen(name) != 17 || strncmp(name, "gen1_", 5) != 0 || name[14] != '_')
 		return false;
 	static const char kLetters[NUM_MAP_MODES + 1] = "adesr";
-	const char* letter = strchr(kLetters, name[5]);
+	const bool rogue = name[5] == 'x' || name[5] == 'z';
+	const char* letter = strchr(kLetters, rogue ? (name[5] == 'x' ? 'a' : 'd') : name[5]);
 	if (!name[5] || !letter)
 		return false;
 	uint32_t seed = 0;
@@ -1533,6 +1536,7 @@ bool ParseMapName(const char* name, MapSpec& spec)
 	spec.seed = seed;
 	spec.mode = (int)(letter - kLetters);
 	spec.difficulty = difficulty;
+	spec.rogue = rogue;
 	return true;
 }
 
@@ -1781,14 +1785,15 @@ std::string FitFile(const GeneratedMap& m)
 	static const int kNames[NUM_MAP_MODES] = {60253, 60254, 60269, 60270, 60271};
 	static const int kBlurbs[NUM_MAP_MODES] = {60255, 60256, 60272, 60273, 60274};
 	const int mode = Clamp(m.spec.mode, 0, NUM_MAP_MODES - 1);
+	const bool rogue = m.spec.rogue && (mode == MAP_ASSAULT || mode == MAP_DEFENSE);
 	f.block("MissionSettings");
 	f.ks("MissionName", m.name);
 	f.kb("MissionNameUseResourceString", true);
-	f.kl("ul", "MissionNameResourceStringID", kNames[mode]);
+	f.kl("ul", "MissionNameResourceStringID", rogue ? 60300 + mode : kNames[mode]);	// IDS_GEN_NAME_ROGUE_*
 	f.ks("Author", "MechCommander 2 source port map generator");
 	f.ks("Blurb", m.name);
 	f.kb("BlurbUseResourceString", true);
-	f.kl("ul", "BlurbResourceStringID", kBlurbs[mode]);
+	f.kl("ul", "BlurbResourceStringID", rogue ? 60302 + mode : kBlurbs[mode]);	// IDS_GEN_BLURB_ROGUE_*
 	f.ks("Blurb2", "");
 	f.kb("Blurb2UseResourceString", false);
 	f.kl("ul", "Blurb2ResourceStringID", 0);
@@ -1816,7 +1821,7 @@ std::string FitFile(const GeneratedMap& m)
 	f.kb("NoVariantsEnabledDefault", false);
 	f.kb("ArtilleryPieceEnabledDefault", true);
 	f.kb("RPsForMechsEnabledDefault", false);
-	f.ks("GameMode", "coop");
+	f.ks("GameMode", !rogue ? "coop" : mode == MAP_ASSAULT ? "rogue_assault" : "rogue_defense");
 	f.ks("PurchaseFile", "coop01purchase");
 	f.kb("GeneratedMap", true);
 	f.kb("FogOfWar", true);  // M4 G9: generated maps always have fog of war

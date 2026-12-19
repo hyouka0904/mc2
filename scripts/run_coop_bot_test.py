@@ -5,6 +5,13 @@ generated map (M4 G8, --map gen1_<a|d><seed>_<level>).
 
     run_coop_bot_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
                          [--players 1|2|both] [--map coop01|gen1_...]
+                         [--rogue assault|defense [--levels N] [--start-level L]]
+
+--rogue plays a roguelike run (M6) instead: the room takes its map from the
+host's run, level after level (one game each, the host's user folder carried
+over), and the host must log each level won and the C-Bills carried on.
+--start-level starts from a saved run on that level with a curse choice due
+(MC2_RUN_PICK picks the first pair).
 
 Each game runs with -bot-port (lockstep): the menus are played by the input
 script as in run_net_test.py (host a co-op room, buy four Catapults, give
@@ -188,6 +195,16 @@ def play(players, deadline, problems):
             next_compare += COMPARE_EVERY_S
 
 
+def made_map(out, name):
+    """The generated map the game played (the last one it made)."""
+    log = open(os.path.join(out, name, "game.log"), errors="replace").read()
+    room = re.findall(r"\[run\] room map (gen1_\w+)", log)	# a roguelike room makes both runs' maps
+    if room:
+        return room[-1]
+    made = re.findall(r"\[gen\] made (gen1_[a-z][0-9a-f]{8}_\d\d):", log)
+    return made[-1] if made else None
+
+
 def check_logs(out, names, nplayers, map_name, primaries):
     problems = []
     guids = {}
@@ -224,31 +241,34 @@ def check_logs(out, names, nplayers, map_name, primaries):
     return problems
 
 
-def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout, capture=None):
-    """One game; returns problems."""
+def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout, capture=None, env=None, names=None,
+             user_from=None, user_text=None, mechs=MECHS):
+    """One game; returns problems. map_name None: the room picks it (a
+    roguelike run; the played map is read from the log)."""
     problems = []
     primaries = 0
     xvfb, display = start_xvfb("800x600")
     procs = []
     clients = []
-    names = ["host"] + (["client"] if nplayers > 1 else [])
+    names = names or ["host"] + (["client"] if nplayers > 1 else [])
     rn.RUN["port"] = port
     deadline = time.time() + timeout
     try:
-        host_prep, host_end = prepare_mechs(1700, MECHS)
+        host_prep, host_end = prepare_mechs(1700, mechs)
         host_script = rn.host_room_script() + host_prep
         start_at = host_end + 200
         if nplayers > 1:
             host_script += rn.wait(start_at - 10, "[net] commander 1 ready")
         host_script += rn.button(start_at, rn.START_GAME_ID)
-        env = {"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": map_name}
-        host, _ = rn.start("host", host_script, 10 ** 7, game_dir, out, renderer, display, env,
-                           extra_args=["-bot-port", str(port + 1)], captures=capture or "99999999")
+        env = env or {"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": map_name}
+        host, _ = rn.start(names[0], host_script, 10 ** 7, game_dir, out, renderer, display, env,
+                           extra_args=["-bot-port", str(port + 1)], captures=capture or "99999999",
+                           user_from=user_from, user_text=user_text)
         procs.append(host)
         clients.append(connect(port + 1, host, deadline))
         if nplayers > 1:
-            client_prep, _ = prepare_mechs(2200, MECHS)
-            client, _ = rn.start("client", rn.join_room_script() + client_prep, 10 ** 7, game_dir, out,
+            client_prep, _ = prepare_mechs(2200, mechs)
+            client, _ = rn.start(names[1], rn.join_room_script() + client_prep, 10 ** 7, game_dir, out,
                                  renderer, display, {}, extra_args=["-bot-port", str(port + 2)],
                                  captures=capture or "99999999")
             procs.append(client)
@@ -271,7 +291,7 @@ def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout, capture
                 # 2 and 3 run side by side; the others in order
                 if numbers and (numbers[0] != "1" or numbers[-2:] != ["4", "5"]):
                     problems.append("%s: objectives done out of order: %r" % (p.name, numbers))
-            elif map_name.startswith("gen1_a") and p.done_order and not p.done_order[-1].startswith("Extraction"):
+            elif (map_name or made_map(out, names[0]) or "")[5:6] in ("a", "x") and p.done_order and not p.done_order[-1].startswith("Extraction"):
                 problems.append("%s: extraction was not the last objective: %r" % (p.name, p.done_order))
         if len(orders) > 1 and sorted(orders[0]) != sorted(orders[1]):
             problems.append("the machines saw different objectives done: %r / %r" % tuple(orders))
@@ -290,7 +310,61 @@ def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout, capture
                 p.kill()
         xvfb.terminate()
     if not problems:
-        problems += check_logs(out, names, nplayers, map_name, primaries)
+        problems += check_logs(out, names, nplayers, map_name or made_map(out, names[0]) or "?", primaries)
+    return problems
+
+
+def run_file(mode, seed, level, players):
+    """A saved run on `level` with a curse choice due (code/coop/run.cpp RunSave)."""
+    text = "FITini\n[Run]\nl Mode = %d\nul Seed = %d\nl Level = %d\nl Choosing = 1\n" % (mode, seed, level)
+    text += "l Offer0 = %d\nl Offer1 = %d\nl Offer2 = %d\nl Picks = 0\n" % (5 * 256 + 0, 0 * 256 + 2, 6 * 256 + 1)
+    for i, (name, money) in enumerate(players):
+        text += "\n[Player%d]\nst Name = \"%s\"\nl Money = %d\n" % (i, name, money)
+    return text + "\nFITend\n"
+
+
+def run_rogue(args, game_dir, n):
+    """A roguelike run over args.levels levels; returns problems."""
+    mode = {"assault": 2, "defense": 3}[args.rogue]
+    seed = 0x5eed0001
+    out = os.path.abspath(os.path.join(args.out, "%dp" % n))
+    os.makedirs(out, exist_ok=True)
+    env = {"MC2_GAME_MODE": "rogue_" + args.rogue, "MC2_RUN_SEED": "%08x" % seed, "MC2_RUN_PICK": "0"}
+    user_from = None
+    user_text = None
+    first = args.start_level or 1
+    if first > 1:
+        # the players' names come from the prefs the test writes: unknown
+        # here, so the saved run has nobody yet (all join with the budget)
+        user_text = {"rogue_%s.run" % args.rogue: run_file(mode, seed, first, [])}
+    problems = []
+    for level in range(first, first + args.levels):
+        names = ["host%d" % level] + (["client%d" % level] if n > 1 else [])
+        print("level %d" % level, flush=True)
+        p = run_game(game_dir, out, args.renderer, n, None, args.port + 10 * n, args.timeout, args.capture,
+                     env=env, names=names, user_from=user_from, user_text=user_text)
+        log = open(os.path.join(out, names[0], "game.log"), errors="replace").read()
+        want = ["[run] level %d won" % level]
+        if level == first and first > 1:
+            # hit chance -8% for the players, enemy armor +15%: the host gives the units their multipliers
+            want += ["[run] picked curse 5, enemy blessing 0 (1 curses)", "[run] curses on "]
+        if level > first:
+            want += ["[run] rogue_%s: carrying on, seed %08x, level %d" % (args.rogue, seed, level)]
+            # every player brings what the last level left them
+            last = open(os.path.join(out, user_from, "game.log"), errors="replace").read()
+            ends = re.findall(r"\[run\] level %d won((?:, [^,\n]+ \d+)+)" % (level - 1), last)
+            for name, money in re.findall(r", ([^,\n]+) (\d+)", ends[-1] if ends else ""):
+                want.append("[run] %s brings %s C-Bills" % (name, money))
+        p += ["host log lacks %r" % w for w in want if w not in log]
+        if n > 1:
+            clog = open(os.path.join(out, names[1], "game.log"), errors="replace").read()
+            if "[run] host's run: level %d" % level not in clog:
+                p.append("the client did not see the host's run on level %d" % level)
+        problems += ["level %d: %s" % (level, x) for x in p]
+        if p:
+            break
+        user_from = names[0]
+        user_text = None
     return problems
 
 
@@ -304,11 +378,21 @@ def main():
     ap.add_argument("--map", default="coop01")
     ap.add_argument("--capture", help="frames to screenshot (comma separated), into each game's folder")
     ap.add_argument("--port", type=int, default=29700, help="room port (bot ports follow it)")
+    ap.add_argument("--rogue", choices=("assault", "defense"), help="play a roguelike run instead of --map")
+    ap.add_argument("--levels", type=int, default=2, help="--rogue: levels to play")
+    ap.add_argument("--start-level", type=int, help="--rogue: start from a saved run on this level")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     counts = (1, 2) if args.players == "both" else (int(args.players),)
     failed = False
     for n in counts:
+        if args.rogue:
+            problems = run_rogue(args, game_dir, n)
+            for p in problems:
+                print("  FAIL %s" % p)
+            print("%d player(s): %s" % (n, "FAIL" if problems else "ok"), flush=True)
+            failed = failed or bool(problems)
+            continue
         out = os.path.abspath(os.path.join(args.out, "%dp" % n))
         os.makedirs(out, exist_ok=True)
         problems = run_game(game_dir, out, args.renderer, n, args.map, args.port + 10 * n, args.timeout,

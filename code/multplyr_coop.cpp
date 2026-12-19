@@ -4,6 +4,7 @@
 // The original multiplayer game never sends or reads these messages.
 #include "coop/coopmission.h"
 #include "coop/fog.h"
+#include "coop/run_game.h"
 #include"mclib.h"
 #include"multplyr.h"
 #include"multplyr_wire.h"
@@ -16,6 +17,7 @@
 #include"objective.h"
 #include"team.h"
 
+#include <SDL3/SDL.h>
 #include <cstdio>
 #include <cstring>
 
@@ -226,6 +228,8 @@ void MultiPlayer::sendCoopResult (bool success) {
 	}
 	coop::BuildCoopResult(success, result);
 	coop::SetCoopResult(result);
+	if (coop::IsRogueMode(missionSettings.gameMode))
+		reportRunLevel(result.success, result.optionalDone);
 	NetCoopResult msg;
 	memset(&msg, 0, sizeof(msg));
 	msg.type = MCMSG_COOP_RESULT;
@@ -340,4 +344,154 @@ void MultiPlayer::handleFog (NETPLAYER sender, const unsigned char* data, int si
 	NetFogRows msg;
 	memcpy(&msg, data, sizeof(msg));
 	coop::FogApplyRows(msg);
+}
+
+//---------------------------------------------------------------------------
+// Roguelike runs (M6, code/coop/run_game.h): the host moves its run on when
+// a level ends and tells everybody where the run stands.
+
+// A 'Mech's health: what is left of its armor and internal structure.
+static float MechHealth (MoverPtr mover) {
+
+	float cur = 0.0f, max = 0.0f;
+	for (long i = 0; i < mover->numBodyLocations; i++) {
+		cur += mover->body[i].curInternalStructure;
+		max += mover->body[i].maxInternalStructure;
+	}
+	for (long i = 0; i < mover->numArmorLocations; i++) {
+		cur += mover->armor[i].curArmor;
+		max += mover->armor[i].maxArmor;
+	}
+	if (max <= 0.0f)
+		return 1.0f;
+	const float h = cur / max;
+	return h < 0.0f ? 0.0f : (h > 1.0f ? 1.0f : h);
+}
+
+// A player's name in the run: the name, and a number after it when an
+// earlier commander in the room has the same one (two "Unnamed Player"s
+// keep their own C-Bills).
+void MultiPlayer::runPlayerName (long commanderID, char* out, int size) {
+
+	const char* name = playerInfo[commanderID].name;
+	int same = 0;
+	for (long cid = 0; cid < commanderID; cid++)
+		if (playerInfo[cid].player && !strcmp(playerInfo[cid].name, name))
+			same++;
+	if (same)
+		snprintf(out, size, "%.27s %d", name, same + 1);
+	else
+		snprintf(out, size, "%s", name);
+}
+
+void MultiPlayer::reportRunLevel (bool success, int optionalDone) {
+
+	coop::RunReport report;
+	report.success = success;
+	report.optionalDone = optionalDone;
+	char names[coop::kRunPlayers][32];
+	for (long cid = 0; cid < MAX_MC_PLAYERS && report.numPlayers < coop::kRunPlayers; cid++) {
+		const MC2Player& info = playerInfo[cid];
+		if (!info.player || !info.name[0])
+			continue;
+		runPlayerName(cid, names[report.numPlayers], sizeof(names[0]));
+		coop::RunPlayerReport& r = report.players[report.numPlayers];
+		r.name = names[report.numPlayers++];
+		const NetLoadout* drop = getLoadout(cid);
+		r.left = drop ? drop->budgetLeft : 0;
+		r.kills = info.kills;
+		double value = 0.0, damage = 0.0;
+		for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++) {
+			MoverPtr mover = moverRoster[i];
+			if (!mover || (mover->getObjectClass() != BATTLEMECH) || (mover->getCommanderId() != cid))
+				continue;
+			if (!mover->getExists() || mover->isDestroyed() || mover->isDisabled()) {
+				r.mechsLost++;
+				continue;
+			}
+			const float health = MechHealth(mover);
+			value += (double)mover->getCBills() * health;
+			damage += (double)mover->getCBills() * (1.0f - health);
+		}
+		r.mechValue = (int)value;
+		r.damageValue = (int)damage;
+		printf("[run] %s: %d left, 'Mechs worth %d (damage %d), %d kills, %d lost\n", r.name, r.left, r.mechValue,
+			   r.damageValue, r.kills, r.mechsLost);
+	}
+	fflush(stdout);
+	coop::RunHostLevelEnded((int)missionSettings.gameMode, report);
+	sendRunState(true);
+}
+
+void MultiPlayer::sendRunState (bool force) {
+
+	if (!iAmHost || !coop::IsRogueMode(missionSettings.gameMode))
+		return;
+	const coop::RunState& run = coop::HostRun((int)missionSettings.gameMode);
+	coop::RunSetView(run);
+	NetRunState msg;
+	memset(&msg, 0, sizeof(msg));
+	msg.type = MCMSG_RUN;
+	msg.mode = (unsigned char)run.mode;
+	msg.level = (unsigned char)run.level;
+	msg.levels = (unsigned char)coop::Rules().levels;
+	msg.over = run.over ? 1 : 0;
+	msg.won = run.won ? 1 : 0;
+	msg.lastLevel = (unsigned char)run.lastLevel;
+	msg.numCurses = (unsigned char)run.numCurses;
+	memcpy(msg.curses, run.curses, sizeof(msg.curses));
+	memcpy(msg.blessings, run.blessings, sizeof(msg.blessings));
+	msg.choosing = run.choosing ? 1 : 0;
+	memcpy(msg.offerCurse, run.offerCurse, sizeof(msg.offerCurse));
+	memcpy(msg.offerBless, run.offerBless, sizeof(msg.offerBless));
+	msg.seed = run.seed;
+	msg.numPlayers = (unsigned char)(run.numPlayers < NET_RUN_PLAYERS ? run.numPlayers : NET_RUN_PLAYERS);
+	for (int i = 0; i < msg.numPlayers; i++) {
+		snprintf(msg.players[i].name, sizeof(msg.players[i].name), "%s", run.players[i].name);
+		msg.players[i].money = run.players[i].money;
+		msg.players[i].kills = (short)run.players[i].kills;
+		msg.players[i].lost = (short)run.players[i].lost;
+	}
+	static NetRunState lastSent;
+	static double lastTime = -100.0;
+	const double now = (double)SDL_GetTicks() / 1000.0;
+	if (!force && (memcmp(&msg, &lastSent, sizeof(msg)) == 0) && (now - lastTime < 3.0))
+		return;
+	memcpy(&lastSent, &msg, sizeof(msg));
+	lastTime = now;
+	sendMessage(0, &msg, sizeof(msg), true);
+}
+
+void MultiPlayer::handleRunState (NETPLAYER sender, const unsigned char* data, int size) {
+
+	if (size < (int)sizeof(NetRunState))
+		return;
+	NetRunState msg;
+	memcpy(&msg, data, sizeof(msg));
+	coop::RunState run;
+	run.mode = msg.mode;
+	run.seed = msg.seed;
+	run.level = msg.level;
+	run.over = msg.over != 0;
+	run.won = msg.won != 0;
+	run.lastLevel = msg.lastLevel;
+	run.numCurses = msg.numCurses < coop::kRunMaxPicks ? msg.numCurses : coop::kRunMaxPicks;
+	memcpy(run.curses, msg.curses, sizeof(run.curses));
+	memcpy(run.blessings, msg.blessings, sizeof(run.blessings));
+	run.choosing = msg.choosing != 0;
+	memcpy(run.offerCurse, msg.offerCurse, sizeof(run.offerCurse));
+	memcpy(run.offerBless, msg.offerBless, sizeof(run.offerBless));
+	run.numPlayers = msg.numPlayers < coop::kRunPlayers ? msg.numPlayers : coop::kRunPlayers;
+	for (int i = 0; i < run.numPlayers; i++) {
+		snprintf(run.players[i].name, sizeof(run.players[i].name), "%.31s", msg.players[i].name);
+		run.players[i].money = msg.players[i].money;
+		run.players[i].kills = msg.players[i].kills;
+		run.players[i].lost = msg.players[i].lost;
+	}
+	const coop::RunState* before = coop::RunView(run.mode);
+	if (!before || (before->level != run.level) || (before->numCurses != run.numCurses) || (before->choosing != run.choosing)) {
+		printf("[run] host's run: level %d, %d curses%s\n", run.level, run.numCurses, run.choosing ? ", choosing" : "");
+		fflush(stdout);
+	}
+	coop::RunSetView(run);
 }

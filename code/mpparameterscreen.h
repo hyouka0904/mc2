@@ -221,6 +221,11 @@ private:
     char modeKeyMap[64] = "";   // the map currentModeKey() last read
     long modeKeyCached = 0;
     void renderTeamDrops(int playerCount);
+    // M6: a roguelike room's run: level, curses, the last run and, when one
+    // is due, the three curses the host picks from.
+    int renderRunPanel(int y, int left, int right);
+    bool updateRunPanel();       // true: the click picked a curse
+    GUI_RECT runOfferRect[3] = {};
     bool prepareLoadout();
     bool preparationValid();
     bool preparationCurrent();

@@ -15,7 +15,7 @@ namespace coop {
 static CoopConfig g_config;
 static bool g_loaded = false;
 
-static bool ReadWhole(const char* path, std::vector<char>& out)
+bool ReadGameFile(const char* path, std::vector<char>& out)
 {
 	File f;
 	if (f.open(path) != NO_ERR)
@@ -31,10 +31,10 @@ void CoopConfigLoad()
 {
 	CoopConfigDefaults(g_config);
 	std::vector<char> text;
-	if (ReadWhole("data" PATH_SEPARATOR "coop" PATH_SEPARATOR "coop_modes.fit", text) &&
+	if (ReadGameFile("data" PATH_SEPARATOR "coop" PATH_SEPARATOR "coop_modes.fit", text) &&
 		!ParseCoopModes(text.data(), text.size(), g_config))
 		fprintf(stderr, "[coop] data/coop/coop_modes.fit is not a FIT file: using built-in values\n");
-	if (ReadWhole("data" PATH_SEPARATOR "coop" PATH_SEPARATOR "budget.csv", text))
+	if (ReadGameFile("data" PATH_SEPARATOR "coop" PATH_SEPARATOR "budget.csv", text))
 		ParseBudget(text.data(), text.size(), g_config);
 	g_loaded = true;
 }
@@ -81,7 +81,7 @@ bool TutorialLoad(int key, Tutorial& out)
 	char path[256];
 	snprintf(path, sizeof(path), "data" PATH_SEPARATOR "tutorial" PATH_SEPARATOR "%s.fit", name);
 	std::vector<char> text;
-	if (!ReadWhole(path, text))
+	if (!ReadGameFile(path, text))
 		return false;
 	if (!ParseTutorial(text.data(), text.size(), out))
 		fprintf(stderr, "[tutorial] %s is not a FIT file\n", path);

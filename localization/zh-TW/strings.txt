@@ -2352,6 +2352,33 @@ IDS_TUT_SCOUT_1	偵查：地圖一開始是黑的。在時限內把指定比例�
 IDS_TUT_SCOUT_2	調查點是可選目標，會帶你們走遍地圖。分頭行動可以一次看到更多。
 IDS_TUT_SCOUT_3	雷達站監視著周圍。被發現就會有敵方增援：摧毀雷達，或避開它的範圍。
 IDS_TUT_SCOUT_4	探索完成後，把所有存活的機甲帶到降落區。
+IDS_GEN_NAME_ROGUE_ASSAULT	闖關：突擊
+IDS_GEN_NAME_ROGUE_DEFENSE	闖關：防守
+IDS_GEN_BLURB_ROGUE_ASSAULT	闖關的一關：摧毀敵方基地。賺到的錢和活著回來的機甲都會帶到下一關。
+IDS_GEN_BLURB_ROGUE_DEFENSE	闖關的一關：守住基地直到敵軍放棄。賺到的錢和活著回來的機甲都會帶到下一關。
+IDS_MP_LM_ROGUE_ASSAULT	闖關突擊
+IDS_MP_LM_ROGUE_DEFENSE	闖關防守
+IDS_RUN_LEVEL	闖關：第 %d 關，共 %d 關
+IDS_RUN_BOSS	（頭目關）
+IDS_RUN_LAST_WON	上一輪：在第 %d 關通關
+IDS_RUN_LAST_LOST	上一輪：在第 %d 關結束
+IDS_RUN_CURSES	詛咒：
+IDS_RUN_CHOOSE	選一個詛咒，持續到這一輪結束：
+IDS_RUN_WAIT_CHOICE	等待主機選擇詛咒
+IDS_RUN_CURSE_0	修理費多 50%
+IDS_RUN_CURSE_1	關卡獎金 -15%
+IDS_RUN_CURSE_2	出擊噸位 -10
+IDS_RUN_CURSE_3	撤離時間 -20%
+IDS_RUN_CURSE_4	我方單位承受傷害 +10%
+IDS_RUN_CURSE_5	命中率 -8%
+IDS_RUN_CURSE_6	武器熱量 +15%
+IDS_RUN_BLESS_0	敵方裝甲 +15%
+IDS_RUN_BLESS_1	敵方命中率 +8%
+IDS_RUN_BLESS_2	敵方傷害 +10%
+IDS_RUN_BLESS_3	敵方射程 +15%
+IDS_RUN_BLESS_4	關卡難度提高
+IDS_RUN_PAIR	%s／%s
+IDS_RUN_PLAYER	%s：%d C-Bills，擊毀 %d，損失 %d 台機甲
 IDS_EN_LISTBOX_FONT	AgencyFB14.d3f
 IDS_EN_WEAPON_FONT	AgencyFB14.d3f
 IDS_EN_BUILDING_WEAPON_FONT	AgencyFB14.d3f

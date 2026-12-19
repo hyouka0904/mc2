@@ -35,6 +35,8 @@ uint32_t NetLayoutHash()
         sizeof(NetObjectiveState),
         sizeof(NetObjectives),
         sizeof(NetFogRows),
+        sizeof(NetRunPlayer),
+        sizeof(NetRunState),
         sizeof(NetRejoin),
         sizeof(NetRejoinRoster),
         sizeof(NetRejoinObject),

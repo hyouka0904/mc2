@@ -196,6 +196,31 @@ typedef struct _NetFogRows {
 	unsigned char	bits[NET_FOG_ROWS][NET_FOG_ROW_BYTES];
 } NetFogRows;
 
+// MCMSG_RUN (M6): host -> all in a roguelike room, the run the host keeps
+// (code/coop/run.h): the level, the curses and every player's C-Bills.
+// Sent when it changes and every few seconds; clients only show it.
+#define NET_RUN_PLAYERS		8
+#define NET_RUN_PICKS		8
+typedef struct _NetRunPlayer {
+	char			name[32];
+	int				money;
+	short			kills;
+	short			lost;
+} NetRunPlayer;
+
+typedef struct _NetRunState {
+	unsigned char	type;				// MCMSG_RUN
+	unsigned char	mode;				// GameMode
+	unsigned char	level, levels;
+	unsigned char	over, won, lastLevel, numCurses;
+	unsigned char	curses[NET_RUN_PICKS];
+	unsigned char	blessings[NET_RUN_PICKS];
+	unsigned char	choosing, numPlayers;
+	unsigned char	offerCurse[3], offerBless[3];
+	unsigned int	seed;
+	NetRunPlayer	players[NET_RUN_PLAYERS];
+} NetRunState;
+
 // MCMSG_REJOIN (F14): host -> a player who came back mid-mission, once that
 // player loaded the mission again. The game goes on meanwhile; the host
 // spreads the picture of the world over a few frames: BEGIN (clock and

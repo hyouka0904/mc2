@@ -21,6 +21,7 @@
 #include"multplyr_wire.h"
 #endif
 #include"coop/coopconfig.h"
+#include"coop/run_game.h"
 
 #ifndef TEAM_H
 #include"team.h"
@@ -1496,6 +1497,7 @@ void MultiPlayer::syncLobbyState (void) {
 
 	if (iAmHost) {
 		applyNewModeRules();
+		sendRunState(false);	// M6: roguelike rooms
 		// The last-sent copies are byte copies (memcpy, not assignment, which
 		// need not copy padding), so the byte compare only sees real changes
 		for (long i = 0; i < MAX_MC_PLAYERS; i++) {
@@ -1534,11 +1536,16 @@ void MultiPlayer::applyNewModeRules (void) {
 		fflush(stdout);
 	}
 	missionSettings.defaultCBills = budget;
-	missionSettings.dropWeight = cfg.modes[mode].dropTonnage;
+	missionSettings.dropWeight = coop::RunDropTonnage(mode, cfg.modes[mode].dropTonnage);
 	missionSettings.unlimitedAmmo = cfg.modes[mode].unlimitedAmmo;	// S3: FALSE in every new mode
+	// M6: in a roguelike run every player brings the C-Bills of the run
+	// (a player new to it starts with the budget)
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if (IsHumanPlayer(playerInfo[i]))
-			playerInfo[i].cBills = budget;
+		if (IsHumanPlayer(playerInfo[i])) {
+			char name[32];
+			runPlayerName(i, name, sizeof(name));
+			playerInfo[i].cBills = coop::RunPlayerMoney(mode, name, budget);
+		}
 }
 
 //---------------------------------------------------------------------------
@@ -2447,6 +2454,10 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 		case MCMSG_FOG:
 			if (iAmHost) return;
 			handleFog(sender, buffer, size);
+			break;
+		case MCMSG_RUN:
+			if (iAmHost) return;
+			handleRunState(sender, buffer, size);
 			break;
 		case MCMSG_WORLD_UPDATE:
 			if (iAmHost) return;

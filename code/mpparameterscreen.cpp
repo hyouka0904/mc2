@@ -33,6 +33,7 @@ extern bool quitGame;
 #endif
 #include"coop/coopconfig.h"
 #include"coop/gamerules.h"
+#include"coop/run_game.h"
 #include"multplyr_wire.h"
 #include"gos_language.h"
 
@@ -303,6 +304,8 @@ void MPParameterScreen::begin()
 			const char* first = "mc2_m01";
 			if ( gos_Env(GosEnv::NET_TEST_MAP) && gos_Env(GosEnv::NET_TEST_MAP)[0] )	// tests: a fixed map in any mode
 				first = gos_Env(GosEnv::NET_TEST_MAP);
+			else if ( coop::IsRogueMode( MPlayer->missionSettings.gameMode ) )
+				first = coop::RunRoomMap( MPlayer->missionSettings.gameMode );
 			else if ( coop::NewModeRoom() )
 			{
 				const char* modeMap = coop::Coop().modes[MPlayer->missionSettings.gameMode].defaultMap;
@@ -316,8 +319,23 @@ void MPParameterScreen::begin()
 			if ( fileExists( defaultMap ) )
 				snprintf( MPlayer->missionSettings.map, sizeof(MPlayer->missionSettings.map), "%s", first );
 		}
+		// M6: a roguelike room plays its run's level, the next one once a
+		// level ended
+		bool newLevel = false;
+		modeCount = -1;	// the mode list names each run's level: read it again
+		if ( coop::IsRogueMode( MPlayer->missionSettings.gameMode ) )
+		{
+			const char* level = coop::RunRoomMap( MPlayer->missionSettings.gameMode );
+			if ( strcmp( level, MPlayer->missionSettings.map ) != 0 )
+			{
+				snprintf( MPlayer->missionSettings.map, sizeof(MPlayer->missionSettings.map), "%s", level );
+				newLevel = true;
+			}
+			printf( "[run] room map %s\n", level );
+			fflush( stdout );
+		}
 		if ( strlen( MPlayer->missionSettings.map ) )
-			setMission( MPlayer->missionSettings.map, !returning && status != NEXT );
+			setMission( MPlayer->missionSettings.map, newLevel || (!returning && status != NEXT) );
 	}
 	else if ( strlen( MPlayer->missionSettings.map ) )
 		setMissionClientOnly( MPlayer->missionSettings.map );
@@ -673,6 +691,8 @@ bool MPParameterScreen::canStartGame()
     {
         // M2 S5: the new modes may start alone and need no opposing team
         const coop::GameMode mode = (coop::GameMode)MPlayer->missionSettings.gameMode;
+        if (coop::IsRogueMode(mode) && coop::HostRun(mode).choosing)
+            return false;	// M6: the host picks the run's next curse first
         return count >= coop::Coop().modes[mode].minPlayers &&
                count <= MPlayer->missionSettings.maxPlayers;
     }
@@ -1390,6 +1410,8 @@ void MPParameterScreen::update()
 	{	
 		if ( !tutorialInput && updateModeSelector() )
 			return;	// F13: the mode list takes the mouse while open
+		if ( !tutorialInput && updateRunPanel() )
+			return;
 		bool bEditHasFocus = 0;
 
 		// disable necessary stuff

@@ -13,6 +13,9 @@
 #include "logisticsdata.h"
 #include "gamesound.h"
 #include "coop/coopconfig.h"
+#include "coop/run_game.h"
+#include "gos_env.h"
+#include "coop/run_game.h"
 #include "mploadmap.h"
 
 #define MP_LOAD_MAP 101
@@ -27,6 +30,7 @@ void MPParameterScreen::renderTeamDrops(int playerCount)
         return;
     aFont& font = textObjects[11].font;
     const int line = (int)font.height() + 2;
+    y = renderRunPanel(y, left, right);
     char text[512];
     cLoadString(IDS_COOP_TEAM_DROPS, text, sizeof(text) - 1);
     font.render(text, left, y, right - left, line, 0xffc66600, false, 0);
@@ -80,8 +84,8 @@ long MPParameterScreen::currentModeKey()
     if (modeKeyCached)
         return modeKeyCached;
     // a client without the map: what the host told us
-    if (MPlayer->missionSettings.gameMode == coop::MODE_COOP)
-        return IDS_MP_LM_COOP;
+    if (MPlayer->missionSettings.gameMode != coop::MODE_CLASSIC)
+        return coop::ModeHeading(MPlayer->missionSettings.gameMode, 0);
     const long type = MPlayer->missionSettings.missionType;
     return (type >= 0 && type < kMissionTypeNames) ? IDS_MP_LM_TYPE0 + type : 0;
 }
@@ -206,5 +210,115 @@ bool MPParameterScreen::updateModeSelector()
             resetCheckBoxes();
         }
     }
+    return true;
+}
+
+// M6: where the roguelike run stands, above the drops.
+static const coop::RunState* RoomRun()
+{
+    const int mode = MPlayer->missionSettings.gameMode;
+    if (!coop::IsRogueMode(mode))
+        return nullptr;
+    if (MPlayer->isHost())
+        return &coop::HostRun(mode);
+    return coop::RunView(mode);
+}
+
+static void PairText(char* out, size_t size, int curse, int blessing)
+{
+    char c[128], b[128], format[64];
+    cLoadString(IDS_RUN_CURSE_0 + curse, c, sizeof(c) - 1);
+    cLoadString(IDS_RUN_BLESS_0 + blessing, b, sizeof(b) - 1);
+    cLoadString(IDS_RUN_PAIR, format, sizeof(format) - 1);
+    snprintf(out, size, format, c, b);
+}
+
+int MPParameterScreen::renderRunPanel(int y, int left, int right)
+{
+    for (GUI_RECT& r : runOfferRect)
+        r = GUI_RECT{0, 0, 0, 0};
+    const coop::RunState* run = RoomRun();
+    if (!run)
+        return y;
+    aFont& font = textObjects[11].font;
+    const int line = (int)font.height() + 2;
+    const coop::RunRules& rules = coop::Rules();
+    char text[512], format[256];
+    cLoadString(IDS_RUN_LEVEL, format, sizeof(format) - 1);
+    int n = snprintf(text, sizeof(text), format, run->level, rules.levels);
+    if (rules.bossEvery > 0 && run->level % rules.bossEvery == 0 && n > 0 && n < (int)sizeof(text))
+        cLoadString(IDS_RUN_BOSS, text + n, (int)sizeof(text) - n - 1);
+    font.render(text, left, y, right - left, line, 0xffffd040, false, 0);
+    y += line;
+    if (run->lastLevel > 0)
+    {
+        cLoadString(run->won ? IDS_RUN_LAST_WON : IDS_RUN_LAST_LOST, format, sizeof(format) - 1);
+        snprintf(text, sizeof(text), format, run->lastLevel);
+        font.render(text, left, y, right - left, line, 0xff9a9a9a, false, 0);
+        y += line;
+    }
+    if (run->numCurses > 0)
+    {
+        EString curses;
+        cLoadString(IDS_RUN_CURSES, text, sizeof(text) - 1);
+        curses = text;
+        for (int i = 0; i < run->numCurses; i++)
+        {
+            PairText(text, sizeof(text), run->curses[i], run->blessings[i]);
+            curses += i ? "; " : " ";
+            curses += text;
+        }
+        font.render(curses, left, y, right - left, line, 0xffff6040, false, 0);
+        y += line;
+    }
+    if (run->choosing)
+    {
+        const bool host = MPlayer->isHost();
+        cLoadString(host ? IDS_RUN_CHOOSE : IDS_RUN_WAIT_CHOICE, text, sizeof(text) - 1);
+        font.render(text, left, y, right - left, line, 0xffffffff, false, 0);
+        y += line + 2;
+        if (host)
+        {
+            const long mx = userInput->getMouseX(), my = userInput->getMouseY();
+            for (int i = 0; i < 3; i++)
+            {
+                const GUI_RECT r = {left + 16, y, right, y + line + 2};
+                runOfferRect[i] = r;
+                const bool over = mx >= r.left && mx < r.right && my >= r.top && my < r.bottom;
+                drawRect(r, over ? 0xff6a3000 : 0xc0000000);
+                drawEmptyRect(r, 0xffff941e, 0xffff941e);
+                PairText(text, sizeof(text), run->offerCurse[i], run->offerBless[i]);
+                font.render(text, r.left + 4, r.top + 2, r.right - r.left - 8, line, 0xffff941e, false, 0);
+                y += line + 5;
+            }
+        }
+    }
+    return y + 6;
+}
+
+bool MPParameterScreen::updateRunPanel()
+{
+    const int mode = MPlayer->missionSettings.gameMode;
+    if (!MPlayer->isHost() || MPlayer->missionSettings.inProgress || !coop::IsRogueMode(mode) ||
+        !coop::HostRun(mode).choosing)
+        return false;
+    int pick = -1;
+    if (const char* env = gos_Env(GosEnv::RUN_PICK))	// bot tests
+        if (env[0])
+            pick = atoi(env);
+    if (pick < 0 && userInput->isLeftClick())
+    {
+        const long x = userInput->getMouseX(), y = userInput->getMouseY();
+        for (int i = 0; i < 3; i++)
+        {
+            const GUI_RECT& r = runOfferRect[i];
+            if (r.right > r.left && x >= r.left && x < r.right && y >= r.top && y < r.bottom)
+                pick = i;
+        }
+    }
+    if (pick < 0 || !coop::RunHostPick(mode, pick))
+        return false;
+    soundSystem->playDigitalSample(LOG_SELECT);
+    MPlayer->sendRunState(true);
     return true;
 }
