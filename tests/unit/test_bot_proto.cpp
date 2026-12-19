@@ -217,6 +217,7 @@ TEST(bot_proto_observation_round_trip)
     o.status = 1;
     o.has_marker = true;
     o.marker_x = 5.0f;
+    o.targets = {7u, 0x80000012u};
     r.obs.objectives.push_back(o);
 
     const std::vector<uint8_t> b = encodeResponse(r);
@@ -248,6 +249,7 @@ TEST(bot_proto_observation_round_trip)
     CHECK(back.obs.objectives[0].title == "Destroy the turrets");
     CHECK(back.obs.objectives[0].primary && back.obs.objectives[0].status == 1);
     CHECK(back.obs.objectives[0].has_marker && back.obs.objectives[0].marker_x == 5.0f);
+    CHECK(back.obs.objectives[0].targets == std::vector<uint32_t>({7u, 0x80000012u}));
 }
 
 TEST(bot_proto_orders_and_buildings)

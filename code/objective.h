@@ -155,6 +155,8 @@ public:
 	{
 		return Stuff::Vector3D(-999999.0f,-999999.0f,-999999.0f);
 	}
+	// the unit or building the condition is about, 0 if none (bot interface)
+	virtual unsigned long TargetWatchID() const { return 0; }
 };
 
 class CDestroyAllEnemyUnits: public CObjectiveCondition {
@@ -195,6 +197,7 @@ protected:
 	GameObjectWatchID       m_pUnitWID;
 
 public:
+	unsigned long TargetWatchID() const override { return (unsigned long)m_pUnitWID; }
 	CSpecificUnitObjectiveCondition(int alignment) : CObjectiveCondition(alignment) { m_pUnitWID = 0; }
 	virtual EString InstanceDescription();
 	virtual void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*(dynamic_cast<const CSpecificUnitObjectiveCondition *>(pMaster))); }
@@ -223,6 +226,7 @@ protected:
 	long m_pBuildingWID;
 public:
 	CSpecificStructureObjectiveCondition(int alignment) : CObjectiveCondition(alignment) { m_pBuildingWID = 0; }
+	unsigned long TargetWatchID() const override { return (unsigned long)m_pBuildingWID; }
 	virtual bool Read( FitIniFile* missionFile );
 	virtual bool Save( FitIniFile* file );
 	virtual EString InstanceDescription();

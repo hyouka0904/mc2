@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Map generator (code/gen/mapgen.h): every seed passes, one seed gives one
+// map, and a fixed seed's map does not change by accident (the golden: when
+// the generator changes on purpose, update kGolden; LAN games compare the
+// map's GUID, so a changed map is refused by players on an older build).
+#include "mc2test.h"
+#include "gen/mapgen.h"
+
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+using namespace gen;
+
+static MapSpec Spec(uint32_t seed, int difficulty, int mode)
+{
+	MapSpec s;
+	s.seed = seed;
+	s.difficulty = difficulty;
+	s.mode = mode;
+	return s;
+}
+
+TEST(names_round_trip)
+{
+	MapSpec s = Spec(0x2a, 3, MAP_DEFENSE), back;
+	CHECK_EQ(MapName(s), std::string("gen1_d0000002a_03"));
+	CHECK(ParseMapName("gen1_d0000002a_03", back));
+	CHECK_EQ(back.seed, 0x2au);
+	CHECK_EQ(back.difficulty, 3);
+	CHECK_EQ(back.mode, (int)MAP_DEFENSE);
+	CHECK(!ParseMapName("gen1_x0000002a_03", back));
+	CHECK(!ParseMapName("gen1_a0000002A_03", back));
+	CHECK(!ParseMapName("gen1_a0000002a_00", back));
+	CHECK(!ParseMapName("coop01", back));
+	CHECK(!ParseMapName(nullptr, back));
+}
+
+TEST(difficulty_curve)
+{
+	CHECK_EQ(EnemyBudget(1), 60);
+	CHECK(EnemyBudget(2) == 70);
+	CHECK(EnemyBudget(10) > EnemyBudget(9));
+	CHECK_EQ(ElitePercent(1), 5);
+	CHECK_EQ(ElitePercent(3), 13);
+	CHECK_EQ(ElitePercent(20), 45);
+	CHECK_EQ(ReinforcementWaves(1), 1);
+	CHECK_EQ(ReinforcementWaves(2), 1);
+	CHECK_EQ(ReinforcementWaves(3), 2);
+	CHECK_EQ(ReinforcementWaves(9), 5);
+}
+
+static bool Reachable(const GeneratedMap& m, const Point& p)
+{
+	return m.passable[p.r * kCellSide + p.c] != 0;
+}
+
+// G3: a hundred seeds of each mode at rising difficulty all pass the checks
+TEST(hundred_seeds_pass)
+{
+	int retries = 0;
+	for (int mode = 0; mode < NUM_MAP_MODES; mode++)
+		for (uint32_t seed = 1; seed <= 100; seed++) {
+			GeneratedMap m;
+			std::string why;
+			const bool ok = Generate(Spec(seed * 7919u, 1 + (int)(seed % 10), mode), m, &why);
+			if (!ok)
+				fprintf(stderr, "seed %u mode %d: %s\n", seed, mode, why.c_str());
+			CHECK(ok);
+			if (!ok)
+				continue;
+			retries += m.attempts - 1;
+			CHECK(Reachable(m, m.spawn));
+			CHECK(Reachable(m, m.extract));
+			for (const Point& s : m.sites)
+				CHECK(Reachable(m, s));
+			CHECK(!m.units.empty());
+			CHECK(m.units.size() <= 64);
+			CHECK(!m.objectives.empty());
+			int primaries = 0;
+			for (const Objective& o : m.objectives)
+				primaries += (o.priority == 1) ? 1 : 0;
+			CHECK(primaries >= 1);
+			if (mode == MAP_ASSAULT)
+				CHECK(m.extractObjective >= 0);
+			for (const Unit& u : m.units) {
+				CHECK(Reachable(m, u.cell));
+				CHECK(u.tier >= 1 && u.tier <= kPlayerSlots);
+				if (u.trigger >= 0)
+					CHECK(u.trigger < (int)m.objectives.size());
+			}
+			int tier1 = 0;
+			for (const Unit& u : m.units)
+				tier1 += u.tier == 1 ? 1 : 0;
+			CHECK(tier1 >= 2);
+		}
+	fprintf(stderr, "200 maps, %d retries\n", retries);
+}
+
+// G7: the same spec gives the same bytes; another seed, another map
+TEST(deterministic)
+{
+	GeneratedMap a, b, c;
+	CHECK(Generate(Spec(12345, 4, MAP_ASSAULT), a));
+	CHECK(Generate(Spec(12345, 4, MAP_ASSAULT), b));
+	CHECK(Generate(Spec(12346, 4, MAP_ASSAULT), c));
+	CHECK(PakFile(a) == PakFile(b));
+	CHECK(FitFile(a) == FitFile(b));
+	CHECK(ColorMapTga(a) == ColorMapTga(b));
+	CHECK(memcmp(a.guid, b.guid, 16) == 0);
+	CHECK(memcmp(a.guid, c.guid, 16) != 0);
+	CHECK(ContentHash(a) != ContentHash(c));
+}
+
+TEST(files_are_well_formed)
+{
+	GeneratedMap m;
+	CHECK(Generate(Spec(77, 2, MAP_DEFENSE), m));
+	const std::vector<uint8_t> pak = PakFile(m);
+	uint32_t version, first;
+	memcpy(&version, pak.data(), 4);
+	memcpy(&first, pak.data() + 4, 4);
+	CHECK_EQ(version, 0xFEEDFACEu);
+	CHECK_EQ(first, 32u);	// six packets
+	// the last packet is the GUID
+	CHECK(memcmp(pak.data() + pak.size() - 16, m.guid, 16) == 0);
+	const std::string fit = FitFile(m);
+	CHECK(fit.compare(0, 6, "FITini") == 0);
+	CHECK(fit.find("FITend") != std::string::npos);
+	CHECK(fit.find("b GeneratedMap = TRUE") != std::string::npos);
+	CHECK(fit.find("st GameMode = \"coop\"") != std::string::npos);
+	CHECK(fit.find("FailureConditionSpeciesString") != std::string::npos);
+	CHECK(fit.find("CoopWave") != std::string::npos);
+	for (unsigned char ch : fit)
+		CHECK(ch < 128);
+	const std::vector<uint8_t> tga = ColorMapTga(m);
+	CHECK_EQ(tga.size(), (size_t)(18 + kColorMapSide * kColorMapSide * 3));
+	const std::vector<uint8_t> pass = PassabilityFile(m);
+	CHECK_EQ(pass.size(), (size_t)(12 + kCellSide * kCellSide));
+}
+
+// A fixed seed's map: changes only when the generator is changed on purpose
+TEST(golden)
+{
+	struct G { uint32_t seed; int difficulty, mode; uint32_t hash; };
+	static const G kGolden[] = {
+		{1, 1, MAP_ASSAULT, 0x6b7176abu},
+		{42, 5, MAP_ASSAULT, 0x88611606u},
+		{7, 3, MAP_DEFENSE, 0xcc5331efu},
+	};
+	for (const G& g : kGolden) {
+		GeneratedMap m;
+		CHECK(Generate(Spec(g.seed, g.difficulty, g.mode), m));
+		const uint32_t h = ContentHash(m);
+		if (h != g.hash)
+			fprintf(stderr, "golden %u/%d/%d: 0x%08xu\n", g.seed, g.difficulty, g.mode, h);
+		CHECK_EQ(h, g.hash);
+	}
+}

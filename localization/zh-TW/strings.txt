@@ -2306,6 +2306,22 @@ IDS_REPORT_BUTTON	產生錯誤回報
 IDS_REPORT_SAVED	已存到：%s
 IDS_REPORT_FAILED	無法寫入錯誤回報
 IDS_REPORT_HELP	錯誤回報     把最新的紀錄檔、設定、錄下的重播和系統資訊打包成一個壓縮檔放在桌面，回報問題時附上它。
+IDS_GEN_NAME_ASSAULT	生成地圖：攻堅
+IDS_GEN_NAME_DEFENSE	生成地圖：防守
+IDS_GEN_BLURB_ASSAULT	為這一局產生的戰場：擊破敵方哨站、摧毀司令部、擊殺指揮官，然後撤離。
+IDS_GEN_BLURB_DEFENSE	為這一局產生的戰場：敵軍分波進攻，守住基地直到時間結束。
+IDS_GEN_OBJ_OUTPOST1	哨站 1：摧毀它的砲塔發電機
+IDS_GEN_OBJ_HQ	摧毀敵方司令部
+IDS_GEN_OBJ_COMMANDER	擊殺敵方指揮官
+IDS_GEN_OBJ_EXTRACT	撤離：把所有存活的機甲帶到降落區
+IDS_GEN_OBJ_AMMO	選擇性：摧毀敵方彈藥庫
+IDS_GEN_OBJ_HOLD	守住基地直到時間結束，不能失去司令部
+IDS_GEN_OBJ_RAID	選擇性：摧毀敵方哨站的砲塔發電機
+IDS_GEN_MSG_WAVE	敵方增援部隊正在接近！
+IDS_GEN_MSG_EXTRACT	目標已摧毀。在時間結束前把所有機甲帶到降落區！
+IDS_GEN_MSG_OUTPOST	哨站已攻破。下一個目標已標記。
+IDS_GEN_OBJ_OUTPOST2	哨站 2：摧毀它的砲塔發電機
+IDS_GEN_OBJ_OUTPOST3	哨站 3：摧毀它的砲塔發電機
 IDS_EN_LISTBOX_FONT	AgencyFB14.d3f
 IDS_EN_WEAPON_FONT	AgencyFB14.d3f
 IDS_EN_BUILDING_WEAPON_FONT	AgencyFB14.d3f

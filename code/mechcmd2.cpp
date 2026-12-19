@@ -10,6 +10,7 @@
 // Include Files
 #ifndef MCLIB_H
 #include "replay.h"
+#include "gen/mapinstall.h"
 #include"mclib.h"
 #endif
 
@@ -2405,6 +2406,14 @@ void ParseCommandLine(const char *command_line)
 					strcpy(missionName,argv[i]);
 			}
 		}
+		else if (S_stricmp(argv[i],"-genmap") == 0)
+		{
+			// M4: make a generated map into a folder and quit
+			const char* a[4] = {NULL, NULL, NULL, NULL};
+			for (int k = 0; k < 4 && i + 1 < n_args; k++)
+				a[k] = argv[++i];
+			exit(gen::RunGenMapCommand(a[0], a[1], a[2], a[3]));
+		}
 		else if (S_stricmp(argv[i],"-viewer") == 0)
 		{
 			i++;
@@ -2554,6 +2563,7 @@ bool notFirstTime = false;
 //
 void __stdcall GetGameOSEnvironment(const char* CommandLine )
 {
+	gen::InstallMapFileProvider();
 	ParseCommandLine(CommandLine);
 
 	Environment.applicationName			= "MechCommander2\\1.0"; // MP012001";

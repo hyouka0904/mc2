@@ -7,11 +7,16 @@ observation and plays them in order, like a careful player.
 Each second (step_chunk game logic steps) it looks at what its team sees:
 
 - enemy units near its own units are fought first (the nearest one, all
-  units on it, so they die one at a time);
-- else the first open primary objective with a marker: the building
-  nearest the marker is the objective's building (its name is kept per
-  objective); an enemy one is attacked, one that can be captured is
-  captured by one mech while the others stand by; when it is gone and the
+  units on it, so they die one at a time; it stays the target until it
+  is dead or well away);
+- else the first open primary objective with a marker: when the game
+  names what the objective is about (targets, api 5), the nearest live
+  one of those: an enemy unit or building is attacked, a building that
+  can be captured is captured, an own building (hold it) is a place to
+  stand by; otherwise the building nearest the marker is the objective's
+  building (its name is kept per objective); an enemy one is attacked,
+  one that can be captured is captured by one mech while the others stand
+  by; when it is gone and the
   objective is still open, the enemy's other buildings with that name are
   next ("destroy both turret generators" marks only one); a marker with no
   building is a place to go to (extraction);
@@ -22,12 +27,15 @@ only gives orders to its own commander's units.
 """
 
 import math
+import os
 
 import mc2bot
 
 NEAR_MARKER = 700.0      # a building this close to an objective marker belongs to it
 FIGHT_RANGE = 650.0      # enemy units this close to one of ours are fought
+KEEP_FIGHT_RANGE = 1000.0  # ... and the one being fought until it is this far
 REISSUE_STEPS = 300      # a move order is given again after this many steps
+VERBOSE = bool(os.environ.get("COOP_BOT_VERBOSE"))  # log every order
 
 
 def dist(a, b):
@@ -45,6 +53,7 @@ class CoopBot:
         self.objective_building = {}  # objective title -> name of the building it is about
         self.last_marker = None
         self.objectives_seen = {}
+        self.fight_target = None  # id of the enemy unit being fought
 
     # ------------------------------------------------------------ looking
     def mine(self, obs):
@@ -78,6 +87,10 @@ class CoopBot:
             todo.append(u["id"])
         if not todo:
             return
+        if VERBOSE:
+            self.log("[bot %d] tick %d: %s %s target %s at (%.0f, %.0f)" % (
+                self.commander, tick, ["move", "attack", "attack point", "stop", "jump", "capture"][kind],
+                todo, target, point[0], point[1]))
         errors = self.c.orders([mc2bot.order(todo, kind, point[0], point[1], target)])
         if errors and errors[0]:
             self.log("[bot %d] order refused: %s" % (self.commander, errors[0]))
@@ -98,6 +111,9 @@ class CoopBot:
                 continue
             marker = (o["marker_x"], o["marker_y"])
             self.last_marker = marker
+            goal = self.target_of(obs, o, center)
+            if goal:
+                return goal
             name = self.objective_building.get(o["title"])
             if name is None:
                 every = [b for b in obs.get("buildings", []) if b.get("kind") == 1 and
@@ -116,6 +132,31 @@ class CoopBot:
             return mc2bot.MOVE, 0, marker
         return (mc2bot.MOVE, 0, self.last_marker) if self.last_marker else None
 
+    def target_of(self, obs, o, center):
+        """(kind, id, point) from the objective's own targets, or None."""
+        if not o.get("targets"):
+            return None
+        units = {u["id"]: u for u in obs["units"]}
+        buildings = {b["id"]: b for b in obs.get("buildings", [])}
+        live = []
+        for t in o["targets"]:
+            u = units.get(t)
+            if u and not u.get("destroyed") and not u.get("disabled"):
+                live.append((mc2bot.ATTACK, t, (u["x"], u["y"])))
+                continue
+            b = buildings.get(t)
+            if b and not b.get("destroyed"):
+                if b.get("team", -1) == obs["team"]:
+                    live.append((mc2bot.MOVE, 0, (b["x"], b["y"])))
+                elif b.get("capturable"):
+                    live.append((mc2bot.CAPTURE, t, (b["x"], b["y"])))
+                else:
+                    live.append((mc2bot.ATTACK, t, (b["x"], b["y"])))
+        if not live:
+            # a unit the team cannot see: go to where the marker is
+            return (mc2bot.MOVE, 0, (o["marker_x"], o["marker_y"])) if any(t not in buildings for t in o["targets"]) else None
+        return min(live, key=lambda g: dist(g[2], center))
+
     # ------------------------------------------------------------ playing
     def think(self, obs):
         if self.team is None:
@@ -126,12 +167,19 @@ class CoopBot:
             return False
         tick = obs.get("tick", 0)
         foes = self.enemies(obs)
-        close = [e for e in foes if min(dist((e["x"], e["y"]), (u["x"], u["y"])) for u in units) < FIGHT_RANGE]
+        def nearest_own(e):
+            return min(dist((e["x"], e["y"]), (u["x"], u["y"])) for u in units)
+        # the enemy being fought stays the target while it is a bit farther
+        # than FIGHT_RANGE: switching back and forth stops the shooting
+        held = [e for e in foes if e["id"] == self.fight_target and nearest_own(e) < KEEP_FIGHT_RANGE]
+        close = held or [e for e in foes if nearest_own(e) < FIGHT_RANGE]
         if close:
             center = (sum(u["x"] for u in units) / len(units), sum(u["y"] for u in units) / len(units))
             e = min(close, key=lambda e: dist((e["x"], e["y"]), center))
+            self.fight_target = e["id"]
             self.give(units, mc2bot.ATTACK, target=e["id"], tick=tick)
             return True
+        self.fight_target = None
         goal = self.objective_target(obs, units)
         if goal is None:
             return True

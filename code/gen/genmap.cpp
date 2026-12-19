@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <vector>
 
 extern float scenarioTime;
@@ -39,11 +40,48 @@ float Elevation(float x, float y)
 
 } // namespace
 
-void BuildMoveData()
+namespace {
+
+// The map generator's own passability (code/gen/mapgen.cpp, "MC2PASS1"):
+// the same cells it checked, made with integer arithmetic, so every machine
+// of a LAN game agrees on them. Empty when the map has none.
+std::vector<unsigned char> ReadPassability(const char* missionName, long side)
+{
+	std::vector<unsigned char> out;
+	if (!missionName || !*missionName)
+		return out;
+	FullPathFileName name;
+	name.init(missionPath, missionName, ".pass");
+	if (!fileExists(name))
+		return out;
+	File f;
+	if (f.open(name) != NO_ERR)
+		return out;
+	const long size = f.fileSize();
+	std::vector<unsigned char> data(size > 0 ? size : 0);
+	if (size > 0)
+		f.read(data.data(), size);
+	f.close();
+	const long want = 12 + side * side;
+	unsigned long fileSide = 0;
+	if (size == want && memcmp(data.data(), "MC2PASS1", 8) == 0) {
+		fileSide = data[8] | (data[9] << 8) | (data[10] << 16) | ((unsigned long)data[11] << 24);
+		if ((long)fileSide == side)
+			out.assign(data.begin() + 12, data.end());
+	}
+	if (out.empty())
+		fprintf(stderr, "[gen] %s.pass does not fit this map (%ld bytes); using the slopes\n", missionName, size);
+	return out;
+}
+
+} // namespace
+
+void BuildMoveData(const char* missionName)
 {
 	const long side = Terrain::realVerticesMapSide * MAPCELL_DIM;
 	const float cell = Terrain::worldUnitsPerVertex / MAPCELL_DIM;
 	const float maxGradient = tanf(kMaxSlopeDegrees * 3.14159265f / 180.0f);
+	const std::vector<unsigned char> given = ReadPassability(missionName, side);
 	std::vector<MissionMapCellInfo> cells(side * side);
 	long blocked = 0;
 	for (long r = 0; r < side; r++)
@@ -53,6 +91,11 @@ void BuildMoveData()
 			info.terrain = MC_GRASS_TYPE;
 			info.specialType = SPECIAL_NONE;
 			info.specialID = -1;
+			if (!given.empty()) {
+				info.passable = given[r * side + c] != 0;
+				blocked += info.passable ? 0 : 1;
+				continue;
+			}
 			Stuff::Vector3D centre;
 			land->cellToWorld(r, c, centre);
 			const float h = cell * 0.5f;
@@ -82,7 +125,8 @@ void BuildMoveData()
 	MOVE_readData(&in, 0);
 	in.close();
 	DeleteFile(tmp);
-	fprintf(stderr, "[gen] move data built: %ldx%ld cells, %ld blocked, %ld areas\n", side, side, blocked,
+	fprintf(stderr, "[gen] move data built%s: %ldx%ld cells, %ld blocked, %ld areas\n",
+		given.empty() ? "" : " from the generator's passability", side, side, blocked,
 		GlobalMoveMap[0] ? GlobalMoveMap[0]->numAreas : -1L);
 }
 

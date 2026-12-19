@@ -1,7 +1,7 @@
 # 交接資訊（HANDOFF）
 
 > 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/code-map.md)，計畫看 [ROADMAP](doc/ROADMAP_MULTIPLAYER_ZH.md)（各里程碑在 `doc/roadmap/`）。
-> 最後更新：2026-12-18
+> 最後更新：2026-12-19
 
 ## 任務目標
 
@@ -23,6 +23,8 @@
 - **M3 完成，等實機測試**（已併 dev）：C0 敵軍、C1 地圖 coop01、C2 目標與階段、C3 商店、C4 結算畫面、從地圖清單選合作模式、教學 7 張卡、說明書。
 - **M4 G0（PoC）通過**（使用者同意在等 M3 實測時先做 G0；G1 起等 M3 回報）：`scripts/genmap_poc.py` 寫出地圖 `gen_poc`，遊戲載入時建移動資料（`code/gen/genmap.*`），敵方機甲會繞過山脊走到目標。已併 dev（test.66）。
 - **聯機單位上限 96 → 255**（使用者要求，已併 dev，test.74 起）：chunk 的單位編號改 8 位元（`MC2NET-10`）；駕駛員池 256、ABL 實例 400；合作敵軍最多 120（一個隊伍的上限）。另外：音樂改成播放時解碼（換曲卡頓 60／393 ms → 3／5 ms）、彈藥更新只送有變的單位。量測工具 `MC2_NET_TRAFFIC`、`MC2_PROFILE_SIM`，聯機 `stress` 情境。
+
+- **M4 G1–G8 完成**（未併 dev）：`code/gen/mapgen.*` 純整數生成器，地圖名稱 `gen1_<a|d><種子>_<關卡>` 就是規格，每台機器第一次讀到時自己生成（檔案提供者掛在 `gos_ModResolvePath`），GUID 是內容雜湊，不一致會在房間就被擋；`mc2 -genmap` 預覽。bot 打完攻堅（單人、雙人）和防守地圖。G9 戰爭迷霧進行中。
 
 - **F14 客端斷線重連**（已併 dev，test.99）：非房主玩家掉線或當機後可以回到進行中的任務，世界不暫停、期間 AI 控制他的單位。加入時發 token（存在使用者資料夾 `rejoin.cfg`），掉線跳「重新連線」（60 秒內重試），重開遊戲主選單問要不要回去；主機重送載入資料，載入完分幀送快照（位置、裝甲、內部、致命傷、增援、建築、目標）再交回控制。連線格式變了（`unit_netlayout` 0x63b2b412）。
 
@@ -80,7 +82,12 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan＋UBSan：見 `doc/dev/testing.zh-TW.md`「記憶體與未定義行為檢查」（Debug、`-fno-sanitize-recover`，執行加 `ASAN_OPTIONS=detect_leaks=0`；同時跑太多聯機情境會記憶體不足，一次 3 個）。
 
-## 最近一次結果（2026-12-18）
+## 最近一次結果（2026-12-19）
+
+- M4 G1–G8：五種地貌＋山脈、色圖、A* 道路、整數坡度的可通行檔 `.pass`、4 向連通檢查（失敗換種子）、建築模板、依預算抽敵軍、攻堅／防守目標、難度曲線。bot 協定 api 5（目標帶 `targets`）。`unit_mapgen`（200 個種子 0 次重試、固定種子內容雜湊）；e2e `gen-bot`（gen1_a00000099_02 單人＋雙人，兩邊 GUID 相同）、`gen-bot-defense`。
+- 雙人 bot 測試抓到三個聯機崩潰並修掉：客端砲塔打偏時 `RandomNumber(0)` 除以零（原版 bug）；任務結束後遲到的目標訊息碰到已釋放的介面；客端下令攻擊的目標在主機已經消失（主機丟掉這種指令）。
+
+## 之前的結果（2026-12-18）
 
 - T1 錯誤回報包：選項 → 畫面 → 產生錯誤回報，或 `mc2 -report`，桌面產生 zip（最新 3 個紀錄檔、`*.cfg`、`replays/` 最新 3 個、system.txt）；`-record` 只給檔名時存到 `replays/`。新 `unit_report_bundle`、流程 `bug_report`（按鈕＋命令列各一個，檢查內容）。實機要看的：桌面位置（Windows／macOS），已加進驗證清單。
 - T3 腳本 bot 打通 coop01：`scripts/coop_bot.py`（讀目標、打建築、佔領、撤離）＋ `scripts/run_coop_bot_test.py`（e2e `coop-bot`，1 人和 2 人各一場，2 人每遊戲分鐘比對主機與客戶端的目標、建築、單位）。抓到並修掉兩個 bug：合作地圖每人只有一個出生點，第二台起的機甲出生在 (0,0)（`MPDropPosition` 在出生點周圍排開）；客戶端自己判定目標、比主機晚好幾分鐘才完成（新 `MCMSG_OBJECTIVES`：新模式只由主機判定，客戶端照主機結果顯示，`CObjective::hostDecides`）。
@@ -95,24 +102,8 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 - 找 bug：`abort` 偶發主機結束時 double free（崩潰堆疊在 log_file.cpp 的靜態解構，pump 執行緒在那之前已 join，根因未重現：修改前後各跑 abort 8 次與 3 次都通過）。log_file 的狀態（路徑、兩個串流、等待清單）改成永不解構，結束時不再跑這段解構。ctest 35/35，abort×3、battle、kick 通過，e2e 27 組全過。若之後在別處再看到結束時崩潰，可能是其他地方的記憶體損毀。
 
-## 之前的結果（2026-12-17）
-
-- 使用者回報（test.98）：主色色卡與機甲顏色相反 → 已修（介面 ARGB 顏色交給上色前轉成 BGR，選項／機甲庫／百科／聯機偏好預覽與戰場上的玩家機甲都和色卡一致；玩家預設黃色，截圖基準 mc2_01／05／07、繁中 mc2_01_hud／paused／mech_bay 已更新）。百科全書繁中說明改用 AgencyFB14（字串表覆寫字型 ID）。手把開關改成「手把：ON／OFF」。未做：作業系統 DPI 放大造成的模糊（高解析度文字見 12-18）。主選單「原版連機對戰」改名「多人連線」（使用者決定；裡面也有合作模式），相關說明與繁中手冊一併改。e2e 27 組在顏色修改後只有 shots-gpu 的 mc2_07 不符（玩家機甲變色，已更新基準）。
-
-- 聯機拿掉暫停（使用者要求）：網路暫停（P／Pause、MCMSG_PAUSE、每人 3 次）整個移除，暫停選單照開但戰鬥不停；訊息編號保留成 `MCMSG_UNUSED_PAUSE`。連線格式變了（`kCurrent` 0x22a9f656）。battle 改成檢查按 Pause 不會暫停。ctest 35/35，e2e 27 組全過。已併入 dev，test.98 已發布，README 連結已更新。
-
-- Release run 94（dev 332d6ba）Windows 打包測試失敗：runner 的 Git Bash 拿掉了 `unzip`。release.yml 改用 Python `zipfile` 解壓後，test.96 已發布（Linux、Windows），README 連結已更新。
-
-- 聯機拿掉快速儲存／讀取（使用者要求）：暫停選單隱藏兩鈕、其餘往上補位，房主的「踢出玩家」在第二格並有自己的說明文字；除錯鍵的快速存讀在聯機也不動作。客端、房主截圖確認。另修：主機暫停中有人重連，重連者不知道在暫停（快照結束時補送暫停狀態）。`abort` 偶發 double free 見 2026-12-18。
-
-- 修 F14：客端斷線超過 10 秒（主機已判定掉線）才回來時，新連線沿用舊連線編號，主機把加入請求當重複而忽略（ASan 版較慢時抓到）。現在保留給任務的空位不擋加入，`findPlayer` 先找在線的位子，已離開的位子再斷線不再重跑掉線流程。`reconnect` 改成等主機判定掉線後才重開客端。
-
-- F15 踢人：新聯機情境 `kick`（暫停選單→踢出玩家→移出；檢查主機 booted、客端被踢對話框、沒有重連、沒有 rejoin.cfg、主機繼續且名單不變）。看過英文確認框截圖。kick、abort、hostlost、reconnect、battle、rejoin 通過，ctest 35/35。
-
-- F14 重連：新聯機情境 `reconnect`（coop01，房主衝鋒，開戰約 20 秒殺掉客端，用同一個使用者資料夾重開→主選單「回去」→ 兩邊印 back in command，之後名單、摧毀、位置、裝甲總和和主機一致）。`hostlost` 改成要求掉線後提供重連。客端主動中止任務會清掉重連票。ctest 35/35；全套 e2e 26 項中 25 項通過，hostlost 抓到房主掉線時重連票被清掉（中止任務路徑共用），已修正並單獨重跑 hostlost、reconnect 通過。
-
 ## 下一步
 
 1. test.100 已發布（日誌修正、高解析度文字、A0、A3）；使用者有空時照驗證清單測。
-2. 照 ROADMAP 新順序繼續，不等實機：T3 bot 打通 coop01 → M4 G1 起。
+2. 照 ROADMAP 新順序繼續，不等實機：M4 G9 戰爭迷霧 → M5 K1–K4 → M6 R1–R9 → M7 V1–V5 → M8 收尾（使用者要求一路做完，每階段 bot 測試＋聯機一致性檢查）。
 3. 使用者回報驗證清單的結果時優先修。

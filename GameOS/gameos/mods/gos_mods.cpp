@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cstring>
 #include <stdio.h>
 #include <string>
 
@@ -302,10 +303,22 @@ static void logModFile(const char* game_path, const mc2mod::Overlay::Entry& e)
         fprintf(stderr, "[mods] file: %s from %s\n", key.c_str(), e.mod_id.c_str());
 }
 
+static gos_GeneratedFileProvider g_generated = nullptr;
+
+void gos_SetGeneratedFileProvider(gos_GeneratedFileProvider provider)
+{
+    g_generated = provider;
+}
+
 const char* gos_ModResolvePath(const char* game_path)
 {
     // every game file lookup passes here (File::open, fileExists, gos_ModPathOr)
     gos_CheckGamePath(game_path);
+    if (g_generated && game_path && strstr(game_path, "gen1_")) {
+        const std::string normal = mc2mod::normalizePath(game_path);
+        if (const char* made = g_generated(normal.c_str()))
+            return made;
+    }
     if (!g_mods || !game_path)
         return nullptr;
     const mc2mod::Overlay::Entry* e = g_mods->overlay.find(game_path);

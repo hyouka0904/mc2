@@ -64,6 +64,13 @@ uint32_t gos_ModsGameHash();
 // Writes mods.cfg; used at the next start.
 bool gos_ModsSaveChoice(const std::map<std::string, bool>& on, std::string* error);
 
+// Files a program makes when they are first asked for (generated maps,
+// code/gen/mapinstall.cpp). The provider gets the normalised game path
+// (lowercase, '/') and returns the file to use, or NULL; it is asked before
+// the mods. The returned pointer must stay valid.
+typedef const char* (*gos_GeneratedFileProvider)(const char* normalized_game_path);
+void gos_SetGeneratedFileProvider(gos_GeneratedFileProvider provider);
+
 // Path of the mod file that replaces / adds `game_path`, or NULL when no
 // active mod provides it. The pointer stays valid until gos_ModsShutdown().
 const char* gos_ModResolvePath(const char* game_path);

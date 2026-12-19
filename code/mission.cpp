@@ -2292,7 +2292,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		// M4: a generated map brings no movement data; build it from the heights
 		const bool generated = (pakFile.getPacketSize() == 0) && gen::IsGeneratedMap(missionFile);
 		if (generated)
-			gen::BuildMoveData();
+			gen::BuildMoveData(this->missionFileName);
 		if (generated || (pakFile.getPacketSize() != 0))
 		{
 			if (!generated)

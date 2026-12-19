@@ -111,6 +111,8 @@ SDL3 GPU 後端在沒有 GPU 的環境使用 Mesa 的軟體 Vulkan（lavapipe）
 | `-perf-csv <file>` | 每幀寫一行統計：幀號、實際耗時（毫秒）、draw call 數、管線狀態切換次數、出現過的不同管線數、主執行緒 CPU 時間（毫秒） |
 | `-datapath <dir>` | 指定遊戲目錄（含 `data/` 的目錄） |
 | `-version` | 顯示版本後結束 |
+| `-genmap <種子> <關卡> <assault|defense> <資料夾>` | 把生成地圖 `gen1_...`（M4，`code/gen/mapgen.*`）和 512 像素俯視預覽 `<名稱>.preview.tga` 寫到 `<資料夾>`，印出摘要後結束。遊戲第一次讀這張地圖的任何檔案時也會自己生成（使用者資料夾 `generated/`） |
+| （e2e `gen-bot`、`gen-bot-defense`） | `run_coop_bot_test.py --map gen1_...`：腳本玩家打完生成的攻堅地圖（單人和雙人）和防守地圖；必要目標從觀察資料取（api 5 的目標帶 `targets`，即條件指到的單位和建築的監看編號），攻堅地圖最後一個必須是撤離，每台機器記錄的 `[gen] made ... guid` 必須相同 |
 | `-mods <dir>` / `-modpack <file>` | 啟用 Mod / Modpack（見 [doc/modding.zh-TW.md](../modding.zh-TW.md)） |
 | `-windowed` | 忽略遊戲的全螢幕設定，一律以視窗執行（全螢幕行為取決於視窗管理員，會讓截圖因環境而異） |
 | `-shader-reload` | 開發用：著色器原始碼變更時在遊戲中重新編譯（每半秒檢查一次，預設關閉） |

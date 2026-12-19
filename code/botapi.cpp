@@ -115,6 +115,9 @@ void objectives(TeamPtr team, gosBotObservation* out)
 		b.has_marker = o->DisplayMarker() != 0;
 		b.marker_x = o->MarkerX();
 		b.marker_y = o->MarkerY();
+		for (CObjective::EIterator c = o->Begin(); !c.IsDone(); c++)
+			if (const unsigned long id = (*c)->TargetWatchID())
+				b.targets.push_back((uint32_t)id);
 		out->objectives.push_back(b);
 	}
 }

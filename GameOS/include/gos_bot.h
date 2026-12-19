@@ -81,6 +81,7 @@ struct gosBotObjective {
     uint32_t status = 0;   // 0 open, 1 succeeded, 2 failed
     bool has_marker = false;
     float marker_x = 0, marker_y = 0;
+    std::vector<uint32_t> targets; // api 5: ids of the units / buildings its conditions are about
 };
 
 struct gosBotObservation {

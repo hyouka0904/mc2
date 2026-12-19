@@ -164,6 +164,7 @@ message Objective {
   bool has_marker = 4;
   float marker_x = 5;
   float marker_y = 6;
+  repeated uint32 targets = 7; // api 5: Unit.id / Building.id its conditions are about (destroy, capture, guard)
 }
 
 // Orders for units of one team (M8 A5), given as the player's clicks give

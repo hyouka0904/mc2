@@ -163,6 +163,8 @@ std::vector<uint8_t> encodeObjective(const gosBotObjective& b) {
     putUint(o, 4, b.has_marker);
     putFloat(o, 5, b.marker_x);
     putFloat(o, 6, b.marker_y);
+    for (uint32_t t : b.targets)
+        putUint(o, 7, t);
     return o;
 }
 
@@ -356,6 +358,7 @@ bool decodeObservation(const Field& f, uint64_t& tick, gosBotObservation& b) {
                     case 4: j.has_marker = g.value != 0; break;
                     case 5: j.marker_x = fieldFloat(g); break;
                     case 6: j.marker_y = fieldFloat(g); break;
+                    case 7: j.targets.push_back(uint32_t(g.value)); break;
                     }
                     return true;
                 }))

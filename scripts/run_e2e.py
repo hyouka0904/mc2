@@ -17,6 +17,7 @@ changes:
   net-<s>-lossy    the same with 100 ms lag and 3 % loss (LOSSY_SCENARIOS)
   bot, replay      scripts/run_bot_test.py, run_replay_test.py
   coop-bot         scripts/run_coop_bot_test.py (scripted players clear coop01)
+  gen-bot[-defense] the same on generated maps (M4), alone and in pairs
   shots-<code>     run_screenshot_tests.py --language <code> for each
                    language pack in the game directory (its own images)
 
@@ -70,6 +71,7 @@ TYPICAL = {"smoke-gl": 13, "smoke-gpu": 13, "shots-gl": 13, "shots-gpu": 15, "sh
            "net-coop": 28, "net-logistics": 27, "net-away": 27, "net-genmap": 26, "net-abort": 25,
            "net-rejoin": 25, "net-solo": 24, "net-effects": 20, "net-gamemods": 18,
            "net-tutorial": 16, "net-version": 11, "logic-steps": 40, "bot": 8, "replay": 60, "coop-bot": 75,
+           "gen-bot": 60, "gen-bot-defense": 30,
            "net-battle-lossy": 35, "net-coop-lossy": 32, "net-reconnect-lossy": 40}
 
 
@@ -133,6 +135,12 @@ def all_jobs(game_dir, out, renderers, smoke_seconds, frame_pace=3):
     jobs.append(Job("bot", [PY, script("run_bot_test.py"), game_dir, "--out", os.path.join(out, "bot")]))
     jobs.append(Job("replay", [PY, script("run_replay_test.py"), game_dir, "--out", os.path.join(out, "replay")]))
     jobs.append(Job("coop-bot", [PY, script("run_coop_bot_test.py"), game_dir, "--out", os.path.join(out, "coop-bot")]))
+    # generated maps (M4): an assault map alone and in pairs (both machines make it), a defense map alone
+    jobs.append(Job("gen-bot", [PY, script("run_coop_bot_test.py"), game_dir, "--map", "gen1_a00000099_02",
+                                "--port", "29740", "--out", os.path.join(out, "gen-bot")]))
+    jobs.append(Job("gen-bot-defense", [PY, script("run_coop_bot_test.py"), game_dir, "--map", "gen1_d00000007_02",
+                                        "--players", "1", "--port", "29770",
+                                        "--out", os.path.join(out, "gen-bot-defense")]))
     for code in packs:
         # each pack's own screens (tests/golden/l10n/<code>), as players see them
         jobs.append(Job("shots-" + code, [PY, script("run_screenshot_tests.py"), game_dir,

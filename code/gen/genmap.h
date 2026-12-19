@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Generated maps (ROADMAP M4). A map written by a program instead of the
-// editor (scripts/genmap_poc.py) says so in its .fit
+// editor (code/gen/mapgen.cpp, scripts/genmap_poc.py) says so in its .fit
 // ([MissionSettings] b GeneratedMap = TRUE) and carries no movement data:
 // the game builds it from the heights when the mission loads.
 #pragma once
@@ -17,8 +17,10 @@ const float kMaxSlopeDegrees = 33.0f;
 bool IsGeneratedMap(FitIniFile* missionFile);
 
 // After the terrain loads (land) and MOVE_init: fills GameMap and the
-// global move maps as the editor's save would have.
-void BuildMoveData();
+// global move maps as the editor's save would have. A map from the
+// generator brings data/missions/<name>.pass, its walkable cells; other
+// generated maps (scripts/genmap_poc.py) are walkable below kMaxSlopeDegrees.
+void BuildMoveData(const char* missionName);
 
 // Test aid: MC2_TRACK_UNITS=<seconds> logs every mover's position
 // ("[track] <time> <index> <team> <x> <y>") every <seconds> of mission time.

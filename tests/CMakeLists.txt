@@ -15,6 +15,7 @@
 #  unit_netlayout     LAN wire structures match the protocol stamp
 #  env_vars           every MC2_* variable is listed in gos_env.h and read through gos_Env
 #  unit_coopconfig    new LAN modes' settings (data/coop)
+#  unit_mapgen        map generator: 200 seeds pass, determinism, golden
 #  unit_modifiers     new LAN modes' stat multipliers and status effects
 #  translations       every language pack: language.ini, names, placeholders, file names
 #  unit_l10n_mark     MC2_L10N_MARK: which texts count as untranslated
@@ -191,6 +192,10 @@ mc2_add_unit_test(unit_coopconfig
     SOURCES unit/test_coopconfig.cpp ${CMAKE_SOURCE_DIR}/code/coop/coopconfig.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/code/coop)
 target_compile_definitions(unit_coopconfig PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+mc2_add_unit_test(unit_mapgen
+    SOURCES unit/test_mapgen.cpp ${CMAKE_SOURCE_DIR}/code/gen/mapgen.cpp
+    INCLUDES ${CMAKE_SOURCE_DIR}/code)
 
 mc2_add_unit_test(unit_tutorial
     SOURCES unit/test_tutorial.cpp ${CMAKE_SOURCE_DIR}/code/coop/tutorial.cpp

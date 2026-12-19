@@ -28,7 +28,7 @@ import socket
 import struct
 import sys
 
-API_VERSION = 4
+API_VERSION = 5
 
 # Request oneof field numbers
 PING, GET_INFO, STEP, RESUME, QUIT, GET_OBSERVATION, SEND_ORDERS = 2, 3, 4, 5, 6, 7, 8
@@ -93,7 +93,7 @@ def _decode(data, schema):
     (packed repeated float). Absent fields get proto3 defaults."""
     out = {}
     for name, kind in schema.values():
-        out[name] = [] if kind == "pf" or (isinstance(kind, tuple) and kind[0] == "r") else \
+        out[name] = [] if kind in ("pf", "ru") or (isinstance(kind, tuple) and kind[0] == "r") else \
             "" if kind == "s" else 0.0 if kind == "f" else False if kind == "b" else 0
     for number, value in _fields(data):
         if number not in schema:
@@ -109,6 +109,8 @@ def _decode(data, schema):
             out[name] = value
         elif kind == "s":
             out[name] = value.decode("utf-8", "replace")
+        elif kind == "ru":
+            out[name].append(value)
         elif kind == "pf":
             out[name] += list(struct.unpack("<%df" % (len(value) // 4), value)) if isinstance(value, bytes) else [value]
         elif kind[0] == "r":
@@ -124,7 +126,7 @@ UNIT = {1: ("id", "u"), 2: ("team", "i"), 3: ("commander", "i"), 4: ("name", "s"
         11: ("armor_max", "f"), 12: ("internal", "f"), 13: ("internal_max", "f"), 14: ("destroyed", "b"),
         15: ("disabled", "b"), 16: ("contact", "u"), 17: ("weapons", ("r", WEAPON))}
 OBJECTIVE = {1: ("title", "s"), 2: ("primary", "b"), 3: ("status", "u"), 4: ("has_marker", "b"),
-             5: ("marker_x", "f"), 6: ("marker_y", "f")}
+             5: ("marker_x", "f"), 6: ("marker_y", "f"), 7: ("targets", "ru")}
 BUILDING = {1: ("id", "u"), 2: ("team", "i"), 3: ("name", "s"), 4: ("kind", "u"), 5: ("x", "f"),
             6: ("y", "f"), 7: ("destroyed", "b"), 8: ("capturable", "b")}
 OBSERVATION = {1: ("tick", "u"), 2: ("scenario_time", "f"), 3: ("team", "i"), 4: ("map_x0", "f"),

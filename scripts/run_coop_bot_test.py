@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Scripted players clear the co-op mission coop01 (roadmap T3).
+"""Scripted players clear a co-op mission: coop01 (roadmap T3) or a
+generated map (M4 G8, --map gen1_<a|d><seed>_<level>).
 
     run_coop_bot_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                         [--players 1|2|both] [--map coop01]
+                         [--players 1|2|both] [--map coop01|gen1_...]
 
 Each game runs with -bot-port (lockstep): the menus are played by the input
 script as in run_net_test.py (host a co-op room, buy four Catapults, give
@@ -16,9 +17,11 @@ centre, then extraction.
   2 players  host and client, each bot ordering only its own commander's
              units (the client's orders go through the host, as a player's)
 
-Checks: every primary objective is completed, in order, and the host logs
-"[coop] result: success" with 5/5 objectives; each machine's bot saw the
-same objectives done. With two players the machines are compared every
+Checks: every primary objective is completed (coop01: in order; a
+generated assault map: extraction last) and the host logs "[coop] result:
+success" with all of them; each machine's bot saw the same objectives
+done. On a generated map every machine made the map itself: they must
+log the same GUID for it ("[gen] made ..."). With two players the machines are compared every
 game minute while they play (host-authoritative state must agree):
 objective states, destroyed buildings, which units are destroyed, and the
 live units' positions within a few map cells. No game may log a STOP,
@@ -28,6 +31,7 @@ assertion, crash or translated file name.
 import argparse
 import math
 import os
+import re
 import sys
 import threading
 import time
@@ -100,11 +104,14 @@ class Player:
         self.client = client
         self.bot = coop_bot.CoopBot(client, commander, log=log, step_chunk=CHUNK)
         self.done_order = []     # primary objectives in the order they were completed
+        self.primaries = set()   # every primary objective seen
         self.info = None
         self.played = 0.0        # game seconds of the mission seen
 
     def note(self, obs):
         for o in obs.get("objectives", []):
+            if o["primary"]:
+                self.primaries.add(o["title"])
             if o["primary"] and o["status"] == 1 and o["title"] not in self.done_order:
                 self.done_order.append(o["title"])
 
@@ -177,14 +184,23 @@ def play(players, deadline, problems):
             next_compare += COMPARE_EVERY_S
 
 
-def check_logs(out, names, nplayers):
+def check_logs(out, names, nplayers, map_name, primaries):
     problems = []
+    guids = {}
     for name in names:
         log = open(os.path.join(out, name, "game.log"), errors="replace").read()
         problems += ["%s log has %r" % (name, b) for b in FORBIDDEN if b in log]
         problems += l10n_problems(log, name)
+        made = re.findall(r"\[gen\] made %s: .* guid ([0-9a-f]{32})" % re.escape(map_name), log)
+        guids[name] = made[-1] if made else None
+    if map_name.startswith("gen1_"):
+        if None in guids.values():
+            problems.append("a machine did not make the map: %r" % guids)
+        elif len(set(guids.values())) > 1:
+            problems.append("the machines made different maps: %r" % guids)
     host_log = open(os.path.join(out, names[0], "game.log"), errors="replace").read()
-    want = ["[coop] enemy force:", "for %d players" % nplayers, "[coop] result: success, objectives 5/5"]
+    want = ["[coop] enemy force:", "for %d players" % nplayers,
+            "[coop] result: success, objectives %d/%d" % (primaries, primaries)]
     problems += ["host log lacks %r" % w for w in want if w not in host_log]
     return problems
 
@@ -192,6 +208,7 @@ def check_logs(out, names, nplayers):
 def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout):
     """One game; returns problems."""
     problems = []
+    primaries = 0
     xvfb, display = start_xvfb("800x600")
     procs = []
     clients = []
@@ -225,24 +242,28 @@ def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout):
         print("  %d player(s): played %.0f game seconds in %.0f s" %
               (nplayers, players[0].played, time.time() - t0), flush=True)
         orders = [p.done_order for p in players]
+        primaries = len(players[0].primaries)
         for p in players:
-            if len(p.done_order) < 5:
-                problems.append("%s saw only %d primary objectives done: %r" % (p.name, len(p.done_order),
-                                                                                 p.done_order))
-            numbers = [t.split(".")[0] for t in p.done_order]
-            # 2 and 3 run side by side; the others in order
-            if numbers and (numbers[0] != "1" or numbers[-2:] != ["4", "5"]):
-                problems.append("%s: objectives done out of order: %r" % (p.name, numbers))
+            missing = sorted(players[0].primaries - set(p.done_order))
+            if missing or not primaries:
+                problems.append("%s: primary objectives not done: %r (done %r)" % (p.name, missing, p.done_order))
+            if map_name == "coop01":
+                numbers = [t.split(".")[0] for t in p.done_order]
+                # 2 and 3 run side by side; the others in order
+                if numbers and (numbers[0] != "1" or numbers[-2:] != ["4", "5"]):
+                    problems.append("%s: objectives done out of order: %r" % (p.name, numbers))
+            elif map_name.startswith("gen1_a") and p.done_order and not p.done_order[-1].startswith("Extraction"):
+                problems.append("%s: extraction was not the last objective: %r" % (p.name, p.done_order))
         if len(orders) > 1 and sorted(orders[0]) != sorted(orders[1]):
             problems.append("the machines saw different objectives done: %r / %r" % tuple(orders))
-    except RuntimeError as e:
+    except (RuntimeError, mc2bot.Error) as e:
         problems.append(str(e))
     finally:
         for c in clients:
             try:
                 c.quit()
-            except OSError:
-                pass
+            except (OSError, mc2bot.Error):
+                pass  # the game already went away; its log says why
         for p in procs:
             try:
                 p.wait(60)
@@ -250,7 +271,7 @@ def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout):
                 p.kill()
         xvfb.terminate()
     if not problems:
-        problems += check_logs(out, names, nplayers)
+        problems += check_logs(out, names, nplayers, map_name, primaries)
     return problems
 
 
