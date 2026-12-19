@@ -25,6 +25,7 @@
 #include "warrior.h"
 #include "coop/gamerules.h"
 #include "coop/fog.h"
+#include "coop/versus_game.h"
 
 #include <algorithm>
 #include <cmath>
@@ -170,6 +171,23 @@ void observe(const gosBotObserveRequest& req, gosBotObservation* out)
 	out->scenario_time = scenarioTime;
 	out->team = team ? team->getId() : -1;
 	out->explored = coop::FogExploredPermille(out->team);
+	if (coop::VersusActive()) {	// api 7: versus points and bars (M7)
+		const coop::VersusState& v = coop::VersusNow();
+		out->versus_mode = (uint32_t)v.mode;
+		out->bar_target = (uint32_t)coop::VersusRulesNow().barTarget * 1000u;
+		for (int s = 0; s < coop::kVersusSides; s++)
+			out->bars.push_back((uint32_t)(v.barMs[s] < 0 ? 0 : v.barMs[s]));
+		for (int k = 0; k < v.numPoints; k++) {
+			gosBotCapturePoint c;
+			c.x = (float)v.points[k].x;
+			c.y = (float)v.points[k].y;
+			c.base = v.points[k].base;
+			c.owner = v.points[k].owner;
+			c.capturer = v.points[k].capturer;
+			c.progress_ms = (uint32_t)(v.points[k].progressMs < 0 ? 0 : v.points[k].progressMs);
+			out->points.push_back(c);
+		}
+	}
 	if (land) {
 		out->map_x0 = Terrain::mapTopLeft3d.x;
 		out->map_y0 = Terrain::mapTopLeft3d.y;

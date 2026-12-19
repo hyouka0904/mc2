@@ -212,6 +212,17 @@ TEST(bot_proto_observation_round_trip)
     blip.contact = GOS_BOT_CONTACT_SENSOR;
     r.obs.units.push_back(blip);
     r.obs.explored = 437;
+    gosBotCapturePoint cp;
+    cp.x = 64.0f;
+    cp.y = -64.0f;
+    cp.base = -1;
+    cp.owner = 1;
+    cp.capturer = 0;
+    cp.progress_ms = 7500;
+    r.obs.points.push_back(cp);
+    r.obs.bars = {0u, 123000u};
+    r.obs.versus_mode = 1;
+    r.obs.bar_target = 300000;
     gosBotObjective o;
     o.title = "Destroy the turrets";
     o.primary = true;
@@ -252,6 +263,15 @@ TEST(bot_proto_observation_round_trip)
     CHECK(back.obs.objectives[0].has_marker && back.obs.objectives[0].marker_x == 5.0f);
     CHECK(back.obs.objectives[0].targets == std::vector<uint32_t>({7u, 0x80000012u}));
     CHECK_EQ(back.obs.explored, 437);
+    CHECK_EQ(back.obs.points.size(), (size_t)1);
+    CHECK(back.obs.points[0].x == 64.0f && back.obs.points[0].y == -64.0f);
+    CHECK_EQ(back.obs.points[0].base, -1);
+    CHECK_EQ(back.obs.points[0].owner, 1);
+    CHECK_EQ(back.obs.points[0].capturer, 0);
+    CHECK_EQ(back.obs.points[0].progress_ms, 7500u);
+    CHECK(back.obs.bars == std::vector<uint32_t>({0u, 123000u}));
+    CHECK_EQ(back.obs.versus_mode, 1u);
+    CHECK_EQ(back.obs.bar_target, 300000u);
 }
 
 TEST(bot_proto_orders_and_buildings)

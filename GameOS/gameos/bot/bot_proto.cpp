@@ -251,6 +251,22 @@ void encodeObservation(std::vector<uint8_t>& o, uint64_t tick, const gosBotObser
     for (const gosBotBuilding& g : b.buildings)
         putMessage(o, 11, encodeBuilding(g));
     putInt(o, 12, b.explored);
+    for (const gosBotCapturePoint& c : b.points) {
+        std::vector<uint8_t> m;
+        putFloat(m, 1, c.x);
+        putFloat(m, 2, c.y);
+        putInt(m, 3, c.base);
+        putInt(m, 4, c.owner);
+        putInt(m, 5, c.capturer);
+        putUint(m, 6, c.progress_ms);
+        putMessage(o, 13, m);
+    }
+    for (uint32_t bar : b.bars) {
+        putVarint(o, (14u << 3) | 0); // unpacked: a zero bar is sent too
+        putVarint(o, bar);
+    }
+    putUint(o, 15, b.versus_mode);
+    putUint(o, 16, b.bar_target);
 }
 
 bool decodeObservation(const Field& f, uint64_t& tick, gosBotObservation& b) {
@@ -267,6 +283,29 @@ bool decodeObservation(const Field& f, uint64_t& tick, gosBotObservation& b) {
         case 6: b.map_size = fieldFloat(s); break;
         case 7: b.grid = uint32_t(s.value); break;
         case 12: b.explored = int32_t(s.value); break;
+        case 14: b.bars.push_back(uint32_t(s.value)); break;
+        case 15: b.versus_mode = uint32_t(s.value); break;
+        case 16: b.bar_target = uint32_t(s.value); break;
+        case 13: {
+            if (s.wire != kLen)
+                break;
+            gosBotCapturePoint c;
+            c.base = c.owner = c.capturer = 0; // proto3: an absent field is 0
+            if (!forFields(s.data, s.size, [&](const Field& k) {
+                    switch (k.number) {
+                    case 1: c.x = fieldFloat(k); break;
+                    case 2: c.y = fieldFloat(k); break;
+                    case 3: c.base = int32_t(k.value); break;
+                    case 4: c.owner = int32_t(k.value); break;
+                    case 5: c.capturer = int32_t(k.value); break;
+                    case 6: c.progress_ms = uint32_t(k.value); break;
+                    }
+                    return true;
+                }))
+                return false;
+            b.points.push_back(c);
+            break;
+        }
         case 8:
             if (s.wire == kLen && s.size % 4 == 0) {
                 for (size_t i = 0; i < s.size; i += 4) {

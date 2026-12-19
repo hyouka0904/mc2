@@ -112,6 +112,20 @@ message Observation {
   repeated Objective objectives = 10;
   repeated Building buildings = 11; // turrets, owned and capturable buildings
   int32 explored = 12;     // api 6: thousandths of the map the team explored (fog of war); -1 without fog
+  // api 7: versus maps (M7); empty and 0 elsewhere
+  repeated CapturePoint points = 13;
+  repeated uint32 bars = 14 [packed = false]; // victory bar of side 0, 1 (units x 1000)
+  uint32 versus_mode = 15; // 0 none, 1 capture, 2 annihilate
+  uint32 bar_target = 16;  // victory units to win (x 1000 like bars)
+}
+
+message CapturePoint {
+  float x = 1;
+  float y = 2;
+  int32 base = 3;          // the side whose base it is, -1 neutral
+  int32 owner = 4;         // -1 nobody
+  int32 capturer = 5;      // side filling the capture bar, -1 nobody
+  uint32 progress_ms = 6;  // capture bar
 }
 
 message Unit {

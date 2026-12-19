@@ -84,6 +84,14 @@ struct gosBotObjective {
     std::vector<uint32_t> targets; // api 5: ids of the units / buildings its conditions are about
 };
 
+struct gosBotCapturePoint {
+    float x = 0, y = 0;
+    int32_t base = -1;     // the side whose base it is, -1 neutral
+    int32_t owner = -1;
+    int32_t capturer = -1;
+    uint32_t progress_ms = 0;
+};
+
 struct gosBotObservation {
     float scenario_time = 0;
     int32_t team = -1;                 // the team the view belongs to
@@ -95,6 +103,10 @@ struct gosBotObservation {
     std::vector<gosBotObjective> objectives;
     std::vector<gosBotBuilding> buildings; // turrets, owned and capturable buildings
     int32_t explored = -1;             // api 6: share of the map the team explored, in thousandths; -1 no fog of war
+    std::vector<gosBotCapturePoint> points; // api 7: versus maps (M7)
+    std::vector<uint32_t> bars;        // api 7: victory bar per side, units x 1000
+    uint32_t versus_mode = 0;          // api 7: 0 none, 1 capture, 2 annihilate
+    uint32_t bar_target = 0;           // api 7: victory units to win, x 1000
 };
 
 void gos_BotSetObserver(void (*fn)(const gosBotObserveRequest& req, gosBotObservation* out));
