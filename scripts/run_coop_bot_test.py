@@ -103,12 +103,17 @@ def compare(host_obs, client_obs, when):
         he, ce = host_obs.get("explored", 0), client_obs.get("explored", 0)
         if abs(he - ce) > EXPLORED_TOLERANCE:
             problems.append("%s: explored %d/1000 on the host, %d/1000 on the client" % (when, he, ce))
-    hb = {b["id"]: b for b in host_obs["buildings"]}
-    cb = {b["id"]: b for b in client_obs["buildings"]}
-    for i in sorted(set(hb) & set(cb)):
-        if hb[i]["destroyed"] != cb[i]["destroyed"]:
-            problems.append("%s: building %s (%s) destroyed on host %s, client %s" %
-                            (when, i, hb[i]["name"], hb[i]["destroyed"], cb[i]["destroyed"]))
+    # a building's id is its watch id when it has one, and watch ids are
+    # handed out on first use, so each side can number the same building
+    # differently: match buildings by name and position instead
+    def bkey(b):
+        return (b["name"], round(b["x"]), round(b["y"]))
+    hb = {bkey(b): b for b in host_obs["buildings"]}
+    cb = {bkey(b): b for b in client_obs["buildings"]}
+    for k in sorted(set(hb) & set(cb)):
+        if hb[k]["destroyed"] != cb[k]["destroyed"]:
+            problems.append("%s: building %s at %d,%d destroyed on host %s, client %s" %
+                            (when, k[0], k[1], k[2], hb[k]["destroyed"], cb[k]["destroyed"]))
     hu = {u["id"]: u for u in host_obs["units"]}
     cu = {u["id"]: u for u in client_obs["units"]}
     for i in sorted(set(hu) & set(cu)):
