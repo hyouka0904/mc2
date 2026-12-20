@@ -436,12 +436,12 @@ inline GameObjectPtr getCamObject (long partId, bool existsOnly)
 
 	if (existsOnly) 
 	{
-        STOP((""));
-        //sebi: will crash if obj==NULL
+		// The original grouped "obj && exists && ours || in sight", which read
+		// obj when the scripted look target was gone.
 		if (obj && 
 			obj->getExists() && 
-			(obj->getCommanderId() == Commander::home->getId()) || 
-			(Team::home->teamLineOfSight(obj->getLOSPosition(),0.0f)))
+			((obj->getCommanderId() == Commander::home->getId()) || 
+			 Team::home->teamLineOfSight(obj->getLOSPosition(),0.0f)))
 			return(obj);
 		return(NULL);
 	}
