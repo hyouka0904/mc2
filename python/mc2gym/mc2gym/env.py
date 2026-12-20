@@ -129,17 +129,19 @@ class Mc2Env:
                 time.sleep(0.2)
         self.work = work
 
-    def close(self):
+    def close(self, keep_files=False):
+        quit_sent = False
         if self.client:
             try:
                 self.client.quit()
+                quit_sent = True
             except (OSError, mc2.Error):
                 pass
             self.client.close()
             self.client = None
         if self.proc:
             try:
-                self.proc.wait(30)
+                self.proc.wait(30 if quit_sent else 0.1)
             except subprocess.TimeoutExpired:
                 self.proc.kill()
                 self.proc.wait()
@@ -148,22 +150,39 @@ class Mc2Env:
             self._log_file.close()
             self._log_file = None
         if self._tmp:
-            shutil.rmtree(self._tmp, ignore_errors=True)
+            if not keep_files:
+                shutil.rmtree(self._tmp, ignore_errors=True)
             self._tmp = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
 
     # ------------------------------------------------------------ gym API
     def reset(self, seed=None, options=None):
         """Starts a new game; returns (observation, info)."""
         seed = 1 if seed is None else int(seed)
-        self._launch(seed)
-        deadline = time.time() + self.timeout
-        while True:
-            self.client.step(10)
-            i = self.client.info()
-            if i["in_mission"] and i["scenario_time"] > 0.5:
-                break
-            if time.time() > deadline:
-                raise RuntimeError("the mission did not start")
+        try:
+            self._launch(seed)
+            deadline = time.time() + self.timeout
+            while True:
+                self.client.step(10)
+                i = self.client.info()
+                if i["in_mission"] and i["scenario_time"] > 0.5:
+                    break
+                if time.time() > deadline:
+                    raise RuntimeError("the mission did not start")
+        except BaseException:
+            self.close(keep_files=True)  # no game left running; its log stays
+            raise
         self.start_tick = i["tick"]
         obs = self.observe()
         info = self._info(obs, i)
