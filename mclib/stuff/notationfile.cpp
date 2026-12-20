@@ -316,6 +316,7 @@ void
 	//
 	bool comment_mode = false;
 	char buffer[MAX_LINE_SIZE];
+	char new_buf[MAX_LINE_SIZE];	// a line with its macros replaced: p points into it after goto Parse
 	while (stream->ReadLine(buffer, sizeof(buffer)))
 	{		
 		char *p = buffer;
@@ -454,7 +455,6 @@ Parse:
 					Verify(!macroed);
 					macroed = true;
 				#endif
-				char new_buf[MAX_LINE_SIZE];
 				Macro::ReplaceMacros(macro_tree, buffer, new_buf, sizeof(new_buf));
 				p = new_buf;
 				goto Parse;
