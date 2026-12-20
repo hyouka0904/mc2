@@ -67,6 +67,10 @@ message Info {
   bool in_mission = 6;     // a mission is being played
   bool lockstep = 7;       // the game logic waits for Step requests
   uint32 step_ms = 8;      // length of one game logic step
+  // api 8: outside missions, how the last mission ended: 1 won, -1 lost,
+  // 0 none or a draw. A Step that is running when a mission ends answers
+  // at once (the mission is gone, and -mission quits on the next step).
+  int32 mission_result = 9;
 }
 
 // Switches the game back to lockstep (if Resume left it) and runs `count`

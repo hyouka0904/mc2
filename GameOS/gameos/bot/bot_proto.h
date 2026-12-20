@@ -14,7 +14,7 @@
 
 namespace bot_proto {
 
-const uint32_t kApiVersion = 7;
+const uint32_t kApiVersion = 8;
 const uint32_t kMaxGrid = 256;
 const uint32_t kMaxMessage = 1 << 20; // longer frames close the connection
 
@@ -47,6 +47,7 @@ struct Info {
     bool in_mission = false;
     bool lockstep = false;
     uint32_t step_ms = 0;
+    int32_t mission_result = 0; // api 8: outside missions, how the last one ended
 };
 
 struct Response {

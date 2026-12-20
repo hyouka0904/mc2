@@ -37,6 +37,8 @@ namespace {
 
 bool playing() { return mission && mission->isActive(); }
 
+int lastMissionResult = 0;
+
 void gameInfo(gosBotGameInfo* info)
 {
 	const bool p = playing();
@@ -44,6 +46,7 @@ void gameInfo(gosBotGameInfo* info)
 	info->scenario_time = p ? scenarioTime : 0.0f;
 	info->mission = p ? mission->getMissionFileName() : "";
 	info->state_hash = p ? replay::StateHash() : 0;
+	info->mission_result = p ? 0 : lastMissionResult;
 }
 
 uint32_t unitKind(MoverPtr m)
@@ -380,6 +383,12 @@ std::string order(int teamId, const gosBotOrder& o)
 }
 
 } // namespace
+
+void BotApiMissionEnded(long result)
+{
+	lastMissionResult = (result > mis_PLAYER_DRAW) ? 1 : (result < mis_PLAYER_DRAW) ? -1 : 0;
+	gos_BotMissionEnded();
+}
 
 void BotApiRegister()
 {

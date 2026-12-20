@@ -584,7 +584,14 @@ int main(int argc, char** argv)
         g_exit = true;
 
     uint32_t frame_number = 0;
-    while( !g_exit ) {
+    for (;;) {
+        if (g_exit) {
+            if (!bot_server::holdExit(frame_number))
+                break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            SDL_PumpEvents();
+            continue;
+        }
 
 		const auto perf_start = std::chrono::steady_clock::now();
 		const double perf_cpu_start = perf_csv ? timing::thread_cpu_ms() : 0.0;

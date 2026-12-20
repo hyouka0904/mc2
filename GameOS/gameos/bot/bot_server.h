@@ -28,6 +28,12 @@ bool lockstep();
 uint32_t stepBudget();          // logic steps still to run for the last Step
 void stepRan(uint64_t tick);    // after each logic step in lockstep
 bool quitRequested();
+// The game wants to quit (a mission started with -mission has ended, say):
+// while a client holds the game logic, keep answering it so it can read
+// the end (Step fails: the game has ended) until it quits or leaves, or
+// sends nothing for 30 seconds. Returns true while it holds the exit;
+// closing at once would reset the connection and lose the last answer.
+bool holdExit(uint64_t tick);
 
 } // namespace bot_server
 

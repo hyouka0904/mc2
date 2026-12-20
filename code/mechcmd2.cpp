@@ -2104,6 +2104,7 @@ void __stdcall DoGameLogic()
 				}
 				else if (result != mis_PLAYING)
 				{
+					BotApiMissionEnded(result);
 					if (result < mis_PLAYER_DRAW)
 						soundSystem->playBettySample(BETTY_MISSION_LOST);
 					else if (result > mis_PLAYER_DRAW)

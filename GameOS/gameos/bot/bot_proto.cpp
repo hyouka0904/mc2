@@ -538,6 +538,7 @@ bool decodeResponse(const uint8_t* data, size_t size, Response& out) {
                     case 6: in.in_mission = s.value != 0; break;
                     case 7: in.lockstep = s.value != 0; break;
                     case 8: in.step_ms = uint32_t(s.value); break;
+                    case 9: in.mission_result = int32_t(s.value); break;
                     }
                     return true;
                 });
@@ -576,6 +577,7 @@ std::vector<uint8_t> encodeResponse(const Response& r) {
         putUint(sub, 6, in.in_mission);
         putUint(sub, 7, in.lockstep);
         putUint(sub, 8, in.step_ms);
+        putInt(sub, 9, in.mission_result);
         break;
     }
     case RKind::StepDone:

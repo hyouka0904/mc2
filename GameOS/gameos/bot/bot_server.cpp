@@ -3,6 +3,7 @@
 #include "bot_proto.h"
 #include "gos_bot.h"
 
+#include <chrono>
 #include <stdio.h>
 #include <string.h>
 #include <string>
@@ -47,11 +48,13 @@ struct State {
     uint32_t budget = 0;
     uint32_t step_id = 0;   // id of the Step being run
     bool quit = false;
+    bool ending = false;    // the game wants to quit; holdExit keeps the client answered
+    std::chrono::steady_clock::time_point last_request;
 };
 State& g = *new State; // never destroyed: the main loop may poll during exit
 
 gosBotGameInfo game_info() {
-    gosBotGameInfo gi = {0.0f, "", false, 0};
+    gosBotGameInfo gi = {0.0f, "", false, 0, 0};
     if (g_info_fn)
         g_info_fn(&gi);
     if (!gi.mission)
@@ -95,6 +98,7 @@ void send_response(const bot_proto::Response& r) {
 void handle(const bot_proto::Request& req, uint64_t tick) {
     bot_proto::Response r;
     r.id = req.id;
+    g.last_request = std::chrono::steady_clock::now();
     switch (req.kind) {
     case bot_proto::Kind::Ping:
         r.kind = bot_proto::RKind::Pong;
@@ -109,9 +113,14 @@ void handle(const bot_proto::Request& req, uint64_t tick) {
         r.info.in_mission = gi.in_mission;
         r.info.lockstep = g.lockstep;
         r.info.step_ms = (g.step_us + 500) / 1000;
+        r.info.mission_result = gi.mission_result;
         break;
     }
     case bot_proto::Kind::Step:
+        if (g.ending) {
+            r.error = "the game has ended";
+            break;
+        }
         if (!g.lockstep)
             fprintf(stderr, "[bot] lockstep: the game logic waits for Step requests\n");
         g.lockstep = true;
@@ -159,6 +168,10 @@ void handle(const bot_proto::Request& req, uint64_t tick) {
 } // namespace
 
 void gos_BotSetGameInfo(void (*fn)(gosBotGameInfo* info)) { g_info_fn = fn; }
+void gos_BotMissionEnded() {
+    if (g.lockstep && g.budget > 1)
+        g.budget = 1; // the step running now answers the Step
+}
 void gos_BotSetOrderHandler(std::string (*fn)(int, const gosBotOrder&)) { g_order_fn = fn; }
 void gos_BotSetObserver(void (*fn)(const gosBotObserveRequest&, gosBotObservation*)) { g_observe_fn = fn; }
 
@@ -280,5 +293,20 @@ void stepRan(uint64_t tick) {
 }
 
 bool quitRequested() { return g.quit; }
+
+bool holdExit(uint64_t tick) {
+    if (g.client == kNoSock || !g.lockstep || g.quit)
+        return false;
+    const auto now = std::chrono::steady_clock::now();
+    if (!g.ending) {
+        g.ending = true;
+        g.last_request = now;
+        fprintf(stderr, "[bot] the game ends: answering the client until it leaves\n");
+    }
+    if (now - g.last_request > std::chrono::seconds(30))
+        return false;
+    poll(tick);
+    return g.client != kNoSock && !g.quit;
+}
 
 } // namespace bot_server

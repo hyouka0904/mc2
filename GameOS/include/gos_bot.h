@@ -22,10 +22,16 @@ struct gosBotGameInfo {
     const char* mission;   // file name of the current mission, or ""
     bool in_mission;       // a mission is being played
     uint64_t state_hash;   // hash of the simulation state (M8 A2), 0 outside missions
+    int mission_result;    // outside missions: the last mission's end, 1 won, -1 lost, 0 none or draw
 };
 
 // fn is called on the main thread between game logic steps
 void gos_BotSetGameInfo(void (*fn)(gosBotGameInfo* info));
+
+// The game calls this when a mission ends: a Step in progress ends with
+// this game logic step, so the bot sees the end (the mission is gone at
+// once, and a game started with -mission quits on the next step).
+void gos_BotMissionEnded();
 
 // ---- Observation (M8 A4) ----
 

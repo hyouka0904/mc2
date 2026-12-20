@@ -6,4 +6,7 @@
 // proto/mc2api.proto, code/botapi.cpp).
 void BotApiRegister();
 
+// A mission ended with this result (mis_PLAYER_*): the bot sees it at once.
+void BotApiMissionEnded(long result);
+
 #endif

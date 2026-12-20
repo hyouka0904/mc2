@@ -233,6 +233,9 @@ class Mc2Env:
                 outcome = 1
             elif bars[(self.team & 1) ^ 1] >= obs["bar_target"]:
                 outcome = -1
+        if not i["in_mission"]:
+            # the mission has ended (and is gone): the game says how
+            outcome = i.get("mission_result", 0)
         out = {"tick": i["tick"], "scenario_time": i["scenario_time"], "state_hash": self.client.state_hash,
                "in_mission": i["in_mission"], "outcome": outcome}
         out.update(totals)

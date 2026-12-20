@@ -97,6 +97,7 @@ TEST(bot_proto_response_round_trip)
     r.info.in_mission = true;
     r.info.lockstep = true;
     r.info.step_ms = 33;
+    r.info.mission_result = -1; // negative: a 10-byte varint
     const std::vector<uint8_t> b = encodeResponse(r);
     Response back;
     CHECK(decodeResponse(b.data(), b.size(), back));
@@ -110,6 +111,7 @@ TEST(bot_proto_response_round_trip)
     CHECK(back.info.in_mission);
     CHECK(back.info.lockstep);
     CHECK_EQ(back.info.step_ms, 33u);
+    CHECK_EQ(back.info.mission_result, -1);
 
     Response done;
     done.id = 4;

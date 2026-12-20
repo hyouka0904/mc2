@@ -30,7 +30,7 @@ import socket
 import struct
 import sys
 
-API_VERSION = 7
+API_VERSION = 8
 
 # Request oneof field numbers
 PING, GET_INFO, STEP, RESUME, QUIT, GET_OBSERVATION, SEND_ORDERS = 2, 3, 4, 5, 6, 7, 8
@@ -221,9 +221,9 @@ class Client:
 
     def info(self):
         names = {1: "version", 2: "api_version", 3: "tick", 4: "scenario_time", 5: "mission",
-                 6: "in_mission", 7: "lockstep", 8: "step_ms"}
+                 6: "in_mission", 7: "lockstep", 8: "step_ms", 9: "mission_result"}
         out = {"version": "", "api_version": 0, "tick": 0, "scenario_time": 0.0, "mission": "",
-               "in_mission": False, "lockstep": False, "step_ms": 0}
+               "in_mission": False, "lockstep": False, "step_ms": 0, "mission_result": 0}
         _, sub = self._call(GET_INFO)
         for number, value in _fields(sub):
             if number in names:
@@ -232,6 +232,7 @@ class Client:
         out["mission"] = out["mission"].decode() if isinstance(out["mission"], bytes) else out["mission"]
         out["in_mission"] = bool(out["in_mission"])
         out["lockstep"] = bool(out["lockstep"])
+        out["mission_result"] = _int32(out["mission_result"])  # api 8: 1 won, -1 lost, outside missions
         return out
 
     def step(self, count=1):
