@@ -1,7 +1,7 @@
 # 交接資訊（HANDOFF）
 
 > 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/code-map.md)，計畫看 [ROADMAP](doc/ROADMAP_MULTIPLAYER_ZH.md)（各里程碑在 `doc/roadmap/`）。
-> 最後更新：2026-12-19
+> 最後更新：2026-12-20
 
 ## 任務目標
 
@@ -87,7 +87,15 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan＋UBSan：見 `doc/dev/testing.zh-TW.md`「記憶體與未定義行為檢查」（Debug、`-fno-sanitize-recover`，執行加 `ASAN_OPTIONS=detect_leaks=0`；同時跑太多聯機情境會記憶體不足，一次 3 個）。
 
-## 最近一次結果（2026-12-19）
+## 最近一次結果（2026-12-20，找 bug）
+
+- ASan／UBSan 跑全部 e2e、ASan 自我對打（mc2_04／07／11 各 300 秒兩次）、clang 全庫警告、clang-tidy 掃新程式碼，修掉：
+  - log 寫檔執行緒（和更新下載執行緒）用全域 `new` 時配到主執行緒當下 push 的 heap，任務 heap 銷毀後還在用（use-after-free）；current heap 改成只對主執行緒有效。之前 `abort` 偶發的結束時 double free 很可能就是這個。
+  - 炮塔打機甲背面時用裝甲位置當 body 陣列索引（越界）；任務腳本音樂／語音判斷看即時混音器（音樂播完的時間點取決於牆鐘、關音樂的人看到不同狀態），腳本因此多抽或少抽模擬亂數，重播與 bot 對局分歧；改成依 WAV 長度和 scenarioTime 的「腳本看到的狀態」。
+  - `-mission` 名稱不存在時 release 版崩潰（改成印訊息、exit 2）；notationfile 巨集展開緩衝區超出作用域；mc2gym reset 失敗留下遊戲程序；`MissionInterfaceManager::update` 的 mouseY 自我指定；ABL 鏡頭目標消失時解參考 NULL；碎片雲邊界框漏看一半碎片；`getFileMTime` 未初始化；mapgen 參數求值順序（clang 與 gcc／MSVC 不同）；foggrid `kMaxSide` 缺定義。
+- ctest 43/43；ASan e2e 37 組（修正後重跑失敗的 5 組全過）；自我對打 ASan 三任務一致。
+
+## 之前的結果（2026-12-19）
 
 - M8 A1／A6／A7：自我對打在 6 個佔滿 CPU 的程序下並行跑 3 次，每步雜湊都相同（修無線電亂數前第 33–50 步就分歧）；mc2gym 可 `pip install`；net-mission／ammo 的擊殺數主客一致；net-ammo 補給檢查窗口改成實際的 60 秒（A2 時漏改，之前碰巧通過）。ctest 43/43，e2e 43/43 綠（427 s）
 - M7：`unit_versus`、`unit_mapgen`（對戰地圖完全對稱、單位數成雙）；e2e `versus-bot` 兩種模式主機 bot 都獲勝（佔領 290 秒勝利條讀滿），兩台的據點歸屬順序、勝利條數字、地圖 GUID 一致；客端 HUD 截圖確認。測試的教學關閉位元 254 → 1022（多了兩張對戰地圖）；雙人比對在不同隊時不比目標和迷霧。e2e 42/42 綠（465 s）
@@ -97,21 +105,6 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - M4 G9：`unit_foggrid`；bot api 6（`explored`）；gen-bot 檢查主客端探索比例一致（gen1_a00000099_02 兩邊 16.7%）。截圖確認地形與小地圖迷霧；順便修 lockstep 一次跑多步時 `-capture-frames` 跨過的幀拍不到（`capture_in`）。小地圖改用三角形畫（`gos_DrawQuads` 在這個引擎不畫任何東西）。ctest 39/39，e2e 36 組全過。
 - M4 G1–G8：五種地貌＋山脈、色圖、A* 道路、整數坡度的可通行檔 `.pass`、4 向連通檢查（失敗換種子）、建築模板、依預算抽敵軍、攻堅／防守目標、難度曲線。bot 協定 api 5（目標帶 `targets`）。`unit_mapgen`（200 個種子 0 次重試、固定種子內容雜湊）；e2e `gen-bot`（gen1_a00000099_02 單人＋雙人，兩邊 GUID 相同）、`gen-bot-defense`。
 - 雙人 bot 測試抓到三個聯機崩潰並修掉：客端砲塔打偏時 `RandomNumber(0)` 除以零（原版 bug）；任務結束後遲到的目標訊息碰到已釋放的介面；客端下令攻擊的目標在主機已經消失（主機丟掉這種指令）。
-
-## 之前的結果（2026-12-18）
-
-- T1 錯誤回報包：選項 → 畫面 → 產生錯誤回報，或 `mc2 -report`，桌面產生 zip（最新 3 個紀錄檔、`*.cfg`、`replays/` 最新 3 個、system.txt）；`-record` 只給檔名時存到 `replays/`。新 `unit_report_bundle`、流程 `bug_report`（按鈕＋命令列各一個，檢查內容）。實機要看的：桌面位置（Windows／macOS），已加進驗證清單。
-- T3 腳本 bot 打通 coop01：`scripts/coop_bot.py`（讀目標、打建築、佔領、撤離）＋ `scripts/run_coop_bot_test.py`（e2e `coop-bot`，1 人和 2 人各一場，2 人每遊戲分鐘比對主機與客戶端的目標、建築、單位）。抓到並修掉兩個 bug：合作地圖每人只有一個出生點，第二台起的機甲出生在 (0,0)（`MPDropPosition` 在出生點周圍排開）；客戶端自己判定目標、比主機晚好幾分鐘才完成（新 `MCMSG_OBJECTIVES`：新模式只由主機判定，客戶端照主機結果顯示，`CObjective::hostDecides`）。
-- T2 模擬劣化網路：`MC2_NET_SIM_LAG_MS`／`MC2_NET_SIM_LOSS`（`run_net_test.py --net-lag/--net-loss`），送出前延遲、收到時丟包。新 `unit_net` 測試（120 ms、20% 掉包下 200 則可靠訊息依序到達）；e2e 多三組 `net-battle/coop/reconnect-lossy`（100 ms、3%），33 組全過。
-- M8 A4 觀察（bot 協定 api 2）：`GetObservation` 回傳一個隊伍看得到的單位（自己與友軍完整含武器，敵人視線內有型號與損傷、雷達上只有位置）、目標、地圖範圍與可選的高度格點；`mc2bot.py observe`。e2e `bot` 每 5 步觀察一次仍和不觀察的軌跡相同，並檢查內容。一次觀察約 5 ms。路線圖改成不等實機回報、新增驗證清單 `doc/VERIFY_ZH.md` 也在這次提交。
-- M8 A2 重播（api 4）：`-record`／`-replay`／`-replay-check`，記錄玩家或 bot 的指令、航點佇列、暫停和每 60 步的狀態雜湊；遊戲亂數改成 Visual C++ rand 序列（各平台相同、可存取狀態），mc2_07_0900、mc2_05_0600 截圖基準因此更新（只有動畫相位不同），聯機 ammo／mission 情境的補給與目標時間放寬（戰鬥結果變了）；順便修掉結算卡統計可能比主機少最後一擊（END_MISSION 帶最終擊殺與傷害，之後不再更新）。bot StepDone 帶 state_hash。e2e `replay`：bot 局、滑鼠局、即時模式都一致，竄改會報分歧。支援火力不錄（標記並擋掉），只限 `-mission` 單人任務。
-- M8 A5 指令（api 3）：`SendOrders` 移動、攻擊單位／建築／地點、停止、跳躍、佔領，每道回錯誤字串；和玩家點擊同一條路（聯機客戶端交主機）。觀察加上建築。`mc2bot.py move/attack/stop`。e2e `bot` 兩輪下相同指令，檢查效果與錯誤，軌跡相同。
-- M8 A3 bot 協定第一版：`-bot-port` 開本機 TCP，`proto/mc2api.proto`（Ping、GetInfo、Step、Resume、Quit），手寫編解碼（不引入 protobuf 函式庫），Python 客戶端 `scripts/mc2bot.py`。遊戲一開始就鎖步，Step 才跑。新 `unit_bot_proto`、e2e `bot`（6 秒：每次 1 步與每次 100 步跑 1500 步軌跡相同、閒置時 tick 不動、Resume、Quit）。
-- M8 A0 模擬與畫面脫鉤：主迴圈改成固定步長，遊戲邏輯每步 1/60 秒；慢的一幀先補跑積欠的步數（最多 4 步，再慢就整體變慢）再畫一次，步與步之間只結算輸入不收新事件。`-fixedstep` 每步推進虛擬時鐘，新選項 `-logic-steps N`（每畫一幀跑 N 步，模擬慢機器）；腳本、截圖、`-exit-after` 的幀號都算邏輯步。`scenarioTime` 改成累加 frameLength（原本用 timeGetTime 差值）。新測試 `run_logic_steps_test.py`（e2e 的 logic-steps）：mission_commands 用 1、2、3 步各跑一次，單位軌跡 348 行完全相同。真實時間下畫面上限 60fps（沒有插值），要實機看手感。截圖 20/20 相同，ctest 35/35，e2e 28 組全過。
-
-- 高解析度文字：查證後文字本來就跟著版面放大，問題是字形只有 800×600 的解析度、放大後粗糙。語言包每個字型多產生兩倍大的 `.x2`（原字形放大＋中文用兩倍字級重新點陣化，8 位元灰階，12 個共 16MB），視窗 ≥1.5 倍時文字改用它畫，版面不變。另修 `Image::loadBMP` 8 位元圖讀錯調色盤（從像素區讀）。新流程 `big_window_text`（1600×1200：繁中要用到 `.x2`、英文不會），流程測試的 Xvfb 改 1600×1200。英文字只有原版點陣，大視窗時仍是放大的像素。教學截圖基準 tutorial_ask／card（含繁中）更新為 1500000 C-BILLS。
-
-- 找 bug：`abort` 偶發主機結束時 double free（崩潰堆疊在 log_file.cpp 的靜態解構，pump 執行緒在那之前已 join，根因未重現：修改前後各跑 abort 8 次與 3 次都通過）。log_file 的狀態（路徑、兩個串流、等待清單）改成永不解構，結束時不再跑這段解構。ctest 35/35，abort×3、battle、kick 通過，e2e 27 組全過。若之後在別處再看到結束時崩潰，可能是其他地方的記憶體損毀。
 
 ## 下一步
 

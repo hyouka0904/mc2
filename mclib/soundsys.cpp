@@ -20,6 +20,68 @@
 #endif
 
 #include "platform_stdlib.h" // _splitpath
+#include"timing.h"	// scenarioTime
+
+//---------------------------------------------------------------------------
+// Seconds of sound in a .wav file (0 if it cannot be read): its sample
+// count (the fact chunk of compressed files) over its rate, or else the
+// length of its data chunk over its byte rate. Read through File, so
+// archives and mods give the same answer on every machine.
+static unsigned long ReadLE32 (const unsigned char* p)
+{
+	return p[0] | (p[1] << 8) | (p[2] << 16) | ((unsigned long)p[3] << 24);
+}
+
+static float WavSeconds (const char* path)
+{
+	File file;
+	if (file.open(path) != NO_ERR)
+		return 0.0f;
+	unsigned char head[12];
+	float seconds = 0.0f;
+	unsigned long sampleRate = 0, byteRate = 0, samples = 0;
+	if ((file.read(head, 12) == 12) && !memcmp(head, "RIFF", 4) && !memcmp(head + 8, "WAVE", 4))
+	{
+		unsigned char chunk[8];
+		while (file.read(chunk, 8) == 8)
+		{
+			const unsigned long size = ReadLE32(chunk + 4);
+			const unsigned long next = file.getLogicalPosition() + size + (size & 1);
+			unsigned char body[12];
+			if (!memcmp(chunk, "fmt ", 4) && (size >= 12))
+			{
+				if (file.read(body, 12) != 12)
+					break;
+				sampleRate = ReadLE32(body + 4);
+				byteRate = ReadLE32(body + 8);
+			}
+			else if (!memcmp(chunk, "fact", 4) && (size >= 4))
+			{
+				if (file.read(body, 4) != 4)
+					break;
+				samples = ReadLE32(body);
+			}
+			else if (!memcmp(chunk, "data", 4))
+			{
+				if (samples && sampleRate)
+					seconds = (float)samples / (float)sampleRate;
+				else if (byteRate)
+					seconds = (float)size / (float)byteRate;
+				break;
+			}
+			if (next > file.getLength())
+				break;
+			file.seek(next);
+		}
+	}
+	file.close();
+	return seconds;
+}
+
+static bool ScriptClockPlaying (float start, float length)
+{
+	return (scenarioTime >= start) && ((length < 0.0f) || (scenarioTime < start + length));
+}
 
 //---------------------------------------------------------------------------
 // static globals
@@ -673,6 +735,21 @@ void SoundSystem::update (void)
 long SoundSystem::playDigitalMusic (long musicId)
 {
 	//-------------------------------------------------------------------
+	// What scripts see, whether or not music is heard
+	if ((musicId >= 0) && (musicId < numDMS) && (strncmp(digitalMusicIds[musicId],"NONE",4) != 0) &&
+		(musicId != getCurrentMusicId()))
+	{
+		FullPathFileName musicFile;
+		musicFile.init(soundPath,digitalMusicIds[musicId],".wav");
+		if (fileExists(musicFile))
+		{
+			scriptMusicId = musicId;
+			scriptMusicStart = scenarioTime;
+			scriptMusicLength = digitalMusicLoopFlags[musicId] ? -1.0f : WavSeconds(musicFile);
+		}
+	}
+
+	//-------------------------------------------------------------------
 	// Make sure we have a real music filename.
 	if (useMusic)
 	{
@@ -778,6 +855,20 @@ long SoundSystem::playDigitalMusic (long musicId)
 //---------------------------------------------------------------------------
 long SoundSystem::playDigitalStream (const char *streamName)
 {
+	{
+		// what scripts see: a new voice-over while one plays is dropped,
+		// as the stream below drops it
+		char name[1024];
+		_splitpath(streamName,NULL,NULL,name,NULL);
+		FullPathFileName file;
+		file.init(soundPath,name,".wav");
+		if (!isPlayingVoiceOver() && fileExists(file))
+		{
+			scriptVoiceStart = scenarioTime;
+			scriptVoiceLength = WavSeconds(file);
+		}
+	}
+
 	//-------------------------------------------------------------------
 	// Make sure we have a real music filename.
 	if (useSound)
@@ -983,10 +1074,17 @@ bool SoundSystem::isChannelPlaying (long channelId)
 //---------------------------------------------------------------------------
 bool SoundSystem::isPlayingVoiceOver (void)
 {
-	if (stream3Handle)
-		return true;
+	if (scenarioTime < scriptVoiceStart)	// a new mission
+		scriptVoiceLength = 0.0f;
+	return ScriptClockPlaying(scriptVoiceStart, scriptVoiceLength);
+}
 
-	return false;
+//---------------------------------------------------------------------------
+long SoundSystem::getCurrentMusicId (void)
+{
+	if ((scriptMusicId != -1) && !ScriptClockPlaying(scriptMusicStart, scriptMusicLength))
+		scriptMusicId = -1;
+	return scriptMusicId;
 }
 
 //---------------------------------------------------------------------------
@@ -1087,6 +1185,7 @@ void SoundSystem::stopDigitalSample (unsigned long sampleHandleNumber)
 //---------------------------------------------------------------------------
 void SoundSystem::stopDigitalMusic (void)
 {
+	scriptMusicId = -1;
 	if (useSound && useMusic)
 	{
 		if (stream1Active && stream1Handle)
@@ -1116,6 +1215,7 @@ void SoundSystem::stopDigitalMusic (void)
 //---------------------------------------------------------------------------
 void SoundSystem::stopSupportSample (void)
 {
+	scriptVoiceLength = 0.0f;
 	if (stream3Handle)
 	{
 		gosAudio_DestroyResource(&stream3Handle);

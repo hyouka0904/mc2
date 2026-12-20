@@ -116,6 +116,17 @@ class SoundSystem
 		unsigned long		digitalStreamBitDepth;
 		unsigned long		digitalStreamChannels;
 		long				currentMusicId;
+
+		// What mission scripts see of the music and the voice-over stream.
+		// It follows the simulation clock and each file's length, not the
+		// mixer: the mixer runs in real time and is silent when sound or
+		// music is off, so scripts that branch on it (and draw random
+		// numbers there) made replays and bot games differ.
+		long				scriptMusicId;
+		float				scriptMusicStart;
+		float				scriptMusicLength;	// < 0: loops
+		float				scriptVoiceStart;
+		float				scriptVoiceLength;
 		
 		HGOSAUDIO			stream1Handle;
 		bool				stream1Active;
@@ -203,6 +214,9 @@ class SoundSystem
 			lastBettyId = -1;
 			
 			currentMusicId = -1;
+			scriptMusicId = -1;
+			scriptMusicStart = scriptMusicLength = 0.0f;
+			scriptVoiceStart = scriptVoiceLength = 0.0f;
 			
 			stream1Handle = 0;
 			stream1Active = FALSE;
@@ -273,10 +287,7 @@ class SoundSystem
 		
 		void playABLDigitalMusic (long musicId);
 		void stopABLMusic (void);
-		long getCurrentMusicId (void)
-		{
-			return currentMusicId;
-		}
+		long getCurrentMusicId (void);
 		
 		void playABLSFX (long sfxId);
 		void playABLVideo (long videoId);
