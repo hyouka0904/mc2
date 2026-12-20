@@ -14,6 +14,7 @@
 #include "platform_clock.h"
 #include <string>
 #include <mutex>
+#include <thread>
 #include <new>
 #include <vector>
 
@@ -234,8 +235,17 @@ void __stdcall gos_PopCurrentHeap()
     g_heapsStack[g_heapStackPointer--] = nullptr;
 }
 
+// The current-heap stack belongs to the main thread, which pushes and pops
+// it. A worker thread (log writer, update download) allocating through the
+// global operator new must not land in whatever heap the main thread has
+// pushed: that heap (a mission's, say) can be destroyed with the block still
+// in use by the worker. Static initialization runs on the main thread.
+static const std::thread::id g_heapStackThread = std::this_thread::get_id();
+
 HGOSHEAP __stdcall gos_GetCurrentHeap()
 {
+    if(std::this_thread::get_id() != g_heapStackThread)
+        return NULL;
     if(g_heapStackPointer == -1)
         return NULL;
     return g_heapsStack[g_heapStackPointer];
