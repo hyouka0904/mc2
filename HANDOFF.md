@@ -93,6 +93,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
   - log 寫檔執行緒（和更新下載執行緒）用全域 `new` 時配到主執行緒當下 push 的 heap，任務 heap 銷毀後還在用（use-after-free）；current heap 改成只對主執行緒有效。之前 `abort` 偶發的結束時 double free 很可能就是這個。
   - 炮塔打機甲背面時用裝甲位置當 body 陣列索引（越界）；任務腳本音樂／語音判斷看即時混音器（音樂播完的時間點取決於牆鐘、關音樂的人看到不同狀態），腳本因此多抽或少抽模擬亂數，重播與 bot 對局分歧；改成依 WAV 長度和 scenarioTime 的「腳本看到的狀態」。
   - `-mission` 名稱不存在時 release 版崩潰（改成印訊息、exit 2）；notationfile 巨集展開緩衝區超出作用域；mc2gym reset 失敗留下遊戲程序；`MissionInterfaceManager::update` 的 mouseY 自我指定；ABL 鏡頭目標消失時解參考 NULL；碎片雲邊界框漏看一半碎片；`getFileMTime` 未初始化；mapgen 參數求值順序（clang 與 gcc／MSVC 不同）；foggrid `kMaxSide` 缺定義。
+- ASan 自我對打跑完全部 24 個戰役任務（各 300 秒兩次，雜湊一致）；mc2_20 抓到 ABL 陣列指定用 `strlen` 決定複製長度（整數／實數陣列、塞滿的字元陣列都會讀過頭，整數陣列也只複製到第一個 0 位元組）：改成字元陣列看兩邊大小、其他陣列整份複製；傳值陣列參數也不再讀過字串常值的結尾。
 - coop-bot 雙人偶發「建築主客不一致」是測試問題：建築 id 是延遲分配的 watch ID，兩台可能編號不同；改成用名稱＋位置比對（連跑 5 次通過）。
 - ctest 43/43；ASan e2e 37 組（修正後重跑失敗的 5 組全過）；自我對打 ASan 三任務一致。
 

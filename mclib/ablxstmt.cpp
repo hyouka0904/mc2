@@ -246,9 +246,20 @@ void execAssignmentStatement (SymTableNodePtr idPtr) {
         // ...
         // this will copy size bytes (25) from "aaa", which is effectively only 4 bytes!
         // so this fixes it
-        const int srclen = strlen(src) + 1;
-		long size = targetTypePtr->size;
-		memcpy(dest, src, /*size*/srclen<size?srclen:size);
+		// Only strings stop at their end, and never past either array: a
+		// full char array has no terminating zero, and integer or real
+		// arrays are copied whole (strlen ran off the end of both).
+		// (A string literal's type size leaves out its terminating zero.)
+		const long size = targetTypePtr->size;
+		const long srcSize = (expressionTypePtr && (expressionTypePtr->size < size)) ? expressionTypePtr->size : size;
+		if (targetTypePtr->info.array.elementTypePtr == CharTypePtr) {
+			const long len = (long)strnlen(src, srcSize);
+			memcpy(dest, src, len);
+			if (len < size)
+				dest[len] = 0;
+		}
+		else
+			memcpy(dest, src, srcSize);
 		}
 	else if ((targetTypePtr == IntegerTypePtr) || (targetTypePtr->form == FRM_ENUM)) {
 		//------------------------------------------------------
@@ -437,7 +448,15 @@ void execActualParams (SymTableNodePtr routineIdPtr) {
 					ABL_Fatal(0, err);
 				}
 				char* savePtr = dest;
-				memcpy(dest, src, size);
+				// never read past the actual array (a string literal is
+				// shorter than the char array it is passed as); the rest
+				// is zero, so the string stays terminated
+				long srcSize = size;
+				if (actualTypePtr && (actualTypePtr->form == FRM_ARRAY) && (actualTypePtr->size < size)) {
+					srcSize = actualTypePtr->size;
+					memset(dest + srcSize, 0, size - srcSize);
+				}
+				memcpy(dest, src, srcSize);
 				tos->address = savePtr;
 			}
 			}
