@@ -1368,6 +1368,19 @@ void Turret::printHandleWeaponHitDebugInfo (WeaponShotInfo* shotInfo) {
 
 //----------------------------------------------------------------------------
 
+// The hot spot a bolt aims at on a mech. hitLocation is an armour location;
+// the rear torso ones sit past the body array. The original indexed body[]
+// with it directly and read past the array on rear hits.
+extern char MechArmorToBodyLocation[NUM_MECH_ARMOR_LOCATIONS];
+
+static unsigned long mechHitHotSpot (BattleMechPtr mech, long hitLocation) {
+	if (hitLocation < 0 || hitLocation >= NUM_MECH_ARMOR_LOCATIONS)
+		return 0;
+	return mech->body[MechArmorToBodyLocation[hitLocation]].hotSpotNumber;
+}
+
+//---------------------------------------------------------------------------
+
 void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 
 	if (!target)
@@ -1490,7 +1503,7 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 					if (aimLocation == -1)
 						hitLocation = target->calcHitLocation(this, weaponMasterId, ATTACKSOURCE_WEAPONFIRE, ATTACK_TO_DESTROY);
 					if (target->getObjectClass() == BATTLEMECH)
-						targetHotSpot = ((BattleMechPtr)target)->body[hitLocation].hotSpotNumber;
+						targetHotSpot = mechHitHotSpot((BattleMechPtr)target, hitLocation);
 					}
 				else
 					hitLocation = -1;
@@ -1605,7 +1618,7 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 
 			if (target) {
 				if (target->getObjectClass() == BATTLEMECH)
-					targetHotSpot = ((BattleMechPtr)target)->body[hitLocation].hotSpotNumber;
+					targetHotSpot = mechHitHotSpot((BattleMechPtr)target, hitLocation);
 				weaponFX->connect(this, target, &shotInfo, sourceHotSpot, targetHotSpot);
 				printFireWeaponDebugInfo(target, NULL, attackChance, hitRoll, &shotInfo);
 			}
@@ -1882,7 +1895,7 @@ long Turret::handleWeaponFire (long weaponIndex,
 				Assert(hitLocation != -2, 0, " Turret.handleWeaponFire: Bad Hit Location ");
 				unsigned long targetHotSpot = 0;
 				if (target && (target->getObjectClass() == BATTLEMECH))
-					targetHotSpot = ((BattleMechPtr)target)->body[hitLocation].hotSpotNumber;
+					targetHotSpot = mechHitHotSpot((BattleMechPtr)target, hitLocation);
 	
 				WeaponShotInfo curShotInfo;
 				curShotInfo.init(this->getWatchID(),
@@ -1918,7 +1931,7 @@ long Turret::handleWeaponFire (long weaponIndex,
 			if (target) {
 				unsigned long targetHotSpot = 0;
 				if (target->getObjectClass() == BATTLEMECH)
-					targetHotSpot = ((BattleMechPtr)target)->body[hitLocation].hotSpotNumber;
+					targetHotSpot = mechHitHotSpot((BattleMechPtr)target, hitLocation);
 				weaponFX->connect(this, target, &shotInfo, 0, targetHotSpot);
 				}
 			else {
