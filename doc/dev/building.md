@@ -98,6 +98,11 @@ original multiplayer map and a layout in `scripts/coop_maps/<name>.json` and wri
   `DisplayResourceTextMessage`), with flags to chain the phases.
 - `coop`: `[CoopMission]` keys (`ExtractionObjective`, `ExtractionTime`, `ResupplyObjective`), `settings`:
   `[MissionSettings]` keys such as `GameMode = "coop"` and `PurchaseFile`.
+- Versus maps (M7, `pvp01`, `pvp02`): `versus` writes `[Versus]` (`mode` capture or annihilate, `points` with the
+  `base` side of each base point); objects, swaps and objectives take `team` 0 or 1; `claims` gives a side the map's
+  turrets and gates within `radius` of a point together with their control buildings (unowned ones fire at
+  everybody); a unit with `rival: <side>` belongs to the AI lance that plays a side without a player (brain
+  `VersusRival`, walks to `target`); drop zone slot k is side k % 2.
 
 #### Generated maps (M4 G0)
 

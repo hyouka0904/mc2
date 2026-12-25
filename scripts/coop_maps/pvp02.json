@@ -1,0 +1,451 @@
+{
+ "name": "pvp02",
+ "base": "mc2_m06",
+ "color_map": "mc2_m06",
+ "anchors": {
+  "base0": [
+   -5300,
+   5500
+  ],
+  "base1": [
+   5600,
+   -5000
+  ],
+  "ne": [
+   5500,
+   5500
+  ],
+  "sw": [
+   -5600,
+   -5200
+  ],
+  "west": [
+   -2600,
+   0
+  ],
+  "east": [
+   2600,
+   -200
+  ],
+  "lance0": [
+   -4500,
+   4600
+  ],
+  "lance1": [
+   4800,
+   -4100
+  ]
+ },
+ "settings": {
+  "MissionName": "Northpoint Siege",
+  "MissionNameUseResourceString": true,
+  "MissionNameResourceStringID": 60428,
+  "Blurb": "Versus: annihilation",
+  "BlurbUseResourceString": true,
+  "BlurbResourceStringID": 60429,
+  "Blurb2": "",
+  "Blurb2UseResourceString": false,
+  "Author": "MechCommander 2 source port",
+  "TimeLimit": 3600.0,
+  "MaximumNumberOfTeams": 2,
+  "MaximumNumberOfPlayers": 2,
+  "MissionType": 0,
+  "NumRandomRPbuildings": 0,
+  "ResourcePoints": 0,
+  "AdditionalCBills": 0,
+  "GameMode": "versus",
+  "PurchaseFile": "coop01purchase",
+  "ResourceBuildingsEnabledDefault": false,
+  "UnlimitedAmmoEnabledDefault": false,
+  "FogOfWar": true
+ },
+ "versus": {
+  "mode": "annihilate",
+  "points": [
+   {
+    "at": "base0",
+    "base": 0
+   },
+   {
+    "at": "base1",
+    "base": 1
+   }
+  ]
+ },
+ "drop_zones": [
+  [
+   -4700,
+   4900
+  ],
+  [
+   5000,
+   -4400
+  ],
+  [
+   -4500,
+   5100
+  ],
+  [
+   4800,
+   -4600
+  ]
+ ],
+ "objects": [
+  {
+   "id": "hq0",
+   "type": 438,
+   "at": "base0",
+   "dy": 420,
+   "team": 0
+  },
+  {
+   "id": "hq1",
+   "type": 438,
+   "at": "base1",
+   "dy": -420,
+   "team": 1
+  },
+  {
+   "id": "base0_repair",
+   "type": 33,
+   "at": "base0",
+   "dx": 420,
+   "dy": -120,
+   "team": 0
+  },
+  {
+   "id": "base0_ctl",
+   "type": 71,
+   "at": "base0",
+   "dx": -420,
+   "dy": -120,
+   "team": 0
+  },
+  {
+   "type": 349,
+   "at": "base0",
+   "dx": -420,
+   "dy": -720,
+   "team": 0,
+   "parent": "base0_ctl"
+  },
+  {
+   "type": 349,
+   "at": "base0",
+   "dx": 420,
+   "dy": -720,
+   "team": 0,
+   "parent": "base0_ctl"
+  },
+  {
+   "id": "base1_repair",
+   "type": 33,
+   "at": "base1",
+   "dx": -420,
+   "dy": 120,
+   "team": 1
+  },
+  {
+   "id": "base1_ctl",
+   "type": 71,
+   "at": "base1",
+   "dx": 420,
+   "dy": 120,
+   "team": 1
+  },
+  {
+   "type": 349,
+   "at": "base1",
+   "dx": 420,
+   "dy": 720,
+   "team": 1,
+   "parent": "base1_ctl"
+  },
+  {
+   "type": 349,
+   "at": "base1",
+   "dx": -420,
+   "dy": 720,
+   "team": 1,
+   "parent": "base1_ctl"
+  }
+ ],
+ "units": [
+  {
+   "group": "ne",
+   "at": "ne",
+   "dx": -200,
+   "dy": -150,
+   "csv": "Hetzer",
+   "object": 225,
+   "profile": "pv20500",
+   "pilot": "PMWRegular",
+   "radius": 500.0
+  },
+  {
+   "group": "ne",
+   "at": "ne",
+   "dx": 200,
+   "dy": -150,
+   "csv": "Storm",
+   "object": 200,
+   "profile": "pv20500",
+   "pilot": "PMWRegular",
+   "radius": 500.0
+  },
+  {
+   "group": "ne",
+   "at": "ne",
+   "dx": 0,
+   "dy": 220,
+   "csv": "Hunchback",
+   "object": 16,
+   "profile": "PM101100",
+   "pilot": "PMWRegular",
+   "radius": 500.0
+  },
+  {
+   "group": "sw",
+   "at": "sw",
+   "dx": -200,
+   "dy": -150,
+   "csv": "Hetzer",
+   "object": 225,
+   "profile": "pv20500",
+   "pilot": "PMWRegular",
+   "radius": 500.0
+  },
+  {
+   "group": "sw",
+   "at": "sw",
+   "dx": 200,
+   "dy": -150,
+   "csv": "Storm",
+   "object": 200,
+   "profile": "pv20500",
+   "pilot": "PMWRegular",
+   "radius": 500.0
+  },
+  {
+   "group": "sw",
+   "at": "sw",
+   "dx": 0,
+   "dy": 220,
+   "csv": "Hunchback",
+   "object": 16,
+   "profile": "PM101100",
+   "pilot": "PMWRegular",
+   "radius": 500.0
+  },
+  {
+   "group": "west",
+   "at": "west",
+   "dx": -200,
+   "dy": -150,
+   "csv": "Harasser",
+   "object": 118,
+   "profile": "pv20500",
+   "pilot": "PMWRegular",
+   "radius": 500.0
+  },
+  {
+   "group": "west",
+   "at": "west",
+   "dx": 200,
+   "dy": -150,
+   "csv": "Hunter",
+   "object": 146,
+   "profile": "pv20500",
+   "pilot": "PMWRegular",
+   "radius": 500.0
+  },
+  {
+   "group": "west",
+   "at": "west",
+   "dx": 0,
+   "dy": 220,
+   "csv": "Raven",
+   "object": 48,
+   "profile": "PM101100",
+   "pilot": "PMWRegular",
+   "radius": 500.0
+  },
+  {
+   "group": "east",
+   "at": "east",
+   "dx": -200,
+   "dy": -150,
+   "csv": "Harasser",
+   "object": 118,
+   "profile": "pv20500",
+   "pilot": "PMWRegular",
+   "radius": 500.0
+  },
+  {
+   "group": "east",
+   "at": "east",
+   "dx": 200,
+   "dy": -150,
+   "csv": "Hunter",
+   "object": 146,
+   "profile": "pv20500",
+   "pilot": "PMWRegular",
+   "radius": 500.0
+  },
+  {
+   "group": "east",
+   "at": "east",
+   "dx": 0,
+   "dy": 220,
+   "csv": "Raven",
+   "object": 48,
+   "profile": "PM101100",
+   "pilot": "PMWRegular",
+   "radius": 500.0
+  },
+  {
+   "rival": 0,
+   "group": "rival0",
+   "at": "lance0",
+   "dx": -150,
+   "dy": 0,
+   "csv": "Hunchback",
+   "object": 16,
+   "profile": "PM101100",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "target": "base1"
+  },
+  {
+   "rival": 0,
+   "group": "rival0",
+   "at": "lance0",
+   "dx": 150,
+   "dy": 0,
+   "csv": "Catapult",
+   "object": 18,
+   "profile": "PM101100",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "target": "base1"
+  },
+  {
+   "rival": 0,
+   "group": "rival0",
+   "at": "lance0",
+   "dx": -150,
+   "dy": -250,
+   "csv": "Hollander",
+   "object": 47,
+   "profile": "PM101100",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "target": "base1"
+  },
+  {
+   "rival": 0,
+   "group": "rival0",
+   "at": "lance0",
+   "dx": 150,
+   "dy": -250,
+   "csv": "Werewolf",
+   "object": 45,
+   "profile": "PM101100",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "target": "base1"
+  },
+  {
+   "rival": 1,
+   "group": "rival1",
+   "at": "lance1",
+   "dx": 150,
+   "dy": 0,
+   "csv": "Hunchback",
+   "object": 16,
+   "profile": "PM101100",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "target": "base0"
+  },
+  {
+   "rival": 1,
+   "group": "rival1",
+   "at": "lance1",
+   "dx": -150,
+   "dy": 0,
+   "csv": "Catapult",
+   "object": 18,
+   "profile": "PM101100",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "target": "base0"
+  },
+  {
+   "rival": 1,
+   "group": "rival1",
+   "at": "lance1",
+   "dx": 150,
+   "dy": 250,
+   "csv": "Hollander",
+   "object": 47,
+   "profile": "PM101100",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "target": "base0"
+  },
+  {
+   "rival": 1,
+   "group": "rival1",
+   "at": "lance1",
+   "dx": -150,
+   "dy": 250,
+   "csv": "Werewolf",
+   "object": 45,
+   "profile": "PM101100",
+   "pilot": "PMWRegular",
+   "radius": 600.0,
+   "target": "base0"
+  }
+ ],
+ "objectives": [
+  {
+   "id": "hq0",
+   "team": 0,
+   "string": 60258,
+   "points": 40000,
+   "marker": {
+    "ref": "hq1"
+   },
+   "conditions": [
+    {
+     "type": "DestroySpecificStructure",
+     "ref": "hq1"
+    }
+   ],
+   "model": [
+    "S_HQ",
+    438
+   ]
+  },
+  {
+   "id": "hq1",
+   "team": 1,
+   "string": 60258,
+   "points": 40000,
+   "marker": {
+    "ref": "hq0"
+   },
+   "conditions": [
+    {
+     "type": "DestroySpecificStructure",
+     "ref": "hq0"
+    }
+   ],
+   "model": [
+    "S_HQ",
+    438
+   ]
+  }
+ ]
+}

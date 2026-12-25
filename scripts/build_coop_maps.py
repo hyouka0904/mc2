@@ -10,6 +10,13 @@ adds buildings and turrets, swaps some of the map's own buildings for other
 types, places the enemy force and the players' drop zones, and writes the
 objectives. The result is <game_dir>/data/missions/<name>.fit and .pak.
 
+A versus layout (ROADMAP M7) has a "versus" block (mode capture or
+annihilate, the capture points with the side whose base each one is),
+objects and swaps with "team" 0 or 1 for each side's base, objectives with
+a "team", and units with "rival": <side> for the AI lance that plays a side
+nobody took (brain VersusRival, walking to "target"). Drop zone slot k is
+side k % 2.
+
 The game marks the added buildings impassable when it loads a co-op map
 (the original maps carry the footprints of their own buildings only).
 
@@ -31,6 +38,7 @@ WORLD_PER_VERTEX = 128.0
 CELLS_PER_VERTEX = 3
 ENEMY_COMMANDER = 7  # code/coop/coopmission.h
 ENEMY_TEAM = 7
+RIVAL_COMMANDER = 5  # M7: a versus side's AI lance (code/coop/coopmission.h kRivalCommander)
 
 
 # --- packet files ------------------------------------------------------------
@@ -168,6 +176,8 @@ class Builder:
         self.named = {}  # layout id -> object index
 
     def point(self, spec):
+        if isinstance(spec, str):  # an anchor's name
+            spec = {"at": spec}
         x, y = spec.get("x", 0.0), spec.get("y", 0.0)
         if "at" in spec:
             ax, ay = self.anchors[spec["at"]]
@@ -186,6 +196,21 @@ class Builder:
                 o[6] = swap["team"]
             if "id" in swap:
                 self.named[swap["id"]] = swap["index"]
+        # a versus side's own defences: the map's turrets and gates near its
+        # base and the buildings that control them (unowned turrets would
+        # shoot at everybody, the side's own drop zone included)
+        for claim in self.layout.get("claims", []):
+            cx, cy = self.point(claim)
+            radius = float(claim.get("radius", 1500.0))
+            cells = {}
+            for i, o in enumerate(self.objects[:self.base_count]):
+                r, c = self.terrain.cell_of(o[1], o[2])
+                cells.setdefault((r << 16) | c, []).append(i)
+            for o in self.objects[:self.base_count]:
+                if o[7] != -1 and o[6] == -1 and (o[1] - cx) ** 2 + (o[2] - cy) ** 2 <= radius * radius:
+                    o[6] = claim["team"]
+                    for j in cells.get(o[7], []):
+                        self.objects[j][6] = claim["team"]
         for spec in self.layout.get("objects", []):
             x, y = self.terrain.cell_centre(*self.point(spec))
             z = self.terrain.height(x, y)
@@ -219,27 +244,36 @@ class Builder:
         warriors, parts, groups = [], [], {}
         for i, (x, y) in enumerate(self.layout["drop_zones"]):
             parts.append({"player": True, "commander": i, "team": i, "x": x, "y": y, "rot": 0.0,
-                          "object": 45, "csv": "Werewolf", "profile": "PM207300", "tier": 1})
+                          "object": 45, "csv": "Werewolf", "profile": "PM207300", "tier": 1, "rival": -1})
             warriors.append({"profile": "pmp_chopper", "brain": "PBrain", "cells": [], "statics": []})
         for u in self.layout["units"]:
             x, y = self.point(u)
-            parts.append({"player": False, "commander": ENEMY_COMMANDER, "team": ENEMY_TEAM,
+            rival = int(u.get("rival", -1))
+            parts.append({"player": False, "commander": RIVAL_COMMANDER if rival >= 0 else ENEMY_COMMANDER,
+                          "team": rival if rival >= 0 else ENEMY_TEAM,
                           "x": x, "y": y, "rot": float(u.get("rot", 0.0)), "object": u["object"],
-                          "csv": u["csv"], "profile": u.get("profile", "PM101100"), "tier": u.get("tier", 1)})
+                          "csv": u["csv"], "profile": u.get("profile", "PM101100"), "tier": u.get("tier", 1),
+                          "rival": rival})
             cells = [(2, 1, float(u.get("radius", 450.0))), (9, 0, 1 if u.get("fast", True) else 0),
                      (28, 0, int(u.get("tactic", 0)))]
             statics = []
-            if u.get("brain") == "CoopWave":
+            brain = u.get("brain", "VersusRival" if rival >= 0 else "CoopGuard")
+            if brain == "CoopWave":
                 tx, ty = self.point(u["target"])
                 statics = [("Trigger", 0, int(self.objective_index(u["trigger"]))),
                            ("TargetX", 1, tx), ("TargetY", 1, ty)]
-            warriors.append({"profile": u.get("pilot", "PMWRegular"), "brain": u.get("brain", "CoopGuard"),
+            elif brain == "VersusRival":
+                tx, ty = self.point(u["target"])
+                statics = [("TargetX", 1, tx), ("TargetY", 1, ty)]
+            warriors.append({"profile": u.get("pilot", "PMWRegular"), "brain": brain,
                              "cells": cells, "statics": statics})
-            groups.setdefault(u.get("group", "default"), []).append(len(parts))
+            commander = RIVAL_COMMANDER if rival >= 0 else ENEMY_COMMANDER
+            groups.setdefault((commander, u.get("group", "default")), []).append(len(parts))
         self.warriors, self.parts, self.groups = warriors, parts, groups
 
     def objective_index(self, ref):
-        for i, o in enumerate(self.layout["objectives"]):
+        team0 = [o for o in self.layout["objectives"] if o.get("team", 0) == 0]
+        for i, o in enumerate(team0):
             if o["id"] == ref:
                 return i
         raise SystemExit("unknown objective %s" % ref)
@@ -271,16 +305,25 @@ class Builder:
             out += lines
             out.append("")
         out += ["[ColorMap]", 'st ColorMapName = "%s"' % lay.get("color_map", lay["base"]), ""]
-        out += ["[CoopMission]"]
-        for k, v in lay.get("coop", {}).items():
-            if isinstance(v, str) and v in [o["id"] for o in lay["objectives"]]:
-                v = self.objective_index(v)
-            t, val = fit_value(v)
-            out.append("%s %s = %s" % (t, k, val))
-        out.append("")
+        versus = lay.get("versus")
+        if versus:
+            # code/coop/versus_game.cpp
+            out += ["[Versus]", 'st Mode = "%s"' % versus["mode"], "l NumPoints = %d" % len(versus["points"])]
+            for i, p in enumerate(versus["points"]):
+                x, y = self.point(p)
+                out += ["f Point%dX = %f" % (i, x), "f Point%dY = %f" % (i, y), "l Point%dBase = %d" % (i, p.get("base", -1))]
+            out.append("")
+        else:
+            out += ["[CoopMission]"]
+            for k, v in lay.get("coop", {}).items():
+                if isinstance(v, str) and v in [o["id"] for o in lay["objectives"]]:
+                    v = self.objective_index(v)
+                t, val = fit_value(v)
+                out.append("%s %s = %s" % (t, k, val))
+            out.append("")
         out += self.objective_blocks()
         for i in range(8):
-            out += ["[Player%d]" % i, "ul DefaultTeam = 0", ""]
+            out += ["[Player%d]" % i, "ul DefaultTeam = %d" % (i % 2 if versus else 0), ""]
         out += ["[Script]", 'st ScenarioScript = "%s"' % lay.get("script", "multiplayer"), "FITend", ""]
         with open(path, "w", encoding="latin-1", newline="") as f:
             f.write("\r\n".join(out))
@@ -308,7 +351,10 @@ class Builder:
                     "f PositionX = %f" % p["x"], "f PositionY = %f" % p["y"], "f Rotation = %f" % p["rot"],
                     "l Active = 1", "l Exists = 1", "l CoopTier = %d" % p["tier"], "f Damage = 0.000000",
                     "ul BaseColor = %d" % color, "ul HighlightColor1 = %d" % color,
-                    "ul HighlightColor2 = %d" % color, "ul SelfRepairBehavior = 1", "ul ControlDataType = 1",
+                    "ul HighlightColor2 = %d" % color, "ul SelfRepairBehavior = 1", "ul ControlDataType = 1"]
+            if p["rival"] >= 0:
+                out.append("l VersusRival = %d" % p["rival"])
+            out += [
                     'st ObjectProfile = "%s"' % p["profile"], 'st CSVFile = "%s"' % p["csv"],
                     "ul VariantNumber = 0", "ul SquadNum = %d" % i, "ul NumAlternatives = 0",
                     "ul AlternativeStartIndex = 0",
@@ -319,27 +365,28 @@ class Builder:
         out = []
         for i in range(len(self.layout["drop_zones"])):
             out += ["[Commander%dGroup:0]" % i, "l[12] Mates = %d,%s" % (i + 1, "0," * 11), ""]
-        n = 0
-        for _, members in self.groups.items():
+        count = {}
+        for (commander, _), members in self.groups.items():
             for k in range(0, len(members), 12):
                 chunk = members[k:k + 12]
                 mates = ",".join(str(m) for m in chunk + [0] * (12 - len(chunk))) + ","
-                out += ["[Commander%dGroup:%d]" % (ENEMY_COMMANDER, n), "l[12] Mates = %s" % mates, ""]
-                n += 1
+                n = count.get(commander, 0)
+                out += ["[Commander%dGroup:%d]" % (commander, n), "l[12] Mates = %s" % mates, ""]
+                count[commander] = n + 1
         return out
 
     def objective_blocks(self):
         objs = self.layout["objectives"]
         out = ["[Objectives Version]", "ul Version = 3", ""]
         for team in range(8):
-            mine = objs if team == 0 else []
+            mine = [o for o in objs if o.get("team", 0) == team]
             out += ["[Team%dObjectives]" % team, "ul NumObjectives = %d" % len(mine), ""]
             for i, o in enumerate(mine):
-                out += self.objective_block(i, o)
+                out += self.objective_block(team, i, o)
         return out
 
-    def objective_block(self, i, o):
-        head = "Team0Objective%d" % i
+    def objective_block(self, team, i, o):
+        head = "Team%dObjective%d" % (team, i)
         conds = [self.condition(c) for c in o["conditions"]]
         actions = [self.action(a) for a in o.get("actions", [])]
         mx, my = self.point(o["marker"]) if "marker" in o else (0.0, 0.0)
@@ -404,10 +451,12 @@ class Builder:
         packets[1] = self.object_packet()
         write_pak(os.path.join(out_dir, name + ".pak"), packets)
         self.write_fit(os.path.join(out_dir, name + ".fit"))
-        tiers = [sum(1 for p in self.parts if not p["player"] and p["tier"] <= n) for n in range(1, 5)]
-        print("%s: %d objects added, %d swapped, enemy units for 1-4 players %s, %d objectives" %
+        tiers = [sum(1 for p in self.parts if not p["player"] and p["rival"] < 0 and p["tier"] <= n)
+                 for n in range(1, 5)]
+        rivals = sum(1 for p in self.parts if p["rival"] >= 0)
+        print("%s: %d objects added, %d swapped, enemy units for 1-4 players %s, %d AI lance units, %d objectives" %
               (name, len(self.objects) - self.base_count, len(self.layout.get("swaps", [])),
-               "/".join(map(str, tiers)), len(self.layout["objectives"])))
+               "/".join(map(str, tiers)), rivals, len(self.layout["objectives"])))
 
 
 def main():

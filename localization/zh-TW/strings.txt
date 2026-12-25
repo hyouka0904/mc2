@@ -2478,6 +2478,10 @@ IDS_RUN_HIT_MARK	標記目標：%d%% 增傷 %d 秒
 IDS_RUN_HIT_BURN	點燃目標 %d 秒
 IDS_RUN_HIT_ION	目標 %d 秒內命中率大降
 IDS_RUN_HIT_SELFJAM	%d%% 機率自己的瞄準失靈片刻
+IDS_PVP01_NAME	CapBase 對決
+IDS_PVP01_BLURB	雙人對戰：佔領。守住三個中立據點讓勝利條讀滿。
+IDS_PVP02_NAME	北點圍城
+IDS_PVP02_BLURB	雙人對戰：殲滅。摧毀對方指揮中心或全滅對方機甲。
 IDS_EN_LISTBOX_FONT	AgencyFB14.d3f
 IDS_EN_WEAPON_FONT	AgencyFB14.d3f
 IDS_EN_BUILDING_WEAPON_FONT	AgencyFB14.d3f

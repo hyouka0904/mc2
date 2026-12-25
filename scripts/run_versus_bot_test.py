@@ -5,7 +5,7 @@ must agree on how it went.
 
     run_versus_bot_test.py <game_dir> [--mode capture|annihilate|both]
                            [--renderer gl|gpu] [--out DIR] [--timeout S]
-                           [--capture FRAMES] [--solo]
+                           [--capture FRAMES] [--solo] [--hand]
 
 A versus room (MC2_GAME_MODE=versus) on the generated map
 gen1_v00000001_03 (capture) or gen1_w00000001_03 (annihilate), host and
@@ -21,6 +21,10 @@ buys four Catapults, the client one, and stays at its base:
 --solo: the host alone; the map's AI lance plays side 1 (it heads for
 the centre or the host's headquarters). The host's bot must still win,
 and the host log must show the lance loaded.
+
+--hand: the hand-made maps pvp01 (capture, on the original CapBase
+Classic) and pvp02 (annihilation, on Northpoint Station), built by
+scripts/build_coop_maps.py from scripts/coop_maps/pvp0*.json.
 
 Checks: both machines made the same map (GUID), both logged the same
 points taken by the same sides in the same order (only the host steps
@@ -46,6 +50,7 @@ from log_checks import l10n_problems  # noqa: E402
 from run_screenshot_tests import start_xvfb  # noqa: E402
 
 MAPS = {"capture": "gen1_v00000001_03", "annihilate": "gen1_w00000001_03"}
+HAND_MAPS = {"capture": "pvp01", "annihilate": "pvp02"}  # scripts/coop_maps/pvp0*.json
 MAX_GAME_S = 1200
 HOLD_RANGE = 250.0   # the capture bot stands this close to a point's centre
 
@@ -197,11 +202,12 @@ def check_logs(out, names, mode, solo=False):
     for n, text in logs.items():
         problems += ["%s log has %r" % (n, b) for b in cb.FORBIDDEN if b in text]
         problems += l10n_problems(text, n)
-        made = re.findall(r"\[gen\] made %s: .* guid ([0-9a-f]{32})" % MAPS[mode], text)
-        guids[n] = made[-1] if made else None
+        if MAPS[mode].startswith("gen1_"):
+            made = re.findall(r"\[gen\] made %s: .* guid ([0-9a-f]{32})" % MAPS[mode], text)
+            guids[n] = made[-1] if made else None
         if "[versus] %s:" % mode not in text:
             problems.append("%s did not load the versus map (%s)" % (n, mode))
-    if None in guids.values() or len(set(guids.values())) > 1:
+    if guids and (None in guids.values() or len(set(guids.values())) > 1):
         problems.append("the machines made different maps: %r" % guids)
     host, client = logs[names[0]], logs[names[1]]
     result = re.findall(r"\[versus\] result: winner (-?\d+) at \d+ s, bars (\d+) (\d+)", host)
@@ -302,7 +308,10 @@ def main():
     ap.add_argument("--capture", help="frames to screenshot (comma separated), into each game's folder")
     ap.add_argument("--port", type=int, default=29900, help="room port (bot ports follow it)")
     ap.add_argument("--solo", action="store_true", help="the host alone against the map's AI lance")
+    ap.add_argument("--hand", action="store_true", help="the hand-made maps (pvp01, pvp02) instead of generated ones")
     args = ap.parse_args()
+    if args.hand:
+        MAPS.update(HAND_MAPS)
     game_dir = os.path.abspath(args.game_dir)
     failed = False
     modes = ("capture", "annihilate") if args.mode == "both" else (args.mode,)

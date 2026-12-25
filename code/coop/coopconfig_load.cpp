@@ -59,9 +59,14 @@ int TutorialKey(int mode, const char* map)
 	if (mode == MODE_COOP && map && !strncmp(map, "gen1_", 5) && map[5])
 		if (const char* k = strchr(kKinds, map[5]))
 			return MODE_COUNT + (int)(k - kKinds);
-	// M7: gen1_<v|w>... capture and annihilation
+	// M7: gen1_<v|w>... capture and annihilation; other maps say it in [Versus] Mode
 	if (mode == MODE_VERSUS && map && !strncmp(map, "gen1_", 5) && (map[5] == 'v' || map[5] == 'w'))
 		return MODE_COUNT + 3 + (map[5] == 'w');
+	if (mode == MODE_VERSUS && map && map[0]) {
+		const int kind = MapVersusKind(map);
+		if (kind >= 0)
+			return MODE_COUNT + 3 + kind;
+	}
 	return mode;
 }
 
@@ -112,6 +117,24 @@ static bool MapSetting(const char* mapName, const char* key, char* out, int size
 		out[0] = '\0';
 	file.close();
 	return out[0] != '\0';
+}
+
+int MapVersusKind(const char* mapName)
+{
+	FullPathFileName path;
+	path.init(missionPath, mapName, ".fit");
+	FitIniFile file;
+	if (file.open(path) != NO_ERR)
+		return -1;
+	char mode[32] = "";
+	if (file.seekBlock("Versus") != NO_ERR || file.readIdString("Mode", mode, sizeof(mode) - 1) != NO_ERR)
+		mode[0] = '\0';
+	file.close();
+	if (!strcmp(mode, "capture"))
+		return 0;
+	if (!strcmp(mode, "annihilate"))
+		return 1;
+	return -1;
 }
 
 bool MapPurchaseFile(const char* mapName, char* out, int size)

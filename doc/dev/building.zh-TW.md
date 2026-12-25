@@ -89,6 +89,7 @@ scripts/prepare_game_dir.sh build mc2srcdata game
 - `units`：敵軍（`tier`：玩家人數達到這個值才出現；`brain`：`CoopGuard`，或 `CoopWave` 加上觸發目標 `trigger` 和目的地 `target`）；`drop_zones`：玩家出生點。
 - `objectives`：原版的目標系統（`DestroySpecificStructure`、`CaptureSpecificStructure`、`MoveAnyUnitToArea`、`MoveAllSurvivingMechsToArea`、`BooleanFlagIsSet`；動作 `SetBooleanFlag`、`DisplayResourceTextMessage`），用旗標串起各階段。
 - `coop`：`[CoopMission]` 的設定（`ExtractionObjective`、`ExtractionTime`、`ResupplyObjective`）；`settings`：`[MissionSettings]` 的設定，例如 `GameMode = "coop"` 和 `PurchaseFile`。
+- 對戰地圖（M7，`pvp01`、`pvp02`）：`versus` 寫 `[Versus]`（`mode` 是 capture 或 annihilate，`points` 的陣地據點用 `base` 標是哪一方的）；物件、`swaps` 和目標可以帶 `team` 0 或 1；`claims` 把某點 `radius` 內原圖的砲塔、閘門和它們的控制站歸給一方（沒有主人的砲塔會打所有人）；`rival: <方>` 的單位是那一方沒有玩家時上場的 AI 小隊（大腦 `VersusRival`，走向 `target`）；出生點第 k 格是第 k % 2 方。
 
 #### 產生地圖（M4 G0）
 

@@ -73,6 +73,8 @@ GameMode MapGameMode(const char* mapName);
 // M3 C3: the shop a new-mode map brings ([MissionSettings] PurchaseFile,
 // a file in data/missions without .fit). False when it has none.
 bool MapPurchaseFile(const char* mapName, char* out, int size);
+// M7: a versus map's [Versus] Mode: 0 capture, 1 annihilate, -1 none
+int MapVersusKind(const char* mapName);
 
 // The game's copy, loaded on first use (CoopConfigLoad reloads it).
 const CoopConfig& Coop();
