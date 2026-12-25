@@ -89,6 +89,7 @@ co-op result (objectives 5/5, optional 0/2, rating B).
 --scenario classic_ammo: as battle in an original-game room, but the host
 unticks Unlimited Ammo in the room. Ammo must run down on both machines,
 whatever the players' own Options say (they default to unlimited ammo).
+The host also ticks Fog of War: both machines must play with fog of war.
 --scenario groupspeed: in a co-op room the client buys two mechs that run at
 different speeds (an Atlas and a faster Bushwacker), selects both and orders
 a run (F11). The host must cap the Bushwacker at the Atlas's speed, send the
@@ -139,6 +140,7 @@ MAP_INFO_ID = 121             # room: Map Info
 MAP_INFO_CLOSE_ID = 7         # Map Info dialog: Close
 RP_UP_ID = 204                # room: resource points up arrow
 UNLIMITED_AMMO_ID = 216       # room: Unlimited Ammo check box (host)
+FOG_OF_WAR_ID = 223  # code/mpparameterscreen.cpp MP_FOG_OF_WAR (M4 G9: the original maps' option)
 TUTORIAL_BUTTON_ID = 1000303  # room (new modes): Tutorial
 TUTORIAL_YES_ID = 1000300     # new modes' tutorial question: Yes
 TUTORIAL_NEVER_ID = 1000302   # ... Don't ask again
@@ -1118,6 +1120,11 @@ def check_classic_ammo(host_dir, client_dir):
         first = a[secs[0]]
         if not any(a[s].get(u, v) < v for s in secs for u, v in first.items()):
             problems.append("%s: ammo never ran down (unlimited ammo despite the room setting)" % what)
+        # the room's fog of war option on an original map reaches both machines
+        if "[fog] on:" not in open(os.path.join(d, "game.log"), errors="replace").read():
+            problems.append("%s: no fog of war although the room turned it on" % what)
+    if "[room] fog of war on" not in open(os.path.join(host_dir, "game.log"), errors="replace").read():
+        problems.append("host: the fog of war check box did not toggle")
     return problems
 
 
@@ -1406,7 +1413,8 @@ def main():
                 frames = STRESS_HOST_FRAMES
             script = host_preparation + leave_after_client
             if args.scenario == "classic_ammo":
-                script = host_room_script() + button(1300, UNLIMITED_AMMO_ID) + script[len(host_room_script()):]
+                script = (host_room_script() + button(1300, UNLIMITED_AMMO_ID) + button(1320, FOG_OF_WAR_ID) +
+                          script[len(host_room_script()):])
             host, host_dir = start("host", script, frames, game_dir, out, args.renderer,
                                    display, env, captures="1350")
         host_log = os.path.join(host_dir, "game.log")

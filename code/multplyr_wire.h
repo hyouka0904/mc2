@@ -12,7 +12,7 @@
 
 #include <cstddef>
 
-#define MC2_NET_PROTOCOL_STAMP	"MC2NET-14"		// bump when a field changes meaning; sizes are in NetWireStamp (netlayout.h)
+#define MC2_NET_PROTOCOL_STAMP	"MC2NET-15"		// bump when a field changes meaning; sizes are in NetWireStamp (netlayout.h)
 
 #pragma pack(1)
 // Discovery answer payload (see GosNetSession::setDiscoveryPayload).

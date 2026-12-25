@@ -58,6 +58,8 @@ public:
 	void setText( int newID ) { data.textID = newID; }
 	void setTextOutline(bool enabled) { data.outlineText = enabled; }
 	void setTextOffset(int x, int y) { data.textOffsetX = x; data.textOffsetY = y; }
+	// The text wraps inside this width (from the text rectangle's left edge)
+	void setTextWidth(long w) { data.textRect.right = data.textRect.left + w; }
 
 	void setPressFX( int newFX ){ clickSFX = newFX; }
 	void setHighlightFX( int newFX ){ highlightSFX = newFX; }

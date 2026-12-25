@@ -2482,6 +2482,8 @@ IDS_PVP01_NAME	CapBase 對決
 IDS_PVP01_BLURB	雙人對戰：佔領。守住三個中立據點讓勝利條讀滿。
 IDS_PVP02_NAME	北點圍城
 IDS_PVP02_BLURB	雙人對戰：殲滅。摧毀對方指揮中心或全滅對方機甲。
+IDS_MP_FOG_OF_WAR	戰爭迷霧
+IDS_MP_FOG_OF_WAR_HELP	戰爭迷霧：地圖要等你的單位看過才會亮，敵人只在你的單位看得到時才顯示。
 IDS_EN_LISTBOX_FONT	AgencyFB14.d3f
 IDS_EN_WEAPON_FONT	AgencyFB14.d3f
 IDS_EN_BUILDING_WEAPON_FONT	AgencyFB14.d3f

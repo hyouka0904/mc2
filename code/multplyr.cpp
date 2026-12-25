@@ -1050,6 +1050,7 @@ long MultiPlayer::closeSession (void) {
 	missionSettings.locked = false;
 	missionSettings.inProgress = false;
 	missionSettings.gameMode = coop::MODE_CLASSIC;
+	missionSettings.fogOfWar = false;
 	startLogistics = false;
 	startLoading = false;
 	startMission = false;

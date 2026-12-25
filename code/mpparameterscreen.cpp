@@ -36,6 +36,7 @@ extern bool quitGame;
 #include"coop/run_game.h"
 #include"multplyr_wire.h"
 #include"gos_language.h"
+#include <cstdlib>
 
 #define	MP_PLAYER_PREFS 120
 #define MAP_INFO		121
@@ -71,6 +72,7 @@ extern bool quitGame;
 #define MP_RP_FORMMECHS		220
 #define MP_PREPARE_LOADOUT 221
 #define MP_AWAY 222
+#define MP_FOG_OF_WAR 223
 
 static void forgetCheckedMap();
 #define MP_PLAYER_PREFS_BUTTON 120
@@ -194,6 +196,37 @@ void MPParameterScreen::init(FitIniFile* file)
         awayButton.setHighlightFX(LOG_DIGITALHIGHLIGHT);
         awayButton.move(-(prefsButton->width() + 10.f), 0.f);
         addChild(&awayButton);
+    }
+
+    // M4 G9: a fog of war check box like the others, in the empty frame at
+    // the bottom left (the new modes put their tutorial button there)
+    if (auto* model = getButton(MP_RP_FORMMECHS))
+    {
+        fogButton = *model;
+        fogButton.setID(MP_FOG_OF_WAR);
+        fogButton.setText(0);	// the label is fogLabel (the box's own text sits too far right)
+        fogButton.setHelpHeader(IDS_MP_FOG_OF_WAR);
+        fogButton.setHelpID(IDS_MP_FOG_OF_WAR_HELP);
+        const float dx = 26.f - model->globalLeft(), dy = 441.f - model->globalTop();
+        fogButton.move(dx, dy);
+        fogButton.showGUIWindow(false);
+        addChild(&fogButton);
+        // the label in the style of the parameter names on the right (Drop Weight ...)
+        for (int i = 0; i < textCount; ++i)
+        {
+            const aText& t = textObjects[i];
+            if (std::abs(t.globalLeft() - model->globalLeft()) < 4 && t.globalTop() > 150
+                && t.globalBottom() - t.globalTop() < 24)
+            {
+                fogLabel = t;
+                fogLabel.setText(IDS_MP_FOG_OF_WAR);
+                const long h = t.globalBottom() - t.globalTop();
+                fogLabel.moveTo(fogButton.globalRight() + 4, fogButton.globalTop() - h / 2);
+                // two lines inside the frame (the lock button starts right of it)
+                fogLabel.resize(94 - fogLabel.globalLeft(), 2 * h + 2);
+                break;
+            }
+        }
     }
 
     // The original art defines the Quick Start row and its outline separately.
@@ -400,6 +433,14 @@ void MPParameterScreen::render(int xOffset, int yOffset )
     awayButton.move(xOffset, yOffset);
     awayButton.render();
     awayButton.move(-xOffset, -yOffset);
+    if (fogButton.isShowing())
+    {
+        fogButton.move(xOffset, yOffset);
+        fogButton.render();
+        fogButton.move(-xOffset, -yOffset);
+        fogLabel.showGUIWindow(true);
+        fogLabel.render(xOffset, yOffset);
+    }
 
 	const bool dialogUp = bMapInfoDlg || bLoading || bShowNoMapDlg || bBootDlg || bDisconnectDlg || bErrorDlg;
 	// The players stay visible behind a dialog (Map Info used to hide them)
@@ -758,6 +799,15 @@ int	MPParameterScreen::handleMessage( unsigned long message, unsigned long who)
 				MPlayer->sendChat( 0, -1, text );
 			}
 			break;
+        case MP_FOG_OF_WAR:
+            if (MPlayer && MPlayer->isHost() && !IsNewGameMode(MPlayer->missionSettings)
+                && !MPlayer->missionSettings.inProgress)
+            {
+                MPlayer->missionSettings.fogOfWar ^= 1;
+                fprintf(stderr, "[room] fog of war %s\n", MPlayer->missionSettings.fogOfWar ? "on" : "off");
+            }
+            MPParameterScreen::resetCheckBoxes();
+            break;
         case MP_AWAY:
             awayButton.press(false);
             toggleAway();
@@ -1593,6 +1643,8 @@ void MPParameterScreen::update()
 			LogisticsScreen::update();
             prepareButton.update();
             awayButton.update();
+            if (fogButton.isShowing())
+                fogButton.update();
             if (status == PREPAREMULTIPLAYER)
                 return;
 		}
@@ -1640,6 +1692,9 @@ void MPParameterScreen::update()
 				pButton->disable( false );
 			}
 		}
+		// M4 G9: only the original game's rooms (the new modes' maps say it themselves)
+		fogButton.showGUIWindow( MPlayer && !IsNewGameMode( MPlayer->missionSettings ) );
+		fogButton.disable( false );
 
 		if ( MPlayer )
 		{
@@ -1723,6 +1778,8 @@ void MPParameterScreen::update()
 
 			bPress = MPlayer->missionSettings.locked;
 			getButton( MP_LOCKGAME )->press( bPress );
+
+			fogButton.press( MPlayer->missionSettings.fogOfWar );
 
 			if ( !strlen(MPlayer->missionSettings.map) )
 			{

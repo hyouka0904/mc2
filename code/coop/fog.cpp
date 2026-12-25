@@ -122,6 +122,9 @@ void FogBeginMission (FitIniFile* missionFile) {
 	bool on = false;
 	if (missionFile && (missionFile->seekBlock("MissionSettings") == NO_ERR))
 		missionFile->readIdBoolean("FogOfWar", on);
+	// the room's option on an original map (the original game's rules otherwise)
+	if (MPlayer && !IsNewGameMode(MPlayer->missionSettings) && MPlayer->missionSettings.fogOfWar)
+		on = true;
 	if (!on)
 		return;
 	enabled = true;

@@ -352,6 +352,7 @@ typedef struct _MissionSettings {
 	int			dropWeight;
 	bool			locked;
 	bool			inProgress;
+	bool			fogOfWar;		// M4 G9: the room's fog of war option (the original maps)
 } MissionSettings;
 
 // The M2+ modes (coop::GameMode other than MODE_CLASSIC). Everything new is

@@ -45,7 +45,7 @@
 - `scripts/run_net_test.py game --scenario coop`：同 logistics，但在 coop 房間。兩人都拿到兩人份預算（`data/coop/budget.csv`），也都收到對方的出戰配置（`NetLoadout`，顯示在玩家列表下方），客端重新整備後再收到一次。
 - `scripts/run_net_test.py game --scenario ammo`：同 battle，但在 coop 房間。彈藥有限，交火會消耗，`MC2_COOP_TEST_SUPPLY=60` 把所有單位補滿，客端彈藥跟著主機（`MCMSG_AMMO_UPDATE` 每秒一次；新模式下客端不自己扣彈）。
 - `--net-lag 毫秒 --net-loss 百分比`（任何情境，T2）：每個遊戲送出的聯機訊息都先壓住這麼久（`MC2_NET_SIM_LAG_MS`，依序放出），收到的封包丟掉這個比例（`MC2_NET_SIM_LOSS`；可靠訊息 ENet 會重送）。`run_e2e.py` 把 `battle`、`coop`、`reconnect` 用 100 ms／3% 再跑一次（`net-<s>-lossy`，`LOSSY_SCENARIOS`）。
-- `scripts/run_net_test.py game --scenario classic_ammo`：原版房間由房主取消「無限彈藥」，雖然雙方選項畫面都開著無限彈藥（那個選項只管戰役和單人任務），兩邊彈藥都要會減少。
+- `scripts/run_net_test.py game --scenario classic_ammo`：原版房間由房主取消「無限彈藥」，雖然雙方選項畫面都開著無限彈藥（那個選項只管戰役和單人任務），兩邊彈藥都要會減少。房主也勾「戰爭迷霧」（M4 G9，原版房間左下框裡的勾選框，`MissionSettings.fogOfWar`），兩台都要記下 `[fog] on`。
 - `scripts/run_net_test.py game --scenario tutorial`：coop 房間的教學（`code/mptutorial.h`、`data/tutorial/coop.fit`），一個人分三次執行：進房間時的詢問、按「是」、用 Enter 和點擊翻頁、Esc 跳過、房間的「教學」按鈕重新開始；接著按「不再提示」，`options.cfg` 要記下 `ModeTutorialsOff`，重開遊戲後不再詢問。其他情境一開始就關掉詢問（`ModeTutorialsOff = 1022`：所有模式、M5 任務和 M7 對戰地圖），以免擋住房間。第四次在生成的護送地圖開合作房間：出現護送任務自己的四張卡（`data/tutorial/escort.fit`，M5 K4）。
 - 新模式的目標只由主機判定（`MultiPlayer::sendObjectives`，`MCMSG_OBJECTIVES`，有目標的每一隊各送一份，每次變動和每 5 秒送一次；對戰時每方收到自己的）；客戶端的 `CObjective::hostDecides` 讓它不自己判定（客戶端的世界比主機慢一點，以前會晚好幾分鐘才完成目標），`ApplyHostStatus` 照主機結果播音效、執行動作。原版房間仍各機器自己判定。
 - `scripts/run_coop_bot_test.py game`（e2e `coop-bot`）：腳本玩家單人和兩人各打通一次 coop01，兩人時每遊戲分鐘比對兩台機器的目標、建築和單位。
@@ -57,4 +57,4 @@
 
 - 房間廣播的最後是主機的遊戲版本。0.2 以前的主機送的是較短的廣播，仍然收得到，版本顯示成「< 0.2」。客端在協定 stamp 和遊戲資料雜湊都和自己相同時，才把房間標成可加入。
 - 不能加入的房間，地圖欄改顯示 `VERSION x.y.z`（版本相同但資料不同時顯示 `DIFFERENT GAME DATA`）。按 Join 不會連線，直接顯示雙方的版本。主機比較新時，房間列表的對話框有 **Download**（打開 Release 頁面）；直接輸入 IP 的面板則寫出下載位置。主機比較舊時，提示主機要更新。
-- 能不能一起玩由連線 stamp 決定，版本字串只用來顯示。stamp 是 `NetWireStamp()`（`code/netlayout.h`）：`MC2_NET_PROTOCOL_STAMP`（`code/multplyr_wire.h` 的 `MC2NET-14`）加一個點，再加所有訊息與封包結構大小的雜湊（16 位元），所以大小一變 stamp 就自動不同。`unit_netlayout` 記錄這個雜湊（所有平台同一個值：大小在不同系統上不一樣，跨平台就無法連線）；大小改變後更新 `tests/unit/test_netlayout.cpp` 的 `kCurrent`。大小不變的改動（例如 chunk 內的位元配置）仍要手動更新 `MC2_NET_PROTOCOL_STAMP`。
+- 能不能一起玩由連線 stamp 決定，版本字串只用來顯示。stamp 是 `NetWireStamp()`（`code/netlayout.h`）：`MC2_NET_PROTOCOL_STAMP`（`code/multplyr_wire.h` 的 `MC2NET-15`）加一個點，再加所有訊息與封包結構大小的雜湊（16 位元），所以大小一變 stamp 就自動不同。`unit_netlayout` 記錄這個雜湊（所有平台同一個值：大小在不同系統上不一樣，跨平台就無法連線）；大小改變後更新 `tests/unit/test_netlayout.cpp` 的 `kCurrent`。大小不變的改動（例如 chunk 內的位元配置）仍要手動更新 `MC2_NET_PROTOCOL_STAMP`。

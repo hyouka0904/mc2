@@ -199,6 +199,8 @@ private:
     int preparationTeam = -1;
     bool preparedOk = false;     // the last preparation passed the room rules
     aAnimButton awayButton;
+    aButton fogButton;		// M4 G9: fog of war on an original map (the original game's rooms only)
+    aText fogLabel;
 
 public:
     void completePreparation();
