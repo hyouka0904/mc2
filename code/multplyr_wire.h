@@ -256,6 +256,37 @@ typedef struct _NetVersus {
 	unsigned int	bar[2];				// victory units x 1000
 } NetVersus;
 
+// MCMSG_RESUPPLY (new LAN modes, M2 S3): host -> all when a crate comes,
+// is used or goes, and every two seconds: the supply crates on the ground
+// and each player's call cooldown (code/coop/resupply.h). The clients only
+// draw them.
+#define NET_RESUPPLY_CRATES		16
+#define NET_RESUPPLY_PLAYERS	8
+typedef struct _NetCrate {
+	float			x, y;
+	signed char		team;				// -1: empty slot
+	unsigned char	charges;
+	unsigned char	kind;				// coop::CrateKind
+	unsigned char	pad;
+} NetCrate;
+
+typedef struct _NetResupply {
+	unsigned char	type;				// MCMSG_RESUPPLY
+	unsigned char	pad;
+	unsigned short	cooldown[NET_RESUPPLY_PLAYERS];	// tenths of a second left, by commander
+	unsigned char	pad2[2];
+	NetCrate		crates[NET_RESUPPLY_CRATES];
+} NetResupply;
+
+// MCMSG_RESUPPLY_CALL (new LAN modes, M2 S3): a player -> host, a supply
+// drop at a point; the host checks the cooldown and resource points.
+typedef struct _NetResupplyCall {
+	unsigned char	type;				// MCMSG_RESUPPLY_CALL
+	signed char		commanderID;
+	unsigned char	pad[2];
+	float			x, y;
+} NetResupplyCall;
+
 // MCMSG_REJOIN (F14): host -> a player who came back mid-mission, once that
 // player loaded the mission again. The game goes on meanwhile; the host
 // spreads the picture of the world over a few frames: BEGIN (clock and

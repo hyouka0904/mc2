@@ -10,7 +10,8 @@ FITini
 //   UnlimitedAmmo            FALSE: ammo runs out and must be resupplied
 //   SupplyDepots, Airdrops, RepairTruck, CallSupply, SalvageAmmo
 //                            which resupply ways the mode offers
-//   CallSupplyCooldown       seconds between called-in supply drops
+//   CallSupplyCooldown       seconds between a player's called-in supply drops
+//   CallSupplyCost           resource points a called-in drop costs
 //   ShopPool                 the purchase list the mode uses
 //   DefaultMap               the map a new room of this mode starts with
 
@@ -26,6 +27,7 @@ b RepairTruck = TRUE
 b CallSupply = TRUE
 b SalvageAmmo = FALSE
 f CallSupplyCooldown = 90.0
+l CallSupplyCost = 2000
 st ShopPool = "default"
 st DefaultMap = "coop01"
 
@@ -41,6 +43,7 @@ b RepairTruck = TRUE
 b CallSupply = TRUE
 b SalvageAmmo = TRUE
 f CallSupplyCooldown = 90.0
+l CallSupplyCost = 2000
 st ShopPool = "default"
 
 [rogue_defense]
@@ -55,6 +58,7 @@ b RepairTruck = TRUE
 b CallSupply = TRUE
 b SalvageAmmo = TRUE
 f CallSupplyCooldown = 90.0
+l CallSupplyCost = 2000
 st ShopPool = "default"
 
 [versus]
@@ -69,6 +73,7 @@ b RepairTruck = TRUE
 b CallSupply = TRUE
 b SalvageAmmo = FALSE
 f CallSupplyCooldown = 90.0
+l CallSupplyCost = 2000
 st ShopPool = "default"
 
 FITend

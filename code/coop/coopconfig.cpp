@@ -32,6 +32,7 @@ void CoopConfigDefaults(CoopConfig& cfg)
 		c.unlimitedAmmo = false;
 		c.repairTruck = true;
 		c.callSupplyCooldown = 90.0f;
+		c.callSupplyCost = 2000;
 		CopyId(c.shopPool, sizeof(c.shopPool), "default");
 	}
 	// the classic game keeps its own rules; these values are never used
@@ -91,6 +92,8 @@ static void SetKey(ModeConfig& c, const std::string& key, std::string value)
 		c.salvageAmmo = ParseBool(value);
 	else if (key == "CallSupplyCooldown")
 		c.callSupplyCooldown = (float)std::strtod(value.c_str(), nullptr);
+	else if (key == "CallSupplyCost")
+		c.callSupplyCost = (int)std::strtol(value.c_str(), nullptr, 10);
 	else if (key == "ShopPool")
 		CopyId(c.shopPool, sizeof(c.shopPool), value.c_str());
 	else if (key == "DefaultMap")
@@ -113,6 +116,8 @@ static void Clamp(ModeConfig& c)
 		c.dropTonnage = 0;
 	if (c.callSupplyCooldown < 0.0f)
 		c.callSupplyCooldown = 0.0f;
+	if (c.callSupplyCost < 0)
+		c.callSupplyCost = 0;
 }
 
 bool ParseCoopModes(const char* text, size_t len, CoopConfig& cfg)

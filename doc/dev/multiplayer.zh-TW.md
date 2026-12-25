@@ -43,7 +43,7 @@
 - `scripts/run_net_test.py game --scenario solo`：房主用 coop 模式開房（`MC2_GAME_MODE=coop`，新模式還沒有選單入口），一個人開始，任務不能自己結束，最後從暫停選單中止。原版房間只有一人時不能開始。新模式設定在 `data/coop/`（`code/coop/coopconfig.h`），原版不讀這裡。
 - `scripts/run_net_test.py game --scenario effects`：同 solo，但 `MC2_COOP_TEST_BURN=1` 在開局 20 秒後讓主機的單位著火（持續傷害狀態效果，`code/coop/modifiers.h`），單位要燒毀，任務自己以無人獲勝結束。
 - `scripts/run_net_test.py game --scenario coop`：同 logistics，但在 coop 房間。兩人都拿到兩人份預算（`data/coop/budget.csv`），也都收到對方的出戰配置（`NetLoadout`，顯示在玩家列表下方），客端重新整備後再收到一次。
-- `scripts/run_net_test.py game --scenario ammo`：同 battle，但在 coop 房間。彈藥有限，交火會消耗，`MC2_COOP_TEST_SUPPLY=60` 把所有單位補滿，客端彈藥跟著主機（`MCMSG_AMMO_UPDATE` 每秒一次；新模式下客端不自己扣彈）。
+- `scripts/run_net_test.py game --scenario ammo`：同 battle，但在 coop 房間。彈藥有限，交火會消耗，`MC2_COOP_TEST_SUPPLY=60` 把所有單位補滿，客端彈藥跟著主機（`MCMSG_AMMO_UPDATE` 每秒一次；新模式下客端不自己扣彈）。第 70 秒（`MC2_COOP_TEST_CALL_SUPPLY`）兩人各在第一台單位上呼叫補給：主機提前 5 秒給資源點數並扣掉一半彈藥，客端的呼叫走 `MCMSG_RESUPPLY_CALL`，箱子用 `MCMSG_RESUPPLY` 送到客端，旁邊的單位補滿。
 - `--net-lag 毫秒 --net-loss 百分比`（任何情境，T2）：每個遊戲送出的聯機訊息都先壓住這麼久（`MC2_NET_SIM_LAG_MS`，依序放出），收到的封包丟掉這個比例（`MC2_NET_SIM_LOSS`；可靠訊息 ENet 會重送）。`run_e2e.py` 把 `battle`、`coop`、`reconnect` 用 100 ms／3% 再跑一次（`net-<s>-lossy`，`LOSSY_SCENARIOS`）。
 - `--scenario coop` 也讓客端在房間的全隊配置裡打開房主的機甲（唯讀配裝視窗，按鈕 id 5000＝指揮官 0 的第一台），再按 Esc 關掉。
 - `scripts/run_net_test.py game --scenario classic_ammo`：原版房間由房主取消「無限彈藥」，雖然雙方選項畫面都開著無限彈藥（那個選項只管戰役和單人任務），兩邊彈藥都要會減少。房主也勾「戰爭迷霧」（M4 G9，原版房間左下框裡的勾選框，`MissionSettings.fogOfWar`），兩台都要記下 `[fog] on`。

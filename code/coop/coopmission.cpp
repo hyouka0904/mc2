@@ -6,6 +6,7 @@
 #include "coop/run_game.h"
 #include "gos_env.h"
 #include "coop/coophooks.h"
+#include "coop/resupply_game.h"
 
 #include "mclib.h"
 #include "bldng.h"
@@ -35,6 +36,8 @@ struct Script {
 	float	extractTime = 0.0f;
 	long	resupplyObjective = -1;
 	bool	resupplied = false;
+	bool	hasDrop = false;		// ResupplyDropX/Y: where its crate lands
+	float	dropX = 0.0f, dropY = 0.0f;
 	float	lastWarning = -1.0f;
 } g;
 
@@ -55,7 +58,8 @@ CoopResult g_result;
 
 // Test aid (run_net_test.py --scenario mission): MC2_COOP_TEST_OBJECTIVES=<s>
 // makes the host complete the next active primary objective every <s>
-// seconds of mission time, so a test walks the phases without fighting.
+// seconds of mission time, so a test walks the phases without fighting;
+// the first time also the resupply objective.
 void TestObjectives()
 {
 	static double next = 0.0;
@@ -69,6 +73,12 @@ void TestObjectives()
 	if (scenarioTime < next)
 		return;
 	next = scenarioTime + atof(every);
+	// the resupply objective (optional) along with the first step: its crate
+	CObjective* resupply = ObjectiveAt(g.resupplyObjective);
+	if (resupply && resupply->IsActive() && resupply->Status() == OS_UNDETERMINED) {
+		resupply->ForceSuccess();
+		fprintf(stderr, "[coop] test: resupply objective %ld done\n", g.resupplyObjective);
+	}
 	long n = 0;
 	for (CObjectives::EIterator it = Team::home->objectives.Begin(); !it.IsDone(); it++, n++) {
 		CObjective* o = *it;
@@ -108,6 +118,8 @@ void CoopMissionLoad(FitIniFile* missionFile)
 	missionFile->readIdLong("ExtractionObjective", g.extractObjective);
 	missionFile->readIdFloat("ExtractionTime", g.extractTime);
 	missionFile->readIdLong("ResupplyObjective", g.resupplyObjective);
+	g.hasDrop = missionFile->readIdFloat("ResupplyDropX", g.dropX) == NO_ERR
+		&& missionFile->readIdFloat("ResupplyDropY", g.dropY) == NO_ERR;
 }
 
 void CoopMissionReset()
@@ -159,8 +171,28 @@ void UpdateCoopMission()
 	CObjective* o = ObjectiveAt(g.resupplyObjective);
 	if (!g.resupplied && o && o->IsActive() && o->Status() == OS_SUCCESSFUL) {
 		g.resupplied = true;
-		fprintf(stderr, "[coop] objective %ld reward: refilled %ld units\n", g.resupplyObjective,
-				ResupplyArea(0.0f, 0.0f, -1.0f));
+		// a supply crate where the map says, or among the players' units
+		float x = g.dropX, y = g.dropY;
+		if (!g.hasDrop) {
+			long n = 0;
+			x = y = 0.0f;
+			for (long i = 0; ObjectManager && i < ObjectManager->getNumMovers(); i++) {
+				MoverPtr m = ObjectManager->getMover(i);
+				const long cid = m ? m->getCommanderId() : -1;
+				if (!m || !m->getExists() || m->isDestroyed() || cid < 0 || cid >= MAX_MC_PLAYERS
+					|| !MPlayer || MPlayer->playerInfo[cid].commanderID < 0)
+					continue;
+				x += m->getPosition().x;
+				y += m->getPosition().y;
+				n++;
+			}
+			if (n) {
+				x /= n;
+				y /= n;
+			}
+		}
+		fprintf(stderr, "[coop] objective %ld reward: supply crate at (%.0f, %.0f)\n", g.resupplyObjective, x, y);
+		ResupplyAirdrop(x, y, (int)PlayersTeam());
 	}
 }
 

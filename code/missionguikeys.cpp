@@ -9,6 +9,7 @@
 #include "gos_env.h"
 #include "missiongui.h"
 #include "statsoverlay.h"
+#include "coop/resupply_game.h"
 
 // The original game left the debug and cheat keys out of its release
 // build (FINAL). They work only with MC2_DEBUG_KEYS=1 here (tests use them).
@@ -65,5 +66,13 @@ int MissionInterfaceManager::hideMatchStats()
 	if ( bShowMatchStats )
 		fprintf( stderr, "[stats] panel hidden\n" );
 	bShowMatchStats = 0;
+	return 1;
+}
+
+// K: a supply drop at the cursor (new LAN modes, M2 S3; the host checks
+// the cooldown and resource points, code/coop/resupply_game.cpp)
+int MissionInterfaceManager::callSupply()
+{
+	coop::CallSupplyAt( wPos );
 	return 1;
 }

@@ -100,6 +100,7 @@
 
 #include "../res/resource.h"
 #include "coop/versus_game.h"
+#include "coop/resupply_game.h"
 
 #include"platform_windows.h"
 
@@ -311,7 +312,9 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 		ALT | KEY_COMMA, -1, -1,				false,	&MissionInterfaceManager::rotateObjectRight, 0, -1,
 		KEY_PAUSE,		-1, -1,						true,		&MissionInterfaceManager::togglePauseKey, 0, -1,
 		// hold-Tab stats panel (F12); appended so saved keys keep their index
-		KEY_TAB,			-1, -1,						false,		&MissionInterfaceManager::showMatchStats, &MissionInterfaceManager::hideMatchStats, IDS_HOTKEY_MATCH_STATS
+		KEY_TAB,			-1, -1,						false,		&MissionInterfaceManager::showMatchStats, &MissionInterfaceManager::hideMatchStats, IDS_HOTKEY_MATCH_STATS,
+		// call in a supply drop at the cursor (new LAN modes, M2 S3)
+		KEY_K,				-1, -1,						true,		&MissionInterfaceManager::callSupply, 0, IDS_HOTKEY_CALL_SUPPLY
 
 };
 
@@ -3070,6 +3073,7 @@ void MissionInterfaceManager::render (void)
 
 	controlGui.render( isPaused() && !isPausedWithoutMenu() );
 
+	coop::DrawResupply( controlGui.getStatsFont() );	// M2 S3 supply crates
 	coop::DrawVersusHud( controlGui.getStatsFont() );	// M7 versus
 	if ( bShowMatchStats )
 		DrawMatchStatsOverlay( controlGui.getStatsFont() );

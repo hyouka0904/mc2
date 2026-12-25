@@ -39,7 +39,7 @@ After the Carver V campaign a pirate alliance took over the mining base. You are
 
 **Optional objectives** (they do not decide the outcome):
 
-- Reach the trapped squad in the northwest base with any unit: every unit's ammo is refilled.
+- Reach the trapped squad in the northwest base with any unit: a supply crate drops there.
 - Destroy the three ammo dumps in the north base.
 
 **Winning and losing**: the extraction wins. Losing all units, or running out of time during the extraction, fails the mission.
@@ -48,7 +48,9 @@ After the Carver V campaign a pirate alliance took over the mining base. You are
 
 - **Supply depot**: once the depot in the mine is captured, select a damaged mech and right-click the depot to send it there for repairs and ammo.
 - **Repair truck**: can be bought during preparation and follows the force.
-- **Optional objective reward**: rescuing the trapped squad refills everyone's ammo.
+- **Optional objective reward**: rescuing the trapped squad drops a supply crate in the northwest base.
+- **Supply drop**: press K to drop a supply crate at the cursor. It costs 2000 resource points (kills earn them), and each player waits 90 seconds before the next one.
+- **Supply crates** show on the map as an amber box with the units it can still refill ("AMMO x4"), and as a dot on the minimap. A unit with three quarters of an ammo type or less that comes next to a crate refills all its ammo; a called-in crate refills 4 units, the objective's crate 8.
 - When a unit has a fifth of its ammo left, the ammo bar in its info window flashes red.
 
 ## Results screen

@@ -14,6 +14,7 @@ gameTacMap.cpp			: Implementation of the gameTacMap component.
 #include"gamecam.h"
 #include"objective.h"
 #include"mission.h"
+#include "coop/resupply_game.h"
 #include"platform_windows.h"
 #include "../res/resource.h"
 extern unsigned char godMode;
@@ -259,6 +260,7 @@ void GameTacMap::render()
 		count++;
 	}
 
+	coop::DrawResupplyOnTacMap( this );	// supply crates (M2 S3)
 	
 	// this is the little viewing rect
 

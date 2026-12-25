@@ -2484,6 +2484,14 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 			if (iAmHost) return;
 			handleVersus(sender, buffer, size);
 			break;
+		case MCMSG_RESUPPLY:
+			if (iAmHost) return;
+			handleResupply(sender, buffer, size);
+			break;
+		case MCMSG_RESUPPLY_CALL:
+			if (!iAmHost) return;
+			handleResupplyCall(sender, buffer, size);
+			break;
 		case MCMSG_WORLD_UPDATE:
 			if (iAmHost) return;
 			NEED(MCMSG_WorldUpdate);

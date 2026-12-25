@@ -24,6 +24,7 @@
 #include"coop/fog.h"
 #include"coop/coopgoals.h"
 #include "coop/versus_game.h"
+#include "coop/resupply_game.h"
 #include"gen/genmap.h"
 #include<vector>
 
@@ -587,6 +588,7 @@ long Mission::update (void)
 			gen::TrackUnits();						// test aid (M4)
 			coop::FogUpdate();						// fog of war (M4 G9)
 			coop::VersusUpdate();					// versus points and bars (M7)
+			coop::ResupplyUpdate();					// supply crates (M2 S3)
 			coop::UpdateGoals();					// escort, salvage, recon (M5)
 			coop::RunMissionUpdate();				// roguelike curses and blessings (M6)
 		}
@@ -2942,6 +2944,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		coop::VersusEnd();
 	}
 	coop::FogBeginMission(missionFile);
+	coop::ResupplyBegin();			// supply crates (M2 S3)
 	coop::GoalsLoad(missionFile);	// escort, salvage, recon (M5)
 
 	loadProgress = 98.0f;

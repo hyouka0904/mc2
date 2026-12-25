@@ -77,15 +77,19 @@ receives the other's drop (NetLoadout), again after the client prepares a
 second time.
 --scenario ammo: as battle, in a co-op room (MC2_GAME_MODE=coop): ammo is
 limited, so the fight uses it up; MC2_COOP_TEST_SUPPLY=60 refills every unit
-60 seconds in (the fight starts at about 50). Both machines must agree on each unit's ammo (once a second
+60 seconds in (the fight starts at about 50), and at 70 each player calls in a
+supply drop at its first unit (MC2_COOP_TEST_CALL_SUPPLY: the host pays the
+resource points and takes half the ammo at 65, the client's call goes through
+MCMSG_RESUPPLY_CALL); the units next to the crates refill. Both machines must agree on each unit's ammo (once a second
 the host sends it) and the refill must show on both.
 --scenario mission: as battle, in a co-op room on the co-op map (coop01):
 the map's enemy force loads on both machines (scaled for two players), the
 host's units charge it, and both machines must agree on the fight. The host
-completes a primary objective every 20 seconds (MC2_COOP_TEST_OBJECTIVES):
-the phases must follow in order, the first reinforcements must set out, and
-both machines must see the players win after the extraction, with the
-co-op result (objectives 5/5, optional 0/2, rating B).
+completes a primary objective every 20 seconds (MC2_COOP_TEST_OBJECTIVES),
+and the resupply objective with the first: the phases must follow in order,
+the first reinforcements must set out, both machines must see the
+resupply crate land in the northwest base and the players win after the
+extraction, with the co-op result (objectives 5/5, optional 1/2, rating A).
 --scenario classic_ammo: as battle in an original-game room, but the host
 unticks Unlimited Ammo in the room. Ammo must run down on both machines,
 whatever the players' own Options say (they default to unlimited ammo).
@@ -893,6 +897,7 @@ def check_coop(host_dir, client_dir):
 
 
 TEST_SUPPLY_S = 60  # mission second of the ammo scenario's refill
+TEST_CALL_S = 70    # ... and of both players' called-in supply drops
 
 def load_ammo(path):
     """Ammo per second and unit (the 9th field of the state file)."""
@@ -910,6 +915,18 @@ def check_ammo(host_dir, client_dir):
     host_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
     if not re.search(r"\[coop\] test supply refilled [1-9]", host_log):
         problems.append("the test supply refilled no unit")
+    # the called-in drops (MC2_COOP_TEST_CALL_SUPPLY): the host's own and the
+    # client's through MCMSG_RESUPPLY_CALL, both shown on the client
+    client_log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
+    for cid in (0, 1):
+        if not re.search(r"\[resupply\] commander %d called a drop at" % cid, host_log):
+            problems.append("the host took no supply drop call of commander %d" % cid)
+    if "[resupply] asked the host for a drop" not in client_log:
+        problems.append("the client did not send its supply drop call")
+    if len(re.findall(r"\[resupply\] crate \d+ \(called\)", client_log)) < 2:
+        problems.append("the client did not see both called-in crates")
+    if not re.search(r"\[resupply\] crate \d+ refilled unit", host_log):
+        problems.append("no unit refilled at a called-in crate")
     h = load_ammo(os.path.join(host_dir, "state.txt"))
     c = load_ammo(os.path.join(client_dir, "state.txt"))
     common = sorted(set(h) & set(c))
@@ -1079,8 +1096,12 @@ def check_mission(host_dir, client_dir):
         if "[net] mission over, winning team 0" not in text:
             problems.append("%s did not see the players win" % what)
         # the results screen's co-op lines (MCMSG_COOP_RESULT on the client)
-        if "[coop] result: success, objectives 5/5, optional 0/2, rating B" not in text:
-            problems.append("%s lacks the co-op result (success, 5/5, 0/2, B)" % what)
+        if "[coop] result: success, objectives 5/5, optional 1/2, rating A" not in text:
+            problems.append("%s lacks the co-op result (success, 5/5, 1/2, A)" % what)
+        # the resupply objective (done with the first step) drops its crate
+        # in the northwest base (ResupplyDropX/Y), shown on both machines
+        if not re.search(r"\[resupply\] crate \d+ \(airdrop\) at \(-4459, 3221\)", text):
+            problems.append("%s did not see the resupply objective's crate" % what)
         # the new-mode results screen: a card for each of the two players
         if "[results] shown: success, 2 players" not in text:
             problems.append("%s did not show the results screen with two players" % what)
@@ -1401,7 +1422,8 @@ def main():
         else:
             env = {"MC2_NET_TEST_CHARGE": "1"}
             if args.scenario == "ammo":
-                env.update({"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_SUPPLY": str(TEST_SUPPLY_S)})
+                env.update({"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_SUPPLY": str(TEST_SUPPLY_S),
+                            "MC2_COOP_TEST_CALL_SUPPLY": str(TEST_CALL_S)})
             if args.scenario == "groupspeed":
                 env = {"MC2_GAME_MODE": "coop", "MC2_TRACK_UNITS": "1"}
             if args.scenario == "mission":
@@ -1520,8 +1542,8 @@ def main():
                     (260, "keydown Tab"), (300, "keyup Tab")))
             else:
                 script += play_mission(3500, args.scenario)
-            client, client_dir = start("client", script, CLIENT_FRAMES, game_dir, out,
-                                       args.renderer, display, {})
+            client, client_dir = start("client", script, CLIENT_FRAMES, game_dir, out, args.renderer, display,
+                                       {"MC2_COOP_TEST_CALL_SUPPLY": str(TEST_CALL_S)} if args.scenario == "ammo" else {})
         if hostlost:
             # a crash, not a goodbye: the client only notices the silence
             state = os.path.join(host_dir, "state.txt")

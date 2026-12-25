@@ -316,6 +316,11 @@ class Builder:
         else:
             out += ["[CoopMission]"]
             for k, v in lay.get("coop", {}).items():
+                if k == "ResupplyDrop":
+                    # where the resupply objective's crate lands (code/coop/resupply_game.cpp)
+                    x, y = self.point(v)
+                    out += ["f ResupplyDropX = %f" % x, "f ResupplyDropY = %f" % y]
+                    continue
                 if isinstance(v, str) and v in [o["id"] for o in lay["objectives"]]:
                     v = self.objective_index(v)
                 t, val = fit_value(v)

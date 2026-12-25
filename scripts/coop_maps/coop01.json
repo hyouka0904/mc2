@@ -73,7 +73,8 @@
  "coop": {
   "ExtractionObjective": "extract",
   "ExtractionTime": 300.0,
-  "ResupplyObjective": "rescue"
+  "ResupplyObjective": "rescue",
+  "ResupplyDrop": "nw"
  },
  "drop_zones": [
   [

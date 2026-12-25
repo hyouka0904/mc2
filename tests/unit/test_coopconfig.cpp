@@ -43,6 +43,7 @@ TEST(fit_values_override_defaults)
 		"b UnlimitedAmmo = TRUE\r\n"
 		"b Airdrops = FALSE\r\n"
 		"f CallSupplyCooldown = 45.5\r\n"
+		"l CallSupplyCost = 1500\r\n"
 		"st ShopPool = \"steiner // not a comment\"\r\n"
 		"st DefaultMap = \"coop01\"\r\n"
 		"l Unknown = 7\r\n"
@@ -59,6 +60,8 @@ TEST(fit_values_override_defaults)
 	CHECK(c.unlimitedAmmo);
 	CHECK(!c.airdrops);
 	CHECK(c.callSupplyCooldown > 45.4f && c.callSupplyCooldown < 45.6f);
+	CHECK_EQ(c.callSupplyCost, 1500);
+	CHECK_EQ(cfg.modes[MODE_VERSUS].callSupplyCost, 2000);
 	CHECK(std::strcmp(c.shopPool, "steiner // not a comment") == 0);
 	CHECK(std::strcmp(c.defaultMap, "coop01") == 0);
 	CHECK(cfg.modes[MODE_VERSUS].defaultMap[0] == '\0');

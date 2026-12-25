@@ -6,6 +6,7 @@
 #include "coop/fog.h"
 #include "coop/run_game.h"
 #include "coop/versus_game.h"
+#include "coop/resupply_game.h"
 #include "gos_env.h"
 #include"mclib.h"
 #include"multplyr.h"
@@ -374,6 +375,52 @@ void MultiPlayer::handleVersus (NETPLAYER sender, const unsigned char* data, int
 	NetVersus msg;
 	memcpy(&msg, data, sizeof(msg));
 	coop::VersusApply(msg);
+}
+
+//---------------------------------------------------------------------------
+// Supply crates (M2 S3): the host's crates and cooldowns; see
+// code/coop/resupply_game.h.
+
+void MultiPlayer::sendResupply (void) {
+
+	if (!iAmHost)
+		return;
+	NetResupply msg;
+	if (coop::ResupplyNext(msg))
+		sendMessage(0, &msg, sizeof(msg), true);
+}
+
+void MultiPlayer::handleResupply (NETPLAYER sender, const unsigned char* data, int size) {
+
+	if ((size < (int)sizeof(NetResupply)) || !mission || !mission->isActive())
+		return;
+	NetResupply msg;
+	memcpy(&msg, data, sizeof(msg));
+	coop::ResupplyApply(msg);
+}
+
+void MultiPlayer::sendResupplyCall (float x, float y) {
+
+	NetResupplyCall msg;
+	memset(&msg, 0, sizeof(msg));
+	msg.type = MCMSG_RESUPPLY_CALL;
+	msg.commanderID = (signed char)commanderID;
+	msg.x = x;
+	msg.y = y;
+	sendMessage(MCGROUP_SERVER, &msg, sizeof(msg), true);
+}
+
+void MultiPlayer::handleResupplyCall (NETPLAYER sender, const unsigned char* data, int size) {
+
+	if ((size < (int)sizeof(NetResupplyCall)) || !mission || !mission->isActive())
+		return;
+	NetResupplyCall msg;
+	memcpy(&msg, data, sizeof(msg));
+	// a player calls for itself only
+	const long cid = findPlayer(sender);
+	if ((cid < 0) || (cid != msg.commanderID))
+		return;
+	coop::ResupplyCall(cid, msg.x, msg.y);
 }
 
 //---------------------------------------------------------------------------

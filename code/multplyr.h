@@ -212,7 +212,9 @@ enum {
 	MCMSG_FOG,							// fog of war: rows of the explored grid (NetFogRows)
 	MCMSG_RUN,							// roguelike modes: the host's run (NetRunState)
 	MCMSG_RUN_MOD,						// roguelike modes: a player buys or fits a mod (NetRunMod)
-	MCMSG_VERSUS						// versus: the host's points and victory bars (NetVersus)
+	MCMSG_VERSUS,						// versus: the host's points and victory bars (NetVersus)
+	MCMSG_RESUPPLY,						// new LAN modes: the host's supply crates and call cooldowns (NetResupply)
+	MCMSG_RESUPPLY_CALL					// new LAN modes: a player calls in a supply drop (NetResupplyCall)
 };
 
 #define	MAXLEN_SESSION_NAME			25
@@ -1813,7 +1815,8 @@ class MultiPlayer {
 
 		long addScoreChunk (long commanderID, long score);
 
-		long addKillLossChunk (long killerCID, long loserCID, bool mech = false);
+		// where: the victim's position (a roguelike enemy may drop a supply crate)
+		long addKillLossChunk (long killerCID, long loserCID, bool mech = false, const Stuff::Vector3D* where = nullptr);
 
 		long addCaptureBuildingChunk (BuildingPtr building, long prevCommanderID, long newCommanderID);
 
@@ -1893,6 +1896,10 @@ class MultiPlayer {
 		void handleFog (NETPLAYER sender, const unsigned char* data, int size);
 		void sendVersus (void);
 		void handleVersus (NETPLAYER sender, const unsigned char* data, int size);
+		void sendResupply (void);
+		void handleResupply (NETPLAYER sender, const unsigned char* data, int size);
+		void sendResupplyCall (float x, float y);
+		void handleResupplyCall (NETPLAYER sender, const unsigned char* data, int size);
 		void sendRunState (bool force);
 		void reportRunLevel (bool success, int optionalDone);
 		void runPlayerName (long commanderID, char* out, int size);

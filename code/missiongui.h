@@ -60,7 +60,7 @@ extern UserHeapPtr guiHeap;
 void *gMalloc (long size);
 void gFree (void *me);
 
-#define MAX_COMMAND 108
+#define MAX_COMMAND 109
 //--------------------------------------------------------------------------------------
 // MC2_DEBUG_KEYS=1 turns on the debug and cheat keys (missionguikeys.cpp)
 extern bool DebugKeysEnabled;
@@ -362,6 +362,7 @@ public:
 		int switchTab();
 		int reverseSwitchTab();
 		int showMatchStats();
+		int callSupply();	// new LAN modes: a supply drop at the cursor (code/coop/resupply_game.h)
 		int hideMatchStats();
 
 		int drawTerrain();

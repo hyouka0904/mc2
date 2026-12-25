@@ -39,6 +39,7 @@ struct ModeConfig {
 	bool	callSupply;
 	bool	salvageAmmo;
 	float	callSupplyCooldown;	// seconds
+	int		callSupplyCost;		// resource points a called-in drop costs
 	char	shopPool[32];
 	char	defaultMap[32];		// M3: the map a new room of this mode starts with ("" = none)
 };

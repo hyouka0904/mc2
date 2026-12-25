@@ -252,6 +252,8 @@ set(SOURCES
     "code/coop/synergy.cpp"
     "code/coop/versus.cpp"
     "code/coop/versus_game.cpp"
+    "code/coop/resupply.cpp"
+    "code/coop/resupply_game.cpp"
     "code/coop/runmods.cpp"
     "code/coop/foggrid.cpp"
     "code/mc2movie.cpp"

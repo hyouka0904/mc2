@@ -20,6 +20,7 @@
 
 #include"coop/coopmission.h"
 #include "coop/versus_game.h"
+#include "coop/resupply_game.h"
 
 #ifndef MULTPLYR_H
 #include"multplyr.h"
@@ -493,7 +494,7 @@ long MultiPlayer::addScoreChunk (long commanderID, long score) {
 
 //---------------------------------------------------------------------------
 
-long MultiPlayer::addKillLossChunk (long killerCID, long loserCID, bool mech) {
+long MultiPlayer::addKillLossChunk (long killerCID, long loserCID, bool mech, const Stuff::Vector3D* where) {
 
 	// The host keeps the tallies; they travel in every mover update. After
 	// the end they are final (the clients got them with END_MISSION) while
@@ -520,6 +521,7 @@ long MultiPlayer::addKillLossChunk (long killerCID, long loserCID, bool mech) {
 					playerInfo[killerCID].resourcePoints);
 		}
 	}
+	coop::ResupplyOnKill(killerCID, loserCID, where);	// roguelike salvage crates (M2 S3)
 	return(0);
 }
 
@@ -1732,6 +1734,7 @@ long MultiPlayer::updateServer (void) {
 	if (IsNewGameMode(missionSettings)) {
 		sendObjectives();
 		sendVersus();
+		sendResupply();
 	}
 	return(MPLAYER_NO_ERR);
 }

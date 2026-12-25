@@ -22,6 +22,7 @@
 #  unit_synergy       roguelike synergy tags: data/coop/synergy.csv, steps, bonuses (M6 R4)
 #  unit_runmods       roguelike mods: data/coop/mods.csv, shop offers, unlock and install fees (M6 R5)
 #  unit_versus        two-player versus: capture points, victory bars, data/coop/pvp.fit (M7)
+#  unit_resupply      supply crates: pickup, charges, call cooldown and cost, salvage (M2 S3)
 #  translations       every language pack: language.ini, names, placeholders, file names
 #  unit_l10n_mark     MC2_L10N_MARK: which texts count as untranslated
 #  unit_language      languages as data: language.ini, installed packs, settings
@@ -235,6 +236,10 @@ mc2_add_unit_test(unit_versus
     SOURCES unit/test_versus.cpp ${CMAKE_SOURCE_DIR}/code/coop/versus.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/code/coop)
 target_compile_definitions(unit_versus PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
+mc2_add_unit_test(unit_resupply
+    SOURCES unit/test_resupply.cpp ${CMAKE_SOURCE_DIR}/code/coop/resupply.cpp
+    INCLUDES ${CMAKE_SOURCE_DIR}/code/coop)
 
 mc2_add_unit_test(unit_mods
     SOURCES unit/test_mods.cpp

@@ -54,8 +54,9 @@ inline bool EnemyPartLoads(long tier, int players) {
 //   ExtractionObjective, ExtractionTime  the extraction must succeed within
 //                                        ExtractionTime seconds of becoming
 //                                        active, or the mission is lost
-//   ResupplyObjective                    completing it refills every
-//                                        player unit's ammo (host)
+//   ResupplyObjective                    completing it drops a supply crate
+//   ResupplyDropX, ResupplyDropY         where (default: among the players'
+//                                        units; code/coop/resupply_game.h)
 // Load at mission start (Reset when the map has none).
 void CoopMissionLoad(FitIniFile* missionFile);
 void CoopMissionReset();
