@@ -13,11 +13,13 @@
 #include "logisticsdata.h"
 #include "gamesound.h"
 #include "coop/coopconfig.h"
+#include "coop/gamerules.h"
 #include "coop/run_game.h"
 #include "coop/synergy.h"
 #include "coop/runmods.h"
 #include "gen/mapgen.h"
 #include "gos_env.h"
+#include "gos_script.h"
 #include <SDL3/SDL.h>
 #include "mploadmap.h"
 
@@ -50,27 +52,147 @@ void MPParameterScreen::renderTeamDrops(int playerCount)
         snprintf(text, sizeof(text), format, players[i].name, (int)drop->numMechs, drop->dropWeight, drop->budgetLeft);
         font.render(text, left, y, right - left, line, players[i].ready ? 0xff00ff00 : 0xffffffff, false, 0);
         y += line;
-        // the 'Mechs and their pilots, as many as fit on one line
-        EString mechs;
-        for (int m = 0; m < drop->numMechs; ++m)
+        // the 'Mechs and their pilots, as many as fit on one line; each
+        // name opens its loadout (renderLoadoutView)
+        if (drop->numMechs && y + line <= bottom)
         {
-            if (m)
-                mechs += ", ";
-            mechs += drop->mechs[m].variantName;
-            if (drop->mechs[m].pilotName[0])
+            const long mx = userInput->getMouseX(), my = userInput->getMouseY();
+            int x = left + 16;
+            for (int m = 0; m < drop->numMechs; ++m)
             {
-                mechs += " (";
-                mechs += drop->mechs[m].pilotName;
-                mechs += ")";
+                char part[128];
+                snprintf(part, sizeof(part), drop->mechs[m].pilotName[0] ? "%s (%s)%s" : "%s%.0s%s",
+                    drop->mechs[m].variantName, drop->mechs[m].pilotName, m + 1 < drop->numMechs ? ", " : "");
+                const int w = (int)font.width(part);
+                if (x + w > right)
+                    break;
+                const int nameW = (int)font.width(drop->mechs[m].variantName);
+                const GUI_RECT r = {x, y, x + nameW, y + line};
+                const bool hover = mx >= r.left && mx < r.right && my >= r.top && my < r.bottom;
+                font.render(part, x, y, w + 2, line, hover ? 0xffffffff : 0xff9a9a9a, false, 0);
+                if (dropHitCount < (int)(sizeof(dropHits) / sizeof(dropHits[0])))
+                {
+                    dropHits[dropHitCount++] = DropHit{r, players[i].commanderID, m};
+                    // test scripts click it by id (5000 + commander * 16 + mech)
+                    gos_ScriptNoteButton(5000 + players[i].commanderID * 16 + m, (float)r.left, (float)r.top,
+                        (float)r.right, (float)r.bottom);
+                }
+                x += w;
             }
-        }
-        if (mechs.Length() && y + line <= bottom)
-        {
-            font.render(mechs, left + 16, y, right - left - 16, line, 0xff9a9a9a, false, 0);
             y += line;
         }
         y += 4;
     }
+    if (dropHitCount && y + line <= bottom)
+    {
+        cLoadString(IDS_COOP_LOADOUT_VIEW_HINT, text, sizeof(text) - 1);
+        font.render(text, left, y, right - left, line, 0xff6a6a6a, false, 0);
+    }
+}
+
+// M2 S2: one 'Mech of a drop, read only: chassis, tonnage, cost and every
+// component, over the player list.
+void MPParameterScreen::renderLoadoutView()
+{
+    const NetLoadout* drop = viewCommander >= 0 ? MPlayer->getLoadout(viewCommander) : nullptr;
+    if (!drop || viewMech < 0 || viewMech >= drop->numMechs)
+    {
+        viewCommander = -1;
+        return;
+    }
+    const NetLoadoutMech& mech = drop->mechs[viewMech];
+    aFont& font = textObjects[11].font;
+    const int line = (int)font.height() + 2;
+    // the same component once, with how many there are
+    int ids[NET_LOADOUT_MAX_COMPONENTS], counts[NET_LOADOUT_MAX_COMPONENTS], kinds = 0;
+    for (int c = 0; c < mech.numComponents && c < NET_LOADOUT_MAX_COMPONENTS; ++c)
+    {
+        int k = 0;
+        while (k < kinds && ids[k] != mech.components[c])
+            ++k;
+        if (k == kinds)
+        {
+            ids[kinds] = mech.components[c];
+            counts[kinds++] = 0;
+        }
+        ++counts[k];
+    }
+    const int rows = (kinds + 1) / 2;
+    const GUI_RECT box = {30, 96, 485, std::min(410, 96 + 12 + line * (rows + 4) + 12)};
+    drawRect(box, 0xff000000);
+    drawEmptyRect(box, 0xffc66600, 0xffc66600);
+    const char* owner = "";
+    long count = 0;
+    const MC2Player* players = MPlayer->getPlayers(count);
+    for (long i = 0; i < count; ++i)
+        if (players[i].commanderID == viewCommander)
+            owner = players[i].name;
+    char format[256], text[512], chassis[128] = "";
+    cLoadString(IDS_COOP_LOADOUT_VIEW_TITLE, format, sizeof(format) - 1);
+    snprintf(text, sizeof(text), format, owner, mech.variantName);
+    const int left = box.left + 10, width = box.right - box.left - 20;
+    int y = box.top + 8;
+    font.render(text, left, y, width, line, 0xffc66600, false, 0);
+    y += line;
+    if (mech.chassisNameID)
+        cLoadString(mech.chassisNameID, chassis, sizeof(chassis) - 1);
+    cLoadString(IDS_COOP_LOADOUT_VIEW_INFO, format, sizeof(format) - 1);
+    snprintf(text, sizeof(text), format, chassis, (int)mech.tonnage, mech.cost);
+    font.render(text, left, y, width, line, 0xffffffff, false, 0);
+    y += line + 4;
+    // the components in two columns
+    cLoadString(IDS_COOP_LOADOUT_VIEW_COUNT, format, sizeof(format) - 1);
+    for (int c = 0; c < kinds && y + line * ((c % 2) ? 0 : 1) <= box.bottom - line - 8; ++c)
+    {
+        const LogisticsComponent* comp = LogisticsData::instance ? LogisticsData::instance->getComponent(ids[c]) : nullptr;
+        const char* name = comp ? comp->getName() : "?";
+        if (counts[c] > 1)
+            snprintf(text, sizeof(text), format, name, counts[c]);
+        else
+            snprintf(text, sizeof(text), "%s", name);
+        const int col = c % 2;
+        font.render(text, left + col * (width / 2), y, width / 2 - 4, line, 0xff9a9a9a, false, 0);
+        if (col == 1 || c + 1 == kinds)
+            y += line;
+    }
+    cLoadString(IDS_COOP_LOADOUT_VIEW_CLOSE, text, sizeof(text) - 1);
+    font.render(text, left, box.bottom - line - 6, width, line, 0xff6a6a6a, false, 0);
+}
+
+bool MPParameterScreen::updateLoadoutView()
+{
+    if (!coop::NewModeRoom())
+    {
+        viewCommander = -1;
+        return false;
+    }
+    const bool click = userInput->isLeftClick();
+    if (viewCommander >= 0)
+    {
+        if (click || gos_GetKeyStatus(KEY_ESCAPE) == KEY_RELEASED)
+        {
+            viewCommander = -1;
+            soundSystem->playDigitalSample(LOG_SELECT);
+        }
+        return true;	// nothing under the view gets the input
+    }
+    if (!click)
+        return false;
+    const long x = userInput->getMouseX(), y = userInput->getMouseY();
+    for (int i = 0; i < dropHitCount; ++i)
+    {
+        const GUI_RECT& r = dropHits[i].rect;
+        if (x < r.left || x >= r.right || y < r.top || y >= r.bottom)
+            continue;
+        viewCommander = dropHits[i].commander;
+        viewMech = dropHits[i].mech;
+        soundSystem->playDigitalSample(LOG_SELECT);
+        const NetLoadout* drop = MPlayer->getLoadout(viewCommander);
+        fprintf(stderr, "[room] loadout view: commander %ld mech %d (%s, %d components)\n", viewCommander, viewMech,
+            drop ? drop->mechs[viewMech].variantName : "?", drop ? (int)drop->mechs[viewMech].numComponents : 0);
+        return true;
+    }
+    return false;
 }
 
 // F13: the room's game mode is the heading its map has in the map list.

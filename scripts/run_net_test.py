@@ -140,6 +140,7 @@ MAP_INFO_ID = 121             # room: Map Info
 MAP_INFO_CLOSE_ID = 7         # Map Info dialog: Close
 RP_UP_ID = 204                # room: resource points up arrow
 UNLIMITED_AMMO_ID = 216       # room: Unlimited Ammo check box (host)
+LOADOUT_VIEW_ID = 5000  # room, new modes: commander 0's first 'Mech in the team's drops (mproommode.cpp)
 FOG_OF_WAR_ID = 223  # code/mpparameterscreen.cpp MP_FOG_OF_WAR (M4 G9: the original maps' option)
 TUTORIAL_BUTTON_ID = 1000303  # room (new modes): Tutorial
 TUTORIAL_YES_ID = 1000300     # new modes' tutorial question: Yes
@@ -886,6 +887,8 @@ def check_coop(host_dir, client_dir):
     got = re.findall(r"\[coop\] loadout of commander 0: (\d+) mechs", client_log)
     if not got or int(got[-1]) < 1:
         problems.append("client never received the host's drop")
+    if not re.search(r"\[room\] loadout view: commander 0 mech 0 \(.+, [1-9]\d* components\)", client_log):
+        problems.append("the client could not open the host's 'Mech from the team's drops")
     return problems
 
 
@@ -1476,13 +1479,17 @@ def main():
             client, client_dir = start("client", script, 10500, game_dir, out, args.renderer, display, {},
                                        captures="1960,2060,3500,3900")
         elif logistics:
-            script = (join_room_script() + prepare_mech(2200) +
-                      button(3850, PREPARE_ID) + button(4200, BACK_ID) +
+            script = join_room_script() + prepare_mech(2200)
+            if coop:
+                # open the host's 'Mech from the team's drops (read only), close it with Esc
+                script += (wait(3500, "[coop] loadout of commander 0: 1 mechs") + button(3550, LOADOUT_VIEW_ID) +
+                           ["3700 key Escape"])
+            script += (button(3850, PREPARE_ID) + button(4200, BACK_ID) +
                       button(4700, PREPARE_ID) + button(5000, NEXT_ID) +
-                      button(5300, NEXT_ID) + button(5600, NEXT_ID) + play_mission(5700, args.scenario))
+                       button(5300, NEXT_ID) + button(5600, NEXT_ID) + play_mission(5700, args.scenario))
             # the host starts once the client is ready again after the last Next
             client, client_dir = start("client", script, 10500, game_dir, out, args.renderer, display, {},
-                                       captures="2180,3650,4490,5500,5900")
+                                       captures="2180,3600,3650,4490,5500,5900")
         elif args.scenario == "groupspeed":
             # once the mission runs: select both mechs, run
             script = (join_room_script() + prepare_two_mechs(2200) +

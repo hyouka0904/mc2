@@ -458,9 +458,12 @@ void MPParameterScreen::render(int xOffset, int yOffset )
 		if ( pFocus )
 			pFocus->render();
 
+		dropHitCount = 0;
 		if ( coop::NewModeRoom() && !dialogUp )
 		{
 			renderTeamDrops( playerCount );
+			if ( viewCommander >= 0 )
+				renderLoadoutView();
 			tutorial.renderButton( !tutorial.active() && !MPlayer->missionSettings.inProgress );
 		}
 
@@ -1474,6 +1477,8 @@ void MPParameterScreen::update()
 	}
 	else
 	{	
+		if ( !tutorialInput && updateLoadoutView() )
+			return;	// M2 S2: a teammate's loadout is open, or a click opened it
 		if ( !tutorialInput && updateModeSelector() )
 			return;	// F13: the mode list takes the mouse while open
 		if ( !tutorialInput && updateRunPanel() )

@@ -225,6 +225,14 @@ private:
     char modeKeyMap[64] = "";   // the map currentModeKey() last read
     long modeKeyCached = 0;
     void renderTeamDrops(int playerCount);
+    // M2 S2: a teammate's 'Mech, read only (click its name in the drops)
+    struct DropHit { GUI_RECT rect; long commander; int mech; };
+    DropHit dropHits[48] = {};
+    int dropHitCount = 0;
+    long viewCommander = -1;
+    int viewMech = -1;
+    void renderLoadoutView();
+    bool updateLoadoutView();       // true: the view took the input
     // M6: a roguelike room's run: level, curses, the last run and, when one
     // is due, the three curses the host picks from.
     int renderRunPanel(int y, int left, int right);

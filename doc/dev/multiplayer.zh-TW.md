@@ -45,6 +45,7 @@
 - `scripts/run_net_test.py game --scenario coop`：同 logistics，但在 coop 房間。兩人都拿到兩人份預算（`data/coop/budget.csv`），也都收到對方的出戰配置（`NetLoadout`，顯示在玩家列表下方），客端重新整備後再收到一次。
 - `scripts/run_net_test.py game --scenario ammo`：同 battle，但在 coop 房間。彈藥有限，交火會消耗，`MC2_COOP_TEST_SUPPLY=60` 把所有單位補滿，客端彈藥跟著主機（`MCMSG_AMMO_UPDATE` 每秒一次；新模式下客端不自己扣彈）。
 - `--net-lag 毫秒 --net-loss 百分比`（任何情境，T2）：每個遊戲送出的聯機訊息都先壓住這麼久（`MC2_NET_SIM_LAG_MS`，依序放出），收到的封包丟掉這個比例（`MC2_NET_SIM_LOSS`；可靠訊息 ENet 會重送）。`run_e2e.py` 把 `battle`、`coop`、`reconnect` 用 100 ms／3% 再跑一次（`net-<s>-lossy`，`LOSSY_SCENARIOS`）。
+- `--scenario coop` 也讓客端在房間的全隊配置裡打開房主的機甲（唯讀配裝視窗，按鈕 id 5000＝指揮官 0 的第一台），再按 Esc 關掉。
 - `scripts/run_net_test.py game --scenario classic_ammo`：原版房間由房主取消「無限彈藥」，雖然雙方選項畫面都開著無限彈藥（那個選項只管戰役和單人任務），兩邊彈藥都要會減少。房主也勾「戰爭迷霧」（M4 G9，原版房間左下框裡的勾選框，`MissionSettings.fogOfWar`），兩台都要記下 `[fog] on`。
 - `scripts/run_net_test.py game --scenario tutorial`：coop 房間的教學（`code/mptutorial.h`、`data/tutorial/coop.fit`），一個人分三次執行：進房間時的詢問、按「是」、用 Enter 和點擊翻頁、Esc 跳過、房間的「教學」按鈕重新開始；接著按「不再提示」，`options.cfg` 要記下 `ModeTutorialsOff`，重開遊戲後不再詢問。其他情境一開始就關掉詢問（`ModeTutorialsOff = 1022`：所有模式、M5 任務和 M7 對戰地圖），以免擋住房間。第四次在生成的護送地圖開合作房間：出現護送任務自己的四張卡（`data/tutorial/escort.fit`，M5 K4）。
 - 新模式的目標只由主機判定（`MultiPlayer::sendObjectives`，`MCMSG_OBJECTIVES`，有目標的每一隊各送一份，每次變動和每 5 秒送一次；對戰時每方收到自己的）；客戶端的 `CObjective::hostDecides` 讓它不自己判定（客戶端的世界比主機慢一點，以前會晚好幾分鐘才完成目標），`ApplyHostStatus` 照主機結果播音效、執行動作。原版房間仍各機器自己判定。
