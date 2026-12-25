@@ -194,6 +194,9 @@ class MasterComponent {
 		
 		void init (void) {
 			masterID = -1;
+			// a table row with an unknown form returns before setting it
+			// (initEXCEL); code that walks the whole list reads it
+			form = COMPONENT_FORM_SIMPLE;
 			disableLevel = 1;
 			name[0] = '\0';
 			abbreviation[0] = '\0';
