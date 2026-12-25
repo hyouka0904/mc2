@@ -38,6 +38,8 @@ struct ResupplyState {
 	Crate crates[kMaxCrates];
 	float readyAt[kResupplyPlayers] = {};	// mission second a player may call again
 	unsigned salvageSeed = 1;
+	unsigned added[kMaxCrates] = {};	// order the crates came (host only; not sent)
+	unsigned nextAdded = 1;
 };
 
 void ResupplyReset(ResupplyState& s);

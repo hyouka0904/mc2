@@ -33,11 +33,14 @@ int AddCrate(ResupplyState& s, float x, float y, int team, int kind)
 		if (s.crates[i].team < 0)
 			slot = i;
 	if (slot < 0) {
-		// all used: the oldest goes (slot 0), the rest move down
+		// all used: the oldest goes, in its own slot (the others keep theirs,
+		// so no machine shows them again)
+		slot = 0;
 		for (int i = 1; i < kMaxCrates; i++)
-			s.crates[i - 1] = s.crates[i];
-		slot = kMaxCrates - 1;
+			if (s.added[i] < s.added[slot])
+				slot = i;
 	}
+	s.added[slot] = s.nextAdded++;
 	Crate& c = s.crates[slot];
 	c.x = x;
 	c.y = y;

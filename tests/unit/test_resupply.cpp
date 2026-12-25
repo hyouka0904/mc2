@@ -45,10 +45,14 @@ TEST(full_list_drops_the_oldest)
 		AddCrate(s, (float)i * 1000.0f, 0.0f, 0, CRATE_SALVAGE);
 	CHECK_EQ(CrateCount(s), kMaxCrates);
 	const int slot = AddCrate(s, -5000.0f, 0.0f, 0, CRATE_CALLED);
-	CHECK_EQ(slot, kMaxCrates - 1);
+	CHECK_EQ(slot, 0);						// the first one went, in its place
 	CHECK_EQ(CrateCount(s), kMaxCrates);
-	CHECK(s.crates[0].x == 1000.0f);		// the first one went
+	CHECK(s.crates[1].x == 1000.0f);		// the others keep their slots
 	CHECK(s.crates[slot].x == -5000.0f);
+	// a crate used up in the middle, then refilled: it is the newest now
+	UseCharge(s, 5);
+	CHECK_EQ(AddCrate(s, 1.0f, 0.0f, 0, CRATE_SALVAGE), 5);
+	CHECK_EQ(AddCrate(s, 2.0f, 0.0f, 0, CRATE_SALVAGE), 1);	// then the oldest left
 }
 
 TEST(call_cooldown_and_points)
