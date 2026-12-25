@@ -740,7 +740,7 @@ FLOWS["update_notice"] = {
 
 # The same notice in a tar.gz install: Download, the package is checked
 # against SHA256SUMS.txt, Install replaces the files and would restart the
-# game (MC2_TEST_NO_RELAUNCH)
+# game (MC2_TEST_NO_RELAUNCH); a campaign save is still there afterwards
 DIALOG_YES_LEFT = (474, 394)
 
 
@@ -769,6 +769,9 @@ FLOWS["update_install"] = {
     "expect": ["[update] dialog 1: yes", "[update] dialog 2 for 9.9.9", "[update] dialog 2: yes",
                "update: installing", "restart: would start"],
     "expect_install": installed_update,
+    # the player's saves live in the user folder: an update leaves them alone
+    "seed_dir": "*/After_Mission_mc2_01.fit",
+    "expect_files": ["savegame/After_Mission_mc2_01.fit"],
 }
 
 # A package that does not match SHA256SUMS.txt: the failure dialog, and
