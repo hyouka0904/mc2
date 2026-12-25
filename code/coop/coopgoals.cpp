@@ -12,11 +12,14 @@
 #include "warrior.h"
 #include "controlgui.h"
 #include "objective.h"
+#include "bldng.h"
+#include "ablenv.h"
 #include "../res/resource.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <vector>
 
 extern float scenarioTime;
@@ -75,9 +78,46 @@ struct Recon {
 	float lastWarning = -1.0f;
 };
 
+const int kMaxWaves = 16;
+const int kMaxProtect = 8;
+
+// M6 R8: waves. Wave w leaves when the host sets flag wave<w> (objective
+// WaveObjective<w> completes everywhere); once its units are gone the host
+// sets cleared<w> and counts the break down to the next.
+struct Waves {
+	bool on = false;
+	int count = 0;
+	float first = 45.0f, pause = 30.0f, limit = 240.0f;
+	int sendObjective[kMaxWaves];
+	int clearedObjective[kMaxWaves];
+	// host
+	int current = 0;			// the wave being fought or waited for
+	bool fighting = false;
+	float nextAt = -1.0f;		// break: when the current wave leaves
+	float sentAt = 0.0f;
+	bool done = false;
+	// every machine: what was announced
+	int seenSent = 0, seenCleared = 0;
+	float breakEndsAt = -1.0f;
+	bool warned = false;
+};
+
+struct Protect {
+	bool on = false;
+	int needed = 0;
+	int buildings = 0;
+	Stuff::Vector3D at[kMaxProtect];
+	std::vector<BuildingPtr> found;
+	bool looked = false;
+	int lastAlive = -1;
+	bool failed = false;
+};
+
 Escort escort;
 Salvage salvage;
 Recon recon;
+Waves waves;
+Protect protect;
 float nextStep = 0.0f;
 
 bool IsHost() { return !MPlayer || MPlayer->isServer(); }
@@ -379,6 +419,161 @@ void CheckRecon()
 	}
 }
 
+// --- waves (M6 R8) ---------------------------------------------------------------------
+
+CObjective* HomeObjective(int index)
+{
+	if (index < 0 || !Team::home)
+		return nullptr;
+	int n = 0;
+	for (CObjectives::EIterator it = Team::home->objectives.Begin(); !it.IsDone(); it++, n++)
+		if (n == index)
+			return *it;
+	return nullptr;
+}
+
+bool ObjectiveDone(int index)
+{
+	CObjective* o = HomeObjective(index);
+	return o && o->Status() == OS_SUCCESSFUL;
+}
+
+// The CoopWave units sent by objective `trigger` that still fight.
+int WaveAlive(int trigger)
+{
+	int alive = 0;
+	ForMovers([&](MoverPtr m) {
+		if (!Alive(m) || (m->getTeamId() != kEnemyTeam) || !m->getPilot())
+			return;
+		ABLModulePtr brain = m->getPilot()->getBrain();
+		if (!brain || !brain->getFileName() || !strstr(brain->getFileName(), "coopwave"))
+			return;
+		char name[] = "trigger";
+		alive += brain->getStaticInteger(name) == trigger;
+	});
+	return alive;
+}
+
+void SendWave()
+{
+	char flag[16];
+	snprintf(flag, sizeof(flag), "wave%d", waves.current);
+	SetFlag(flag);
+	waves.fighting = true;
+	waves.sentAt = scenarioTime;
+	fprintf(stderr, "[coop] waves: wave %d of %d sent, %d units\n", waves.current + 1, waves.count,
+			WaveAlive(waves.sendObjective[waves.current]));
+}
+
+void RunWaves()
+{
+	if (waves.done)
+		return;
+	if (!waves.fighting) {
+		if (waves.nextAt < 0.0f)
+			waves.nextAt = waves.first;
+		if (scenarioTime >= waves.nextAt)
+			SendWave();
+		return;
+	}
+	// give the brains a moment to see their trigger before counting
+	if (scenarioTime - waves.sentAt < 2.0f)
+		return;
+	const int alive = WaveAlive(waves.sendObjective[waves.current]);
+	const bool timeout = scenarioTime - waves.sentAt >= waves.limit;
+	if (alive > 0 && !timeout)
+		return;
+	char flag[16];
+	snprintf(flag, sizeof(flag), "cleared%d", waves.current);
+	SetFlag(flag);
+	fprintf(stderr, "[coop] waves: wave %d of %d %s at %.0f s\n", waves.current + 1, waves.count,
+			alive > 0 ? "timed out" : "beaten", scenarioTime);
+	waves.fighting = false;
+	waves.current++;
+	if (waves.current >= waves.count) {
+		waves.done = true;
+		SetFlag("waves_done");
+		return;
+	}
+	waves.nextAt = scenarioTime + waves.pause;
+}
+
+// every machine: from the objectives the host completes
+void AnnounceWaves()
+{
+	while (waves.seenSent < waves.count && ObjectiveDone(waves.sendObjective[waves.seenSent])) {
+		waves.seenSent++;
+		waves.breakEndsAt = -1.0f;
+		Say(IDS_COOP_WAVE_COMING, waves.seenSent, waves.count);
+	}
+	while (waves.seenCleared < waves.seenSent && ObjectiveDone(waves.clearedObjective[waves.seenCleared])) {
+		waves.seenCleared++;
+		if (waves.seenCleared >= waves.count)
+			Say(IDS_COOP_WAVES_DONE, 0, 0);
+		else {
+			Say(IDS_COOP_WAVE_BEATEN, waves.seenCleared, (int)(waves.pause + 0.5f));
+			waves.breakEndsAt = scenarioTime + waves.pause;
+			waves.warned = false;
+		}
+	}
+	if (waves.breakEndsAt > 0.0f && !waves.warned && waves.breakEndsAt - scenarioTime <= 10.0f) {
+		waves.warned = true;
+		Say(IDS_COOP_WAVE_SOON, (int)(waves.breakEndsAt - scenarioTime + 0.5f), 0);
+	}
+}
+
+// --- protected targets (M6 R8) ---------------------------------------------------------
+
+void FindProtected()
+{
+	if (!ObjectManager)
+		return;
+	for (int i = 0; i < protect.buildings; i++) {
+		BuildingPtr best = nullptr;
+		float bestDist = 60.0f;
+		for (long b = 0; b < ObjectManager->getNumBuildings(); b++) {
+			BuildingPtr bp = ObjectManager->getBuilding(b);
+			if (!bp)
+				continue;
+			const float d = Dist(bp->getPosition(), protect.at[i]);
+			if (d < bestDist) {
+				bestDist = d;
+				best = bp;
+			}
+		}
+		if (best)
+			protect.found.push_back(best);
+	}
+	fprintf(stderr, "[coop] protect: %d of %d buildings found, %d targets must stand\n",
+			(int)protect.found.size(), protect.buildings, protect.needed);
+}
+
+int ProtectedAlive()
+{
+	int alive = 0;
+	for (BuildingPtr b : protect.found)
+		alive += b && !b->isDestroyed();
+	alive += (int)Convoy().size();
+	return alive;
+}
+
+void WatchProtected()
+{
+	if (!protect.looked) {
+		protect.looked = true;
+		FindProtected();
+	}
+	const int alive = ProtectedAlive();
+	if (protect.lastAlive >= 0 && alive < protect.lastAlive)
+		Say(IDS_COOP_PROTECT_LOST, alive, protect.needed);
+	protect.lastAlive = alive;
+	if (IsHost() && !protect.failed && alive < protect.needed && !waves.done) {
+		protect.failed = true;
+		fprintf(stderr, "[coop] protect: lost, %d left (needed %d)\n", alive, protect.needed);
+		SetFlag("protect_lost");
+	}
+}
+
 } // namespace
 
 void GoalsReset()
@@ -386,6 +581,8 @@ void GoalsReset()
 	escort = Escort();
 	salvage = Salvage();
 	recon = Recon();
+	waves = Waves();
+	protect = Protect();
 	nextStep = 0.0f;
 }
 
@@ -425,16 +622,52 @@ void GoalsLoad(FitIniFile* f)
 		f->readIdFloat("ReconTime", recon.limit);
 		fprintf(stderr, "[coop] recon: map %d permille within %.0f s\n", recon.permille, recon.limit);
 	}
+	if (f->seekBlock("CoopMission") == NO_ERR && (f->readIdLong("WaveCount", n) == NO_ERR) && (n > 0)) {
+		waves.count = (int)std::min<long>(n, kMaxWaves);
+		f->readIdFloat("WaveFirst", waves.first);
+		f->readIdFloat("WaveBreak", waves.pause);
+		f->readIdFloat("WaveLimit", waves.limit);
+		waves.on = true;
+		for (int w = 0; w < waves.count; w++) {
+			char k[32];
+			long v = -1;
+			snprintf(k, sizeof(k), "WaveObjective%d", w);
+			waves.on = waves.on && f->readIdLong(k, v) == NO_ERR;
+			waves.sendObjective[w] = (int)v;
+			v = -1;
+			snprintf(k, sizeof(k), "ClearedObjective%d", w);
+			waves.on = waves.on && f->readIdLong(k, v) == NO_ERR;
+			waves.clearedObjective[w] = (int)v;
+		}
+		fprintf(stderr, "[coop] waves: %d, first after %.0f s, %.0f s apart\n", waves.count, waves.first, waves.pause);
+	}
+	if (f->seekBlock("CoopMission") == NO_ERR && (f->readIdLong("ProtectNeeded", n) == NO_ERR) && (n > 0)) {
+		protect.on = true;
+		protect.needed = (int)n;
+		long b = 0;
+		f->readIdLong("ProtectBuildings", b);
+		protect.buildings = (int)std::min<long>(std::max<long>(b, 0), kMaxProtect);
+		for (int i = 0; i < protect.buildings; i++) {
+			char kx[32], ky[32];
+			snprintf(kx, sizeof(kx), "ProtectX%d", i);
+			snprintf(ky, sizeof(ky), "ProtectY%d", i);
+			protect.at[i] = Stuff::Vector3D(0.0f, 0.0f, 0.0f);
+			f->readIdFloat(kx, protect.at[i].x);
+			f->readIdFloat(ky, protect.at[i].y);
+		}
+	}
 }
 
 void UpdateGoals()
 {
-	if (!escort.on && !salvage.on && !recon.on)
+	if (!escort.on && !salvage.on && !recon.on && !waves.on && !protect.on)
 		return;
 	if (escort.on)
 		AnnounceConvoy(Convoy());
 	if (recon.on)
 		AnnounceRecon();
+	if (waves.on)
+		AnnounceWaves();
 	if (!IsHost() || (scenarioTime < nextStep))
 		return;
 	nextStep = scenarioTime + kStep;
@@ -448,11 +681,25 @@ void UpdateGoals()
 		RecoverWrecks();
 	if (recon.on)
 		CheckRecon();
+	if (waves.on)
+		RunWaves();
+	if (protect.on)
+		WatchProtected();
 }
 
 bool GoalsFailed()
 {
-	return escort.failed || recon.failed;
+	return escort.failed || recon.failed || protect.failed;
+}
+
+int GoalsWave()
+{
+	return waves.on ? waves.seenSent : -1;
+}
+
+int GoalsProtected()
+{
+	return protect.on ? protect.lastAlive : -1;
 }
 
 int GoalsSalvaged() { return salvage.count; }

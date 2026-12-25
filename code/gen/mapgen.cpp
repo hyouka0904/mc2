@@ -785,7 +785,8 @@ struct Builder {
 		if (hasExtract)
 			Take(taken, m.extract, 10);
 
-		const int budget = EnemyBudget(level);
+		// R8: the roguelike defense fights its waves one after another, so it gets more of them
+		const int budget = EnemyBudget(level) * (spec.mode == MAP_DEFENSE && spec.rogue ? 2 : 1);
 		const int waves = ReinforcementWaves(level);
 		int guardShare = spec.mode == MAP_ASSAULT ? 70 : 30;
 		if (spec.mode == MAP_ESCORT)
@@ -794,6 +795,8 @@ struct Builder {
 			guardShare = 60;
 		else if (spec.mode == MAP_RECON)
 			guardShare = 50;
+		else if (spec.mode == MAP_DEFENSE && spec.rogue)
+			guardShare = 15;	// R8: nearly everything comes in waves
 
 		// G5: objectives first (the waves need their indices)
 		if (spec.mode == MAP_ASSAULT)
@@ -813,11 +816,13 @@ struct Builder {
 			const int perSite = b * guardShare / 100 / (int)m.sites.size();
 			for (size_t i = 0; i < m.sites.size(); i++)
 				Squads(perSite, m.sites[i], 600, tier, "CoopGuard", 500, -1, Point());
-			const int numWaves = Max(1, (int)waveInfo.size());
-			const int perWave = b * (100 - guardShare) / 100 / numWaves;
+			int totalWeight = 0;
+			for (const WaveInfo& wi : waveInfo)
+				totalWeight += wi.weight;
+			const int share = b * (100 - guardShare) / 100;
 			for (int w = 0; w < (int)waveInfo.size(); w++) {
 				const WaveInfo& wi = waveInfo[w];
-				Squads(perWave, wi.staging, 500, tier, "CoopWave", 500, wi.trigger, wi.target);
+				Squads(share * wi.weight / Max(1, totalWeight), wi.staging, 500, tier, "CoopWave", 500, wi.trigger, wi.target);
 			}
 		}
 		return true;
@@ -1007,7 +1012,8 @@ struct Builder {
 	}
 
 	struct WaveInfo {
-		int trigger;
+		int trigger = -1;
+		int weight = 1;			// share of the reinforcement budget
 		Point staging, target;
 	};
 	std::vector<WaveInfo> waveInfo;
@@ -1359,8 +1365,107 @@ struct Builder {
 		}
 	}
 
+	// M6 R8: a roguelike defense level fights wave after wave; the next one
+	// comes WaveBreak seconds after the last is beaten (code/coop/coopgoals.h)
+	void WaveDefenseObjectives(const std::vector<int>& siteFirst, int playerBase)
+	{
+		const int level = m.spec.difficulty;
+		const int waves = RogueDefenseWaves(level);
+		for (int k = 0; k < 3; k++)
+			m.protect.push_back(playerBase + k);
+		{
+			Objective o;
+			o.titleString = 60386;	// IDS_GEN_OBJ_WAVES
+			o.points = 50000;
+			o.conditions.push_back(Flag("waves_done"));
+			o.failures.push_back(DestroyBuilding(playerBase));
+			Marker(o, m.buildings[playerBase].cell);
+			o.model = "S_HQ";
+			o.modelType = 438;
+			m.objectives.push_back(o);
+		}
+		{
+			Objective o;
+			o.titleString = 60387;	// IDS_GEN_OBJ_PROTECT
+			o.points = 30000;
+			o.conditions.push_back(Flag("waves_done"));
+			o.failures.push_back(Flag("protect_lost"));
+			m.objectives.push_back(o);
+		}
+		{
+			Objective o;
+			o.titleString = 60263;
+			o.priority = 2;
+			o.points = 20000;
+			for (int f : siteFirst)
+				o.conditions.push_back(DestroyBuilding(f));
+			Marker(o, m.buildings[siteFirst[0]].cell);
+			o.model = "L_TurretGenerator";
+			o.modelType = 72;
+			m.objectives.push_back(o);
+		}
+		// two allied trucks parked by the headquarters, to keep alive as well
+		static const UnitType kTrucks[] = {{150, "CargoTruck", 0, false}, {148, "FuelTruck", 0, false}};
+		for (int k = 0; k < 2; k++) {
+			Point at;
+			if (!NearestFree(reach, taken, Offset(m.buildings[playerBase].cell, k ? 300 : -300, -250), 20, at))
+				continue;
+			Take(taken, at, 2);
+			Unit u;
+			u.object = kTrucks[k].object;
+			u.csv = kTrucks[k].csv;
+			u.profile = "pv20500";
+			u.brain = "CoopConvoy";
+			u.cell = at;
+			u.ally = true;
+			m.units.push_back(u);
+		}
+		// later waves are bigger and, from level 5, the third on come from two directions at once
+		const int n = (int)m.sites.size();
+		for (int w = 0; w < waves; w++) {
+			Objective o;
+			o.priority = 2;
+			o.hidden = true;
+			char flag[16];
+			snprintf(flag, sizeof(flag), "wave%d", w);
+			o.conditions.push_back(Flag(flag));
+			m.waveObjectives.push_back((int)m.objectives.size());
+			const int directions = (level >= 5 && w >= 2 && n > 1) ? 2 : 1;
+			for (int d = 0; d < directions; d++) {
+				WaveInfo wi;
+				wi.trigger = (int)m.objectives.size();
+				wi.weight = (3 + w) * 2 / directions;
+				// they gather half way from an outpost to the headquarters: a wave is
+				// on the base about a minute and a half after it leaves
+				const Point& from = m.sites[(w + d * (n / 2 + 1)) % n];
+				const Point& hq = m.buildings[playerBase].cell;
+				Point mid;
+				mid.r = (from.r + hq.r) / 2;
+				mid.c = (from.c + hq.c) / 2;
+				wi.staging = Offset(mid, kDirs[(w * 7 + d * 3) % 16][0] * 3 / 10, kDirs[(w * 7 + d * 3) % 16][1] * 3 / 10);
+				wi.target = hq;
+				waveInfo.push_back(wi);
+			}
+			m.objectives.push_back(o);
+		}
+		for (int w = 0; w < waves; w++) {
+			Objective o;
+			o.priority = 2;
+			o.hidden = true;
+			char flag[16];
+			snprintf(flag, sizeof(flag), "cleared%d", w);
+			o.conditions.push_back(Flag(flag));
+			m.clearedObjectives.push_back((int)m.objectives.size());
+			m.objectives.push_back(o);
+		}
+	}
+
 	void DefenseObjectives(const std::vector<int>& siteFirst, int playerBase, int waves)
 	{
+		if (m.spec.rogue) {
+			WaveDefenseObjectives(siteFirst, playerBase);
+			return;
+		}
 		const int hold = 180 + 60 * waves;
 		{
 			Objective o;
@@ -1755,6 +1860,7 @@ int EnemyBudget(int level)
 
 int ElitePercent(int level) { return Min(5 + 4 * (Max(level, 1) - 1), 45); }
 int ReinforcementWaves(int level) { return 1 + (Max(level, 1) - 1) / 2; }
+int RogueDefenseWaves(int level) { return Clamp(3 + Max(level, 1) / 2, 3, 7); }
 
 bool Generate(const MapSpec& spec, GeneratedMap& out, std::string* error)
 {
@@ -2172,6 +2278,29 @@ std::string FitFile(const GeneratedMap& m)
 		if (m.reconPermille > 0) {
 			f.kl("l", "ReconPermille", m.reconPermille);
 			f.kv("f", "ReconTime", Whole(m.reconSeconds));
+		}
+		if (!m.waveObjectives.empty()) {
+			f.kl("l", "WaveCount", (long)m.waveObjectives.size());
+			f.kv("f", "WaveFirst", Whole(kWaveFirst));
+			f.kv("f", "WaveBreak", Whole(kWaveBreak));
+			f.kv("f", "WaveLimit", Whole(kWaveLimit));
+			for (size_t w = 0; w < m.waveObjectives.size(); w++) {
+				f.kl("l", ("WaveObjective" + std::to_string(w)).c_str(), m.waveObjectives[w]);
+				f.kl("l", ("ClearedObjective" + std::to_string(w)).c_str(), m.clearedObjectives[w]);
+			}
+		}
+		if (!m.protect.empty()) {
+			// the buildings and the allied units together; half of them must stand
+			int allies = 0;
+			for (const Unit& u : m.units)
+				allies += u.ally;
+			const int total = (int)m.protect.size() + allies;
+			f.kl("l", "ProtectNeeded", (total + 1) / 2);
+			f.kl("l", "ProtectBuildings", (long)m.protect.size());
+			for (size_t i = 0; i < m.protect.size(); i++) {
+				f.kv("f", ("ProtectX" + std::to_string(i)).c_str(), Thirds(X3(m.buildings[m.protect[i]].cell)));
+				f.kv("f", ("ProtectY" + std::to_string(i)).c_str(), Thirds(Y3(m.buildings[m.protect[i]].cell)));
+			}
 		}
 		f.end();
 	}

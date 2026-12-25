@@ -17,6 +17,17 @@
 //       Flag "scout_done" once the players' team explored ReconPermille
 //       thousandths of the map (fog of war, code/coop/fog.h); the mission
 //       fails when that has not happened within ReconTime seconds.
+//   WaveCount (l), WaveFirst/WaveBreak/WaveLimit (f), WaveObjective<w>,
+//   ClearedObjective<w> (l)                                   (M6 R8)
+//       The host sets flag "wave<w>" WaveFirst seconds into the mission,
+//       then WaveBreak seconds after the last wave is beaten: the CoopWave
+//       units whose Trigger is objective WaveObjective<w> leave. Once they
+//       are all gone (or WaveLimit seconds passed) flag "cleared<w>", after
+//       the last "waves_done".
+//   ProtectNeeded (l), ProtectBuildings (l), ProtectX<i>/ProtectY<i> (f)
+//       The buildings at those points and the allied units are protected:
+//       flag "protect_lost" and the mission fails once fewer than
+//       ProtectNeeded stand before the waves are done.
 //
 // Only the host decides (it sets the flags; objectives in a co-op room are
 // the host's, MCMSG_OBJECTIVES). Every machine announces progress in the
@@ -36,5 +47,7 @@ bool GoalsFailed();							// host: the mission is lost
 // for the bot observation and tests
 int GoalsSalvaged();
 int GoalsConvoyAlive();
+int GoalsWave();			// waves sent so far, -1 without waves
+int GoalsProtected();		// protected targets standing, -1 without
 
 } // namespace coop

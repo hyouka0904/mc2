@@ -2421,7 +2421,7 @@ IDS_TUT_ROGUE_4	協同：自己出擊的機甲有 2、3、4 台同標籤（Atlas
 IDS_TUT_ROGUE_5	改裝：房間的改裝商店每關出 3 個改裝。解鎖一次整輪都能用，選中後點自己的機甲裝上（每台一個，費用不退）。綠色只有好處，黃色和紅色有代價。
 IDS_TUT_ROGUE_6	詛咒：第 3、5、7、9 關前，房主從 3 組中選 1 組：我方的詛咒加上敵方的祝福，一直生效到這一輪結束。
 IDS_TUT_ROGUE_ASSAULT	突擊：摧毀敵方基地，再在時限內把所有存活機甲帶到撤離區。
-IDS_TUT_ROGUE_DEFENSE	防守：守住基地直到時間結束，不要失去總部。
+IDS_TUT_ROGUE_DEFENSE	防守：敵軍一波接一波進攻你的基地，每擊退一波有 30 秒準備下一波。擊退所有波次，守住司令部，並保住至少一半的基地建築和友軍卡車。
 IDS_GEN_NAME_CAPTURE	生成地圖：佔領
 IDS_GEN_NAME_ANNIHILATE	生成地圖：殲滅
 IDS_GEN_BLURB_CAPTURE	雙方各有陣地，中間有中立據點。佔住中立據點和敵方陣地讓勝利條讀滿，或摧毀敵方司令部。
@@ -2438,6 +2438,13 @@ IDS_TUT_PVP_2	兩種模式都一樣：司令部被摧毀就直接輸。擊毀敵
 IDS_TUT_PVP_CAPTURE_1	佔領：地圖上有中立據點，雙方陣地也是據點。只有你的單位在圈內時據點的佔領條會讀，雙方都在時暫停，沒人時慢慢倒退。
 IDS_TUT_PVP_CAPTURE_2	畫面上方的勝利條：每佔一個中立據點讀得越快，佔住敵方陣地時大幅加快；只佔自己的陣地不會讀。讀滿就獲勝。
 IDS_TUT_PVP_ANNIHILATE_1	殲滅：擊毀敵方所有機甲或摧毀敵方司令部。地圖中間有海盜，會攻擊雙方。
+IDS_GEN_OBJ_WAVES	擊退每一波敵軍，不能失去司令部
+IDS_GEN_OBJ_PROTECT	至少保住一半的基地建築和友軍卡車
+IDS_COOP_WAVE_COMING	第 %d 波敵軍來襲（共 %d 波）！
+IDS_COOP_WAVE_BEATEN	第 %d 波已擊退，下一波 %d 秒後到達。
+IDS_COOP_WAVE_SOON	下一波 %d 秒後到達。
+IDS_COOP_PROTECT_LOST	受保護的目標被擊毀：剩 %d 個，至少要留 %d 個。
+IDS_COOP_WAVES_DONE	所有波次都擊退了！
 IDS_EN_LISTBOX_FONT	AgencyFB14.d3f
 IDS_EN_WEAPON_FONT	AgencyFB14.d3f
 IDS_EN_BUILDING_WEAPON_FONT	AgencyFB14.d3f

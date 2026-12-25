@@ -205,6 +205,43 @@ TEST(golden)
 	}
 }
 
+TEST(roguelike_defense_waves)
+{
+	// M6 R8: waves sent by flags, protected buildings and allied trucks
+	CHECK_EQ(RogueDefenseWaves(1), 3);
+	CHECK_EQ(RogueDefenseWaves(4), 5);
+	CHECK_EQ(RogueDefenseWaves(20), 7);
+	MapSpec s = Spec(0x51, 6, MAP_DEFENSE);
+	s.rogue = true;
+	GeneratedMap m;
+	CHECK(Generate(s, m));
+	CHECK_EQ(m.waveObjectives.size(), (size_t)RogueDefenseWaves(6));
+	CHECK_EQ(m.clearedObjectives.size(), m.waveObjectives.size());
+	CHECK_EQ(m.protect.size(), (size_t)3);
+	int allies = 0;
+	for (const Unit& u : m.units)
+		allies += u.ally;
+	CHECK_EQ(allies, 2);
+	// every wave has units for one player, from two directions at this level
+	for (int obj : m.waveObjectives) {
+		int units = 0;
+		for (const Unit& u : m.units)
+			units += u.trigger == obj && u.tier == 1;
+		CHECK(units > 0);
+	}
+	const std::string fit = FitFile(m);
+	CHECK(fit.find("l WaveCount = 6") != std::string::npos);
+	CHECK(fit.find("l ProtectNeeded = 3") != std::string::npos);
+	CHECK(fit.find("FlagID = \"protect_lost\"") != std::string::npos);
+	CHECK(fit.find("FlagID = \"waves_done\"") != std::string::npos);
+	CHECK(fit.find("st GameMode = \"rogue_defense\"") != std::string::npos);
+	// the plain defense map keeps its clock
+	GeneratedMap plain;
+	CHECK(Generate(Spec(0x51, 6, MAP_DEFENSE), plain));
+	CHECK(plain.waveObjectives.empty());
+	CHECK(FitFile(plain).find("WaveCount") == std::string::npos);
+}
+
 TEST(roguelike_shops)
 {
 	// M6 R3: a level's shop is fixed by its name; rarer 'Mechs come later

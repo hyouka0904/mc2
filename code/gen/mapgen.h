@@ -145,6 +145,10 @@ struct GeneratedMap {
 	int			reconPermille = 0;
 	int			reconSeconds = 0;
 	int			reachableCells = 0;
+	// M6 R8 wave defense: the hidden objectives that send wave w and report it beaten,
+	// and the buildings to protect (indices)
+	std::vector<int> waveObjectives, clearedObjectives;
+	std::vector<int> protect;
 	// M7 versus: the second side's drop zone (spawn is the first's) and the
 	// capture points, the two bases first ([Versus], code/coop/versus.h)
 	Point		spawn2;
@@ -194,5 +198,9 @@ uint32_t ContentHash(const GeneratedMap& map);
 int EnemyBudget(int level);			// points for one player
 int ElitePercent(int level);
 int ReinforcementWaves(int level);
+int RogueDefenseWaves(int level);	// M6 R8: waves of a roguelike defense level
+const int kWaveFirst = 45;			// seconds before the first wave
+const int kWaveBreak = 30;			// seconds between a wave beaten and the next
+const int kWaveLimit = 180;			// a wave not beaten by then: the next comes anyway
 
 } // namespace gen
