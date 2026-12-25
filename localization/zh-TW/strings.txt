@@ -2445,6 +2445,9 @@ IDS_COOP_WAVE_BEATEN	第 %d 波已擊退，下一波 %d 秒後到達。
 IDS_COOP_WAVE_SOON	下一波 %d 秒後到達。
 IDS_COOP_PROTECT_LOST	受保護的目標被擊毀：剩 %d 個，至少要留 %d 個。
 IDS_COOP_WAVES_DONE	所有波次都擊退了！
+IDS_RUN_SHOP_MECHS	你的商店：%s
+IDS_RUN_REROLL	重抽你的商店：換一批機甲和改裝（%d C-Bills）
+IDS_RUN_REROLL_NONE	這一關不能再重抽了
 IDS_EN_LISTBOX_FONT	AgencyFB14.d3f
 IDS_EN_WEAPON_FONT	AgencyFB14.d3f
 IDS_EN_BUILDING_WEAPON_FONT	AgencyFB14.d3f

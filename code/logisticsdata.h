@@ -52,6 +52,7 @@ public:
 	LogisticsVariant*	getVariant( int ID );
 	LogisticsVariant*	getVariant( const char* mechName );
 	LogisticsVariant*	getVariant( const char* pCSVFileNaem, int VariantNum );
+	long				chassisNameOfFile( const char* chassisFileName );	// a shop's 'Mech: its name's string id, 0 unknown
 	int					removeVariant( const char* varName );
 
 

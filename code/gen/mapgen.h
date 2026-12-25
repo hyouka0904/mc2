@@ -183,12 +183,15 @@ std::vector<uint8_t> PassabilityFile(const GeneratedMap& map);
 // M6 R3: a roguelike level (spec.rogue) has its own shop, a purchase file
 // <map name>shop.fit: kShopSize 'Mechs, two of them common, the others drawn
 // by rarity with weights that grow with the level. Every machine makes the
-// same shop from the map's name.
+// same shop from the map's name. A player's own shop (coop::RunShopSalt:
+// their place in the run and their rerolls) is <map name>shop<salt, 2 hex
+// digits>.fit; salt 0 is the level's shop.
 const int kShopSize = 6;
 int ShopWeight(int tier, int level);	// tiers 0 common .. 3 legendary
-std::vector<std::string> ShopMechs(const MapSpec& spec);
+std::vector<std::string> ShopMechs(const MapSpec& spec, int salt = 0);
+std::string ShopName(const std::string& mapName, int salt);
 std::string ShopName(const GeneratedMap& map);
-std::string ShopFile(const GeneratedMap& map);
+std::string ShopFile(const GeneratedMap& map, int salt = 0);
 
 // 32-bit hash of everything the map is made of (heights, passability,
 // buildings, units, objectives): the same on every machine for one MapSpec.

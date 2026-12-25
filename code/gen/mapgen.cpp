@@ -1971,9 +1971,9 @@ int ShopWeight(int tier, int level)
 	}
 }
 
-std::vector<std::string> ShopMechs(const MapSpec& spec)
+std::vector<std::string> ShopMechs(const MapSpec& spec, int salt)
 {
-	Rng rng(Hash3(spec.seed, 0x5409, spec.difficulty));
+	Rng rng(Hash3(spec.seed, 0x5409 + salt * 0x10000, spec.difficulty));
 	std::vector<std::string> out;
 	bool taken[4][8] = {};
 	// two common 'Mechs in every shop, so a drop can always be bought
@@ -2001,12 +2001,21 @@ std::vector<std::string> ShopMechs(const MapSpec& spec)
 	return out;
 }
 
-std::string ShopName(const GeneratedMap& m)
+std::string ShopName(const std::string& mapName, int salt)
 {
-	return m.name + "shop";
+	if (salt <= 0)
+		return mapName + "shop";
+	char hex[8];
+	snprintf(hex, sizeof(hex), "%02x", salt & 0xff);
+	return mapName + "shop" + hex;
 }
 
-std::string ShopFile(const GeneratedMap& m)
+std::string ShopName(const GeneratedMap& m)
+{
+	return ShopName(m.name, 0);
+}
+
+std::string ShopFile(const GeneratedMap& m, int salt)
 {
 	std::string s = "FITini\n\n// The shop of a roguelike level (code/gen/mapgen.cpp ShopMechs): made with the map.\n\n[Components]\n\nb AllComponents = FALSE\n\n";
 	char line[96];
@@ -2017,7 +2026,7 @@ std::string ShopFile(const GeneratedMap& m)
 	}
 	s += "\n[Mechs]\n\n";
 	n = 0;
-	for (const std::string& mech : ShopMechs(m.spec)) {
+	for (const std::string& mech : ShopMechs(m.spec, salt)) {
 		snprintf(line, sizeof(line), "st Mech%d = \"%s\"\n", n++, mech.c_str());
 		s += line;
 	}

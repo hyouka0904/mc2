@@ -45,6 +45,24 @@ std::string GuidText(const uint8_t guid[16])
 	return buf;
 }
 
+// "shop.fit" 0, "shop1f.fit" 0x1f (R3: a player's own shop), else -1
+int ShopSalt(const std::string& suffix)
+{
+	if (suffix == "shop.fit")
+		return 0;
+	if (suffix.size() != 10 || suffix.compare(0, 4, "shop") != 0 || suffix.compare(6, 4, ".fit") != 0)
+		return -1;
+	int salt = 0;
+	for (int i = 4; i < 6; i++) {
+		const char ch = suffix[i];
+		const int v = (ch >= '0' && ch <= '9') ? ch - '0' : ((ch >= 'a' && ch <= 'f') ? ch - 'a' + 10 : -1);
+		if (v < 0)
+			return -1;
+		salt = salt * 16 + v;
+	}
+	return salt > 0 ? salt : -1;
+}
+
 // Splits "data/missions/gen1_a0000002a_03.fit" into the map name and what
 // the game wants; false for any other file.
 bool Wanted(const std::string& path, std::string& name, std::string& suffix)
@@ -60,7 +78,7 @@ bool Wanted(const std::string& path, std::string& name, std::string& suffix)
 		if (!ParseMapName(name.c_str(), spec))
 			return false;
 		if (d == 0)
-			return suffix == ".fit" || suffix == ".pak" || suffix == ".pass" || (spec.rogue && suffix == "shop.fit");
+			return suffix == ".fit" || suffix == ".pak" || suffix == ".pass" || (spec.rogue && ShopSalt(suffix) >= 0);
 		return suffix == ".burnin.tga";
 	}
 	return false;
@@ -82,6 +100,23 @@ const char* Provide(const char* gamePath)
 		return nullptr;
 	char user[1024];
 	MapSpec spec;
+	// R3: a player's own shop needs only the map's name
+	const int salt = ShopSalt(suffix);
+	if (salt > 0) {
+		GeneratedMap shopOf;
+		std::string error;
+		if (!gos_GetUserDataDirectory(user, sizeof(user)) || !ParseMapName(name.c_str(), shopOf.spec))
+			return nullptr;
+		shopOf.name = name;
+		const std::string file = std::string(user) + "/generated/data/missions/" + ShopName(name, salt) + ".fit";
+		const std::string text = ShopFile(shopOf, salt);
+		if (!WriteBytes(file, text.data(), text.size(), &error)) {
+			fprintf(stderr, "[gen] cannot make the shop %s: %s\n", path.c_str(), error.c_str());
+			return nullptr;
+		}
+		g_files[path] = file;
+		return g_files[path].c_str();
+	}
 	GeneratedMap map;
 	std::string error;
 	if (!gos_GetUserDataDirectory(user, sizeof(user)) || !ParseMapName(name.c_str(), spec) || !Generate(spec, map, &error)

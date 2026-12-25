@@ -12,6 +12,9 @@ FITini
 //   AllAlivePercent  bonus on the level reward when the player lost no 'Mech
 //   CurseFirstLevel  the first level preceded by a curse choice
 //   CurseEvery       then every n levels
+//   RerollBase       C-Bills for a player's first reroll of their shop in a level
+//   RerollGrowth     percent: each next reroll costs this much of the one before
+//   RerollMax        rerolls a player may buy per level (15 at most)
 
 [Run]
 l Levels = 10
@@ -23,5 +26,8 @@ l RewardKill = 8000
 l AllAlivePercent = 20
 l CurseFirstLevel = 3
 l CurseEvery = 2
+l RerollBase = 20000
+l RerollGrowth = 150
+l RerollMax = 10
 
 FITend

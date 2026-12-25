@@ -21,6 +21,7 @@ MPParameterScreen.h			: Interface for the MPParameterScreen component.
 #include"multplyr.h"
 #include"mploadmap.h"
 #include "mptutorial.h"
+#include <string>
 namespace coop { struct RunState; }
 
 #ifndef AANIM_H
@@ -233,6 +234,8 @@ private:
     GUI_RECT modOfferRect[3] = {};
     GUI_RECT modMechRect[12] = {};
     int modChosen = -1;
+    GUI_RECT rerollRect = {};       // R3: reroll my shop
+    std::string preparationShop;    // R3: the shop the preparation was made with
     bool prepareLoadout();
     bool preparationValid();
     bool preparationCurrent();

@@ -183,3 +183,43 @@ TEST(rules_file)
 	CHECK_EQ(r.levels, 4);
 	CHECK_EQ(r.rewardKill, 1);
 }
+
+TEST(player_shops)
+{
+	// R3: each player has their own shop; a reroll makes a new one; the first
+	// player's first shop is the level's own
+	RunRules rules;
+	CHECK_EQ(RunShopSalt(0, 0), 0);
+	CHECK(RunShopSalt(1, 0) != RunShopSalt(0, 1));
+	CHECK_EQ(RunShopSeed(0x1234u, 0), 0x1234u);
+	CHECK(RunShopSeed(0x1234u, 1) != 0x1234u);
+	CHECK_EQ(RunRerollCost(rules, 0), rules.rerollBase);
+	CHECK_EQ(RunRerollCost(rules, 1), rules.rerollBase * rules.rerollGrowth / 100);
+	CHECK(RunRerollCost(rules, 3) > RunRerollCost(rules, 2));
+	gen::MapSpec spec;
+	CHECK(gen::ParseMapName("gen1_x00000077_04", spec));
+	CHECK(gen::ShopMechs(spec, 0) == gen::ShopMechs(spec));
+	int differ = 0;
+	for (int salt = 1; salt < 40; salt++)
+		differ += gen::ShopMechs(spec, salt) != gen::ShopMechs(spec, 0);
+	CHECK(differ > 30);
+	CHECK_EQ(gen::ShopName("gen1_x00000077_04", 0), std::string("gen1_x00000077_04shop"));
+	CHECK_EQ(gen::ShopName("gen1_x00000077_04", 0x1f), std::string("gen1_x00000077_04shop1f"));
+
+	RunState run, back;
+	RunStart(run, 2, 0xabcdu);
+	RunFindPlayer(run, "anna", true, 900000);
+	RunFindPlayer(run, "bob", true, 900000);
+	CHECK_EQ(RunPlayerIndex(run, "bob"), 1);
+	CHECK_EQ(RunPlayerIndex(run, "carl"), -1);
+	run.players[1].rerolls = 3;
+	const std::string text = RunSave(run);
+	CHECK(RunLoad(text.data(), text.size(), back));
+	CHECK_EQ(back.players[1].rerolls, 3);
+	// a new level, new shops
+	RunReport r = Report(true, 100, 0, 0, 0, 0);
+	run.players[0].rerolls = 2;
+	RunLevelEnded(run, rules, r);
+	CHECK_EQ(run.players[0].rerolls, 0);
+	CHECK_EQ(run.players[1].rerolls, 0);
+}

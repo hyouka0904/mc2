@@ -301,7 +301,8 @@ def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout, capture
         if nplayers > 1:
             client_prep, _ = prepare_mechs(2200, mechs)
             client, _ = rn.start(names[1], rn.join_room_script() + client_prep, 10 ** 7, game_dir, out,
-                                 renderer, display, {k: v for k, v in (env or {}).items() if k == "MC2_RUN_MOD"},
+                                 renderer, display, {k: ("2" if v == "1" else v) for k, v in (env or {}).items()
+                                                     if k == "MC2_RUN_MOD"},  # R3: the client rerolls its shop
                                  extra_args=["-bot-port", str(port + 2)],
                                  captures=capture or "99999999")
             procs.append(client)
@@ -391,6 +392,17 @@ def run_rogue(args, game_dir, n):
             want += ["[run] %s fits mod " % name, " of %s\n" % name]
             if level == first:
                 want.append("[run] %s unlocks mod " % name)
+        if n > 1:
+            # R3: the client rerolls its shop; its preparation uses its own shop (salt 0x11:
+            # second player, one reroll), the host's the level's own
+            if not re.search(r"\[run\] .+ rerolls the shop for 20000 C-Bills \(reroll 1, gen1_\w+shop11\)", log):
+                p.append("the host did not sell the client a reroll")
+            clog = open(os.path.join(out, names[1], "game.log"), errors="replace").read()
+            if not re.search(r"\[run\] my shop gen1_[xz][0-9a-f]{8}_\d\dshop11\n", clog):
+                p.append("the client did not prepare with its own rerolled shop")
+            hlog_shop = re.search(r"\[run\] my shop gen1_[xz][0-9a-f]{8}_\d\dshop\n", log)
+            if not hlog_shop:
+                p.append("the host did not prepare with the level's shop")
         if level == first and first > 1:
             # hit chance -8% for the players (the host gives the units their multipliers); the
             # enemy's blessing makes the level a step harder: the room changes to that map at once

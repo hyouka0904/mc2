@@ -149,9 +149,11 @@ void RunLevelEnded(RunState& run, const RunRules& rules, const RunReport& report
 		p->kills += r.kills;
 		p->lost += r.mechsLost;
 	}
-	// R5: the 'Mechs were sold, their mods with them; the fees are in `left`
+	// R5: the 'Mechs were sold, their mods with them; the fees are in `left`.
+	// R3: a new level, new shops
 	for (int i = 0; i < run.numPlayers; i++) {
 		run.players[i].modSpent = 0;
+		run.players[i].rerolls = 0;
 		memset(run.players[i].installs, 0, sizeof(run.players[i].installs));
 	}
 	run.choosing = false;
@@ -206,6 +208,10 @@ std::string RunSave(const RunState& run)
 		snprintf(line, sizeof(line), "\n[Player%d]\nst Name = \"%s\"\nl Money = %d\nl Kills = %d\nl Lost = %d\nul Unlocked = %u\nl ModSpent = %d\n", i,
 				 p.name, p.money, p.kills, p.lost, (unsigned)p.unlocked, p.modSpent);
 		s += line;
+		if (p.rerolls) {
+			snprintf(line, sizeof(line), "l Rerolls = %d\n", p.rerolls);
+			s += line;
+		}
 		for (int k = 0; k < kRunSlots; k++)
 			if (p.installs[k]) {
 				snprintf(line, sizeof(line), "l Install%d = %d\n", k, p.installs[k]);
@@ -249,6 +255,8 @@ bool RunLoad(const char* text, size_t len, RunState& run)
 				player->unlocked = (uint32_t)strtoul(value.c_str(), nullptr, 10);
 			else if (key == "ModSpent")
 				player->modSpent = (int)v;
+			else if (key == "Rerolls")
+				player->rerolls = (uint8_t)(v < 0 ? 0 : (v > kRunMaxRerolls ? kRunMaxRerolls : v));
 			else if (key.compare(0, 7, "Install") == 0) {
 				const int k = atoi(key.c_str() + 7);
 				if (k >= 0 && k < kRunSlots && v >= 0 && v <= 255)
@@ -312,6 +320,7 @@ bool ParseRunRules(const char* text, size_t len, RunRules& rules)
 			{"RewardPerLevel", &rules.rewardPerLevel}, {"RewardOptional", &rules.rewardOptional},
 			{"RewardKill", &rules.rewardKill}, {"AllAlivePercent", &rules.allAlivePercent},
 			{"CurseFirstLevel", &rules.curseFirstLevel}, {"CurseEvery", &rules.curseEvery},
+			{"RerollBase", &rules.rerollBase}, {"RerollGrowth", &rules.rerollGrowth}, {"RerollMax", &rules.rerollMax},
 		};
 		for (auto& f : fields)
 			if (key == f.name)
@@ -319,7 +328,37 @@ bool ParseRunRules(const char* text, size_t len, RunRules& rules)
 	});
 	if (rules.levels < 1)
 		rules.levels = 1;
+	if (rules.rerollMax > kRunMaxRerolls)
+		rules.rerollMax = kRunMaxRerolls;
 	return true;
+}
+
+int RunShopSalt(int playerIndex, int rerolls)
+{
+	if (playerIndex < 0)
+		playerIndex = 0;
+	return ((playerIndex & 7) << 4) | (rerolls & 15);
+}
+
+uint32_t RunShopSeed(uint32_t seed, int salt)
+{
+	return salt == 0 ? seed : Mix(seed ^ 0x5a17u, (uint32_t)salt);
+}
+
+int RunRerollCost(const RunRules& rules, int rerolls)
+{
+	int64_t cost = rules.rerollBase;
+	for (int i = 0; i < rerolls && cost < 100000000; i++)
+		cost = cost * rules.rerollGrowth / 100;
+	return (int)cost;
+}
+
+int RunPlayerIndex(const RunState& run, const char* name)
+{
+	for (int i = 0; name && i < run.numPlayers; i++)
+		if (strcmp(run.players[i].name, name) == 0)
+			return i;
+	return -1;
 }
 
 } // namespace coop

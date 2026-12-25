@@ -577,12 +577,27 @@ bool MPParameterScreen::prepareLoadout()
 
     const int faction = player->faction >= 0 && player->faction < 4 ? player->faction : 0;
     const auto revision = MPlayer->missionSettings.preparationRevision;
+    // R3: in a roguelike run every player has their own shop
+    std::string runShop;
+    const int mode = MPlayer->missionSettings.gameMode;
+    if (const coop::RunState* run = coop::IsRogueMode(mode) ? coop::RunView(mode) : nullptr)
+    {
+        char name[32];
+        MPlayer->runPlayerName(MPlayer->commanderID, name, sizeof(name));
+        runShop = coop::RunPlayerShop(*run, MPlayer->missionSettings.map, name);
+    }
     if (!hasPreparation || preparationRevision != revision ||
-        preparationBudget != player->cBills || preparationFaction != faction)
+        preparationBudget != player->cBills || preparationFaction != faction || preparationShop != runShop)
     {
         // M3 C3: a new-mode map may bring its own shop instead of the faction's
         char mapShop[64];
-        if (coop::NewModeRoom() &&
+        if (!runShop.empty())
+        {
+            LogisticsData::instance->setPurchaseFile(runShop.c_str());
+            printf("[run] my shop %s\n", runShop.c_str());
+            fflush(stdout);
+        }
+        else if (coop::NewModeRoom() &&
             coop::MapPurchaseFile(MPlayer->missionSettings.map, mapShop, sizeof(mapShop)))
             LogisticsData::instance->setPurchaseFile(mapShop);
         else
@@ -592,6 +607,7 @@ bool MPParameterScreen::prepareLoadout()
         preparationRevision = revision;
         preparationBudget = player->cBills;
         preparationFaction = faction;
+        preparationShop = runShop;
         hasPreparation = true;
     }
     MPlayer->localPreparationCurrent = true;	// the logistics screens come next

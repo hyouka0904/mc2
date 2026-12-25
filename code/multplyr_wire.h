@@ -209,6 +209,8 @@ typedef struct _NetRunPlayer {
 	unsigned int	unlocked;			// R5: mods (bit per row of mods.csv)
 	int				modSpent;			// fees paid this level
 	unsigned char	installs[12];		// mod + 1 per drop slot; 0 none
+	unsigned char	rerolls;			// R3: shop rerolls this level (the shop's salt)
+	unsigned char	pad[3];
 } NetRunPlayer;
 
 typedef struct _NetRunState {
@@ -220,8 +222,7 @@ typedef struct _NetRunState {
 	unsigned char	blessings[NET_RUN_PICKS];
 	unsigned char	choosing, numPlayers;
 	unsigned char	offerCurse[3], offerBless[3];
-	unsigned char	modOffers[3];		// R5: the level's mod shop (mod + 1)
-	unsigned char	pad;
+	unsigned char	pad[4];
 	unsigned int	seed;
 	NetRunPlayer	players[NET_RUN_PLAYERS];
 } NetRunState;
@@ -230,7 +231,8 @@ typedef struct _NetRunState {
 // and that the mod is offered or unlocked, then sends the run again.
 enum {
 	RUN_MOD_UNLOCK = 0,					// mod = the mod to unlock (one of the offers)
-	RUN_MOD_INSTALL						// mod on the 'Mech in drop slot `slot`; 255 takes it off
+	RUN_MOD_INSTALL,					// mod on the 'Mech in drop slot `slot`; 255 takes it off
+	RUN_MOD_REROLL						// R3: a new shop for the player (mods and 'Mechs)
 };
 typedef struct _NetRunMod {
 	unsigned char	type;				// MCMSG_RUN_MOD

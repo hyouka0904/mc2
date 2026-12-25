@@ -16,6 +16,7 @@
 #include "coop/run_game.h"
 #include "coop/synergy.h"
 #include "coop/runmods.h"
+#include "gen/mapgen.h"
 #include "gos_env.h"
 #include <SDL3/SDL.h>
 #include "mploadmap.h"
@@ -363,6 +364,7 @@ int MPParameterScreen::renderModPanel(int y, int left, int right, const coop::Ru
         r = GUI_RECT{0, 0, 0, 0};
     for (GUI_RECT& r : modMechRect)
         r = GUI_RECT{0, 0, 0, 0};
+    rerollRect = GUI_RECT{0, 0, 0, 0};
     const coop::RunPlayer* me = MyRunPlayer(run);
     if (!me || run.over || MPlayer->missionSettings.inProgress || coop::RunModCount() == 0)
         return y;
@@ -376,13 +378,52 @@ int MPParameterScreen::renderModPanel(int y, int left, int right, const coop::Ru
     if (drop && drop->numMechs > 0)
         spare = drop->budgetLeft;
     char text[512], format[256];
+    // R3: my own shop: its 'Mechs and a button for a new one
+    const int myIndex = (int)(me - run.players);
+    {
+        gen::MapSpec spec;
+        std::string mechs;
+        if (gen::ParseMapName(MPlayer->missionSettings.map, spec))
+            for (const std::string& m : gen::ShopMechs(spec, coop::RunShopSalt(myIndex, me->rerolls)))
+            {
+                // the name the purchase screen shows (the file name when unknown)
+                char shown[64];
+                const long id = LogisticsData::instance ? LogisticsData::instance->chassisNameOfFile(m.c_str()) : 0;
+                if (id)
+                    cLoadString(id, shown, sizeof(shown) - 1);
+                else
+                    snprintf(shown, sizeof(shown), "%s", m.c_str());
+                mechs += (mechs.empty() ? "" : ", ") + std::string(shown);
+            }
+        cLoadString(IDS_RUN_SHOP_MECHS, format, sizeof(format) - 1);
+        snprintf(text, sizeof(text), format, mechs.c_str());
+        const int h = std::max((int)font.height(text, right - left), line);
+        font.render(text, left, y, right - left, h, 0xffc0ff80, false, 0);
+        y += h + 2;
+        const bool canReroll = me->rerolls < coop::Rules().rerollMax;
+        if (canReroll)
+        {
+            cLoadString(IDS_RUN_REROLL, format, sizeof(format) - 1);
+            snprintf(text, sizeof(text), format, coop::RunRerollCost(coop::Rules(), me->rerolls));
+        }
+        else
+            cLoadString(IDS_RUN_REROLL_NONE, text, sizeof(text) - 1);
+        const GUI_RECT r = {left + 16, y, std::min(right, left + 16 + (int)font.width(text) + 10), y + line + 2};
+        rerollRect = canReroll ? r : GUI_RECT{0, 0, 0, 0};
+        drawRect(r, canReroll && over(r) ? 0xff6a3000 : 0xc0000000);
+        drawEmptyRect(r, 0xff808080, 0xff808080);
+        font.render(text, r.left + 4, r.top + 2, r.right - r.left - 8, line, canReroll ? 0xffffffff : 0xff9a9a9a, false, 0);
+        y += line + 6;
+    }
+    int offers[3];
+    coop::RunPlayerModOffers(run, myIndex, offers);
     cLoadString(IDS_RUN_MOD_SHOP, format, sizeof(format) - 1);
     snprintf(text, sizeof(text), format, spare);
     font.render(text, left, y, right - left, line, 0xffc0ff80, false, 0);
     y += line + 2;
     for (int i = 0; i < 3; i++)
     {
-        const int mod = run.modOffers[i] - 1;
+        const int mod = offers[i];
         const coop::RunMod* m = coop::RunModAt(mod);
         if (!m)
             continue;
@@ -456,11 +497,21 @@ bool MPParameterScreen::updateModPanel()
         return false;
     const long x = userInput->getMouseX(), y = userInput->getMouseY();
     auto in = [&](const GUI_RECT& r) { return r.right > r.left && x >= r.left && x < r.right && y >= r.top && y < r.bottom; };
+    if (left && in(rerollRect))
+    {
+        MPlayer->requestRunMod(RUN_MOD_REROLL, 0, 0);
+        soundSystem->playDigitalSample(LOG_SELECT);
+        return true;
+    }
+    int offers[3];
+    coop::RunPlayerModOffers(*run, (int)(me - run->players), offers);
     for (int i = 0; i < 3 && left; i++)
     {
         if (!in(modOfferRect[i]))
             continue;
-        const int mod = run->modOffers[i] - 1;
+        const int mod = offers[i];
+        if (mod < 0)
+            continue;
         if ((me->unlocked >> mod) & 1)
             modChosen = modChosen == mod ? -1 : mod;
         else

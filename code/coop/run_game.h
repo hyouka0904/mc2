@@ -8,6 +8,8 @@
 
 #include "run.h"
 
+#include <string>
+
 namespace coop {
 
 bool IsRogueMode(int mode);
@@ -53,6 +55,14 @@ bool RunHostMod(int mode, const char* name, int action, int slot, int mod, const
 // The host drops the installs of a player's slots that now hold another
 // 'Mech (variants: the player's drop as it stands).
 void RunHostCheckInstalls(int mode, const char* name, const char* const* variants, int count);
+
+// R3: a player's own shop this level. Their three mod offers (-1 none),
+// and their purchase file for the map (gen::ShopName; "" when not in the run).
+void RunPlayerModOffers(const RunState& run, int playerIndex, int out[3]);
+std::string RunPlayerShop(const RunState& run, const char* mapName, const char* playerName);
+// Host: the player buys a reroll of their shop (mods and 'Mechs). spare: what
+// their drop left of their C-Bills, -1 without a drop. False when refused.
+bool RunHostReroll(int mode, const char* name, int spare);
 
 // R4: the synergy tags (bits of SynergyTag) of a chassis by its English name.
 unsigned RunSynergyTags(const char* chassis);

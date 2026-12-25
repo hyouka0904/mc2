@@ -487,7 +487,6 @@ void MultiPlayer::sendRunState (bool force) {
 	msg.choosing = run.choosing ? 1 : 0;
 	memcpy(msg.offerCurse, run.offerCurse, sizeof(msg.offerCurse));
 	memcpy(msg.offerBless, run.offerBless, sizeof(msg.offerBless));
-	memcpy(msg.modOffers, run.modOffers, sizeof(msg.modOffers));
 	msg.seed = run.seed;
 	msg.numPlayers = (unsigned char)(run.numPlayers < NET_RUN_PLAYERS ? run.numPlayers : NET_RUN_PLAYERS);
 	for (int i = 0; i < msg.numPlayers; i++) {
@@ -498,6 +497,7 @@ void MultiPlayer::sendRunState (bool force) {
 		msg.players[i].unlocked = run.players[i].unlocked;
 		msg.players[i].modSpent = run.players[i].modSpent;
 		memcpy(msg.players[i].installs, run.players[i].installs, sizeof(msg.players[i].installs));
+		msg.players[i].rerolls = run.players[i].rerolls;
 	}
 	static NetRunState lastSent;
 	static double lastTime = -100.0;
@@ -528,7 +528,6 @@ void MultiPlayer::handleRunState (NETPLAYER sender, const unsigned char* data, i
 	run.choosing = msg.choosing != 0;
 	memcpy(run.offerCurse, msg.offerCurse, sizeof(run.offerCurse));
 	memcpy(run.offerBless, msg.offerBless, sizeof(run.offerBless));
-	memcpy(run.modOffers, msg.modOffers, sizeof(run.modOffers));
 	run.numPlayers = msg.numPlayers < coop::kRunPlayers ? msg.numPlayers : coop::kRunPlayers;
 	for (int i = 0; i < run.numPlayers; i++) {
 		snprintf(run.players[i].name, sizeof(run.players[i].name), "%.31s", msg.players[i].name);
@@ -538,6 +537,7 @@ void MultiPlayer::handleRunState (NETPLAYER sender, const unsigned char* data, i
 		run.players[i].unlocked = msg.players[i].unlocked;
 		run.players[i].modSpent = msg.players[i].modSpent;
 		memcpy(run.players[i].installs, msg.players[i].installs, sizeof(run.players[i].installs));
+		run.players[i].rerolls = msg.players[i].rerolls <= coop::kRunMaxRerolls ? msg.players[i].rerolls : 0;
 	}
 	const coop::RunState* before = coop::RunView(run.mode);
 	if (!before || (before->level != run.level) || (before->numCurses != run.numCurses) || (before->choosing != run.choosing)) {
@@ -589,19 +589,22 @@ void MultiPlayer::handleRunMod (NETPLAYER sender, const unsigned char* data, int
 	const int spare = ((drop.commanderID == (char)cid) && drop.numMechs > 0) ? drop.budgetLeft : -1;
 	char name[32];
 	runPlayerName(cid, name, sizeof(name));
-	if (coop::RunHostMod((int)missionSettings.gameMode, name, msg.action, msg.slot, mod, variant, spare)) {
+	const bool done = msg.action == RUN_MOD_REROLL
+		? coop::RunHostReroll((int)missionSettings.gameMode, name, spare)
+		: coop::RunHostMod((int)missionSettings.gameMode, name, msg.action, msg.slot, mod, variant, spare);
+	if (done) {
 		applyNewModeRules();	// the player's C-Bills less the fee
 		sendRunState(true);
 	}
 }
 
 // MC2_RUN_MOD=1 (bot tests): unlock the level's first mod, then fit it on the
-// first 'Mech once the drop has one. Runs in the room and its preparation
+// first 'Mech once the drop has one. MC2_RUN_MOD=2 rerolls the shop first. Runs in the room and its preparation
 // screens, after the drop went to the host (the same ordered channel).
 void MultiPlayer::runModBot (void) {
 
 	const char* env = gos_Env(GosEnv::RUN_MOD);
-	if (!env || (env[0] != '1') || !coop::IsRogueMode(missionSettings.gameMode) || missionSettings.inProgress ||
+	if (!env || (env[0] != '1' && env[0] != '2') || !coop::IsRogueMode(missionSettings.gameMode) || missionSettings.inProgress ||
 		(commanderID < 0))
 		return;
 	const coop::RunState* run = coop::RunView((int)missionSettings.gameMode);
@@ -613,11 +616,18 @@ void MultiPlayer::runModBot (void) {
 	for (int i = 0; i < run->numPlayers; i++)
 		if (!strcmp(run->players[i].name, name))
 			me = &run->players[i];
-	const int mod = run->modOffers[0] - 1;
-	if (!me || (mod < 0))
+	if (!me)
+		return;
+	int offers[3];
+	coop::RunPlayerModOffers(*run, (int)(me - run->players), offers);
+	const int mod = offers[0];
+	if (mod < 0)
 		return;
 	int action = -1;
-	if (!((me->unlocked >> mod) & 1))
+	// MC2_RUN_MOD=2: reroll the shop once first (R3)
+	if (env[0] == '2' && me->rerolls == 0)
+		action = RUN_MOD_REROLL;
+	else if (!((me->unlocked >> mod) & 1))
 		action = RUN_MOD_UNLOCK;
 	else if ((me->installs[0] != mod + 1) && (teamLoadouts[commanderID].numMechs > 0))
 		action = RUN_MOD_INSTALL;

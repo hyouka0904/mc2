@@ -7,6 +7,7 @@
 #include "modifiers.h"
 #include "synergy.h"
 #include "runmods.h"
+#include "gen/mapgen.h"
 #include "mclib.h"
 #include "gameobj.h"
 #include "mover.h"
@@ -154,13 +155,49 @@ int RunModCount()
 	return (int)RunMods().size();
 }
 
-// R5: the level's mod shop follows the run's seed and level
-static void FreshModOffers(RunState& run)
+// R5 / R3: a player's mod shop follows the run's seed, the level and the player's shop salt
+void RunPlayerModOffers(const RunState& run, int playerIndex, int out[3])
 {
-	int offers[3];
-	RunModOffers(RunMods(), run.seed, run.level, offers);
-	for (int i = 0; i < 3; i++)
-		run.modOffers[i] = (uint8_t)(offers[i] + 1);
+	out[0] = out[1] = out[2] = -1;
+	if (playerIndex < 0 || playerIndex >= run.numPlayers)
+		return;
+	const int salt = RunShopSalt(playerIndex, run.players[playerIndex].rerolls);
+	RunModOffers(RunMods(), RunShopSeed(run.seed, salt), run.level, out);
+}
+
+std::string RunPlayerShop(const RunState& run, const char* mapName, const char* playerName)
+{
+	const int i = RunPlayerIndex(run, playerName);
+	if (i < 0 || !mapName || !mapName[0])
+		return "";
+	return gen::ShopName(mapName, RunShopSalt(i, run.players[i].rerolls));
+}
+
+bool RunHostReroll(int mode, const char* name, int spare)
+{
+	if (!IsRogueMode(mode) || !name || !name[0])
+		return false;
+	RunState& run = HostRun(mode);
+	RunPlayer* p = RunFindPlayer(run, name, false, 0);
+	if (!p || run.over)
+		return false;
+	const int cost = RunRerollCost(Rules(), p->rerolls);
+	int available = RunModAvailable(*p, p->money);
+	if (spare >= 0 && spare < available)
+		available = spare;
+	if (p->rerolls >= Rules().rerollMax || p->rerolls >= kRunMaxRerolls || cost > available) {
+		printf("[run] %s's reroll refused (%d rerolls, costs %d, %d C-Bills to spend)\n", p->name, p->rerolls, cost,
+			   available);
+		fflush(stdout);
+		return false;
+	}
+	p->modSpent += cost;
+	p->rerolls++;
+	printf("[run] %s rerolls the shop for %d C-Bills (reroll %d, %s)\n", p->name, cost, p->rerolls,
+		   RunPlayerShop(run, RunRoomMap(mode), p->name).c_str());
+	fflush(stdout);
+	Save(mode);
+	return true;
 }
 
 RunState& HostRun(int mode)
@@ -168,10 +205,8 @@ RunState& HostRun(int mode)
 	if (mode < 0 || mode >= MODE_COUNT)
 		mode = MODE_ROGUE_ASSAULT;
 	RunState& run = g_runs[mode];
-	if (g_loaded[mode]) {
-		FreshModOffers(run);
+	if (g_loaded[mode])
 		return run;
-	}
 	g_loaded[mode] = true;
 	std::ifstream in(RunFile(mode), std::ios::binary);
 	std::stringstream text;
@@ -189,7 +224,6 @@ RunState& HostRun(int mode)
 		Begin(mode, run);
 		Save(mode);
 	}
-	FreshModOffers(run);
 	return run;
 }
 
@@ -244,8 +278,10 @@ bool RunHostMod(int mode, const char* name, int action, int slot, int mod, const
 	bool done = false;
 	if (action == 0) {
 		bool offered = false;
+		int offers[3];
+		RunPlayerModOffers(run, (int)(p - run.players), offers);
 		for (int i = 0; i < 3; i++)
-			offered |= run.modOffers[i] == mod + 1;
+			offered |= offers[i] == mod && mod >= 0;
 		done = offered && RunModUnlock(*p, mods, mod, money);
 		if (done)
 			printf("[run] %s unlocks mod %s (%d C-Bills paid this level)\n", p->name, mods[mod].id.c_str(), p->modSpent);

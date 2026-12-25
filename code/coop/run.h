@@ -56,6 +56,9 @@ struct RunRules {
 	int		allAlivePercent = 20;	// bonus when the player lost no 'Mech
 	int		curseFirstLevel = 3;	// curse choices before levels 3, 5, 7, 9
 	int		curseEvery = 2;
+	int		rerollBase = 20000;		// R3: a player's first reroll of their shop this level
+	int		rerollGrowth = 150;		// percent: each next reroll costs this much of the last
+	int		rerollMax = 10;			// rerolls a player may buy per level
 };
 
 struct RunPlayer {
@@ -67,6 +70,7 @@ struct RunPlayer {
 	uint32_t	unlocked = 0;		// bit per mod, for the whole run
 	int		modSpent = 0;			// fees paid this level (out of `money`)
 	uint8_t	installs[kRunSlots] = {};	// mod + 1 per drop slot this level; 0 none
+	uint8_t	rerolls = 0;				// R3: shop rerolls bought this level
 };
 
 struct RunState {
@@ -83,8 +87,18 @@ struct RunState {
 	uint8_t		blessings[kRunMaxPicks] = {};	// pair i = curses[i] + blessings[i]
 	bool		choosing = false;	// the host has three pairs to pick from
 	uint8_t		offerCurse[3] = {}, offerBless[3] = {};
-	uint8_t		modOffers[3] = {};	// R5: the level's shop (mod + 1; 0 none)
 };
+
+// R3: every player has their own shop each level ('Mechs and mods): its
+// salt is the player's place in the run and their rerolls. Salt 0 (the
+// first player, no reroll) is the level's own shop. Every machine makes a
+// shop from the map's name and the salt (gen::ShopMechs, RunModOffers).
+const int kRunMaxRerolls = 15;
+int RunShopSalt(int playerIndex, int rerolls);
+uint32_t RunShopSeed(uint32_t seed, int salt);	// the seed of the salted mod offers
+// What a player's next reroll costs.
+int RunRerollCost(const RunRules& rules, int rerolls);
+int RunPlayerIndex(const RunState& run, const char* name);
 
 // A new run of `mode` (fresh players, level 1).
 void RunStart(RunState& run, int mode, uint32_t seed);

@@ -1592,6 +1592,18 @@ LogisticsVariant* LogisticsData::getVariant( const char* mechName )
 	return NULL;
 }
 
+long LogisticsData::chassisNameOfFile( const char* chassisFileName )
+{
+	for ( VARIANT_LIST::EIterator iter = variants.Begin(); !iter.IsDone(); iter++ )
+	{
+		char realName[1024];
+		_splitpath( (*iter)->getFileName(), NULL, NULL, realName, NULL );
+		if ( S_stricmp( realName, chassisFileName ) == 0 )
+			return (*iter)->getChassisName();
+	}
+	return 0;
+}
+
 long LogisticsData::updateAvailability()
 {
 	bNewWeapons = 0;
