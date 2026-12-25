@@ -7,19 +7,28 @@
 //
 //   FITini
 //   [Step0]
-//   st Screen = "room"          // only "room" so far
+//   st Screen = "room"          // "room" (default) or "mission"
 //   l X = 25                    // framed area, 800x600 window pixels
 //   l Y = 85
 //   l W = 460
 //   l H = 85
 //   l Text = 60135              // string resource (IDS_*)
-//   st Next = "click"           // "click": a click or Enter
+//   st Next = "click"           // "click": a click or Enter (room)
+//                               // "time 12": after 12 seconds
+//                               // "event stats 25": when the game says
+//                               //   "stats" happened, or after 25 seconds
 //   [Step1]
 //   ...
 //   FITend
 //
 // Steps are taken in block order ([Step0], [Step1], ...); a gap ends the
 // list. A step without Text is dropped.
+//
+// The room shows the "room" steps (code/mptutorial.h). Once a player has
+// started a room's tutorial, the "mission" steps show when the next
+// mission starts (code/missiontutorial.h): the world goes on and clicks
+// and keys stay the game's, so a mission step moves on by time or by a
+// game event (a "click" step there waits kMissionStepSeconds).
 #pragma once
 
 #include <cstddef>
@@ -28,13 +37,19 @@ namespace coop {
 
 enum TutorialNext : unsigned char {
 	NEXT_CLICK = 0,		// a click anywhere or Enter
+	NEXT_TIME = 1,		// after `seconds`
+	NEXT_EVENT = 2,		// when the game reports `event`, or after `seconds` (0: never)
 };
+
+const int kMissionStepSeconds = 10;
 
 struct TutorialStep {
 	char			screen[16];
 	int				x, y, w, h;
 	int				textId;
 	TutorialNext	next;
+	int				seconds;
+	char			event[16];
 };
 
 const int kMaxTutorialSteps = 16;
@@ -46,6 +61,8 @@ struct Tutorial {
 
 // False (count 0) when the text is not a FIT file.
 bool ParseTutorial(const char* text, size_t len, Tutorial& out);
+// The steps of one screen ("room", "mission"), in order.
+Tutorial TutorialOnScreen(const Tutorial& all, const char* screen);
 
 // A tutorial key is a mode (MODE_COOP .. MODE_COUNT - 1) or, after them,
 // one of the M5 co-op missions (escort, salvage, scout): a co-op room on a

@@ -101,6 +101,7 @@
 #include "../res/resource.h"
 #include "coop/versus_game.h"
 #include "coop/resupply_game.h"
+#include "missiontutorial.h"
 
 #include"platform_windows.h"
 
@@ -3075,6 +3076,7 @@ void MissionInterfaceManager::render (void)
 
 	coop::DrawResupply( controlGui.getStatsFont() );	// M2 S3 supply crates
 	coop::DrawVersusHud( controlGui.getStatsFont() );	// M7 versus
+	MissionTutorialRender();	// the mode tutorial's mission cards (M2 S6)
 	if ( bShowMatchStats )
 		DrawMatchStatsOverlay( controlGui.getStatsFont() );
 

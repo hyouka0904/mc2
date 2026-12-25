@@ -40,7 +40,7 @@
 - `scripts/run_net_test.py game --scenario reconnect`：在 `coop01` 上，房主衝鋒，開戰二十多秒後直接結束客端的遊戲，再用同一個使用者資料夾重開。主選單要問是否回去，載入任務、收到快照（兩邊都印 `back in command`），之後名單、被摧毀單位、位置和裝甲總和（狀態檔第 10 欄）都要和主機一致。
 - `scripts/run_net_test.py game --scenario kick`：同 battle，房主按 Esc、踢出玩家、移出（F15）。主機印 `[net] booted commander 1 from the mission`，之後照常進行、單位名單不變；客端顯示被踢對話框，不提供重連，也沒有 `rejoin.cfg`。
 - `scripts/run_net_test.py game --scenario hostlost`：開戰後直接結束房主的遊戲；客端要自己離開任務，回到主選單並提供重新連線（F14；房間和整備畫面仍跳出「與房主的連線已中斷」）。
-- `scripts/run_net_test.py game --scenario solo`：房主用 coop 模式開房（`MC2_GAME_MODE=coop`，新模式還沒有選單入口），一個人開始，任務不能自己結束，最後從暫停選單中止。原版房間只有一人時不能開始。新模式設定在 `data/coop/`（`code/coop/coopconfig.h`），原版不讀這裡。
+- `scripts/run_net_test.py game --scenario solo`：房主用 coop 模式開房（`MC2_GAME_MODE=coop`，新模式還沒有選單入口），一個人開始，任務不能自己結束，最後從暫停選單中止。開始前先看房間教學（按「是」，Enter 翻完 6 張），任務中要看到 3 張任務教學卡（`code/missiontutorial.h`）：一張時間到換下一張、一張按住 Tab 看數據後換、一張按 K 呼叫補給後換。原版房間只有一人時不能開始。新模式設定在 `data/coop/`（`code/coop/coopconfig.h`），原版不讀這裡。
 - `scripts/run_net_test.py game --scenario effects`：同 solo，但 `MC2_COOP_TEST_BURN=1` 在開局 20 秒後讓主機的單位著火（持續傷害狀態效果，`code/coop/modifiers.h`），單位要燒毀，任務自己以無人獲勝結束。
 - `scripts/run_net_test.py game --scenario coop`：同 logistics，但在 coop 房間。兩人都拿到兩人份預算（`data/coop/budget.csv`），也都收到對方的出戰配置（`NetLoadout`，顯示在玩家列表下方），客端重新整備後再收到一次。
 - `scripts/run_net_test.py game --scenario ammo`：同 battle，但在 coop 房間。彈藥有限，交火會消耗，`MC2_COOP_TEST_SUPPLY=60` 把所有單位補滿，客端彈藥跟著主機（`MCMSG_AMMO_UPDATE` 每秒一次；新模式下客端不自己扣彈）。第 70 秒（`MC2_COOP_TEST_CALL_SUPPLY`）兩人各在第一台單位上呼叫補給：主機提前 5 秒給資源點數並扣掉一半彈藥，客端的呼叫走 `MCMSG_RESUPPLY_CALL`，箱子用 `MCMSG_RESUPPLY` 送到客端，旁邊的單位補滿。

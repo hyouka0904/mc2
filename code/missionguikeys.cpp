@@ -10,6 +10,7 @@
 #include "missiongui.h"
 #include "statsoverlay.h"
 #include "coop/resupply_game.h"
+#include "missiontutorial.h"
 
 // The original game left the debug and cheat keys out of its release
 // build (FINAL). They work only with MC2_DEBUG_KEYS=1 here (tests use them).
@@ -56,7 +57,10 @@ bool MissionInterfaceManager::isDebugCommand (COMMAND function) {
 int MissionInterfaceManager::showMatchStats()
 {
 	if ( !bShowMatchStats )
+	{
 		LogMatchStats();
+		MissionTutorialEvent( "stats" );
+	}
 	bShowMatchStats = 1;
 	return 1;
 }

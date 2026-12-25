@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "gos_script.h"
 #include "mptutorial.h"
+#include "missiontutorial.h"
 
 #include "mclib.h"
 #include "utilities.h"
@@ -66,7 +67,13 @@ void ModeTutorial::offer(int newMode)
 
 void ModeTutorial::start(int newMode)
 {
-	if (!coop::TutorialLoad(newMode, data))
+	coop::Tutorial all;
+	if (!coop::TutorialLoad(newMode, all))
+		return;
+	// the mission's cards show in the next mission (code/missiontutorial.h)
+	MissionTutorialQueue(newMode);
+	data = coop::TutorialOnScreen(all, "room");
+	if (data.count == 0)
 		return;
 	mode = newMode;
 	step = 0;

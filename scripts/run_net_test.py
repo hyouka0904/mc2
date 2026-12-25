@@ -63,7 +63,9 @@ Player (the Quick Save button in multiplayer) and confirms (F15). The client
 must leave the mission with the kicked dialog and no reconnect offer or
 ticket; the host plays on.
 --scenario solo: the host opens a co-op room (MC2_GAME_MODE=coop, a new
-mode with no menu entry yet) and starts alone, with no client at all. The
+mode with no menu entry yet) and starts alone, with no client at all. It
+takes the room's tutorial (Yes, Enter through six cards) and sees its three
+mission cards: one moves on by time, one by Tab (stats), one by K (supply). The
 mission must keep running (one team is not "last team standing"); after
 about 80 seconds the host ends it from the pause menu and returns to the
 room from the stats screen. Meanwhile an original-game room (another game on
@@ -773,6 +775,13 @@ def check_solo(host_dir, host_status):
                    "[net] mission ended by the host"):
         if expect not in log:
             problems.append("host log lacks %r" % expect)
+    # the tutorial: six room cards, then three in the mission (time, Tab, K)
+    tut = [l.strip() for l in log.splitlines() if l.startswith("[tutorial]")]
+    want = (["[tutorial] ask coop"] + ["[tutorial] coop step %d/6" % i for i in range(1, 7)] +
+            ["[tutorial] coop done", "[tutorial] coop mission step 1/3", "[tutorial] coop mission step 2/3 (time)",
+             "[tutorial] coop mission step 3/3 (stats)", "[tutorial] coop mission done"])
+    if tut != want:
+        problems.append("tutorial log %s, expected %s" % (tut, want))
     if "[net] mission over" in log:
         problems.append("the mission ended by itself: %s" %
                         re.search(r"\[net\] mission over[^\n]*", log).group(0))
@@ -1207,8 +1216,8 @@ def run_tutorial(game_dir, out, renderer, display, deadline):
         started.append((name, proc, work))
     for run in started:
         finish(*run)
-    want = ["[tutorial] ask coop", "[tutorial] coop step 1/9", "[tutorial] coop step 2/9",
-            "[tutorial] coop step 3/9", "[tutorial] coop skipped", "[tutorial] coop step 1/9",
+    want = ["[tutorial] ask coop", "[tutorial] coop step 1/6", "[tutorial] coop step 2/6",
+            "[tutorial] coop step 3/6", "[tutorial] coop skipped", "[tutorial] coop step 1/6",
             "[tutorial] coop skipped"]
     if logs["tutorial_a"] != want:
         problems.append("run a: tutorial log %s, expected %s" % (logs["tutorial_a"], want))
@@ -1345,12 +1354,21 @@ def main():
         elif solo:
             # alone: prepare, start at 3200, end the mission some 2000 frames
             # (80 s) after it started, leave the stats screen, quit in the room
-            script = (host_room_script() + prepare_mech(1700) + button(3200, START_GAME_ID) +
-                      wait(3300, MISSION_STARTED) + ["5300 key Escape"] + click(5400, *PAUSE_ABORT) +
+            # The room asks about the tutorial: Yes, Enter through the room's
+            # six cards; in the mission its three cards (M2 S6): the first
+            # moves on after 12 s, the second when Tab shows the stats, the
+            # third when K asks for a supply drop.
+            script = (host_room_script() + button(1450, TUTORIAL_YES_ID) +
+                      ["%d key Return" % f for f in range(1500, 1630, 25)] +
+                      prepare_mech(1700) + button(3200, START_GAME_ID) +
+                      wait(3300, MISSION_STARTED) +
+                      wait(3310, "[tutorial] coop mission step 2/3") + ["3330 keydown Tab", "3370 keyup Tab"] +
+                      wait(3400, "[tutorial] coop mission step 3/3") + ["3420 key K"] +
+                      ["5300 key Escape"] + click(5400, *PAUSE_ABORT) +
                       click(5500, *DIALOG_YES) + button(5600, NEXT_ID) +
                       wait(5700, "[net] room screen") + ["5800 quit"])
             host, host_dir = start("host", script, 11000, game_dir, out, args.renderer, display,
-                                   {"MC2_GAME_MODE": "coop"}, captures="3300,6000")
+                                   {"MC2_GAME_MODE": "coop"}, captures="3300,6000", tutorials=True)
             # the original game keeps its two-player rule (beside the solo
             # run, on its own port)
             classic, classic_dir = start("classic", host_room_script() + prepare_mech(1700) +

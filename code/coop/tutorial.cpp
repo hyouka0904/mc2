@@ -2,6 +2,7 @@
 #include "tutorial.h"
 #include "fittext.h"
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -11,6 +12,38 @@ namespace coop {
 static int ToInt(const std::string& v)
 {
 	return (int)std::strtol(v.c_str(), nullptr, 10);
+}
+
+// "click", "time 12", "event stats 25"; anything else is a click
+static void ParseNext(const std::string& value, TutorialStep& s)
+{
+	s.next = NEXT_CLICK;
+	s.seconds = 0;
+	s.event[0] = 0;
+	char word[16] = "", name[16] = "";
+	int seconds = 0;
+	const int n = std::sscanf(value.c_str(), "%15s %15s %d", word, name, &seconds);
+	if (n >= 2 && std::strcmp(word, "time") == 0) {
+		s.next = NEXT_TIME;
+		s.seconds = ToInt(name);
+		if (s.seconds <= 0)
+			s.seconds = kMissionStepSeconds;
+	}
+	else if (n >= 2 && std::strcmp(word, "event") == 0) {
+		s.next = NEXT_EVENT;
+		std::strncpy(s.event, name, sizeof(s.event) - 1);
+		s.seconds = (n >= 3 && seconds > 0) ? seconds : 0;
+	}
+}
+
+Tutorial TutorialOnScreen(const Tutorial& all, const char* screen)
+{
+	Tutorial out;
+	std::memset(&out, 0, sizeof(out));
+	for (int i = 0; i < all.count; ++i)
+		if (std::strcmp(all.steps[i].screen, screen) == 0)
+			out.steps[out.count++] = all.steps[i];
+	return out;
 }
 
 bool ParseTutorial(const char* text, size_t len, Tutorial& out)
@@ -47,7 +80,7 @@ bool ParseTutorial(const char* text, size_t len, Tutorial& out)
 		else if (key == "W") cur->w = ToInt(value);
 		else if (key == "H") cur->h = ToInt(value);
 		else if (key == "Text") cur->textId = ToInt(value);
-		else if (key == "Next") cur->next = NEXT_CLICK;	// the only kind so far
+		else if (key == "Next") ParseNext(value, *cur);
 	});
 	for (int i = 0; i < kMaxTutorialSteps && present[i]; ++i) {
 		TutorialStep s = all.steps[i];

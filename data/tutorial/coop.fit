@@ -1,9 +1,11 @@
 FITini
 
 // Tutorial of the co-op mode (ROADMAP M2 S6): one hint card per step.
-// Screen: where the card shows ("room"). X, Y, W, H: the framed area in
-// 800x600 window pixels. Text: the string resource. Next: "click" (a click
-// or Enter). W = 0 or H = 0: no frame, the card shows in the middle. The
+// Screen: where the card shows: "room", or "mission" (the first mission
+// after the room's tutorial was started; code/coop/tutorial.h). X, Y, W, H:
+// the framed area in 800x600 window pixels. Text: the string resource.
+// Next: "click" (a click or Enter), "time <s>", "event <name> <s>" (the
+// mission's events: "stats" holding Tab, "supply" pressing K). W = 0 or H = 0: no frame, the card shows in the middle. The
 // frames fit the room of one player (the team drops move down as players
 // join). The game mode and map row: the mode box's width follows its
 // name, so the frame takes the whole row.
@@ -54,31 +56,31 @@ l Text = 60138
 st Next = "click"
 
 [Step5]
-st Screen = "room"
+st Screen = "mission"
 l X = 0
 l Y = 0
 l W = 0
 l H = 0
 l Text = 60156
-st Next = "click"
+st Next = "time 12"
 
 [Step6]
-st Screen = "room"
+st Screen = "mission"
 l X = 0
 l Y = 0
 l W = 0
 l H = 0
 l Text = 60208
-st Next = "click"
+st Next = "event stats 30"
 
 [Step7]
-st Screen = "room"
+st Screen = "mission"
 l X = 0
 l Y = 0
 l W = 0
 l H = 0
 l Text = 60157
-st Next = "click"
+st Next = "event supply 30"
 
 [Step8]
 st Screen = "room"

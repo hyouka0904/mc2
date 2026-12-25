@@ -4,6 +4,7 @@
 #include "coop/coopconfig.h"
 #include "coop/coopmission.h"
 #include "gos_env.h"
+#include "missiontutorial.h"
 
 #include "mclib.h"
 #include "afont.h"
@@ -281,6 +282,7 @@ void CallSupplyAt(const Stuff::Vector3D& where)
 {
 	if (!Active())
 		return;
+	MissionTutorialEvent("supply");
 	const ModeConfig& mode = Mode();
 	const long me = MPlayer->commanderID;
 	char format[256], text[256];
