@@ -9,7 +9,9 @@
 // drop asked for). Nothing is sent to the network.
 #pragma once
 
-void MissionTutorialQueue(int key);		// coop::TutorialKey of the room
-void MissionTutorialBegin();			// a mission starts: takes the queued key
+void MissionTutorialQueue(int key);		// coop::TutorialKey of the room; -1: none
+// A mission of tutorial `key` starts: shows the queued cards if the key is
+// the queued one (the host may have changed the mode or map since).
+void MissionTutorialBegin(int key);
 void MissionTutorialEvent(const char* name);
 void MissionTutorialRender();			// each frame in the mission, over the HUD

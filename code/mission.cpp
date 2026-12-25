@@ -25,6 +25,7 @@
 #include"coop/coopgoals.h"
 #include "coop/versus_game.h"
 #include "coop/resupply_game.h"
+#include "coop/tutorial.h"
 #include "missiontutorial.h"
 #include"gen/genmap.h"
 #include<vector>
@@ -2947,7 +2948,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	coop::FogBeginMission(missionFile);
 	coop::ResupplyBegin();			// supply crates (M2 S3)
 	if (MPlayer && IsNewGameMode(MPlayer->missionSettings))
-		MissionTutorialBegin();		// the mode tutorial's mission cards (M2 S6)
+		MissionTutorialBegin( coop::TutorialKey( MPlayer->missionSettings.gameMode, MPlayer->missionSettings.map ) );	// M2 S6
 	coop::GoalsLoad(missionFile);	// escort, salvage, recon (M5)
 
 	loadProgress = 98.0f;

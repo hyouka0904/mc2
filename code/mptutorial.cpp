@@ -73,9 +73,12 @@ void ModeTutorial::start(int newMode)
 	// the mission's cards show in the next mission (code/missiontutorial.h)
 	MissionTutorialQueue(newMode);
 	data = coop::TutorialOnScreen(all, "room");
-	if (data.count == 0)
-		return;
 	mode = newMode;
+	if (data.count == 0)
+	{
+		finish("done (mission cards only)");	// else the question would stay up
+		return;
+	}
 	step = 0;
 	state = CARD;
 	fprintf(stderr, "[tutorial] %s step 1/%d\n", coop::TutorialName(mode), data.count);
@@ -116,7 +119,10 @@ void ModeTutorial::update()
 	else if (state == CARD)
 	{
 		if (Released(KEY_ESCAPE))
+		{
+			MissionTutorialQueue(-1);	// skipped: no mission cards either
 			finish("skipped");
+		}
 		else if (click || Released(KEY_RETURN))
 		{
 			if (++step >= data.count)

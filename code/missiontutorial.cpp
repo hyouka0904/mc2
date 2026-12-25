@@ -53,14 +53,16 @@ void MissionTutorialQueue(int key)
 	g_queued = key;
 }
 
-void MissionTutorialBegin()
+void MissionTutorialBegin(int key)
 {
 	g_key = -1;
 	if (g_queued < 0)
 		return;
 	coop::Tutorial all;
-	const int key = g_queued;
+	const bool same = g_queued == key;
 	g_queued = -1;	// once
+	if (!same)
+		return;
 	if (!coop::TutorialLoad(key, all))
 		return;
 	g_cards = coop::TutorialOnScreen(all, "mission");
