@@ -3512,7 +3512,7 @@ void BattleMech::updateHeat (void)
 		if (inventory[weaponIndex].readyTime > scenarioTime) {
 			//------------------------------------------
 			// Weapon is recycling, so apply the heat...
-			heatChange += coop::WeaponHeat(getWatchID(), inventory[weaponIndex].heatPerSec * frameLength);
+			heatChange += coop::WeaponHeat(getWatchID(), inventory[weaponIndex].heatPerSec * frameLength, inventory[weaponIndex].masterID);
 		}
 
 	//-------------------------------------------------------------------

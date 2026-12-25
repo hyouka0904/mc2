@@ -30,15 +30,25 @@ struct RunMod {
 	int			unlockCost = 0;
 	int			installCost = 0;
 	Modifiers	effect;
+	int			weaponClass = WEAPON_OTHER;	// a weapon mod: the stats are for that class's weapons only
+	HitEffects	hit;					// what that class's hits do besides damage
 };
 
 typedef std::vector<RunMod> RunModTable;
 
-const int kMaxRunMods = 32;			// RunPlayer::unlocked has a bit each
+const int kMaxRunMods = 32;
+// The string naming mod `index`: IDS_RUNMOD_0.. for the first 11, IDS_RUNMOD_11.. after
+// (the ids are not contiguous). 0 for none.
+int RunModNameString(int index);			// RunPlayer::unlocked has a bit each
 
 // Lines "id,tier,unlock,install,stat=multiplier[;stat=multiplier]";
 // tier green|yellow|red, stats damage_dealt damage_taken accuracy range
-// heat ammo. '#' comments and bad lines are skipped.
+// heat ammo. '#' comments and bad lines are skipped. A weapon mod adds
+// class=<laser|ppc|flamer|autocannon|gauss|machinegun|lrm|srm> and may add
+// hit effects: splash=<share>:<radius>, mark=<extra damage taken>:<seconds>,
+// burn=<damage per second>:<seconds>, ion=<seconds>, selfjam=<chance>:<seconds>.
+// A weapon mod's stats are for that class's weapons only (damage_taken stays
+// the whole 'Mech's).
 RunModTable ParseRunModsCsv(const char* text, size_t len);
 const char* RunModStatName(Stat s);
 

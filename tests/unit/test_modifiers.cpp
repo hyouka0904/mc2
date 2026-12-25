@@ -176,3 +176,46 @@ TEST(ammo_use_carries_fractions)
 	CHECK_EQ(AmmoUse(1, 3), 6L);
 	ResetModifiers();
 }
+
+TEST(weapon_classes_from_names)
+{
+	CHECK_EQ(WeaponClassOfName("ER PPC"), (int)WEAPON_PPC);
+	CHECK_EQ(WeaponClassOfName("Clan ER Large Laser"), (int)WEAPON_LASER);
+	CHECK_EQ(WeaponClassOfName("Flamer Array"), (int)WEAPON_FLAMER);
+	CHECK_EQ(WeaponClassOfName("Light Gauss Rifle"), (int)WEAPON_GAUSS);
+	CHECK_EQ(WeaponClassOfName("Heavy Ultra Autocannon (AC20)"), (int)WEAPON_AUTOCANNON);
+	CHECK_EQ(WeaponClassOfName("MG Array"), (int)WEAPON_MACHINEGUN);
+	CHECK_EQ(WeaponClassOfName("Swarm LRM5 Rack"), (int)WEAPON_LRM);
+	CHECK_EQ(WeaponClassOfName("Clan Streak SRM2 Pack"), (int)WEAPON_SRM);
+	CHECK_EQ(WeaponClassOfName("Long Tom Cannon"), (int)WEAPON_OTHER);
+	CHECK_EQ(WeaponClassOfName("Heat Sink"), (int)WEAPON_OTHER);
+}
+
+TEST(class_mods_touch_only_their_class)
+{
+	ResetModifiers();
+	Modifiers base;
+	base.value[STAT_DAMAGE_DEALT] = 1.5f;
+	SetModifiers(9, base);
+	Modifiers cls;
+	cls.value[STAT_DAMAGE_DEALT] = 2.0f;
+	cls.value[STAT_AMMO] = 0.5f;
+	HitEffects hit;
+	hit.mark = 0.1f;
+	hit.markSeconds = 3.0f;
+	SetClassMod(9, WEAPON_LASER, cls, hit);
+	CHECK_NEAR(ClassMultiplier(9, WEAPON_LASER, STAT_DAMAGE_DEALT), 3.0f, 1e-6f);
+	CHECK_NEAR(ClassMultiplier(9, WEAPON_PPC, STAT_DAMAGE_DEALT), 1.5f, 1e-6f);
+	CHECK_NEAR(ClassMultiplier(9, WEAPON_OTHER, STAT_DAMAGE_DEALT), 1.5f, 1e-6f);
+	CHECK(ClassHitEffects(9, WEAPON_LASER) != nullptr);
+	CHECK(ClassHitEffects(9, WEAPON_SRM) == nullptr);
+	CHECK(ClassHitEffects(8, WEAPON_LASER) == nullptr);
+	CHECK_EQ(AmmoUse(9, 2, WEAPON_LASER), 1L);
+	CHECK_EQ(AmmoUse(9, 2, WEAPON_SRM), 2L);
+	// a unit with only a class mod stays in the table
+	SetModifiers(9, Modifiers());
+	CHECK(Active());
+	CHECK_NEAR(ClassMultiplier(9, WEAPON_LASER, STAT_DAMAGE_DEALT), 2.0f, 1e-6f);
+	SetClassMod(9, WEAPON_OTHER, Modifiers(), HitEffects());
+	CHECK(!Active());
+}

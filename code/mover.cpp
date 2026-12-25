@@ -5410,7 +5410,7 @@ bool Mover::weaponInRange (long weaponIndex, float metersToTarget, float buffer)
 	MasterComponentPtr weapon = &MasterComponent::masterList[inventory[weaponIndex].masterID];
 
 	float minRange = WeaponRanges[weapon->getWeaponRange()][0] - buffer;
-	float maxRange = coop::WeaponRange(getWatchID(), WeaponRanges[weapon->getWeaponRange()][1]) + buffer;
+	float maxRange = coop::WeaponRange(getWatchID(), WeaponRanges[weapon->getWeaponRange()][1], inventory[weaponIndex].masterID) + buffer;
 	if (metersToTarget < minRange)
 		return(false);
 	if (metersToTarget > maxRange)
@@ -5711,7 +5711,7 @@ long Mover::calcFireRanges (void) {
 		if (!inventory[curWeapon].disabled && (getWeaponShots(curWeapon) > 0)) {
 			long range = (long)MasterComponent::masterList[inventory[curWeapon].masterID].getWeaponRange();
 			float minWeaponRange = WeaponRanges[range][0];
-			float maxWeaponRange = coop::WeaponRange(getWatchID(), WeaponRanges[range][1]);
+			float maxWeaponRange = coop::WeaponRange(getWatchID(), WeaponRanges[range][1], inventory[curWeapon].masterID);
 			if (maxWeaponRange > maxRange)
 				maxRange = maxWeaponRange;
 			if (minWeaponRange < minRange)
@@ -6025,7 +6025,7 @@ long Mover::refillAmmo (long ammoMasterId, long amount) {
 
 void Mover::deductWeaponShot (long weaponIndex, long ammoAmount) {
 
-	ammoAmount = coop::ShotAmmo(getWatchID(), ammoAmount);	// new LAN modes (M2 S3/S4)
+	ammoAmount = coop::ShotAmmo(getWatchID(), ammoAmount, inventory[weaponIndex].masterID);	// new LAN modes (M2 S3/S4)
 	if (ammoAmount > 0)
 		reduceAmmo(MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponAmmoMasterId(), ammoAmount);
 }
@@ -6167,7 +6167,7 @@ float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float tar
 	//----------------------
 	// Range (Per Weapon)...
 	float weaponMinRange = WeaponRanges[MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponRange()][0];
-	float weaponLongRange = coop::WeaponRange(getWatchID(), WeaponRanges[MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponRange()][1]);
+	float weaponLongRange = coop::WeaponRange(getWatchID(), WeaponRanges[MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponRange()][1], inventory[weaponIndex].masterID);
 
 	if (distanceToTarget <= (weaponMinRange - MapCellDiagonal))
 		return(-1.0);
@@ -6322,7 +6322,7 @@ float Mover::calcAttackChance (GameObjectPtr target, long aimLocation, float tar
 	}
 	
 	// new LAN modes (M2 S4): the unit's accuracy, within the usual limits
-	attackChance = coop::HitChance(getWatchID(), attackChance);
+	attackChance = coop::HitChance(getWatchID(), attackChance, inventory[weaponIndex].masterID);
 
  	//No more modifiers EXCEPT what is in here.
 	if (attackChance > 95.0f)

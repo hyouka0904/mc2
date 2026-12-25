@@ -365,7 +365,9 @@ def run_rogue(args, game_dir, n):
     os.makedirs(out, exist_ok=True)
     # MC2_RUN_MOD: every player unlocks the level's first mod and fits it on their first 'Mech (R5)
     env = {"MC2_GAME_MODE": "rogue_" + args.rogue, "MC2_RUN_SEED": "%08x" % seed, "MC2_RUN_PICK": "0",
-           "MC2_RUN_MOD": "1"}
+           "MC2_RUN_MOD": "1",
+           # R5: every player 'Mech's first weapon class marks what it hits and splashes
+           "MC2_RUN_TEST_HIT": "mark=0.1:5;splash=0.2:60"}
     user_from = None
     user_text = None
     first = args.start_level or 1
@@ -382,7 +384,9 @@ def run_rogue(args, game_dir, n):
                      env=env, names=names, user_from=user_from, user_text=user_text)
         log = open(os.path.join(out, names[0], "game.log"), errors="replace").read()
         # R4: the host works out each player's synergy as their units appear
-        want = ["[run] level %d won" % level, "[run] synergy of commander 0:"]
+        want = ["[run] level %d won" % level, "[run] synergy of commander 0:",
+                # R5: weapon-class hit effects reach the host's hits
+                "[run] test hit effects on ", "[run] hit effect mark: unit "]
         # R5: each player's unlock and fit reach the host, and the host gives the unit the mod
         players = set(re.findall(r"\[run\] (.+?) (?:joins the run with|brings) \d+ C-Bills", log))
         if len(players) != n:

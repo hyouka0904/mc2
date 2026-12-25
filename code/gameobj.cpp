@@ -172,7 +172,7 @@ void WeaponShotInfo::init (GameObjectWatchID _attackerWID, long _masterId, float
 	}
 
 	// New LAN modes (M2 S4): the attacker's damage. Only the host has modifiers.
-	damage = coop::DamageDealt(_attackerWID, damage);
+	damage = coop::DamageDealt(_attackerWID, damage, _masterId);
 
 	Assert((damage >= 0.0) && (damage <= 255.0), (long)damage, " WeaponShotInfo.init: damage out of range ");
 	if (MPlayer && MPlayer->isServer()) {

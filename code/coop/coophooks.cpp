@@ -3,6 +3,7 @@
 #include "coop/coophooks.h"
 #include "gos_env.h"
 #include "coop/modifiers.h"
+#include "coop/gamerules.h"
 
 #include "gameobj.h"
 #include "multplyr.h"
@@ -11,6 +12,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <vector>
 
 extern MultiPlayer* MPlayer;
 extern float scenarioTime;
@@ -107,6 +109,103 @@ static void TestSupply()
 	fflush(stdout);
 }
 
+namespace {
+struct Splash {
+	uint32_t	attacker;
+	uint32_t	target;		// the unit hit first, spared
+	float		x, y, radius, damage;
+};
+std::vector<Splash> g_splash;
+} // namespace
+
+void OnWeaponHit(uint32_t unit, const _WeaponShotInfo* shot)
+{
+	if (!shot || !shot->attackerWID || shot->masterId < 0 || (MPlayer && !MPlayer->isServer()))
+		return;
+	const HitEffects* h = ClassHitEffects(shot->attackerWID, WeaponClassOf(shot->masterId));
+	if (!h || shot->damage <= 0.0f)
+		return;
+	static float logged[5] = {-1, -1, -1, -1, -1};	// mission time an effect was last logged
+	auto note = [&](int k, const char* what) {
+		if (logged[k] >= 0.0f && scenarioTime >= logged[k])
+			return;
+		logged[k] = scenarioTime;
+		printf("[run] hit effect %s: unit %u by %u\n", what, unit, (unsigned)shot->attackerWID);
+		fflush(stdout);
+	};
+	StatusEffect e;
+	e.source = shot->attackerWID;
+	if (h->mark > 0.0f) {
+		e.kind = EFFECT_MARKED;
+		e.strength = h->mark;
+		e.duration = h->markSeconds;
+		AddEffect(unit, e);
+		note(0, "mark");
+	}
+	if (h->burn > 0.0f) {
+		e.kind = EFFECT_DAMAGE_OVER_TIME;
+		e.strength = h->burn;
+		e.duration = h->burnSeconds;
+		AddEffect(unit, e);
+		note(1, "burn");
+	}
+	if (h->ion > 0.0f) {
+		e.kind = EFFECT_STAT;
+		e.stat = STAT_ACCURACY;
+		e.strength = 0.25f;
+		e.duration = h->ion;
+		AddEffect(unit, e);
+		note(2, "ion");
+	}
+	if (h->selfJam > 0.0f && RandomNumber(1000) < (long)(h->selfJam * 1000.0f)) {
+		e.kind = EFFECT_STAT;
+		e.stat = STAT_ACCURACY;
+		e.strength = 0.25f;
+		e.duration = h->selfJamSeconds;
+		e.source = 0x4a414d;	// one jam at a time
+		AddEffect(shot->attackerWID, e);
+		note(3, "jam");
+	}
+	if (h->splash > 0.0f && g_splash.size() < 64) {
+		GameObjectPtr obj = ObjectManager ? ObjectManager->getByWatchID(unit) : NULL;
+		if (obj) {
+			const Stuff::Vector3D pos = obj->getPosition();
+			g_splash.push_back({shot->attackerWID, unit, pos.x, pos.y, h->splashRadius, shot->damage * h->splash});
+			note(4, "splash");
+		}
+	}
+}
+
+// The queued splash: every other unit near the first one takes a share,
+// with no weapon (masterId -1), so a splash never splashes again.
+static void ApplySplash()
+{
+	if (g_splash.empty() || !ObjectManager)
+		return;
+	std::vector<Splash> splash;
+	splash.swap(g_splash);
+	for (const Splash& s : splash) {
+		for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
+			MoverPtr mover = ObjectManager->getMover(i);
+			if (!mover || !mover->getExists() || mover->isDestroyed() || mover->getWatchID() == s.target
+				|| mover->getWatchID() == s.attacker)
+				continue;
+			const Stuff::Vector3D pos = mover->getPosition();
+			const float dx = pos.x - s.x, dy = pos.y - s.y;
+			if (dx * dx + dy * dy > s.radius * s.radius)
+				continue;
+			GameObjectPtr attacker = ObjectManager->getByWatchID(s.attacker);
+			// no friendly splash
+			if (attacker && attacker->getTeam() && mover->getTeam() == attacker->getTeam())
+				continue;
+			WeaponShotInfo shot;
+			shot.init(s.attacker, -1, s.damage, mover->calcHitLocation(attacker, -1, ATTACKSOURCE_WEAPONFIRE, 0), 0);
+			if (shot.damage > 0.0f)
+				mover->handleWeaponHit(&shot, (MPlayer != NULL));
+		}
+	}
+}
+
 void UpdateUnitEffects(float frameLength)
 {
 	// the host decides; clients see the results through the unit sync
@@ -114,6 +213,7 @@ void UpdateUnitEffects(float frameLength)
 		return;
 	TestBurn();
 	TestSupply();
+	ApplySplash();
 	if (Active())
 		UpdateEffects(frameLength, DamageOverTime, nullptr);
 }

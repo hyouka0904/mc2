@@ -226,7 +226,7 @@ mc2_add_unit_test(unit_synergy
 target_compile_definitions(unit_synergy PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 mc2_add_unit_test(unit_runmods
-    SOURCES unit/test_runmods.cpp ${CMAKE_SOURCE_DIR}/code/coop/runmods.cpp ${CMAKE_SOURCE_DIR}/code/coop/run.cpp
+    SOURCES unit/test_runmods.cpp ${CMAKE_SOURCE_DIR}/code/coop/runmods.cpp ${CMAKE_SOURCE_DIR}/code/coop/modifiers.cpp ${CMAKE_SOURCE_DIR}/code/coop/run.cpp
             ${CMAKE_SOURCE_DIR}/code/gen/mapgen.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/code ${CMAKE_SOURCE_DIR}/code/coop)
 target_compile_definitions(unit_runmods PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")

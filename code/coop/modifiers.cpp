@@ -2,6 +2,7 @@
 #include "modifiers.h"
 
 #include <algorithm>
+#include <cstring>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -16,6 +17,10 @@ struct UnitState {
 	StatusEffect	effects[kMaxEffectsPerUnit];
 	int				numEffects = 0;
 	float			pendingDamage = 0.0f;	// damage over time not reported yet
+	// R5: one weapon-class mod
+	int				weaponClass = WEAPON_OTHER;
+	Modifiers		classMods;
+	HitEffects		hit;
 };
 
 std::unordered_map<uint32_t, UnitState> g_units;
@@ -34,9 +39,14 @@ bool SameEffect(const StatusEffect& a, EffectKind kind, Stat stat, uint32_t sour
 	return a.kind == kind && a.source == source && (a.kind != EFFECT_STAT || a.stat == stat);
 }
 
+bool Keep(const UnitState& u)
+{
+	return u.hasBase || u.numEffects > 0 || u.weaponClass != WEAPON_OTHER;
+}
+
 void DropIfEmpty(std::unordered_map<uint32_t, UnitState>::iterator it)
 {
-	if (!it->second.hasBase && it->second.numEffects == 0)
+	if (!Keep(it->second))
 		g_units.erase(it);
 }
 
@@ -140,7 +150,7 @@ void UpdateEffects(float dt, EffectDamageFn onDamage, void* user)
 			if (report > 0.0f)
 				hits.emplace_back(unit, report);
 		}
-		if (!u.hasBase && u.numEffects == 0)
+		if (!Keep(u))
 			it = g_units.erase(it);
 		else
 			++it;
@@ -180,6 +190,77 @@ float Multiplier(uint32_t unit, Stat stat)
 	return m;
 }
 
+int WeaponClassOfName(const char* name)
+{
+	if (!name)
+		return WEAPON_OTHER;
+	auto has = [&](const char* w) { return strstr(name, w) != nullptr; };
+	// the order matters: "ER PPC" before "Laser", "Streak SRM" before "SRM"
+	if (has("PPC"))
+		return WEAPON_PPC;
+	if (has("Flamer"))
+		return WEAPON_FLAMER;
+	if (has("Gauss"))
+		return WEAPON_GAUSS;
+	if (has("Laser"))
+		return WEAPON_LASER;
+	if (has("LRM"))
+		return WEAPON_LRM;
+	if (has("SRM"))
+		return WEAPON_SRM;
+	if (has("MG ") || has("Machine Gun"))
+		return WEAPON_MACHINEGUN;
+	if (has("Autocannon"))
+		return WEAPON_AUTOCANNON;
+	return WEAPON_OTHER;
+}
+
+const char* WeaponClassName(int weaponClass)
+{
+	static const char* const kNames[WEAPON_CLASS_COUNT] = {"laser", "ppc", "flamer", "autocannon", "gauss",
+															"machinegun", "lrm", "srm"};
+	return weaponClass >= 0 && weaponClass < WEAPON_CLASS_COUNT ? kNames[weaponClass] : "";
+}
+
+void SetClassMod(uint32_t unit, int weaponClass, const Modifiers& m, const HitEffects& hit)
+{
+	if (weaponClass < 0 || weaponClass >= WEAPON_CLASS_COUNT) {
+		auto it = g_units.find(unit);
+		if (it != g_units.end()) {
+			it->second.weaponClass = WEAPON_OTHER;
+			it->second.classMods = Modifiers();
+			it->second.hit = HitEffects();
+			DropIfEmpty(it);
+		}
+		return;
+	}
+	UnitState& u = g_units[unit];
+	u.weaponClass = weaponClass;
+	u.classMods = m;
+	u.hit = hit;
+}
+
+float ClassMultiplier(uint32_t unit, int weaponClass, Stat stat)
+{
+	const float m = Multiplier(unit, stat);
+	if (weaponClass < 0)
+		return m;
+	auto it = g_units.find(unit);
+	if (it == g_units.end() || it->second.weaponClass != weaponClass)
+		return m;
+	return m * it->second.classMods[stat];
+}
+
+const HitEffects* ClassHitEffects(uint32_t unit, int weaponClass)
+{
+	if (weaponClass < 0)
+		return nullptr;
+	auto it = g_units.find(unit);
+	if (it == g_units.end() || it->second.weaponClass != weaponClass || !it->second.hit.Any())
+		return nullptr;
+	return &it->second.hit;
+}
+
 bool Active()
 {
 	return !g_units.empty();
@@ -207,9 +288,9 @@ float ScaleDamage(float damage, float factor)
 	return (float)(long)(d * 4.0f) * 0.25f;
 }
 
-long AmmoUse(uint32_t unit, long amount)
+long AmmoUse(uint32_t unit, long amount, int weaponClass)
 {
-	const float m = Multiplier(unit, STAT_AMMO);
+	const float m = ClassMultiplier(unit, weaponClass, STAT_AMMO);
 	if (m == 1.0f || amount <= 0)
 		return amount;
 	float& carry = g_ammoCarry[unit];

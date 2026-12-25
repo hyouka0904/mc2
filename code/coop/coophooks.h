@@ -2,6 +2,8 @@
 // Calls from the mission loop into the new LAN modes' systems.
 #pragma once
 
+#include <cstdint>
+
 namespace coop {
 
 // Each simulation step (not while paused): advances status effects and
@@ -17,5 +19,17 @@ namespace coop {
 // The host only; clients get the result in the ammo update. Returns how
 // many units took ammo.
 long ResupplyArea(float x, float y, float radius);
+
+} // namespace coop
+
+struct _WeaponShotInfo;
+
+namespace coop {
+
+// M6 R5 (host): `unit` was hit by `shot`; starts what the attacker's
+// weapon-class mod does on a hit. Splash hits are queued for the next
+// UpdateUnitEffects, so a hit never hits other units from inside the
+// handler.
+void OnWeaponHit(uint32_t unit, const _WeaponShotInfo* shot);
 
 } // namespace coop

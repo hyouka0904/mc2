@@ -80,7 +80,7 @@ void fillWeapons(MoverPtr m, gosBotUnit& u)
 		const long shots = m->getWeaponShots(i);
 		w.ammo = shots == UNLIMITED_SHOTS ? -1 : (int32_t)shots;
 		// in world units, like the positions (distanceFrom: metres = units * metersPerWorldUnit)
-		w.range = coop::WeaponRange(m->getWatchID(false), WeaponRanges[c->getWeaponRange()][1]) / metersPerWorldUnit;
+		w.range = coop::WeaponRange(m->getWatchID(false), WeaponRanges[c->getWeaponRange()][1], m->inventory[i].masterID) / metersPerWorldUnit;
 		u.weapons.push_back(w);
 	}
 }

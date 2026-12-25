@@ -81,6 +81,44 @@ void UpdateEffects(float dt, EffectDamageFn onDamage = nullptr, void* user = nul
 // The unit's final multiplier: base modifiers times its effects.
 float Multiplier(uint32_t unit, Stat stat);
 
+// M6 R5: weapon classes, from a weapon's (English, data) name.
+enum WeaponClass {
+	WEAPON_OTHER = -1,
+	WEAPON_LASER = 0,		// lasers, ER, pulse and heavy lasers
+	WEAPON_PPC,
+	WEAPON_FLAMER,
+	WEAPON_AUTOCANNON,		// autocannons and Ultras
+	WEAPON_GAUSS,
+	WEAPON_MACHINEGUN,
+	WEAPON_LRM,				// LRMs and Swarm LRMs
+	WEAPON_SRM,				// SRMs and Streak SRMs
+	WEAPON_CLASS_COUNT
+};
+int WeaponClassOfName(const char* name);
+const char* WeaponClassName(int weaponClass);		// "laser" ... (data files)
+
+// What a weapon class's hits do besides their damage (host). Zero: nothing.
+struct HitEffects {
+	float	splash = 0.0f;			// this share of the damage hits other units near the target
+	float	splashRadius = 0.0f;	// world units
+	float	mark = 0.0f;			// the target takes this much more damage from everyone ...
+	float	markSeconds = 0.0f;		// ... for this long
+	float	burn = 0.0f;			// damage per second on the target ...
+	float	burnSeconds = 0.0f;
+	float	ion = 0.0f;				// seconds the target cannot hit anything
+	float	selfJam = 0.0f;			// chance (0..1) that a shot leaves the shooter unable to hit ...
+	float	selfJamSeconds = 0.0f;	// ... for this long
+	bool	Any() const { return splash > 0.0f || mark > 0.0f || burn > 0.0f || ion > 0.0f || selfJam > 0.0f; }
+};
+
+// A unit's one weapon-class mod: its weapons of that class get `m` on top of
+// the unit's multipliers, and their hits do `hit`.
+void SetClassMod(uint32_t unit, int weaponClass, const Modifiers& m, const HitEffects& hit);
+// The multiplier of one of the unit's weapons (weaponClass -1: not a weapon / unknown).
+float ClassMultiplier(uint32_t unit, int weaponClass, Stat stat);
+// The hit effects of the unit's weapons of that class, null for none.
+const HitEffects* ClassHitEffects(uint32_t unit, int weaponClass);
+
 // True when any unit has modifiers or effects.
 bool Active();
 
@@ -99,7 +137,7 @@ float ScaleDamage(float damage, float factor);
 // Ammo a shot of `amount` takes from the unit with STAT_AMMO applied.
 // Fractions carry over between shots, so 0.5 uses one round every other
 // shot. Without a modifier this returns `amount`.
-long AmmoUse(uint32_t unit, long amount);
+long AmmoUse(uint32_t unit, long amount, int weaponClass = WEAPON_OTHER);
 
 // For the game's hooks: 1.0 without touching the table while nothing is active.
 inline float UnitScale(uint32_t unit, Stat stat) { return Active() ? Multiplier(unit, stat) : 1.0f; }

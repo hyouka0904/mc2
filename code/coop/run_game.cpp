@@ -7,6 +7,7 @@
 #include "modifiers.h"
 #include "synergy.h"
 #include "runmods.h"
+#include "gamerules.h"
 #include "gen/mapgen.h"
 #include "mclib.h"
 #include "gameobj.h"
@@ -459,6 +460,29 @@ static const Modifiers& PlayerSynergy(long cid)
 	return g_synergy[cid];
 }
 
+// Test aid (run_coop_bot_test.py): MC2_RUN_TEST_HIT gives every player
+// 'Mech hit effects for the class of its first weapon, so the effects are
+// seen whatever the shop sold.
+static void TestHitEffects(MoverPtr mover, uint32_t id)
+{
+	const char* env = gos_Env(GosEnv::RUN_TEST_HIT);
+	if (!env || mover->numWeapons <= 0)
+		return;
+	for (long w = mover->numOther; w < mover->numOther + mover->numWeapons; w++) {
+		const int cls = WeaponClassOf(mover->inventory[w].masterID);
+		if (cls < 0)
+			continue;
+		const std::string line = std::string("test,yellow,1,1,class=") + WeaponClassName(cls) + ";" + env;
+		const RunModTable t = ParseRunModsCsv(line.c_str(), line.size());
+		if (t.empty())
+			return;
+		SetClassMod(id, cls, t[0].effect, t[0].hit);
+		printf("[run] test hit effects on %s weapons of unit %u\n", WeaponClassName(cls), id);
+		fflush(stdout);
+		return;
+	}
+}
+
 void RunMissionUpdate()
 {
 	if (!MPlayer || !MPlayer->isServer() || !ObjectManager || !IsRogueMode(MPlayer->missionSettings.gameMode))
@@ -499,12 +523,22 @@ void RunMissionUpdate()
 				MPlayer->runPlayerName(cid, name, sizeof(name));
 				const int mod = TakeInstall(name, ((BattleMech*)mover)->variantName, g_installUsed[cid]);
 				if (mod >= 0 && mod < (int)RunMods().size()) {
-					for (int s = 0; s < STAT_COUNT; s++)
-						m.value[s] *= RunMods()[mod].effect.value[s];
+					const RunMod& rm = RunMods()[mod];
+					if (rm.weaponClass >= 0) {
+						// a weapon mod: its class's weapons only; armour stays the 'Mech's
+						Modifiers cls = rm.effect;
+						m.value[STAT_DAMAGE_TAKEN] *= cls.value[STAT_DAMAGE_TAKEN];
+						cls.value[STAT_DAMAGE_TAKEN] = 1.0f;
+						SetClassMod(id, rm.weaponClass, cls, rm.hit);
+					}
+					else
+						for (int s = 0; s < STAT_COUNT; s++)
+							m.value[s] *= rm.effect.value[s];
 					printf("[run] mod %s on %s of %s\n", RunMods()[mod].id.c_str(), ((BattleMech*)mover)->variantName, name);
 					fflush(stdout);
 				}
 			}
+			TestHitEffects(mover, id);
 			SetModifiers(id, m);
 			players++;
 		}

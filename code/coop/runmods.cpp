@@ -54,6 +54,15 @@ uint32_t Mix(uint32_t a, uint32_t b)
 
 } // namespace
 
+int RunModNameString(int index)
+{
+	const int kFirst = 60351;		// IDS_RUNMOD_0 .. IDS_RUNMOD_10
+	const int kSecond = 60396;		// IDS_RUNMOD_11 ..
+	if (index < 0 || index >= kMaxRunMods)
+		return 0;
+	return index < 11 ? kFirst + index : kSecond + index - 11;
+}
+
 const char* RunModStatName(Stat s)
 {
 	return s >= 0 && s < STAT_COUNT ? kStatNames[s] : "";
@@ -88,6 +97,48 @@ RunModTable ParseRunModsCsv(const char* text, size_t len)
 		bool ok = m.tier >= 0 && m.unlockCost >= 0 && m.installCost >= 0;
 		for (const std::string& e : Split(f[4], ';')) {
 			const size_t eq = e.find('=');
+			if (eq != std::string::npos) {
+				const std::string key = Trim(e.substr(0, eq)), value = e.substr(eq + 1);
+				const size_t colon = value.find(':');
+				const float a = (float)atof(value.c_str());
+				const float b = colon == std::string::npos ? 0.0f : (float)atof(value.c_str() + colon + 1);
+				bool special = true;
+				if (key == "class") {
+					m.weaponClass = WEAPON_OTHER;
+					for (int c = 0; c < WEAPON_CLASS_COUNT; c++)
+						if (value == WeaponClassName(c))
+							m.weaponClass = c;
+					ok = ok && m.weaponClass != WEAPON_OTHER;
+				}
+				else if (key == "splash") {
+					m.hit.splash = a;
+					m.hit.splashRadius = b;
+					ok = ok && a > 0.0f && a <= 1.0f && b > 0.0f;
+				}
+				else if (key == "mark") {
+					m.hit.mark = a;
+					m.hit.markSeconds = b;
+					ok = ok && a > 0.0f && b > 0.0f;
+				}
+				else if (key == "burn") {
+					m.hit.burn = a;
+					m.hit.burnSeconds = b;
+					ok = ok && a > 0.0f && b > 0.0f;
+				}
+				else if (key == "ion") {
+					m.hit.ion = a;
+					ok = ok && a > 0.0f;
+				}
+				else if (key == "selfjam") {
+					m.hit.selfJam = a;
+					m.hit.selfJamSeconds = b;
+					ok = ok && a > 0.0f && a <= 1.0f && b > 0.0f;
+				}
+				else
+					special = false;
+				if (special)
+					continue;
+			}
 			int stat = -1;
 			for (int s = 0; s < STAT_COUNT && eq != std::string::npos; s++)
 				if (Trim(e.substr(0, eq)) == kStatNames[s])
@@ -98,6 +149,9 @@ RunModTable ParseRunModsCsv(const char* text, size_t len)
 			else
 				m.effect.value[stat] = v;
 		}
+		// hit effects belong to a weapon class
+		if (m.hit.Any() && m.weaponClass == WEAPON_OTHER)
+			ok = false;
 		if (ok)
 			table.push_back(m);
 	}

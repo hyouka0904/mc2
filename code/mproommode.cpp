@@ -345,8 +345,16 @@ static const coop::RunPlayer* MyRunPlayer(const coop::RunState& run)
 static void ModText(char* out, size_t size, const coop::RunMod& m, int index)
 {
     char name[128], stat[64];
-    cLoadString(IDS_RUNMOD_0 + index, name, sizeof(name) - 1);
+    cLoadString(coop::RunModNameString(index), name, sizeof(name) - 1);
     int n = snprintf(out, size, "%s:", name);
+    auto add = [&](int id, int a, int b) {
+        char format[128];
+        cLoadString(id, format, sizeof(format) - 1);
+        if (n > 0 && n < (int)size)
+            n += snprintf(out + n, size - n, " ");
+        if (n > 0 && n < (int)size)
+            n += snprintf(out + n, size - n, format, a, b);
+    };
     for (int s = 0; s < coop::STAT_COUNT && n > 0 && n < (int)size; s++)
     {
         const float v = m.effect.value[s];
@@ -355,6 +363,27 @@ static void ModText(char* out, size_t size, const coop::RunMod& m, int index)
         cLoadString(IDS_RUN_STAT_0 + s, stat, sizeof(stat) - 1);
         const int pct = (int)((v - 1.0f) * 100.0f + (v >= 1.0f ? 0.5f : -0.5f));
         n += snprintf(out + n, size - n, " %s %+d%%", stat, pct);
+    }
+    // R5: what that class's hits do, and which class it is for
+    const coop::HitEffects& h = m.hit;
+    if (h.splash > 0.0f)
+        add(IDS_RUN_HIT_SPLASH, (int)(h.splash * 100.0f + 0.5f), 0);
+    if (h.mark > 0.0f)
+        add(IDS_RUN_HIT_MARK, (int)(h.mark * 100.0f + 0.5f), (int)h.markSeconds);
+    if (h.burn > 0.0f)
+        add(IDS_RUN_HIT_BURN, (int)h.burnSeconds, 0);
+    if (h.ion > 0.0f)
+        add(IDS_RUN_HIT_ION, (int)h.ion, 0);
+    if (h.selfJam > 0.0f)
+        add(IDS_RUN_HIT_SELFJAM, (int)(h.selfJam * 100.0f + 0.5f), 0);
+    if (m.weaponClass >= 0 && n > 0 && n < (int)size)
+    {
+        char cls[64], format[64];
+        cLoadString(IDS_WEAPON_CLASS_0 + m.weaponClass, cls, sizeof(cls) - 1);
+        cLoadString(IDS_RUN_MOD_CLASS, format, sizeof(format) - 1);
+        n += snprintf(out + n, size - n, " ");
+        if (n > 0 && n < (int)size)
+            snprintf(out + n, size - n, format, cls);
     }
 }
 
@@ -463,7 +492,7 @@ int MPParameterScreen::renderModPanel(int y, int left, int right, const coop::Ru
         char modName[128];
         const int fitted = me->installs[s] - 1;
         if (fitted >= 0)
-            cLoadString(IDS_RUNMOD_0 + fitted, modName, sizeof(modName) - 1);
+            cLoadString(coop::RunModNameString(fitted), modName, sizeof(modName) - 1);
         else
             cLoadString(IDS_RUN_MOD_NONE, modName, sizeof(modName) - 1);
         snprintf(text, sizeof(text), "%s: %s", drop->mechs[s].variantName, modName);

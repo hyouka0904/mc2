@@ -43,6 +43,10 @@ TEST(table_file)
 			if (v != 1.0f)
 				((v < 1.0f) == lowGood ? gain : loss) = true;
 		}
+		// R5 hit effects: a jam is a drawback, the rest gains
+		const HitEffects& h = m.hit;
+		gain = gain || h.splash > 0.0f || h.mark > 0.0f || h.burn > 0.0f || h.ion > 0.0f;
+		loss = loss || h.selfJam > 0.0f;
 		CHECK(gain);
 		// green only gains; yellow and red have a drawback
 		CHECK_EQ(loss, m.tier != MOD_GREEN);
@@ -50,6 +54,37 @@ TEST(table_file)
 	}
 	CHECK(tiers[MOD_GREEN] >= 3 && tiers[MOD_YELLOW] >= 3 && tiers[MOD_RED] >= 3);
 	CHECK_EQ(t[0].id, std::string("focus"));
+}
+
+TEST(weapon_mods)
+{
+	const RunModTable t = Table();
+	int perClass[WEAPON_CLASS_COUNT] = {};
+	for (const RunMod& m : t)
+		if (m.weaponClass >= 0)
+			perClass[m.weaponClass]++;
+	for (int c = 0; c < WEAPON_CLASS_COUNT; c++)
+		CHECK(perClass[c] >= 2);
+	const char csv[] = "a,yellow,1,1,class=autocannon;splash=0.3:60;ammo=1.3\n"
+					   "b,red,1,1,class=ppc;ion=2;selfjam=0.1:0.5;heat=2\n"
+					   "c,yellow,1,1,splash=0.3:60;ammo=1.3\n"		// effects need a class
+					   "d,green,1,1,class=rocket;damage_dealt=1.1\n"	// unknown class
+					   "e,yellow,1,1,class=srm;burn=3\n";			// burn needs seconds
+	const RunModTable p = ParseRunModsCsv(csv, sizeof(csv) - 1);
+	CHECK_EQ(p.size(), (size_t)2);
+	CHECK_EQ(p[0].weaponClass, (int)WEAPON_AUTOCANNON);
+	CHECK_NEAR(p[0].hit.splash, 0.3f, 1e-6f);
+	CHECK_NEAR(p[0].hit.splashRadius, 60.0f, 1e-6f);
+	CHECK_NEAR(p[0].effect.value[STAT_AMMO], 1.3f, 1e-6f);
+	CHECK_EQ(p[1].weaponClass, (int)WEAPON_PPC);
+	CHECK_NEAR(p[1].hit.ion, 2.0f, 1e-6f);
+	CHECK_NEAR(p[1].hit.selfJamSeconds, 0.5f, 1e-6f);
+	// the name strings: the first 11 and the rest are two ranges
+	CHECK_EQ(RunModNameString(0), 60351);
+	CHECK_EQ(RunModNameString(10), 60361);
+	CHECK_EQ(RunModNameString(11), 60396);
+	CHECK_EQ(RunModNameString((int)t.size() - 1), 60396 + (int)t.size() - 12);
+	CHECK(RunModNameString((int)t.size() - 1) <= 60411);	// IDS_RUNMOD_26, the last one
 }
 
 TEST(parsing)

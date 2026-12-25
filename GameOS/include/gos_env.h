@@ -54,6 +54,7 @@
 	X(COOP_TEST_SUPPLY,       "seconds after which the supply depot counts as captured") \
 	X(RUN_SEED,               "roguelike runs: the seed of a new run (hex) instead of a random one") \
 	X(RUN_PICK,               "roguelike runs: the host picks this curse pair (0-2) by itself (bot tests)") \
+	X(RUN_TEST_HIT,           "roguelike runs, host: hit effects (mods.csv syntax, e.g. splash=0.3:60;mark=0.1:5) for each player 'Mech's first weapon class (bot tests)") \
 	X(RUN_MOD,                "roguelike runs: 1 = the local player unlocks the first mod offer and fits it on the first 'Mech, 2 = rerolls the shop first (bot tests)") \
 	X(RESULTS_TEST_PLAYERS,   "new-mode results screen: copy the cards up to this many players (layout tests)")
 

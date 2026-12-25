@@ -14,3 +14,21 @@ light_ammo,yellow,50000,25000,ammo=0.70;damage_dealt=0.92
 overcharge,red,100000,50000,damage_dealt=1.40;heat=1.40
 heavy_shell,red,100000,50000,damage_taken=0.60;damage_dealt=0.80
 sniper_rig,red,100000,50000,range=1.40;accuracy=1.10;damage_taken=1.20
+# Weapon mods (class=...): the stats are for that class's weapons only;
+# splash/mark/burn/ion/selfjam are hit effects (code/coop/runmods.h).
+laser_focus,green,20000,10000,class=laser;damage_dealt=1.10
+long_focus,yellow,50000,25000,class=laser;range=1.25;heat=1.15
+capacitor,green,20000,10000,class=ppc;damage_dealt=1.10
+ion_storm,red,100000,50000,class=ppc;ion=2;heat=2.0;selfjam=0.10:0.5
+pressurized_fuel,green,20000,10000,class=flamer;damage_dealt=1.15
+sticky_fuel,yellow,50000,25000,class=flamer;burn=3:4;range=0.80
+forged_shells,green,20000,10000,class=autocannon;damage_dealt=1.08
+he_shells,yellow,50000,25000,class=autocannon;splash=0.30:60;ammo=1.33
+coil_tuning,green,20000,10000,class=gauss;range=1.10
+supercharged_gauss,red,100000,50000,class=gauss;damage_dealt=1.80;accuracy=0.85
+belt_feed,green,20000,10000,class=machinegun;damage_dealt=1.12
+tracer_rounds,yellow,50000,25000,class=machinegun;mark=0.10:5;damage_dealt=0.85
+guidance,green,20000,10000,class=lrm;accuracy=1.08
+cluster_warheads,yellow,50000,25000,class=lrm;splash=0.25:80;damage_dealt=0.85
+propellant,green,20000,10000,class=srm;range=1.10
+full_salvo,red,100000,50000,class=srm;damage_dealt=1.60;heat=1.80;ammo=1.50
