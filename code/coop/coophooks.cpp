@@ -170,7 +170,7 @@ void OnWeaponHit(uint32_t unit, const _WeaponShotInfo* shot)
 		GameObjectPtr obj = ObjectManager ? ObjectManager->getByWatchID(unit) : NULL;
 		if (obj) {
 			const Stuff::Vector3D pos = obj->getPosition();
-			g_splash.push_back({shot->attackerWID, unit, pos.x, pos.y, h->splashRadius, shot->damage * h->splash});
+			g_splash.push_back({static_cast<uint32_t>(shot->attackerWID), unit, pos.x, pos.y, h->splashRadius, shot->damage * h->splash});
 			note(4, "splash");
 		}
 	}
