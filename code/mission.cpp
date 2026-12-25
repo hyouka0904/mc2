@@ -2026,6 +2026,13 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	}
 
 	coop::SetEnemyTeamActive(coopEnemies);
+	// M7: the versus sides that have a player (the rest get the map's AI lance)
+	bool sideHasPlayer[2] = {false, false};
+	for (long i = 0; i < MAX_MC_PLAYERS; i++)
+		if ((commandersToLoad[i][0] > -1) && (commandersToLoad[i][1] >= 0) && (commandersToLoad[i][1] < 2))
+			sideHasPlayer[commandersToLoad[i][1]] = true;
+	coop::SetRivalSide(-1);
+	long rivalParts = 0;
 	{
 		long playersTeam = 0;
 		for (long i = 0; i < MAX_MC_PLAYERS; i++)
@@ -2737,8 +2744,23 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 				long ally = 0;
 				if (missionFile->readIdLong("CoopAlly", ally) != NO_ERR)
 					ally = 0;
+				long rival = -1;
+				if (missionFile->readIdLong("VersusRival", rival) != NO_ERR)
+					rival = -1;
 				// a team holds at most MAX_MOVERS_PER_TEAM units (Team::roster)
-				if (!playerPart && ally && coop::EnemyPartLoads(tier, coopPlayers)) {
+				if (!playerPart && (rival >= 0)) {
+					// M7: only for a side without a player
+					if ((rival < 2) && !sideHasPlayer[rival]) {
+						coopEnemyPart[i] = 1;
+						parts[i].commanderID = coop::kRivalCommander;
+						parts[i].teamId = rival;
+						coop::SetRivalSide((int)rival);
+						rivalParts++;
+						if (Commander::commanders[coop::kRivalCommander] && Team::teams[rival])
+							Commander::commanders[coop::kRivalCommander]->setTeam(Team::teams[rival]);
+					}
+				}
+				else if (!playerPart && ally && coop::EnemyPartLoads(tier, coopPlayers)) {
 					// M5: the players' side, run by the host (an escorted convoy)
 					coopEnemyPart[i] = 1;
 					parts[i].commanderID = coop::kAllyCommander;
@@ -2828,6 +2850,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		float increment = 6.5f/(numParts + 1);
 		loadProgress += increment;
 	}
+	if (coop::RivalSide() >= 0)
+		fprintf(stderr, "[versus] AI lance plays side %d (%ld units)\n", coop::RivalSide(), rivalParts);
 
 	switch (loadType) 
 	{
@@ -2992,6 +3016,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		long groupCommander = commandersToLoad[curCommanderId][0];
 		if (coopEnemies && ((curCommanderId == coop::kEnemyCommander) || (curCommanderId == coop::kAllyCommander)))
 			groupCommander = curCommanderId;	// M3/M5: the map's enemy and allied groups
+		if (coopEnemies && (curCommanderId == coop::kRivalCommander) && (coop::RivalSide() >= 0))
+			groupCommander = curCommanderId;	// M7: a versus side's AI lance
 		if (groupCommander == -1)
 			continue;
 
@@ -3005,7 +3031,12 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 			result = missionFile->readIdLongArray("Mates", groupMates, MAX_MOVERGROUP_COUNT_START);
 			Assert(result == NO_ERR, result, " could not find Mates in Group in Scenario File ");
 			for (long curMate = 0; curMate < MAX_MOVERGROUP_COUNT_START; curMate++) {
-				if ((groupMates[curMate] > 0) && parts[groupMates[curMate]].objectWID) {
+				// a map unit that did not load (a co-op tier, the AI lance of a side a
+				// player has) may have its part taken by a player's 'Mech: skip it
+				const bool mapGroup = coopEnemies && ((groupCommander == coop::kEnemyCommander)
+					|| (groupCommander == coop::kAllyCommander) || (groupCommander == coop::kRivalCommander));
+				if ((groupMates[curMate] > 0) && parts[groupMates[curMate]].objectWID
+					&& (!mapGroup || coopEnemyPart[groupMates[curMate]])) {
 					ObjectManager->setPartId(ObjectManager->getByWatchID(parts[groupMates[curMate]].objectWID), groupCommander, numGroups, curMate);
 					Commander::commanders[groupCommander]->getGroup(numGroups)->add((MoverPtr)ObjectManager->getByWatchID(parts[groupMates[curMate]].objectWID));
 					if (!pointSet) {

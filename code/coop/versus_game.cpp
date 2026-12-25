@@ -143,6 +143,11 @@ int VersusMode() { return g_active ? g_state.mode : VERSUS_NONE; }
 const VersusState& VersusNow() { return g_state; }
 const VersusRules& VersusRulesNow() { return g_rules; }
 
+int VersusKillBounty(bool neutralVictim, bool mech)
+{
+	return VersusActive() ? VersusBounty(g_rules, VersusMode(), neutralVictim, mech) : 0;
+}
+
 void VersusUpdate()
 {
 	if (!g_active || !IsHost() || (g_state.mode != VERSUS_CAPTURE) || !ObjectManager)

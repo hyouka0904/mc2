@@ -21,9 +21,16 @@ bool ParseVersusRules(const char* text, size_t len, VersusRules& rules)
 			return;
 		}
 		std::string key, value;
-		if (block != "Capture" || !KeyValue(line, key, value))
+		if ((block != "Capture" && block != "Annihilate") || !KeyValue(line, key, value))
 			return;
 		const double v = atof(value.c_str());
+		if (block == "Annihilate") {
+			if (key == "BountyVehicle")
+				rules.bountyVehicle = (int)v;
+			else if (key == "BountyMech")
+				rules.bountyMech = (int)v;
+			return;
+		}
 		if (key == "CaptureSeconds")
 			rules.captureMs = (int)(v * 1000.0 + 0.5);
 		else if (key == "DrainPercent")
@@ -43,7 +50,18 @@ bool ParseVersusRules(const char* text, size_t len, VersusRules& rules)
 		rules.barTarget = 1;
 	if (rules.drainPercent < 0)
 		rules.drainPercent = 0;
+	if (rules.bountyVehicle < 0)
+		rules.bountyVehicle = 0;
+	if (rules.bountyMech < 0)
+		rules.bountyMech = 0;
 	return true;
+}
+
+int VersusBounty(const VersusRules& rules, int mode, bool neutralVictim, bool mech)
+{
+	if (mode != VERSUS_ANNIHILATE || !neutralVictim)
+		return 0;
+	return mech ? rules.bountyMech : rules.bountyVehicle;
 }
 
 void VersusReset(VersusState& s)

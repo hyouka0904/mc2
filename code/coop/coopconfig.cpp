@@ -37,7 +37,7 @@ void CoopConfigDefaults(CoopConfig& cfg)
 	// the classic game keeps its own rules; these values are never used
 	cfg.modes[MODE_CLASSIC].minPlayers = 2;
 	cfg.modes[MODE_CLASSIC].unlimitedAmmo = true;
-	cfg.modes[MODE_VERSUS].minPlayers = 2;
+	cfg.modes[MODE_VERSUS].minPlayers = 1;	// M7: an empty side plays with the map's AI lance
 	cfg.modes[MODE_VERSUS].maxPlayers = 2;
 	static const int pct[kMaxPlayers + 1] = {100, 100, 60, 45, 35, 30, 26, 23, 20};
 	for (int i = 0; i <= kMaxPlayers; ++i)

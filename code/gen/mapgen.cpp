@@ -873,6 +873,37 @@ struct Builder {
 		}
 	}
 
+	// Four 'Mechs near side 0's drop zone and their mirrors for side 1.
+	void RivalLance(int level, const Point& anchor, const Point& goal)
+	{
+		int n = 0;
+		while (n < kNumUnitTypes && kUnitTypes[n].cost <= MaxUnitCost(level) + 4)
+			n++;
+		int first = 0;
+		while (first < n && !kUnitTypes[first].mech)
+			first++;
+		for (int k = 0; k < 4 && first < n && (int)m.units.size() + 2 <= kMaxEnemies; k++) {
+			const UnitType& t = kUnitTypes[rng.range(first, n - 1)];
+			const size_t before = m.units.size();
+			AddUnit(t, anchor, 200, 1, false, "VersusRival", 600);
+			if (m.units.size() == before)
+				continue;
+			Point twin;
+			if (!NearestFree(reach, taken, MirrorCell(m.units.back().cell), 30, twin)) {
+				m.units.pop_back();
+				continue;
+			}
+			Take(taken, twin, 2);
+			m.units.back().rival = 0;
+			m.units.back().target = goal;
+			Unit u = m.units.back();
+			u.cell = twin;
+			u.rival = 1;
+			u.target = MirrorCell(goal);
+			m.units.push_back(u);
+		}
+	}
+
 	bool BuildVersus(std::string& why)
 	{
 		const bool capture = m.spec.mode == MAP_CAPTURE;
@@ -1008,6 +1039,10 @@ struct Builder {
 			why = "no room for the pirates";
 			return false;
 		}
+		// M7: an AI lance for each side, loaded only when no player has that
+		// side; it heads for the centre (capture) or the other headquarters
+		const Point goal0 = capture ? points[0] : m.buildings[hq[1]].cell;
+		RivalLance(level, m.spawn, goal0);
 		return true;
 	}
 
@@ -2091,7 +2126,8 @@ std::string FitFile(const GeneratedMap& m)
 		f.ks("Brain", u ? u->brain : "PBrain");
 		f.kl("l", "NumCells", u ? 3 : 0);
 		const bool wave = u && u->trigger >= 0;
-		f.kl("l", "NumStaticVars", wave ? 3 : 0);
+		const bool rival = u && u->rival >= 0;
+		f.kl("l", "NumStaticVars", wave ? 3 : rival ? 2 : 0);
 		f.end();
 		if (!u)
 			continue;
@@ -2104,6 +2140,18 @@ std::string FitFile(const GeneratedMap& m)
 				f.kv("f", "Value", Whole(cells[j][2]));
 			else
 				f.kl("l", "Value", cells[j][2]);
+			f.end();
+		}
+		if (rival) {
+			f.blockf("Warrior%dStatic%d", i, 0);
+			f.kl("l", "type", 1);
+			f.ks("Name", "TargetX");
+			f.kv("f", "Value", Thirds(X3(u->target)));
+			f.end();
+			f.blockf("Warrior%dStatic%d", i, 1);
+			f.kl("l", "type", 1);
+			f.ks("Name", "TargetY");
+			f.kv("f", "Value", Thirds(Y3(u->target)));
 			f.end();
 		}
 		if (wave) {
@@ -2139,10 +2187,13 @@ std::string FitFile(const GeneratedMap& m)
 		f.kl("ul", "ControlType", 2);
 		f.kb("PlayerPart", !u);
 		f.kl("c", "MyIcon", 0);
-		f.kl("c", "TeamID", u ? (u->ally ? 0 : kEnemyTeam) : slot);
-		f.kl("c", "CommanderID", u ? (u->ally ? kAllyCommander : kEnemyTeam) : slot);
+		const bool rivalPart = u && u->rival >= 0;
+		f.kl("c", "TeamID", u ? (rivalPart ? u->rival : u->ally ? 0 : kEnemyTeam) : slot);
+		f.kl("c", "CommanderID", u ? (rivalPart ? kRivalCommander : u->ally ? kAllyCommander : kEnemyTeam) : slot);
 		if (u && u->ally)
 			f.kl("l", "CoopAlly", 1);
+		if (rivalPart)
+			f.kl("l", "VersusRival", u->rival);
 		f.kl("ul", "Pilot", i);
 		f.kv("f", "PositionX", Thirds(X3(at)));
 		f.kv("f", "PositionY", Thirds(Y3(at)));
@@ -2172,13 +2223,14 @@ std::string FitFile(const GeneratedMap& m)
 		f.line("l[12] Mates = " + std::to_string(i + 1) + ",0,0,0,0,0,0,0,0,0,0,0,");
 		f.end();
 	}
-	for (int side = 0; side < 2; side++) {
-		std::vector<int> members;	// part numbers
+	for (int side = 0; side < 3; side++) {
+		std::vector<int> members;	// part numbers: the enemy, the allies, the versus rivals
 		for (int k = 0; k < (int)m.units.size(); k++)
-			if (m.units[k].ally == (side == 1))
+			if ((m.units[k].rival >= 0) ? side == 2 : (side < 2 && m.units[k].ally == (side == 1)))
 				members.push_back(kPlayerSlots + 1 + k);
+		static const int kGroupCommander[3] = {kEnemyTeam, kAllyCommander, kRivalCommander};
 		for (int k = 0, g = 0; k < (int)members.size(); k += 12, g++) {
-			f.blockf("Commander%dGroup:%d", side ? kAllyCommander : kEnemyTeam, g);
+			f.blockf("Commander%dGroup:%d", kGroupCommander[side], g);
 			std::string mates = "l[12] Mates = ";
 			for (int j = 0; j < 12; j++)
 				mates += std::to_string(k + j < (int)members.size() ? members[k + j] : 0) + ",";

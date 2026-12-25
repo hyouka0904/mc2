@@ -5,7 +5,7 @@ must agree on how it went.
 
     run_versus_bot_test.py <game_dir> [--mode capture|annihilate|both]
                            [--renderer gl|gpu] [--out DIR] [--timeout S]
-                           [--capture FRAMES]
+                           [--capture FRAMES] [--solo]
 
 A versus room (MC2_GAME_MODE=versus) on the generated map
 gen1_v00000001_03 (capture) or gen1_w00000001_03 (annihilate), host and
@@ -17,6 +17,10 @@ buys four Catapults, the client one, and stays at its base:
               fill and win the game ("[versus] result: winner 0").
   annihilate  the host's bot plays its objective (destroy the other side's
               headquarters, fighting what is close): it must win.
+
+--solo: the host alone; the map's AI lance plays side 1 (it heads for
+the centre or the host's headquarters). The host's bot must still win,
+and the host log must show the lance loaded.
 
 Checks: both machines made the same map (GUID), both logged the same
 points taken by the same sides in the same order (only the host steps
@@ -151,9 +155,44 @@ def play(host, client, hbot, cbot, deadline, problems):
             next_compare += cb.COMPARE_EVERY_S
 
 
-def check_logs(out, names, mode):
+def play_solo(host, hbot, deadline, problems):
+    while True:
+        if time.time() > deadline:
+            raise RuntimeError("the mission did not start")
+        host.client.step(5)
+        i = host.client.info()
+        if i["in_mission"] and i["scenario_time"] > 1:
+            break
+    while True:
+        if time.time() > deadline:
+            raise RuntimeError("timed out while playing")
+        host.client.step(cb.CHUNK)
+        host.info = host.client.info()
+        if not host.info["in_mission"]:
+            return
+        host.played = max(host.played, host.info["scenario_time"])
+        if host.info["scenario_time"] > MAX_GAME_S:
+            problems.append("mission still running after %d game seconds" % MAX_GAME_S)
+            return
+        hbot.think(host.client.observe())
+
+
+def check_logs(out, names, mode, solo=False):
     problems = []
     logs = {n: log_text(out, n) for n in names}
+    if solo:
+        host = logs[names[0]]
+        problems += ["host log has %r" % b for b in cb.FORBIDDEN if b in host]
+        problems += l10n_problems(host, names[0])
+        if not re.search(r"\[versus\] AI lance plays side 1 \([1-9]\d* units\)", host):
+            problems.append("the AI lance did not load for the empty side")
+        # annihilate pays for neutral kills (the host's bot fights the pirates on its way)
+        if mode == "annihilate" and not re.search(r"\[versus\] bounty \d+ RP to commander 0", host):
+            problems.append("no bounty for killing neutral units")
+        result = re.findall(r"\[versus\] result: winner (-?\d+)", host)
+        if not result or result[-1] != "0":
+            problems.append("the host did not beat the AI side: %r" % result)
+        return problems
     guids = {}
     for n, text in logs.items():
         problems += ["%s log has %r" % (n, b) for b in cb.FORBIDDEN if b in text]
@@ -200,12 +239,22 @@ def run_mode(args, game_dir, mode, port):
     try:
         host_prep, host_end = cb.prepare_mechs(1700, 4)
         start_at = host_end + 200
-        host_script = rn.host_room_script() + host_prep + rn.wait(start_at - 10, "[net] commander 1 ready")
+        host_script = rn.host_room_script() + host_prep
+        if not args.solo:
+            host_script += rn.wait(start_at - 10, "[net] commander 1 ready")
         host_script += rn.button(start_at, rn.START_GAME_ID)
         host_proc, _ = rn.start(names[0], host_script, 10 ** 7, game_dir, out, args.renderer, display, env,
                                 extra_args=["-bot-port", str(port + 1)], captures=args.capture or "99999999")
         procs.append(host_proc)
         clients.append(cb.connect(port + 1, host_proc, deadline))
+        if args.solo:
+            say0 = lambda m: print("  [host] %s" % m, flush=True)  # noqa: E731
+            host = cb.Player(names[0], 0, clients[0], say0)
+            hbot = CaptureBot(clients[0], 0, say0, out, names[0]) if mode == "capture" else host.bot
+            t0 = time.time()
+            play_solo(host, hbot, deadline, problems)
+            print("  %s solo: played %.0f game seconds in %.0f s" % (mode, host.played, time.time() - t0), flush=True)
+            raise StopIteration
         client_prep, _ = cb.prepare_mechs(2200, 1)
         client_proc, _ = rn.start(names[1], rn.join_room_script() + client_prep, 10 ** 7, game_dir, out,
                                   args.renderer, display, {}, extra_args=["-bot-port", str(port + 2)],
@@ -222,6 +271,8 @@ def run_mode(args, game_dir, mode, port):
         t0 = time.time()
         play(host, client, hbot, IdleBot(clients[1], 1), deadline, problems)
         print("  %s: played %.0f game seconds in %.0f s" % (mode, host.played, time.time() - t0), flush=True)
+    except StopIteration:
+        pass
     except (RuntimeError, mc2bot.Error) as e:
         problems.append(str(e))
     finally:
@@ -237,7 +288,7 @@ def run_mode(args, game_dir, mode, port):
                 p.kill()
         xvfb.terminate()
     if not problems:
-        problems += check_logs(out, names, mode)
+        problems += check_logs(out, names, mode, args.solo)
     return problems
 
 
@@ -250,6 +301,7 @@ def main():
     ap.add_argument("--timeout", type=int, default=600, help="seconds per game")
     ap.add_argument("--capture", help="frames to screenshot (comma separated), into each game's folder")
     ap.add_argument("--port", type=int, default=29900, help="room port (bot ports follow it)")
+    ap.add_argument("--solo", action="store_true", help="the host alone against the map's AI lance")
     args = ap.parse_args()
     game_dir = os.path.abspath(args.game_dir)
     failed = False

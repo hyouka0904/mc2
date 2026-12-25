@@ -65,6 +65,7 @@ const int kColorMapSide = 1536;		// 12.8 pixels per vertex, as the originals
 const int kTacMapSide = 128;
 const int kEnemyTeam = 7;			// code/coop/coopmission.h
 const int kAllyCommander = 6;		// code/coop/coopmission.h
+const int kRivalCommander = 5;		// M7: a versus side's AI lance (code/coop/coopmission.h)
 const int kPlayerSlots = 4;
 
 struct Point {
@@ -94,6 +95,7 @@ struct Unit {
 	bool		elite = false;
 	bool		ally = false;			// M5: the players' side, run by the host (the convoy)
 	bool		wreck = false;			// M5: starts disabled, to be recovered
+	int			rival = -1;				// M7: the AI lance of this versus side, loaded when no player has it
 };
 
 struct Condition {

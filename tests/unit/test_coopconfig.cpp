@@ -104,6 +104,7 @@ TEST(shipped_files_parse)
 	CHECK_EQ(cfg.modes[MODE_COOP].minPlayers, 1);
 	CHECK(!cfg.modes[MODE_COOP].unlimitedAmmo);
 	CHECK_EQ(cfg.modes[MODE_VERSUS].maxPlayers, 2);
+	CHECK_EQ(cfg.modes[MODE_VERSUS].minPlayers, 1);	// alone against the AI lance
 	CHECK_EQ(cfg.budgetPercent[1], 100);
 	CHECK_EQ(cfg.budgetPercent[4], 35);
 }

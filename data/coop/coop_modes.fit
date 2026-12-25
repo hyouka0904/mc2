@@ -58,7 +58,7 @@ f CallSupplyCooldown = 90.0
 st ShopPool = "default"
 
 [versus]
-l MinPlayers = 2
+l MinPlayers = 1
 l MaxPlayers = 2
 l BaseBudget = 1500000
 l DropTonnage = 300

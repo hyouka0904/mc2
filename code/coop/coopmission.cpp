@@ -250,3 +250,11 @@ bool CoopMissionActive()
 }
 
 } // namespace coop
+
+namespace coop {
+
+static int g_rivalSide = -1;
+void SetRivalSide(int side) { g_rivalSide = side; }
+int RivalSide() { return g_rivalSide; }
+
+} // namespace coop

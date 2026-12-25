@@ -128,3 +128,20 @@ TEST(annihilate_has_no_bars)
 	CHECK_EQ(s.barMs[0], 0);
 	CHECK_EQ(s.points[3].owner, -1);
 }
+
+TEST(annihilate_bounty)
+{
+	VersusRules r;
+	const char fit[] = "FITini\n[Annihilate]\nl BountyVehicle = 700\nl BountyMech = 2500\nFITend\n";
+	CHECK(ParseVersusRules(fit, sizeof(fit) - 1, r));
+	CHECK_EQ(r.bountyVehicle, 700);
+	CHECK_EQ(VersusBounty(r, VERSUS_ANNIHILATE, true, true), 2500);
+	CHECK_EQ(VersusBounty(r, VERSUS_ANNIHILATE, true, false), 700);
+	CHECK_EQ(VersusBounty(r, VERSUS_ANNIHILATE, false, true), 0);	// the other player's units pay nothing
+	CHECK_EQ(VersusBounty(r, VERSUS_CAPTURE, true, true), 0);
+	// the file's values
+	VersusRules f;
+	const std::string text = ReadSource("data/coop/pvp.fit");
+	CHECK(ParseVersusRules(text.data(), text.size(), f));
+	CHECK(f.bountyVehicle > 0 && f.bountyMech > f.bountyVehicle);
+}

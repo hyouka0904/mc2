@@ -37,7 +37,14 @@ struct VersusRules {
 	int baseRate = 4;			// ... while holding the other side's base
 	int barTarget = 300;		// victory units to win
 	int radius = 400;			// world units around a point's centre
+	// annihilate: resource points for killing a neutral unit ([Annihilate])
+	int bountyVehicle = 1500;	// a vehicle or turret
+	int bountyMech = 4000;		// a 'Mech
 };
+
+// The resource points a side's kill earns in `mode` (VERSUS_*): only
+// annihilate pays, and only for neutral units.
+int VersusBounty(const VersusRules& rules, int mode, bool neutralVictim, bool mech);
 
 struct CapturePoint {
 	int x = 0, y = 0;			// world position
@@ -55,7 +62,7 @@ struct VersusState {
 	int winner = -1;					// the side whose victory bar is full
 };
 
-// "[Capture]" of data/coop/pvp.fit; false when the text is not a FIT file
+// "[Capture]" and "[Annihilate]" of data/coop/pvp.fit; false when the text is not a FIT file
 // (the rules keep their defaults).
 bool ParseVersusRules(const char* text, size_t len, VersusRules& rules);
 

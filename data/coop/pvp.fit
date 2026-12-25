@@ -9,6 +9,12 @@ FITini
 //   EnemyBaseRate   victory units a second while holding the other side's base
 //   BarTarget       victory units to win
 //   Radius          a point's radius in world units (a map cell is about 43)
+//
+// Annihilate: killing a neutral unit (pirates, their turrets) gives the
+// killer resource points for the support menu (airstrikes, repair trucks,
+// reinforcements).
+//   BountyVehicle   resource points for a vehicle or turret
+//   BountyMech      resource points for a 'Mech
 
 [Capture]
 f CaptureSeconds = 15.0
@@ -17,5 +23,9 @@ l NeutralRate = 1
 l EnemyBaseRate = 4
 l BarTarget = 300
 l Radius = 400
+
+[Annihilate]
+l BountyVehicle = 1500
+l BountyMech = 4000
 
 FITend

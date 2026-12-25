@@ -27,6 +27,13 @@ const int kEnemyTeam = 7;
 extern const char* const kGeneratedCoopMaps[5];
 
 const int kAllyCommander = 6;
+// M7: on a versus map, the AI lance of a side no player has ([PartN]
+// l VersusRival = side) belongs to this commander on that side's team; the
+// host runs it like the enemy force. A versus room holds two players
+// (commanders 0 and 1).
+const int kRivalCommander = 5;
+void SetRivalSide(int side);	// -1: no AI side in this mission
+int RivalSide();
 void SetPlayersTeam(long team);
 long PlayersTeam();
 

@@ -26,6 +26,8 @@ const VersusRules& VersusRulesNow(void);
 
 void VersusUpdate(void);					// host: each game logic step
 int VersusWinner(void);						// the side whose victory bar is full, -1
+// host: resource points a player's kill earns (annihilate, neutral victims)
+int VersusKillBounty(bool neutralVictim, bool mech);
 
 // host: fills msg; true when it should go out now (changed, or 2 s passed)
 bool VersusNext(struct _NetVersus& msg);

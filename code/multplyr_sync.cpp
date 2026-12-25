@@ -507,6 +507,19 @@ long MultiPlayer::addKillLossChunk (long killerCID, long loserCID, bool mech) {
 	}
 	if ((loserCID >= 0) && (loserCID < MAX_MC_PLAYERS))
 		playerInfo[loserCID].losses++;
+	// M7 annihilate: a player's kill of a neutral unit pays resource points
+	if ((killerCID >= 0) && (killerCID < MAX_MC_PLAYERS) && (playerInfo[killerCID].commanderID > -1)) {
+		// (a versus side's AI lance is the opponent, not a neutral)
+		const bool neutral = (loserCID != coop::kRivalCommander)
+			&& ((loserCID < 0) || (loserCID >= MAX_MC_PLAYERS) || (playerInfo[loserCID].commanderID < 0));
+		const int bounty = coop::VersusKillBounty(neutral, mech);
+		if (bounty > 0) {
+			playerInfo[killerCID].resourcePoints += bounty;
+			playerInfo[killerCID].resourcePointsGained += bounty;
+			fprintf(stderr, "[versus] bounty %d RP to commander %ld (now %d)\n", bounty, killerCID,
+					playerInfo[killerCID].resourcePoints);
+		}
+	}
 	return(0);
 }
 
@@ -1127,12 +1140,19 @@ bool MultiPlayer::calcMissionStatus (void) {
 		if (!mover || !mover->getExists() || mover->isDestroyed() || mover->isDisabled())
 			continue;
 		long cid = mover->getCommanderId();
+		// M7: a versus side without a player plays with the map's AI lance
+		if ((cid == coop::kRivalCommander) && (coop::RivalSide() >= 0)) {
+			alive[coop::RivalSide()]++;
+			continue;
+		}
 		if ((cid < 0) || (cid >= MAX_MC_PLAYERS) || (playerInfo[cid].commanderID < 0))
 			continue;
 		long team = playerInfo[cid].team;
 		if ((team >= 0) && (team < MAX_TEAMS))
 			alive[team]++;
 	}
+	if (coop::RivalSide() >= 0)
+		teamPlaying[coop::RivalSide()] = true;
 	long teamsLeft = 0;
 	long lastTeam = -1;
 	for (long t = 0; t < MAX_TEAMS; t++)
