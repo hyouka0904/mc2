@@ -302,6 +302,8 @@ void MPParameterScreen::begin()
 	printf("[net] room screen\n");	// scripts/run_net_test.py
 	fflush(stdout);
 	forgetCheckedMap();
+	viewCommander = -1;		// a loadout view left open closes (M2 S2)
+	dropHitCount = 0;
 	playerCount = 0;
 	bLoading = 0;
 	bMapInfoDlg = 0;
