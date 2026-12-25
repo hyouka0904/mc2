@@ -41,6 +41,7 @@ import mc2bot
 NEAR_MARKER = 700.0      # a building this close to an objective marker belongs to it
 FIGHT_RANGE = 650.0      # enemy units this close to one of ours are fought
 KEEP_FIGHT_RANGE = 1000.0  # ... and the one being fought until it is this far
+CONVOY_THREAT = 800.0    # code/coop/coopgoals.cpp kThreatRange: the convoy stops for these, so they are fought
 REISSUE_STEPS = 300      # a move order is given again after this many steps
 ALLY_COMMANDER = 6       # code/coop/coopmission.h kAllyCommander (the escorted convoy)
 CONVOY_LEAD = 300.0      # the units keep this far ahead of the convoy
@@ -235,11 +236,14 @@ class CoopBot:
             return min(dist((e["x"], e["y"]), (u["x"], u["y"])) for u in units)
         # the enemy being fought stays the target while it is a bit farther
         # than FIGHT_RANGE: switching back and forth stops the shooting
-        guarded = units + self.convoy(obs)
-        def nearest_guarded(e):
-            return min(dist((e["x"], e["y"]), (u["x"], u["y"])) for u in guarded)
+        convoy = self.convoy(obs)
+        def threatens(e):
+            # near one of ours, or near enough the convoy that it stops (and is shot at)
+            if nearest_own(e) < FIGHT_RANGE:
+                return True
+            return any(dist((e["x"], e["y"]), (c["x"], c["y"])) < CONVOY_THREAT for c in convoy)
         held = [e for e in foes if e["id"] == self.fight_target and nearest_own(e) < KEEP_FIGHT_RANGE]
-        close = held or [e for e in foes if nearest_guarded(e) < FIGHT_RANGE]
+        close = held or [e for e in foes if threatens(e)]
         if close:
             center = (sum(u["x"] for u in units) / len(units), sum(u["y"] for u in units) / len(units))
             e = min(close, key=lambda e: dist((e["x"], e["y"]), center))

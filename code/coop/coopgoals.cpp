@@ -30,7 +30,8 @@ namespace {
 
 const float kStep = 0.5f;				// game seconds between host updates
 const float kThreatRange = 800.0f;		// the convoy stops while an enemy is this close
-const float kGatherRange = 350.0f;		// every vehicle this close to a point: next point
+const float kConvoySpacing = 300.0f;	// between the vehicles' places at a point (> a fuel truck's blast)
+const float kGatherRange = 400.0f;		// every vehicle this close to a point: next point
 const float kReorder = 8.0f;			// seconds between repeated move orders
 const float kEscortRange = 700.0f;		// the convoy waits until a player unit is this close
 const float kShelterRange = 250.0f;		// under threat it drives to the nearest player unit
@@ -215,10 +216,13 @@ void OrderConvoy(const std::vector<MoverPtr>& convoy, Stuff::Vector3D to)
 		MechWarriorPtr pilot = convoy[i]->getPilot();
 		if (!pilot)
 			continue;
-		// keep them apart a little so they do not fight over one cell
+		// keep them apart, two abreast around the point: a destroyed fuel
+		// truck's blast (ExplosionRadius 200, plus the vehicles' size) used to
+		// finish off the whole huddled convoy in one second
+		const int rows = (int)(convoy.size() + 1) / 2;
 		Stuff::Vector3D at = to;
-		at.x += (float)((int)(i % 3) - 1) * 90.0f;
-		at.y += (float)((int)(i / 3) - 1) * 90.0f;
+		at.x += ((float)(i % 2) - 0.5f) * kConvoySpacing;
+		at.y += ((float)(i / 2) - 0.5f * (float)(rows - 1)) * kConvoySpacing;
 		at.z = land ? land->getTerrainElevation(at) : 0.0f;
 		pilot->orderMoveToPoint(false, true, ORDER_ORIGIN_COMMANDER, at, -1, TACORDER_PARAM_NONE);
 	}
