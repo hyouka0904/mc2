@@ -1,7 +1,7 @@
 # 交接資訊（HANDOFF）
 
 > 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/code-map.md)，計畫看 [ROADMAP](doc/ROADMAP_MULTIPLAYER_ZH.md)（各里程碑在 `doc/roadmap/`）。
-> 最後更新：2026-12-20
+> 最後更新：2026-12-25
 
 ## 任務目標
 
@@ -42,7 +42,7 @@
 ## 未完成事項
 
 - U4 minisign 簽章：需要使用者建立 secret `MINISIGN_KEY`，不急。
-- S3 的補給站建築、空投補給箱、呼叫補給的介面等 M3 有地圖時做（核心 `coop::ResupplyArea` 已有）；S2 的「點隊友機甲看配裝細節」等 M3 設計合作整備畫面時做；之後 M4–M8、U7，見 ROADMAP。
+- 路線圖上除了 U4 都做完了（2026-12-25：迷霧勾選框、隊友配裝查看、補給箱、任務中的教學卡）；M8 A0 的畫面內插等細項見 m8.md。
 
 ## 工作規則（使用者指定，補充 CLAUDE.md）
 
@@ -87,7 +87,11 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan＋UBSan：見 `doc/dev/testing.zh-TW.md`「記憶體與未定義行為檢查」（Debug、`-fno-sanitize-recover`，執行加 `ASAN_OPTIONS=detect_leaks=0`；同時跑太多聯機情境會記憶體不足，一次 3 個）。
 
-## 最近一次結果（2026-12-20，找 bug）
+## 最近一次結果（2026-12-25，路線圖收尾）
+
+- ctest 44/44；全部 e2e 45 組綠（容器重開後要重裝 glslang-tools、spirv-tools、spirv-cross、mesa-vulkan-drivers、libegl1、fonts-noto-cjk，否則 gpu 組和 zh-TW 組會失敗）；gen-bot-escort 第一次偶發沒護送到（負載下），之後連跑 4 次都過；rogue 對局有殘骸補給箱。
+
+## 之前的結果（2026-12-20，找 bug）
 
 - ASan／UBSan 跑全部 e2e、ASan 自我對打（mc2_04／07／11 各 300 秒兩次）、clang 全庫警告、clang-tidy 掃新程式碼，修掉：
   - log 寫檔執行緒（和更新下載執行緒）用全域 `new` 時配到主執行緒當下 push 的 heap，任務 heap 銷毀後還在用（use-after-free）；current heap 改成只對主執行緒有效。之前 `abort` 偶發的結束時 double free 很可能就是這個。
@@ -112,5 +116,5 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ## 下一步
 
 1. test.100 已發布（日誌修正、高解析度文字、A0、A3）；使用者有空時照驗證清單測。
-2. M1–M8 的不需實機部分都做完了；剩下等實機驗證（`doc/VERIFY_ZH.md`）和各里程碑檔案裡列的「還沒做」項目，等使用者挑。
+2. M1–M8 的不需實機部分都做完了，只剩 U4（簽章，要使用者建 secret）；剩下等實機驗證（`doc/VERIFY_ZH.md`），等使用者挑新工作或合併 dev。
 3. 使用者回報驗證清單的結果時優先修。
