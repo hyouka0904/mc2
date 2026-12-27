@@ -6,6 +6,7 @@
 // SDL_RenderGeometry (painter's algorithm, simple lighting), so it works on
 // every SDL renderer without a 3D API.
 
+#include "mk_anim.h"
 #include "mk_model.h"
 
 #include <SDL3/SDL.h>
@@ -14,15 +15,15 @@
 
 namespace studio {
 
-// Helper parts the game leaves out of a model's bounds (mclib/msl.cpp).
-bool isHelperNode(const std::string& id);
-
 class ModelPreview {
 public:
     ~ModelPreview();
     void setModel(SDL_Renderer* r, const mc2mk::TglModel& model, const std::map<std::string, mc2mk::Image>& textures);
     void clear();
     bool empty() const { return model_.nodes.empty(); }
+
+    // The pose to draw (mc2mk::poseAt); empty = the rest shape.
+    void setPose(const std::vector<mc2mk::PartPose>& pose) { pose_ = pose; }
 
     // Renders at w x h; returns the texture to show (owned by the preview).
     SDL_Texture* render(SDL_Renderer* r, int w, int h);
@@ -34,6 +35,7 @@ public:
 
 private:
     mc2mk::TglModel model_;
+    std::vector<mc2mk::PartPose> pose_;
     std::vector<SDL_Texture*> textures_; // per model texture, may be null
     SDL_Texture* target_ = nullptr;
     int tw_ = 0, th_ = 0;

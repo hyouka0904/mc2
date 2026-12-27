@@ -30,7 +30,7 @@ static void usage()
            "usage: mc2modstudio [--game <dir>] [--mods <dir>] [--open <mod id>] [--lang zh|en]\n"
            "                    [--no-update-check] [--select <game path>] [--screenshot <out.png>]\n"
            "                    [--text <language> [--text-search <words>] [--set-text IDS_NAME=text]]\n"
-           "                    [--new-from-kit <id>]\n",
+           "                    [--new-from-kit <id>] [--import <file>] [--frame <n>]\n",
            MC2_VERSION);
 }
 
@@ -58,6 +58,10 @@ int main(int argc, char** argv)
             opts.open_mod = next();
         else if (a == "--select")
             opts.select = next();
+        else if (a == "--import")
+            opts.import_file = next();
+        else if (a == "--frame")
+            opts.frame = atoi(next().c_str());
         else if (a == "--screenshot")
             opts.screenshot = next();
         else if (a == "--lang")

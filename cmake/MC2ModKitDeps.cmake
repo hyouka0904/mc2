@@ -61,7 +61,8 @@ if(MC2_MODKIT_ASSIMP)
         set(ASSIMP_BUILD_${fmt}_EXPORTER ON CACHE BOOL "" FORCE)
     endforeach()
     FetchContent_Declare(mc2_assimp GIT_REPOSITORY https://github.com/assimp/assimp.git
-        GIT_TAG ${MC2_ASSIMP_TAG} GIT_SHALLOW TRUE EXCLUDE_FROM_ALL)
+        GIT_TAG ${MC2_ASSIMP_TAG} GIT_SHALLOW TRUE EXCLUDE_FROM_ALL
+        PATCH_COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_LIST_DIR}/MC2PatchAssimp.cmake)
     set(_mc2_shared ${BUILD_SHARED_LIBS})
     set(BUILD_SHARED_LIBS OFF)
     FetchContent_MakeAvailable(mc2_assimp)

@@ -63,8 +63,9 @@ The window has four parts:
 
 | Type | What you can do |
 |---|---|
-| Textures, interface art (`.tga`, terrain `.txm`, `.bmp`) | Original and mod version side by side, zoom; export PNG, edit it in GIMP, Photoshop or Krita, import it (or drop it on the window). Sizes are checked (powers of two when the original has them), transparency too, and the original TGA layout is kept |
-| Models (`.tgl`) | 3D preview (drag to rotate, wheel to zoom, textures, wireframe, joints) and the part list; export glTF for Blender and import the result. The import checks part names, triangle counts and textures and converts changed textures back to TGA |
+| Textures, interface art (`.tga`, terrain `.txm`, `.bmp`) | Original and mod version side by side, zoom; export PNG, TGA, PSD or BMP, edit it in GIMP, Photoshop or Krita, import PNG, PSD, TGA, JPEG, WebP, DDS, GIF or BMP (or drop it on the window). Sizes the game cannot use are changed and reported, transparency is checked, and the original TGA layout is kept |
+| Models (`.tgl`) | 3D preview (drag to rotate, wheel to zoom, textures, wireframe, joints), its animations played on it, and the part list; export as glTF, GLB, FBX, OBJ or Collada and import those and 3DS, X, PLY and STL. When part names differ or something looks wrong, the import shows the result first, with a list of the original's parts to choose from the file's, and buttons to fit the size, turn it and fill in missing parts |
+| Animations (`.agl`) | Played on their model with a frame slider; export with the model as glTF, GLB or FBX, import the changed file |
 | Text data (`.fit`, `.csv`, `.abl`, strings) | Edit and save into the mod. FIT lines that do not look like "type Name = value" are pointed out; CSV lines are compared column by column with the original; ABL block openings and endings are counted |
 | Fonts (`.glyph`, `.bmp`) | Sample text drawn the way the game draws it; a new font from TTF/OTF, or extra characters (such as all Chinese characters of the game strings) added to the original font |
 | Sounds (`.wav`) | Play the original and the mod version; import WAV, OGG, MP3 or FLAC, converted to 16-bit WAV with the original's channels and rate |
@@ -98,9 +99,10 @@ The original game data is under Microsoft's Shared Source license (`EULA.txt`): 
 | `mc2mod package <mod> <out.mc2mod> --game <game>` | mod package with the EULA |
 | `mc2mod install <file.mc2mod> <mods>` | check a package and copy it into a mods folder |
 | `mc2mod fst list\|extract` | list or extract game files |
-| `mc2mod texture export\|import` | `.tga`, `.txm`, `.bmp` to and from PNG; `--like <original>` keeps its layout and checks sizes |
+| `mc2mod texture export\|import` | `.tga`, `.txm`, `.bmp` to PNG, TGA, PSD or BMP, and any common picture back; `--like <original>` keeps its layout, sizes are adjusted (`--keep-size` refuses instead) |
 | `mc2mod texture export-dir\|import-dir` | whole folders |
-| `mc2mod model info\|export\|import` | `.tgl` to and from glTF / GLB; `--game <game> --as data/tgl/<name>.tgl` writes into a mod |
+| `mc2mod model info\|formats\|export\|import` | `.tgl` to and from glTF, GLB, FBX, OBJ, DAE (and from 3DS, X, PLY, STL); `--game <game> --as data/tgl/<name>.tgl` writes into a mod |
+| `mc2mod anim info\|export\|import` | `.agl` to and from an animated glTF, GLB or FBX of its model |
 | `mc2mod font bake\|extend\|preview` | font from TTF/OTF, characters added to a game font, preview image |
 | `mc2mod sound convert\|info` | to the game's WAV; `--like <original>` keeps its channels and rate |
 | `mc2mod pak unpack\|pack` | packet files |
@@ -117,7 +119,8 @@ mc2mod model import out/atlas.glb mods/my_atlas --game ~/MechCommander2 --as dat
 ### Format notes
 
 - **Textures**: the game's TGA files are uncompressed 24-bit, 32-bit or 8-bit grey, bottom-up or top-down. Conversion keeps these settings and the extra fields, so an unchanged image converts back to the same file. `.txm` terrain tiles are zlib-compressed 64x64 BGRA and keep their size.
-- **Models**: a `.tgl` is a list of parts (nodes), each with a centre, a parent part, vertices, triangles and texture numbers. In glTF, z is negated (models face +Z in Blender) and every part is a glTF node with the same name. What glTF cannot hold (exact centres, render flags, face normals, vertex numbers) goes into `extras` and an `_MC2_VERTEX` attribute, so an unchanged model converts back to the same file (checked on all 2030 game models). Edited models get these values computed; tick "Custom Properties" when exporting from Blender to keep the extras. Keep the part names: weapons (`weapon_*`), effects (`smoke_*`, `jumpjet_*`, `dust_*`), damage points and animations (`.agl`) find parts by name. Animations are not converted and stay as they are.
+- **Models**: a `.tgl` is a list of parts (nodes), each with a centre, a parent part, vertices, triangles and texture numbers. In glTF, z is negated (models face +Z in Blender) and every part is a glTF node with the same name. What glTF cannot hold (exact centres, render flags, face normals, vertex numbers) goes into `extras` and an `_MC2_VERTEX` attribute, so an unchanged model converts back to the same file (checked on all 2030 game models). When a part still has the original's corners, the import gives back whatever the format or the editor lost, so an unchanged model also comes back equal through FBX, OBJ and Collada and through Blender; edited parts get the values computed. Keep the part names: weapons (`weapon_*`), effects (`smoke_*`, `jumpjet_*`, `dust_*`), damage points and animations (`.agl`) find parts by name; a model with other names is mapped on import.
+- **Animations**: an `.agl` holds a rotation and, for some parts, a position per frame for each part it moves, at 30 frames per second; the game shows whole frames. An import samples the file at that rate and keeps the original's values where nothing changed (checked on all 697 game animations that hold frames).
 - **`.ase` files**: when an `.ase` is on disk the game parses it on every start and tries to save the `.tgl` into the game folder, so ship the converted `.tgl`, not the `.ase` (the check warns).
 - **Fonts**: `.glyph` holds the character metrics, `.bmp` the characters; the game uses the red channel as the mask. Extra characters (Chinese and so on) are in the `MCU1` table; adding to an existing font keeps its letters where they were, like the zh-TW patch.
 - **Sounds**: the game plays PCM or MS-ADPCM WAV. Converted sounds are 16-bit PCM with the channels and rate of the file they replace.
@@ -126,29 +129,59 @@ mc2mod model import out/atlas.glb mods/my_atlas --game ~/MechCommander2 --as dat
 
 ## Editing in outside programs
 
-These workflows were run end to end on 2026-12-27: the edit went into a mod, the mission was started with `-mods`, and the change showed in the game.
+These workflows were run end to end: the edit went into a mod, the mission was started with `-mods`, and the change showed in the game.
 
-### Models (Blender)
+### Models
 
-1. Export:
+1. Export, here for Blender; `mc2mod model formats` lists the formats:
    ```bash
-   mc2mod model export data/tgl/bushwacker.tgl out --game <game>
+   mc2mod model export data/tgl/bushwacker.tgl out --format glb --game <game>
    ```
-2. In Blender, open `out/bushwacker.gltf` with File → Import → glTF 2.0. Keep the part names (weapons, effects, damage points and animations find parts by name); move, scale, edit vertices and change textures freely.
-3. File → Export → glTF 2.0, as GLB or glTF. Ticking Custom Properties keeps the extras; without them the import still works, but centres, normals and similar values are recomputed.
-4. Import into a mod and check it:
+2. Edit it: move, scale, reshape, change textures. Keep the part names (weapons, effects, damage points and animations find parts by name) and leave animation out of it.
+3. Export from the program (settings below) and import into a mod:
    ```bash
    mc2mod model import bushwacker.glb mods/my_mod --game <game> --as data/tgl/bushwacker.tgl
    ```
    ```bash
    mc2mod check mods/my_mod
    ```
-   Edited textures are written into the mod too.
-5. Try it: `mc2 -mods mods -mission mc2_01`.
+   Edited textures are written into the mod too. The game draws a simpler model far away (`bushwackerl1.tgl`) and one for the shadow; the import replaces both as well, or the change would only show up close (`--only-this` leaves them; one you changed yourself is kept).
+4. Try it: `mc2 -mods mods -mission mc2_01`.
 
-Tested: the Bushwacker's torso and both arm guns scaled 1.6 times in Blender and the texture tinted red; both Bushwackers in the first mission changed, the Werewolf did not.
+| Program | Format | Settings |
+|---|---|---|
+| Blender | GLB or FBX | glTF: File → Export → glTF 2.0, defaults. FBX: defaults |
+| Maya, 3ds Max, Cinema 4D, Houdini | FBX | binary FBX, "Embed Media" on or the pictures next to the file, Y up; `.ma`, `.mb` and `.max` files cannot be read |
+| SketchUp, older programs | DAE, OBJ or 3DS | OBJ, STL and PLY hold no part tree: joints and points come from the original; write them with Y up (Blender's STL and PLY export defaults to Z) |
+| Substance, Photoshop, Krita, GIMP | the texture | PNG, PSD, TGA, JPEG, WebP or DDS; the game reads the colour map only (no normal or roughness maps) |
 
-Limits: glTF only; a new model must keep the original part names; animations (`.agl`) are not converted; the Atlas, Bushwacker and others have a second `…rgbx.tga` that is not exported. More formats and replacing a whole model: `doc/en/backlog.md` F16.
+### A new model in place of an original
+
+The parts of the new model may have any names. Import it in Mod Studio (select the original, "Import model..."): it lists every part the original needs and what it is for, guesses similar names, and lets you choose the rest. On the command line:
+
+```bash
+mc2mod model import mymech.fbx mods/my_mod --game <game> --as data/tgl/bushwacker.tgl --map Torso_low=bw_torso --map map.txt --fill-missing --fit --turn 180 --parts
+```
+
+- `--map new=original` (or a file with one per line) says which part is which; `--parts` lists the result. Similar names are matched without it (`--no-auto-map` turns that off).
+- `--fill-missing` puts weapon and effect points the file lacks where the original has them.
+- `--fit` scales and moves the model to the original's height and place; `--turn` turns it (the game's models face +Z in glTF and Blender's -Y). Files in centimetres are recognised without it.
+- `--pivots original` keeps the original's joints, so its animations still fit when the new parts were made around other points.
+
+### Animations
+
+```bash
+mc2mod anim export data/tgl/bushwackerwalk.agl out --format glb --game <game>
+```
+```bash
+mc2mod anim import bushwackerwalk.glb mods/my_mod --game <game> --as data/tgl/bushwackerwalk.agl
+```
+
+The file holds the model and the animation. Set the scene to 30 frames per second (Blender: Output Properties → Frame Rate), animate the parts themselves (no armature) and keep the length: footsteps and similar events use frame numbers. With several animations in the file choose one with `--name`. `--map`, `--fit` and `--turn` work as for models; OBJ and Collada are not written with animations.
+
+Tested: `scripts/run_modkit_test.py` (e2e `modkit`) imports a renamed, reshaped Bushwacker in another unit, a JPEG texture and a changed walk, and compares mission screenshots; unchanged models and animations come back equal through Blender as glTF and FBX.
+
+Limits: the game has no skinned meshes (each part is rigid); wrecks and torn-off arms are models of their own (`…dam.tgl`, `…leftarm.tgl`); some models name a second texture the game does not have (`bushwackerrgbx.tga`), which is normal.
 
 ### Weapon effects
 

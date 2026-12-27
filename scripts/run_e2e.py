@@ -26,6 +26,8 @@ changes:
   versus-hand      the hand-made versus maps pvp01 (capture), pvp02 (annihilate), two players
   selfplay         two mc2gym scripted bots, one per team, headless and
                    without a display, twice: same state hashes (M8 A7)
+  modkit           a model, a texture and an animation edited outside and imported
+                   with mc2mod show in a mission (F16)
   shots-<code>     run_screenshot_tests.py --language <code> for each
                    language pack in the game directory (its own images)
 
@@ -81,7 +83,7 @@ TYPICAL = {"smoke-gl": 13, "smoke-gpu": 13, "shots-gl": 13, "shots-gpu": 15, "sh
            "net-tutorial": 16, "net-version": 11, "logic-steps": 40, "bot": 8, "replay": 60, "coop-bot": 75,
            "gen-bot": 60, "gen-bot-defense": 30,
            "gen-bot-escort": 45, "gen-bot-salvage": 30, "gen-bot-recon": 30,
-           "rogue-assault": 60, "rogue-defense": 30, "versus-bot": 45, "versus-solo": 25, "versus-hand": 40, "selfplay": 25,
+           "rogue-assault": 60, "rogue-defense": 30, "versus-bot": 45, "versus-solo": 25, "versus-hand": 40, "selfplay": 25, "modkit": 12,
            "net-battle-lossy": 35, "net-coop-lossy": 32, "net-reconnect-lossy": 40}
 
 
@@ -174,6 +176,8 @@ def all_jobs(game_dir, out, renderers, smoke_seconds, frame_pace=3):
     # M8 A7: a headless self-play game, played twice, must give the same hashes
     jobs.append(Job("selfplay", [PY, script("run_selfplay_test.py"), game_dir,
                                  "--out", os.path.join(out, "selfplay")]))
+    # F16: files edited outside, imported into mods and played
+    jobs.append(Job("modkit", [PY, script("run_modkit_test.py"), game_dir, "--out", os.path.join(out, "modkit")]))
     for code in packs:
         # each pack's own screens (tests/golden/l10n/<code>), as players see them
         jobs.append(Job("shots-" + code, [PY, script("run_screenshot_tests.py"), game_dir,

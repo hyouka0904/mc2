@@ -125,4 +125,37 @@ cmp -s "$kit/content/data/sound/support.pak" "$work/kit_copies/my_kit/content/da
 "$tool" which "$work/kit_copies" data/objects/compbas.csv | grep -q "game part: unit, weapon" || fail "which: part"
 
 "$tool" bogus >/dev/null 2>&1; [ $? -eq 2 ] || fail "unknown command must exit 2"
+# models and animations (F16): a two-part model with a moving part, made here
+gltf_model() { python3 "$repo/tests/tools/make_test_model.py" "$@"; }
+if command -v python3 >/dev/null; then
+    gltf_model "$work/new.gltf" joint_root weapon_box 0 || fail "test model"
+    mkdir -p "$work/game/data/tgl"
+    "$tool" model import "$work/new.gltf" "$work/game/data/tgl/crane.tgl" >/dev/null || fail "model import"
+    "$tool" anim import "$work/new.gltf" "$work/game/data/tgl/cranemove.agl" --model "$work/game/data/tgl/crane.tgl" \
+        | grep -q "4 frames" || fail "anim import"
+    "$tool" model formats | grep -q "^.gltf" || fail "model formats"
+    for f in $("$tool" model formats | awk '{ print $1 }'); do
+        "$tool" model export data/tgl/crane.tgl "$work/out$f" --game "$work/game" >/dev/null || fail "model export $f"
+        "$tool" model import "$work/out$f" "$work/back.tgl" --like "$work/game/data/tgl/crane.tgl" \
+            | grep -q "same as the original" || fail "round trip $f"
+    done
+    "$tool" anim export data/tgl/cranemove.agl "$work/anim.glb" --game "$work/game" >/dev/null || fail "anim export"
+    "$tool" anim import "$work/anim.glb" "$work/back.agl" --like data/tgl/cranemove.agl --game "$work/game" \
+        | grep -q "same as the original" || fail "anim round trip"
+    "$tool" anim export data/tgl/cranemove.agl "$work/anim.obj" --game "$work/game" >/dev/null && fail "OBJ holds no animation"
+    # a replacement with other names: refused, listed, mapped
+    gltf_model "$work/other.gltf" base arm 2
+    out=$("$tool" model import "$work/other.gltf" "$work/mods/my_mod" --game "$work/game" --as data/tgl/crane.tgl \
+          --no-auto-map --parts) && fail "missing parts must be refused: $out"
+    echo "$out" | grep -q "part: weapon_box .*missing" || fail "missing part not listed: $out"
+    "$tool" model import "$work/other.gltf" "$work/mods/my_mod" --game "$work/game" --as data/tgl/crane.tgl \
+        --map base=joint_root --map arm=weapon_box >/dev/null || fail "--map"
+    "$tool" anim import "$work/other.gltf" "$work/mods/my_mod" --game "$work/game" --as data/tgl/cranemove.agl \
+        --map base=joint_root --map arm=weapon_box >/dev/null || fail "anim import with --map"
+    [ -f "$work/mods/my_mod/content/data/tgl/crane.tgl" ] || fail "model not in the mod"
+    cmp -s "$work/game/data/tgl/cranemove.agl" "$work/mods/my_mod/content/data/tgl/cranemove.agl" \
+        && fail "the changed animation is the original"
+    "$tool" check "$work/mods/my_mod" | grep -q "^ok:" || fail "check with a model and an animation"
+fi
+
 echo "PASS: mc2mod"

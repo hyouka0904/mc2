@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "mk_model.h"
+#include "mk_anim.h"
+#include "mk_gltf.h"
+#include "mk_parts.h"
 
 #include <algorithm>
 #include <cctype>
@@ -227,56 +230,22 @@ inline void toGltf(const float* in, float* out)
     out[2] = -in[2];
 }
 
-struct BinBuilder {
-    Bytes bin;
-    Json views = Json::array();
-    Json accessors = Json::array();
-
-    int add(const void* data, size_t bytes, int components_type, size_t count, const char* type, int target,
-            const float* minv = nullptr, const float* maxv = nullptr, int ncomp = 0)
-    {
-        while (bin.size() % 4)
-            bin.push_back(0);
-        Json view = Json::object();
-        view.set("buffer", 0);
-        view.set("byteOffset", bin.size());
-        view.set("byteLength", bytes);
-        if (target)
-            view.set("target", target);
-        const uint8_t* p = static_cast<const uint8_t*>(data);
-        bin.insert(bin.end(), p, p + bytes);
-        views.push(view);
-        Json acc = Json::object();
-        acc.set("bufferView", views.size() - 1);
-        acc.set("componentType", components_type);
-        acc.set("count", count);
-        acc.set("type", type);
-        if (minv && maxv) {
-            Json mn = Json::array(), mx = Json::array();
-            for (int i = 0; i < ncomp; ++i) {
-                mn.push(double(minv[i]));
-                mx.push(double(maxv[i]));
-            }
-            acc.set("min", mn);
-            acc.set("max", mx);
-        }
-        accessors.push(acc);
-        return int(accessors.size() - 1);
-    }
-};
 
 } // namespace
 
-bool exportGltf(const TglModel& model, const std::string& out_dir, const std::string& name,
-                const TextureSource& textures, std::string* error)
+const char* const kModelRootName = "mc2_root";
+
+// Builds the document; `files` gets the PNG textures by name.
+static Json buildGltf(const TglModel& model, const std::string& name, const TextureSource& textures, BinBuilder* builder,
+                      std::map<std::string, Bytes>* files, const std::vector<NamedAnimation>& animations)
 {
+    BinBuilder& bb = *builder;
     Json root = Json::object();
     Json asset = Json::object();
     asset.set("version", "2.0");
     asset.set("generator", "MechCommander 2 mod studio");
     root.set("asset", asset);
 
-    BinBuilder bb;
     Json images = Json::array(), gltex = Json::array(), materials = Json::array();
     for (size_t i = 0; i < model.textures.size(); ++i) {
         const TglTexture& t = model.textures[i];
@@ -289,12 +258,7 @@ bool exportGltf(const TglModel& model, const std::string& out_dir, const std::st
         Image img;
         if (textures && textures(file, &img)) {
             const std::string png = stem(file) + ".png";
-            std::string err;
-            if (!writeFile(joinPath(out_dir, png), encodePng(img), &err)) {
-                if (error)
-                    *error = err;
-                return false;
-            }
+            (*files)[png] = encodePng(img);
             Json im = Json::object();
             im.set("uri", png);
             im.set("name", file);
@@ -531,281 +495,198 @@ bool exportGltf(const TglModel& model, const std::string& out_dir, const std::st
         }
         root.set("textures", tx);
     }
-    if (bb.accessors.size()) {
-        Json buffers = Json::array();
-        Json b = Json::object();
-        b.set("uri", name + ".bin");
-        b.set("byteLength", bb.bin.size());
-        buffers.push(b);
-        root.set("buffers", buffers);
-        root.set("bufferViews", bb.views);
-        root.set("accessors", bb.accessors);
-        if (!writeFile(joinPath(out_dir, name + ".bin"), bb.bin, error))
-            return false;
+    Json jas = Json::array();
+    for (const NamedAnimation& na : animations) {
+        Json ja = Json::object(), channels = Json::array(), samplers = Json::array();
+        ja.set("name", na.name);
+        std::map<std::pair<uint32_t, float>, int> clocks;
+        for (const AglTrack& t : na.anim->tracks) {
+            const int node = model.findNode(t.id);
+            if (node < 0 || !t.frames)
+                continue;
+            const float fps = t.frame_rate != 0 ? std::fabs(t.frame_rate) : 30.0f;
+            const auto key = std::make_pair(t.frames, fps);
+            if (!clocks.count(key)) {
+                std::vector<float> times;
+                for (uint32_t f = 0; f < t.frames; ++f)
+                    times.push_back(float(f) / fps);
+                clocks[key] = bb.add(times.data(), times.size() * 4, 5126, times.size(), "SCALAR", 0, &times.front(),
+                                     &times.back(), 1);
+            }
+            auto channel = [&](const char* what, int values) {
+                Json s = Json::object(), c = Json::object(), target = Json::object();
+                s.set("input", clocks[key]);
+                s.set("output", values);
+                s.set("interpolation", "LINEAR");
+                samplers.push(s);
+                target.set("node", node);
+                target.set("path", what);
+                c.set("sampler", samplers.size() - 1);
+                c.set("target", target);
+                channels.push(c);
+            };
+            if (!t.rot.empty()) {
+                std::vector<float> v;
+                float last[4] = {0, 0, 0, 0};
+                for (const auto& q : t.rot) { // z mirrored; no jumps between q and -q
+                    float g[4] = {-q[0], -q[1], q[2], q[3]};
+                    if (g[0] * last[0] + g[1] * last[1] + g[2] * last[2] + g[3] * last[3] < 0)
+                        for (float& x : g)
+                            x = -x;
+                    memcpy(last, g, sizeof(g));
+                    v.insert(v.end(), g, g + 4);
+                }
+                channel("rotation", bb.add(v.data(), v.size() * 4, 5126, t.rot.size(), "VEC4", 0));
+            }
+            if (!t.pos.empty()) {
+                std::vector<float> v;
+                for (const auto& p : t.pos)
+                    v.insert(v.end(), {p[0], p[1], -p[2]});
+                channel("translation", bb.add(v.data(), v.size() * 4, 5126, t.pos.size(), "VEC3", 0));
+            }
+        }
+        ja.set("channels", channels);
+        ja.set("samplers", samplers);
+        if (channels.size())
+            jas.push(ja);
     }
+    if (jas.size())
+        root.set("animations", jas);
     Json ex = Json::object(), mc2 = Json::object();
     mc2.set("format", "tgl");
     mc2.set("note", "Exported for modding. Keep node names; see doc/en/modding.md.");
     ex.set("mc2", mc2);
     root.set("extras", ex);
+    return root;
+}
+
+static void setBuffers(Json* root, const BinBuilder& bb, const std::string& uri)
+{
+    if (!bb.views.size())
+        return;
+    Json buffers = Json::array();
+    Json b = Json::object();
+    if (!uri.empty())
+        b.set("uri", uri);
+    b.set("byteLength", bb.bin.size());
+    buffers.push(b);
+    root->set("buffers", buffers);
+    root->set("bufferViews", bb.views);
+    if (bb.accessors.size())
+        root->set("accessors", bb.accessors);
+}
+
+bool exportGltf(const TglModel& model, const std::string& out_dir, const std::string& name,
+                const TextureSource& textures, std::string* error, const std::vector<NamedAnimation>& animations)
+{
+    BinBuilder bb;
+    std::map<std::string, Bytes> files;
+    Json root = buildGltf(model, name, textures, &bb, &files, animations);
+    setBuffers(&root, bb, name + ".bin");
+    for (const auto& f : files)
+        if (!writeFile(joinPath(out_dir, f.first), f.second, error))
+            return false;
+    if (bb.views.size() && !writeFile(joinPath(out_dir, name + ".bin"), bb.bin, error))
+        return false;
     return writeText(joinPath(out_dir, name + ".gltf"), root.dump(true) + "\n", error);
+}
+
+bool exportGlb(const TglModel& model, const std::string& out_path, const TextureSource& textures,
+               std::string* error, const std::vector<NamedAnimation>& animations)
+{
+    BinBuilder bb;
+    std::map<std::string, Bytes> files;
+    Json root = buildGltf(model, stem(out_path), textures, &bb, &files, animations);
+    Json images = Json::array();
+    for (const Json& im : root["images"].items()) {
+        const Bytes& png = files[im["uri"].str()];
+        while (bb.bin.size() % 4)
+            bb.bin.push_back(0);
+        Json view = Json::object();
+        view.set("buffer", 0);
+        view.set("byteOffset", bb.bin.size());
+        view.set("byteLength", png.size());
+        bb.views.push(view);
+        bb.bin.insert(bb.bin.end(), png.begin(), png.end());
+        Json e = Json::object();
+        e.set("name", im["name"]);
+        e.set("mimeType", "image/png");
+        e.set("bufferView", bb.views.size() - 1);
+        images.push(e);
+    }
+    if (images.size())
+        root.set("images", images);
+    while (bb.bin.size() % 4)
+        bb.bin.push_back(0);
+    setBuffers(&root, bb, std::string());
+    std::string text = root.dump();
+    while (text.size() % 4)
+        text += ' ';
+    Writer w;
+    w.put("glTF", 4);
+    w.u32(2);
+    w.u32(uint32_t(12 + 8 + text.size() + (bb.bin.empty() ? 0 : 8 + bb.bin.size())));
+    w.u32(uint32_t(text.size()));
+    w.u32(0x4E4F534A);
+    w.put(text.data(), text.size());
+    if (!bb.bin.empty()) {
+        w.u32(uint32_t(bb.bin.size()));
+        w.u32(0x004E4942);
+        w.put(bb.bin.data(), bb.bin.size());
+    }
+    return writeFile(out_path, w.data, error);
 }
 
 // ----------------------------------------------------------- glTF import
 
 namespace {
 
-struct Mat4 {
-    double m[16]; // column-major
-    static Mat4 identity()
-    {
-        Mat4 r;
-        for (int i = 0; i < 16; ++i)
-            r.m[i] = (i % 5 == 0) ? 1 : 0;
-        return r;
-    }
-    Mat4 operator*(const Mat4& b) const
-    {
-        Mat4 r;
-        for (int c = 0; c < 4; ++c)
-            for (int rr = 0; rr < 4; ++rr) {
-                double s = 0;
-                for (int k = 0; k < 4; ++k)
-                    s += m[k * 4 + rr] * b.m[c * 4 + k];
-                r.m[c * 4 + rr] = s;
-            }
-        return r;
-    }
-    void point(const double* in, double* out) const
-    {
-        for (int r = 0; r < 3; ++r)
-            out[r] = m[r] * in[0] + m[4 + r] * in[1] + m[8 + r] * in[2] + m[12 + r];
-    }
-    void dir(const double* in, double* out) const
-    {
-        for (int r = 0; r < 3; ++r)
-            out[r] = m[r] * in[0] + m[4 + r] * in[1] + m[8 + r] * in[2];
-    }
-};
-
-Mat4 nodeMatrix(const Json& n)
+std::string joinNames(const std::vector<std::string>& v)
 {
-    Mat4 r = Mat4::identity();
-    if (n["matrix"].isArray() && n["matrix"].size() == 16) {
-        for (int i = 0; i < 16; ++i)
-            r.m[i] = n["matrix"][i].num();
-        return r;
-    }
-    double t[3] = {0, 0, 0}, q[4] = {0, 0, 0, 1}, s[3] = {1, 1, 1};
-    for (int i = 0; i < 3; ++i) {
-        t[i] = n["translation"][i].num(0);
-        s[i] = n["scale"][i].num(1);
-    }
-    for (int i = 0; i < 4; ++i)
-        q[i] = n["rotation"][i].num(i == 3 ? 1 : 0);
-    const double x = q[0], y = q[1], z = q[2], w = q[3];
-    const double rot[9] = {1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w),
-                           2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w),
-                           2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)};
-    for (int c = 0; c < 3; ++c)
-        for (int rr = 0; rr < 3; ++rr)
-            r.m[c * 4 + rr] = rot[c * 3 + rr] * s[c];
-    r.m[12] = t[0];
-    r.m[13] = t[1];
-    r.m[14] = t[2];
-    return r;
+    std::string s;
+    for (size_t i = 0; i < v.size() && i < 8; ++i)
+        s += (i ? ", " : "") + v[i];
+    if (v.size() > 8)
+        s += " and " + std::to_string(v.size() - 8) + " more";
+    return s;
 }
 
-bool base64(const std::string& in, Bytes* out)
+// The texture most of a part's triangles use.
+uint32_t mainTexture(const TglNode& n)
 {
-    static int8_t table[256];
-    static bool ready = false;
-    if (!ready) {
-        memset(table, -1, sizeof(table));
-        const char* a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        for (int i = 0; i < 64; ++i)
-            table[(unsigned char)a[i]] = int8_t(i);
-        ready = true;
-    }
-    out->clear();
-    uint32_t acc = 0;
-    int bits = 0;
-    for (unsigned char c : in) {
-        if (c == '=' || c == '\n' || c == '\r')
-            continue;
-        if (table[c] < 0)
-            return false;
-        acc = (acc << 6) | uint32_t(table[c]);
-        bits += 6;
-        if (bits >= 8) {
-            bits -= 8;
-            out->push_back(uint8_t(acc >> bits));
+    std::map<uint32_t, size_t> count;
+    for (const TglTriangle& t : n.triangles)
+        ++count[t.texture];
+    uint32_t best = 0;
+    size_t most = 0;
+    for (const auto& kv : count)
+        if (kv.second > most) {
+            best = kv.first;
+            most = kv.second;
         }
-    }
-    return true;
+    return best;
 }
 
-struct Gltf {
-    Json j;
-    std::vector<Bytes> buffers;
-    std::string dir;
-
-    bool load(const std::string& path, std::string* error)
-    {
-        dir = dirName(path);
-        Bytes file;
-        if (!readFile(path, &file, error))
-            return false;
-        std::string text;
-        Bytes glb_bin;
-        if (file.size() >= 12 && !memcmp(file.data(), "glTF", 4)) {
-            Reader r(file);
-            r.pos = 12;
-            while (r.left() >= 8) {
-                const uint32_t len = r.u32(), type = r.u32();
-                if (len > r.left())
-                    break;
-                if (type == 0x4E4F534A) // JSON
-                    text.assign(file.begin() + r.pos, file.begin() + r.pos + len);
-                else if (type == 0x004E4942) // BIN
-                    glb_bin.assign(file.begin() + r.pos, file.begin() + r.pos + len);
-                r.pos += len;
-            }
-        } else {
-            text.assign(file.begin(), file.end());
-        }
-        if (!Json::parse(text, &j, error))
-            return false;
-        if (j["asset"]["version"].str().compare(0, 1, "2") != 0) {
-            if (error)
-                *error = "glTF: only glTF 2.0 is supported";
-            return false;
-        }
-        for (const Json& b : j["buffers"].items()) {
-            Bytes data;
-            const std::string uri = b["uri"].str();
-            if (uri.empty()) {
-                data = glb_bin;
-            } else if (uri.compare(0, 5, "data:") == 0) {
-                const size_t comma = uri.find(',');
-                if (comma == std::string::npos || !base64(uri.substr(comma + 1), &data)) {
-                    if (error)
-                        *error = "glTF: bad embedded buffer";
-                    return false;
-                }
-            } else if (!readFile(joinPath(dir, uriDecode(uri)), &data, error)) {
-                return false;
-            }
-            buffers.push_back(std::move(data));
-        }
-        return true;
+// Vertex normals for files without them: the average of the triangles at a
+// vertex, by area.
+void smoothNormals(TglNode* n)
+{
+    std::vector<double> sum(n->vertices.size() * 3, 0.0);
+    for (const TglTriangle& t : n->triangles) {
+        const float *a = n->vertices[t.v[0]].pos, *b = n->vertices[t.v[1]].pos, *c = n->vertices[t.v[2]].pos;
+        const double u[3] = {b[0] - a[0], b[1] - a[1], b[2] - a[2]}, v[3] = {c[0] - a[0], c[1] - a[1], c[2] - a[2]};
+        const double f[3] = {u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]};
+        for (uint32_t i : t.v)
+            for (int k = 0; k < 3; ++k)
+                sum[size_t(i) * 3 + size_t(k)] += f[k];
     }
-
-    static std::string uriDecode(const std::string& s)
-    {
-        std::string o;
-        for (size_t i = 0; i < s.size(); ++i) {
-            if (s[i] == '%' && i + 2 < s.size()) {
-                o += char(strtol(s.substr(i + 1, 2).c_str(), nullptr, 16));
-                i += 2;
-            } else {
-                o += s[i];
-            }
-        }
-        return o;
+    for (size_t i = 0; i < n->vertices.size(); ++i) {
+        const double* s = &sum[i * 3];
+        const double len = std::sqrt(s[0] * s[0] + s[1] * s[1] + s[2] * s[2]);
+        for (int k = 0; k < 3; ++k)
+            n->vertices[i].normal[k] = len > 0 ? float(s[k] / len) : (k == 1 ? 1.0f : 0.0f);
     }
-
-    bool view(int index, const uint8_t** data, size_t* size, size_t* stride) const
-    {
-        const Json& v = j["bufferViews"][size_t(index)];
-        const size_t b = size_t(v["buffer"].integer(-1));
-        if (b >= buffers.size())
-            return false;
-        const size_t off = size_t(v["byteOffset"].num(0)), len = size_t(v["byteLength"].num(0));
-        if (off + len > buffers[b].size())
-            return false;
-        *data = buffers[b].data() + off;
-        *size = len;
-        *stride = size_t(v["byteStride"].num(0));
-        return true;
-    }
-
-    // Reads an accessor as doubles (normalized integers scaled to 0..1).
-    bool accessor(int index, int want_comps, std::vector<double>* out) const
-    {
-        const Json& a = j["accessors"][size_t(index)];
-        if (!a.isObject())
-            return false;
-        static const std::map<std::string, int> comps = {{"SCALAR", 1}, {"VEC2", 2}, {"VEC3", 3}, {"VEC4", 4}};
-        auto ci = comps.find(a["type"].str());
-        if (ci == comps.end())
-            return false;
-        const int nc = ci->second;
-        if (want_comps && nc != want_comps)
-            return false;
-        const int ct = a["componentType"].integer();
-        const size_t csize = (ct == 5120 || ct == 5121) ? 1 : (ct == 5122 || ct == 5123) ? 2 : 4;
-        const size_t count = size_t(a["count"].num(0));
-        const bool norm = a["normalized"].boolean();
-        out->assign(count * nc, 0.0);
-        if (!a.has("bufferView"))
-            return true; // all zeros (sparse not supported)
-        const uint8_t* d;
-        size_t size, stride;
-        if (!view(a["bufferView"].integer(), &d, &size, &stride))
-            return false;
-        const size_t off = size_t(a["byteOffset"].num(0));
-        if (!stride)
-            stride = csize * nc;
-        if (count && off + (count - 1) * stride + csize * nc > size)
-            return false;
-        for (size_t i = 0; i < count; ++i)
-            for (int c = 0; c < nc; ++c) {
-                const uint8_t* p = d + off + i * stride + c * csize;
-                double v = 0;
-                switch (ct) {
-                case 5126: { float f; memcpy(&f, p, 4); v = f; break; }
-                case 5125: { uint32_t u; memcpy(&u, p, 4); v = u; break; }
-                case 5123: { uint16_t u; memcpy(&u, p, 2); v = norm ? u / 65535.0 : u; break; }
-                case 5122: { int16_t s; memcpy(&s, p, 2); v = norm ? std::max(s / 32767.0, -1.0) : s; break; }
-                case 5121: v = norm ? p[0] / 255.0 : p[0]; break;
-                case 5120: v = norm ? std::max(int8_t(p[0]) / 127.0, -1.0) : int8_t(p[0]); break;
-                default: return false;
-                }
-                (*out)[i * nc + c] = v;
-            }
-        return true;
-    }
-
-    bool image(int index, Image* out, std::string* error) const
-    {
-        const Json& im = j["images"][size_t(index)];
-        Bytes data;
-        const std::string uri = im["uri"].str();
-        if (im.has("bufferView")) {
-            const uint8_t* d;
-            size_t size, stride;
-            if (!view(im["bufferView"].integer(), &d, &size, &stride))
-                return false;
-            data.assign(d, d + size);
-        } else if (uri.compare(0, 5, "data:") == 0) {
-            const size_t comma = uri.find(',');
-            if (comma == std::string::npos || !base64(uri.substr(comma + 1), &data))
-                return false;
-        } else if (!readFile(joinPath(dir, uriDecode(uri)), &data, error)) {
-            return false;
-        }
-        if (data.size() >= 8 && !memcmp(data.data(), "\x89PNG", 4))
-            return decodePng(data, out, error);
-        const std::string e = extension(uri);
-        if (e == ".tga")
-            return decodeTga(data, out, nullptr, error);
-        if (error)
-            *error = "texture " + (uri.empty() ? im["name"].str() : uri) +
-                     ": only PNG (or TGA) images can be converted; export textures as PNG";
-        return false;
-    }
-};
+}
 
 bool near3(const float* a, const double* b, double tol)
 {
@@ -817,10 +698,173 @@ bool near3(const float* a, const double* b, double tol)
 
 } // namespace
 
+// Bounds in game space: of the original's own geometry, and of the file's.
+struct Bounds {
+    double mn[3] = {1e30, 1e30, 1e30}, mx[3] = {-1e30, -1e30, -1e30};
+    void add(const double* p)
+    {
+        for (int k = 0; k < 3; ++k) {
+            mn[k] = std::min(mn[k], p[k]);
+            mx[k] = std::max(mx[k], p[k]);
+        }
+    }
+    bool empty() const { return mn[0] > mx[0]; }
+    double size(int k) const { return mx[k] - mn[k]; }
+    double mid(int k) const { return (mn[k] + mx[k]) / 2; }
+};
+
+// Applies --turn and --fit to the world matrices and warns when a model does
+// not look like it stands where the original does.
+static void fitToOriginal(const Gltf& g, const TglModel* original, const ModelImportOptions& opt,
+                          const std::vector<bool>& dropped, const std::vector<int>& match, std::vector<Mat4>* world,
+                          GltfImport* out)
+{
+    const Json& gnodes = g.j["nodes"];
+    const size_t nn = gnodes.size();
+    const int turn = ((opt.turn % 360) + 360) % 360;
+    if (turn) {
+        const double a = turn * 3.14159265358979323846 / 180;
+        double c = std::cos(a), s = std::sin(a);
+        if (turn % 90 == 0) { // exact quarter turns
+            c = std::round(c);
+            s = std::round(s);
+        }
+        Mat4 t = Mat4::identity();
+        t.m[0] = c;
+        t.m[2] = -s;
+        t.m[8] = s;
+        t.m[10] = c;
+        for (Mat4& w : *world)
+            w = t * w;
+    }
+    if (!original)
+        return;
+    Bounds ob, fb;
+    for (const TglNode& n : original->nodes)
+        if (!isHelperPart(n.id))
+            for (const TglTriangle& t : n.triangles)
+                for (uint32_t v : t.v) {
+                    const double p[3] = {double(n.vertices[v].pos[0]) + n.center[0],
+                                         double(n.vertices[v].pos[1]) + n.center[1],
+                                         double(n.vertices[v].pos[2]) + n.center[2]};
+                    ob.add(p);
+                }
+    for (size_t i = 0; i < nn; ++i) {
+        const std::string& id = match[i] >= 0 ? original->nodes[size_t(match[i])].id : gnodes[i]["name"].str();
+        if (dropped[i] || !gnodes[i].has("mesh") || isHelperPart(id))
+            continue;
+        for (const Json& prim : g.j["meshes"][size_t(gnodes[i]["mesh"].integer())]["primitives"].items()) {
+            std::vector<double> pos;
+            if (!g.accessor(prim["attributes"]["POSITION"].integer(-1), 3, &pos))
+                continue;
+            for (size_t v = 0; v + 2 < pos.size(); v += 3) {
+                double p[3];
+                (*world)[i].point(&pos[v], p);
+                p[2] = -p[2];
+                fb.add(p);
+            }
+        }
+    }
+    if (ob.empty() || fb.empty() || fb.size(1) <= 0 || ob.size(1) <= 0)
+        return;
+    char buf[240];
+    const double ratio = ob.size(1) / fb.size(1);
+    if (opt.fit) {
+        // the same height, standing on the same ground at the same place
+        Mat4 t = Mat4::identity();
+        for (int k = 0; k < 3; ++k) {
+            t.m[k * 5] = ratio;
+            t.m[12 + k] = k == 1 ? ob.mn[1] - fb.mn[1] * ratio : ob.mid(k) - fb.mid(k) * ratio;
+        }
+        t.m[14] = -t.m[14];
+        for (Mat4& w : *world)
+            w = t * w;
+        if (std::fabs(ratio - 1) > 1e-3) {
+            snprintf(buf, sizeof(buf), "scaled by %.4g to the original's height", ratio);
+            out->warnings.push_back(buf);
+        }
+        return;
+    }
+    if ((ratio > 80 && ratio < 125) || (ratio > 1 / 125.0 && ratio < 1 / 80.0)) {
+        // metres in one program, centimetres in the other (FBX)
+        const double unit = ratio > 1 ? 100 : 0.01;
+        Mat4 t = Mat4::identity();
+        t.m[0] = t.m[5] = t.m[10] = unit;
+        for (Mat4& w : *world)
+            w = t * w;
+        for (int k = 0; k < 3; ++k) {
+            fb.mn[k] *= unit;
+            fb.mx[k] *= unit;
+        }
+        snprintf(buf, sizeof(buf), "the file's unit differs from the original's; scaled by %g", unit);
+        out->warnings.push_back(buf);
+    } else if (ratio > 1.6 || ratio < 1 / 1.6) {
+        snprintf(buf, sizeof(buf), "the model is %.3g times as high as the original (%.4g, original %.4g); "
+                 "use the fit option (--fit) to scale it", 1 / ratio, fb.size(1), ob.size(1));
+        out->warnings.push_back(buf);
+        return; // places cannot be compared
+    }
+    // facing: where the matching parts are after each quarter turn
+    double err[4] = {0, 0, 0, 0};
+    size_t n = 0;
+    for (size_t i = 0; i < nn; ++i) {
+        if (match[i] < 0 || dropped[i])
+            continue;
+        const TglNode& on = original->nodes[size_t(match[i])];
+        double c[3];
+        const double zero[3] = {0, 0, 0};
+        if (gnodes[i].has("mesh")) { // the middle of its geometry (flat formats have no centres)
+            Bounds a, b;
+            for (const TglVertex& v : on.vertices) {
+                const double p[3] = {double(v.pos[0]) + on.center[0], double(v.pos[1]) + on.center[1],
+                                     double(v.pos[2]) + on.center[2]};
+                a.add(p);
+            }
+            for (const Json& prim : g.j["meshes"][size_t(gnodes[i]["mesh"].integer())]["primitives"].items()) {
+                std::vector<double> pos;
+                if (g.accessor(prim["attributes"]["POSITION"].integer(-1), 3, &pos))
+                    for (size_t v = 0; v + 2 < pos.size(); v += 3) {
+                        double p[3];
+                        (*world)[i].point(&pos[v], p);
+                        p[2] = -p[2];
+                        b.add(p);
+                    }
+            }
+            if (a.empty() || b.empty())
+                continue;
+            const double x = b.mid(0) - fb.mid(0), z = b.mid(2) - fb.mid(2);
+            const double ox = a.mid(0) - ob.mid(0), oz = a.mid(2) - ob.mid(2);
+            const double r[4][2] = {{x, z}, {-z, x}, {-x, -z}, {z, -x}};
+            for (int k = 0; k < 4; ++k)
+                err[k] += (r[k][0] - ox) * (r[k][0] - ox) + (r[k][1] - oz) * (r[k][1] - oz);
+        } else {
+            (*world)[i].point(zero, c);
+            const double x = c[0] - fb.mid(0), z = -c[2] - fb.mid(2);
+            const double ox = on.center[0] - ob.mid(0), oz = on.center[2] - ob.mid(2);
+            const double r[4][2] = {{x, z}, {-z, x}, {-x, -z}, {z, -x}};
+            for (int k = 0; k < 4; ++k)
+                err[k] += (r[k][0] - ox) * (r[k][0] - ox) + (r[k][1] - oz) * (r[k][1] - oz);
+        }
+        ++n;
+    }
+    int best = 0;
+    for (int k = 1; k < 4; ++k)
+        if (err[k] < err[best])
+            best = k;
+    const double size = std::max(ob.size(0), ob.size(2));
+    if (n >= 3 && best && err[best] < err[0] * 0.5 && std::sqrt(err[0] / double(n)) > size * 0.1) {
+        snprintf(buf, sizeof(buf), "the model seems to face another way than the original; try turning it by %d "
+                 "degrees (--turn %d)", (best * 90 + turn) % 360, (best * 90 + turn) % 360);
+        out->warnings.push_back(buf);
+    } else if (std::fabs(fb.mid(0) - ob.mid(0)) > size || std::fabs(fb.mid(2) - ob.mid(2)) > size ||
+               std::fabs(fb.mn[1] - ob.mn[1]) > ob.size(1) * 0.5) {
+        out->warnings.push_back("the model is not where the original stands; use the fit option (--fit) to move it");
+    }
+}
+
 bool importGltf(const std::string& path, const TglModel* original, GltfImport* out,
                 const ModelImportOptions* options)
 {
-    (void)options; // F16: part mapping, fit and flat formats are not wired in yet
     *out = GltfImport();
     Gltf g;
     std::string err;
@@ -828,6 +872,12 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
         out->errors.push_back(err);
         return false;
     }
+    return importGltfDocument(g, original, out, options ? *options : ModelImportOptions());
+}
+
+bool importGltfDocument(const Gltf& g, const TglModel* original, GltfImport* out, const ModelImportOptions& opt)
+{
+    *out = GltfImport();
     const Json& gnodes = g.j["nodes"];
     const size_t nn = gnodes.size();
     if (!nn) {
@@ -835,34 +885,63 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
         return false;
     }
 
-    // parents and world matrices
-    std::vector<int> parent(nn, -1);
-    for (size_t i = 0; i < nn; ++i)
-        for (const Json& c : gnodes[i]["children"].items()) {
-            const int ci = c.integer(-1);
-            if (ci >= 0 && size_t(ci) < nn)
-                parent[size_t(ci)] = int(i);
-        }
-    std::vector<Mat4> world(nn);
-    std::vector<int> state(nn, 0);
-    std::function<void(size_t)> resolve = [&](size_t i) {
-        if (state[i] == 2)
-            return;
-        if (state[i] == 1) { // cycle
-            parent[i] = -1;
-        }
-        state[i] = 1;
-        Mat4 local = nodeMatrix(gnodes[i]);
-        if (parent[i] >= 0) {
-            resolve(size_t(parent[i]));
-            world[i] = world[size_t(parent[i])] * local;
-        } else {
-            world[i] = local;
-        }
-        state[i] = 2;
+    GltfNodes tree;
+    tree.resolve(g);
+    std::vector<int>& parent = tree.parent;
+    std::vector<Mat4>& world = tree.world;
+
+    // Nodes that are not parts: the scene node a converter adds, and cameras
+    // and lights the original does not know.
+    auto nodeName = [&](size_t i) {
+        const std::string n = gnodes[i]["name"].str();
+        return n.empty() ? "node" + std::to_string(i) : n;
     };
+    std::vector<bool> dropped(nn, false);
+    for (size_t i = 0; i < nn; ++i) {
+        const std::string l = lower(nodeName(i));
+        const bool scene_item = gnodes[i].has("camera") || gnodes[i]["extensions"].has("KHR_lights_punctual") ||
+                                l == "camera" || l == "light" || l == "lamp" || l == "sun";
+        dropped[i] = (!opt.wrapper_node.empty() && parent[i] < 0 && gnodes[i]["name"].str() == opt.wrapper_node) ||
+                     (!gnodes[i].has("mesh") && l.compare(0, strlen(kModelRootName), kModelRootName) == 0) ||
+                     (scene_item && !gnodes[i].has("mesh") && !gnodes[i]["children"].size() &&
+                      !(original && original->findNode(nodeName(i)) >= 0));
+    }
+    // a part's parent is the nearest node above it that is a part
     for (size_t i = 0; i < nn; ++i)
-        resolve(i);
+        while (parent[i] >= 0 && dropped[size_t(parent[i])])
+            parent[i] = parent[size_t(parent[i])];
+
+    // which original part each one replaces
+    std::vector<int> match(nn, -1);
+    std::vector<std::string> how(nn);
+    {
+        std::vector<FilePart> files;
+        std::vector<size_t> index;
+        for (size_t i = 0; i < nn; ++i)
+            if (!dropped[i]) {
+                files.push_back(FilePart{nodeName(i), gnodes[i].has("mesh")});
+                index.push_back(i);
+                out->file_parts.push_back(files.back().name);
+            }
+        if (original) {
+            std::vector<std::string> h;
+            const std::vector<int> found = matchParts(files, *original, opt, &h, &out->errors);
+            for (size_t k = 0; k < files.size(); ++k) {
+                match[index[k]] = found[k];
+                how[index[k]] = h[k];
+            }
+        }
+    }
+    for (size_t i = 0; i < nn; ++i)
+        if (gnodes[i].has("skin")) {
+            // vertices of a skinned mesh are placed by its bones, not its node
+            world[i] = Mat4::identity();
+            out->warnings.push_back("node " + nodeName(i) + ": bones and skin weights are not used; the part is "
+                                    "imported in its rest shape");
+        }
+
+    // size, place and facing against the original
+    fitToOriginal(g, original, opt, dropped, match, &world, out);
 
     // textures (materials)
     TglModel& m = out->model;
@@ -876,7 +955,20 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
         return -1;
     };
     std::set<std::string> seen_images;
+    std::set<int> used_materials;
+    for (const Json& mesh : g.j["meshes"].items())
+        for (const Json& prim : mesh["primitives"].items())
+            used_materials.insert(prim["material"].integer(-1));
     for (const Json& mat : g.j["materials"].items()) {
+        // converters add materials nobody uses or a default one for parts
+        // without any
+        const bool plain = lower(mat["name"].str()).compare(0, 15, "defaultmaterial") == 0 ||
+                           mat["name"].str().empty() || (original && original->textures.empty());
+        if (!used_materials.count(int(mat_to_tex.size())) ||
+            (original && plain && !mat["pbrMetallicRoughness"].has("baseColorTexture"))) {
+            mat_to_tex.push_back(-1);
+            continue;
+        }
         const int tex_index = mat["pbrMetallicRoughness"]["baseColorTexture"]["index"].integer(-1);
         const int img_index = tex_index >= 0 ? g.j["textures"][size_t(tex_index)]["source"].integer(-1) : -1;
         const Json& im = g.j["images"][size_t(img_index < 0 ? 0 : img_index)];
@@ -884,6 +976,16 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
         std::string mname = mat["name"].str();
         if (mname.size() > 4 && mname[mname.size() - 4] == '.' && isdigit((unsigned char)mname.back()))
             mname.resize(mname.size() - 4);
+        // Collada readers number materials of the same name ("a.tga 1")
+        const size_t tga = lower(mname).rfind(".tga");
+        if (tga != std::string::npos && mname.find_first_not_of(" ._#-0123456789", tga + 4) == std::string::npos)
+            mname.resize(tga + 4);
+        else if (original && findTexture(mname) < 0) {
+            const size_t end = mname.find_last_not_of("0123456789");
+            if (end != std::string::npos && end + 1 < mname.size() && end > 0 && strchr(" ._", mname[end]) &&
+                findTexture(mname.substr(0, end)) >= 0)
+                mname.resize(end);
+        }
         // the texture's file name, from the most to the least reliable source
         std::string file = mat["extras"]["mc2"]["name"].str();
         if (file.empty() && endsWith(mname, ".tga"))
@@ -897,6 +999,9 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
         if (file.empty())
             file = (mname.empty() ? "texture" + std::to_string(mat_to_tex.size()) : mname) + ".tga";
         file = baseName(file);
+        // the original's texture names need not have an extension
+        if (original && !mname.empty() && findTexture(file) < 0 && findTexture(mname) >= 0)
+            file = mname;
         // same slot first: a model may list one file twice
         const size_t slot = mat_to_tex.size();
         int ti = slot < m.textures.size() && m.textures[slot].fileName() == lower(file) ? int(slot) : findTexture(file);
@@ -928,17 +1033,62 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
 
     // nodes
     std::vector<TglNode> made(nn);
-    std::vector<bool> used(nn, false);
+    std::vector<std::string> ids(nn);
+    std::set<std::string> id_used;
+    if (original)
+        for (const TglNode& n : original->nodes)
+            id_used.insert(lower(n.id));
+    auto finalId = [&](size_t i) -> const std::string& {
+        std::string& id = ids[i];
+        if (!id.empty())
+            return id;
+        if (match[i] >= 0)
+            return id = original->nodes[size_t(match[i])].id;
+        id = nodeName(i);
+        if (id.size() >= kNodeId) {
+            const std::string full = id;
+            id.resize(kNodeId - 1);
+            for (int k = 1; id_used.count(lower(id)) && k < 1000; ++k) {
+                const std::string tail = "~" + std::to_string(k);
+                id = full.substr(0, kNodeId - 1 - tail.size()) + tail;
+            }
+            out->warnings.push_back("part name \"" + full + "\" is longer than 24 characters; it becomes \"" + id +
+                                    "\"");
+        }
+        id_used.insert(lower(id));
+        return id;
+    };
+    std::vector<bool> exact(nn, false); // unchanged against the original
+    // stored distances depend on the model's size
+    double tolerance = 1;
+    if (original)
+        for (const TglNode& on : original->nodes) {
+            double far = 0;
+            for (const TglVertex& v : on.vertices)
+                for (float p : v.pos)
+                    far = std::max(far, std::fabs(double(p)));
+            for (float c : on.center)
+                tolerance = std::max(tolerance, std::fabs(double(c)) + far);
+        }
+    tolerance *= 5e-5;
+    // a model may list one texture file twice
+    std::vector<uint32_t> same_texture;
+    for (size_t i = 0; i < m.textures.size(); ++i)
+        same_texture.push_back(uint32_t(findTexture(m.textures[i].fileName())));
+    std::vector<std::string> moved_joints, reparented, orphans;
+    double joint_limit = 1;
+    if (original)
+        for (const TglNode& on : original->nodes)
+            for (int k = 0; k < 3; ++k)
+                joint_limit = std::max(joint_limit, std::fabs(double(on.center[k])) * 0.05);
     for (size_t i = 0; i < nn; ++i) {
         const Json& gn = gnodes[i];
         const Json& mc2 = gn["extras"]["mc2"];
         TglNode& n = made[i];
-        n.id = gn["name"].str();
-        if (n.id.empty())
-            n.id = "node" + std::to_string(i);
-        if (n.id.size() >= kNodeId)
-            out->errors.push_back("node name \"" + n.id + "\" is longer than 24 characters");
-        used[i] = true;
+        if (dropped[i])
+            continue;
+        const TglNode* on = match[i] >= 0 ? &original->nodes[size_t(match[i])] : nullptr;
+        n.id = finalId(i);
         // centre
         const double origin[3] = {0, 0, 0};
         double wc[3];
@@ -952,13 +1102,45 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
                 for (int k = 0; k < 3; ++k)
                     gc[k] = ec[k];
         }
+        const bool original_centre =
+            on && (opt.flat || (opt.original_centres && (gn.has("mesh") || gn["children"].size())));
+        if (original_centre)
+            for (int k = 0; k < 3; ++k)
+                gc[k] = on->center[k];
         for (int k = 0; k < 3; ++k)
             n.center[k] = float(gc[k]);
-        n.parent = parent[i] >= 0 ? gnodes[size_t(parent[i])]["name"].str()
+        n.parent = parent[i] >= 0 ? finalId(size_t(parent[i]))
                                   : (mc2["parent"].isString() ? mc2["parent"].str() : "None");
         // A parent name that does not exist as a node (e.g. "None") stays as
-        // stored; one renamed in the editor follows the hierarchy.
+        // stored; one renamed in the editor follows the hierarchy. A part of
+        // the original keeps its parent there: animations are stored
+        // relative to it.
+        if (on) {
+            if (parent[i] >= 0 && lower(n.parent) != lower(on->parent))
+                reparented.push_back(n.id);
+            n.parent = on->parent;
+            if (!original_centre && original->findNode(on->parent) >= 0) {
+                double d = 0;
+                for (int k = 0; k < 3; ++k)
+                    d = std::max(d, std::fabs(double(n.center[k]) - on->center[k]));
+                if (d > joint_limit && (gn.has("mesh") || gn["children"].size()))
+                    moved_joints.push_back(n.id);
+            }
+        } else if (original && parent[i] < 0 && gn.has("mesh") && !original->nodes.empty()) {
+            // geometry of its own at the top level: moves with the body
+            size_t root = 0;
+            while (root + 1 < original->nodes.size() && original->findNode(original->nodes[root].parent) >= 0)
+                ++root;
+            n.parent = original->nodes[root].id;
+            orphans.push_back(n.id);
+        }
         n.shape = mc2["shape"].boolean(gn.has("mesh"));
+        LostData lost;
+        lost.normals = opt.no_normals;
+        lost.alpha = opt.no_colour_alpha;
+        lost.tolerance = tolerance;
+        lost.same_texture = same_texture;
+        lost.uv = lost.textures = true;
         const uint32_t argb = mc2.has("argb") ? uint32_t(mc2["argb"].num()) : 0xFF000000u;
 
         if (gn.has("mesh")) {
@@ -967,7 +1149,11 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
             // linear part of the world matrix for positions relative to the centre
             Mat4 lin = world[i];
             lin.m[12] = lin.m[13] = lin.m[14] = 0;
-            bool identity = true;
+            // where the node is from the centre (not zero with the original's centres)
+            double off[3] = {world[i].m[12] - gc[0], world[i].m[13] - gc[1], world[i].m[14] + gc[2]};
+            if (!original_centre)
+                off[0] = off[1] = off[2] = 0;
+            bool identity = !off[0] && !off[1] && !off[2];
             for (int k = 0; k < 16; ++k)
                 identity = identity && lin.m[k] == ((k % 5 == 0 && k != 15) || k == 15 ? 1.0 : 0.0);
             const bool flip = [&] {
@@ -976,6 +1162,9 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
                                    a[8] * (a[1] * a[6] - a[5] * a[2]);
                 return det < 0;
             }();
+            bool compute_normals = false, no_uv = false;
+            if (mc2.has("argb"))
+                lost.colours = false;
             std::map<long long, uint32_t> by_id;
             std::map<std::vector<float>, uint32_t> by_value;
             struct PendingTri {
@@ -999,9 +1188,13 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
                 const size_t nv = pos.size() / 3;
                 if (!at.has("NORMAL") || !g.accessor(at["NORMAL"].integer(), 3, &nrm))
                     nrm.clear();
+                if (nrm.empty())
+                    lost.normals = compute_normals = true;
                 if (!at.has("TEXCOORD_0") || !g.accessor(at["TEXCOORD_0"].integer(), 2, &uv)) {
                     uv.assign(nv * 2, 0.0);
-                    out->warnings.push_back("node " + n.id + ": no texture coordinates");
+                    no_uv = true;
+                } else {
+                    lost.uv = false;
                 }
                 if (at.has("_MC2_VERTEX"))
                     g.accessor(at["_MC2_VERTEX"].integer(), 1, &vid);
@@ -1010,6 +1203,7 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
                     const Json& ca = g.j["accessors"][size_t(at["COLOR_0"].integer())];
                     if (g.accessor(at["COLOR_0"].integer(), ca["type"].str() == "VEC3" ? 3 : 4, &c)) {
                         const size_t ncomp = ca["type"].str() == "VEC3" ? 3 : 4;
+                        lost.colours = false;
                         col.resize(nv * 4, 1.0);
                         for (size_t v = 0; v < nv && v * ncomp + ncomp <= c.size(); ++v)
                             for (size_t k = 0; k < ncomp; ++k)
@@ -1027,7 +1221,12 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
                 }
                 const int matidx = prim["material"].integer(-1);
                 uint32_t tex = 0;
-                if (matidx >= 0 && size_t(matidx) < mat_to_tex.size())
+                if (!prim["extras"]["mc2"].has("texture") && on &&
+                    (matidx < 0 || size_t(matidx) >= mat_to_tex.size() || mat_to_tex[size_t(matidx)] < 0))
+                    tex = mainTexture(*on);
+                else
+                    lost.textures = false;
+                if (matidx >= 0 && size_t(matidx) < mat_to_tex.size() && mat_to_tex[size_t(matidx)] >= 0)
                     tex = uint32_t(mat_to_tex[size_t(matidx)]);
                 else if (prim["extras"]["mc2"].has("texture"))
                     tex = uint32_t(prim["extras"]["mc2"]["texture"].num());
@@ -1040,6 +1239,9 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
                         memcpy(wp, p, sizeof(wp));
                     else
                         lin.point(p, wp);
+                    if (!identity)
+                        for (int k = 0; k < 3; ++k)
+                            wp[k] += off[k];
                     TglVertex tv;
                     tv.pos[0] = float(wp[0]);
                     tv.pos[1] = float(wp[1]);
@@ -1185,11 +1387,20 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
                              });
             for (auto& o : ordered)
                 n.triangles.push_back(o.second);
+            if (compute_normals)
+                smoothNormals(&n);
+            if (on)
+                exact[i] = restorePart(*on, lost, &n);
+            if (no_uv && !exact[i])
+                out->warnings.push_back("node " + n.id + ": no texture coordinates");
             if (n.triangles.size() * 3 > 65535)
                 out->errors.push_back("node " + n.id + " has " + std::to_string(n.triangles.size()) +
                                       " triangles; at most 21845 per part");
         }
-        if (n.shape) {
+        if (on && !gn.has("mesh"))
+            exact[i] = restorePart(*on, lost, &n);
+        if (n.shape && !(exact[i] && m.textures.size() == original->textures.size())) {
+            n.textures.clear();
             const Json& tiny = mc2["textures"];
             if (tiny.isArray() && (tiny.size() == m.textures.size() || !n.triangles.size())) {
                 for (const Json& t : tiny.items()) {
@@ -1208,62 +1419,113 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
             }
         }
     }
-    // relative centres
-    for (size_t i = 0; i < nn; ++i) {
-        TglNode& n = made[i];
-        const Json& mc2 = gnodes[i]["extras"]["mc2"];
-        float pc[3] = {0, 0, 0};
-        int p = parent[i];
-        if (p < 0) {
-            for (size_t k = 0; k < nn; ++k)
-                if (made[k].id == n.parent)
-                    p = int(k);
-        }
-        if (p >= 0)
-            memcpy(pc, made[size_t(p)].center, sizeof(pc));
-        double rel[3];
-        for (int k = 0; k < 3; ++k)
-            rel[k] = double(n.center[k]) - pc[k];
-        bool exact = false;
-        if (mc2["relative"].isArray() && mc2["relative"].size() == 3) {
-            float er[3];
-            for (int k = 0; k < 3; ++k)
-                er[k] = float(mc2["relative"][k].num());
-            const double cc[3] = {n.center[0], n.center[1], n.center[2]};
-            float ec[3] = {float(mc2["center"][size_t(0)].num()), float(mc2["center"][size_t(1)].num()), float(mc2["center"][size_t(2)].num())};
-            if (near3(ec, cc, 1e-6)) {
-                memcpy(n.relative, er, sizeof(er));
-                exact = true;
-            }
-        }
-        if (!exact)
-            for (int k = 0; k < 3; ++k)
-                n.relative[k] = float(rel[k]);
-    }
-
     // order: the original's node order first
-    std::vector<bool> taken(nn, false);
+    std::vector<size_t> from_original;
     if (original) {
-        for (const TglNode& on : original->nodes) {
-            size_t found = nn;
-            for (size_t i = 0; i < nn && found == nn; ++i)
-                if (!taken[i] && made[i].id == on.id)
-                    found = i;
-            for (size_t i = 0; i < nn && found == nn; ++i)
-                if (!taken[i] && lower(made[i].id) == lower(on.id))
-                    found = i;
-            if (found == nn) {
-                out->errors.push_back("node \"" + on.id + "\" of the original model is missing (the game finds "
-                                      "weapons, effects and animated parts by these names)");
-                continue;
+        std::vector<size_t> file_of(original->nodes.size(), nn);
+        for (size_t i = 0; i < nn; ++i)
+            if (match[i] >= 0)
+                file_of[size_t(match[i])] = i;
+        std::vector<std::string> filled;
+        for (size_t o = 0; o < original->nodes.size(); ++o) {
+            const TglNode& on = original->nodes[o];
+            PartMatch pm;
+            pm.original = on.id;
+            pm.role = partRole(*original, o);
+            const size_t i = file_of[o];
+            if (i < nn) {
+                pm.file = nodeName(i);
+                pm.how = how[i];
+                m.nodes.push_back(made[i]);
+                from_original.push_back(o);
+            } else if (opt.fill_missing || (opt.flat && on.triangles.empty())) {
+                // the original's place without its geometry
+                pm.how = "filled";
+                TglNode n;
+                n.id = on.id;
+                n.parent = on.parent;
+                memcpy(n.center, on.center, sizeof(n.center));
+                if (on.triangles.empty()) {
+                    n = on;
+                    // one slot for each texture, also for added ones
+                    for (size_t t = original->textures.size(); n.shape && t < m.textures.size(); ++t) {
+                        TglTinyTexture tt;
+                        tt.alpha = m.textures[t].alpha;
+                        n.textures.push_back(tt);
+                    }
+                } else {
+                    filled.push_back(on.id);
+                }
+                m.nodes.push_back(n);
+                from_original.push_back(o);
+            } else {
+                pm.how = "missing";
+                out->errors.push_back("node \"" + on.id + "\" (" + pm.role + ") of the original model is missing (the "
+                                      "game finds weapons, effects and animated parts by these names)");
             }
-            taken[found] = true;
-            m.nodes.push_back(made[found]);
+            out->parts.push_back(pm);
         }
+        if (!filled.empty())
+            out->warnings.push_back("no geometry for " + joinNames(filled) + "; the parts are empty");
+        if (!reparented.empty())
+            out->warnings.push_back(joinNames(reparented) + ": the original's parent parts are used, because animations "
+                                    "move the parts relative to them");
+        if (!moved_joints.empty())
+            out->warnings.push_back(joinNames(moved_joints) + ": these parts turn around other points than in the "
+                                    "original; its animations may pull them out of place. Use the original's pivots "
+                                    "(--pivots original) or change the animations too");
+        if (!orphans.empty())
+            out->warnings.push_back(joinNames(orphans) + ": new parts without a parent; they move with " +
+                                    made[size_t(std::find(ids.begin(), ids.end(), orphans[0]) - ids.begin())].parent);
     }
     for (size_t i = 0; i < nn; ++i)
-        if (!taken[i])
+        if (!dropped[i] && match[i] < 0) {
             m.nodes.push_back(made[i]);
+            if (original) {
+                PartMatch pm;
+                pm.file = nodeName(i);
+                pm.how = "new";
+                out->parts.push_back(pm);
+            }
+        }
+
+    // relative centres
+    std::map<std::string, const Json*> extras_of;
+    for (size_t i = 0; i < nn; ++i)
+        if (!dropped[i])
+            extras_of.insert(std::make_pair(made[i].id, &gnodes[i]["extras"]["mc2"]));
+    for (TglNode& n : m.nodes) {
+        const int p = m.findNode(n.parent);
+        const float none[3] = {0, 0, 0};
+        const float* pc = p >= 0 && &m.nodes[size_t(p)] != &n ? m.nodes[size_t(p)].center : none;
+        for (int k = 0; k < 3; ++k)
+            n.relative[k] = float(double(n.center[k]) - pc[k]);
+        // stored values are kept where nothing moved
+        const size_t index = size_t(&n - m.nodes.data());
+        const int o = index < from_original.size() ? int(from_original[index]) : -1;
+        if (o >= 0) {
+            const TglNode& on = original->nodes[size_t(o)];
+            const int op = original->findNode(on.parent);
+            if (!memcmp(on.center, n.center, sizeof(n.center)) &&
+                (op < 0 || !memcmp(original->nodes[size_t(op)].center, pc, sizeof(none))))
+                memcpy(n.relative, on.relative, sizeof(n.relative));
+            continue;
+        }
+        auto ex = extras_of.find(n.id);
+        if (ex == extras_of.end())
+            continue;
+        const Json &ec = (*ex->second)["center"], &er = (*ex->second)["relative"];
+        if (ec.size() == 3 && er.size() == 3) {
+            const double cc[3] = {n.center[0], n.center[1], n.center[2]};
+            const float c[3] = {float(ec[size_t(0)].num()), float(ec[size_t(1)].num()), float(ec[size_t(2)].num())};
+            float rel[3];
+            for (size_t k = 0; k < 3; ++k)
+                rel[k] = float(er[k].num());
+            const double want[3] = {n.relative[0], n.relative[1], n.relative[2]};
+            if (near3(c, cc, 1e-6) && (near3(rel, want, 1e-2) || p < 0))
+                memcpy(n.relative, rel, sizeof(rel));
+        }
+    }
 
     // checks
     for (const TglNode& n : m.nodes)
@@ -1279,6 +1541,28 @@ bool importGltf(const std::string& path, const TglModel* original, GltfImport* o
                                     std::to_string(a) + "; many units on screen may slow the game down");
     }
     return out->errors.empty();
+}
+
+bool writeImportedTextures(const std::vector<ImportedTexture>& textures, const std::string& dir,
+                           const OriginalTexture& original, std::vector<std::string>* written,
+                           std::vector<std::string>* notes, std::string* error)
+{
+    for (const ImportedTexture& t : textures) {
+        Bytes like, enc;
+        Image orig;
+        const bool has_like = original && original(t.file_name, &like) && decodeTga(like, &orig, nullptr, nullptr);
+        if (has_like && orig.w == t.image.w && orig.h == t.image.h && orig.rgba == t.image.rgba)
+            continue;
+        std::vector<std::string> changes;
+        const Image img = fitTexture(t.image, has_like ? &orig : nullptr, &changes);
+        for (const std::string& c : changes)
+            notes->push_back(t.file_name + ": " + c);
+        if (!encodeImage(t.file_name, img, has_like ? &like : nullptr, &enc, error) ||
+            !writeFile(joinPath(dir, t.file_name), enc, error))
+            return false;
+        written->push_back(t.file_name);
+    }
+    return true;
 }
 
 std::string diffModels(const TglModel& a, const TglModel& b, float tol)

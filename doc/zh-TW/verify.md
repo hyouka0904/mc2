@@ -50,10 +50,11 @@
 ## C 組：選測（有空或有那個平台時）
 
 1. **Mod Studio**（Windows）：安裝時勾選後開始選單有捷徑；不碰命令列做一個改雷射數值的 Mod，從工具啟動遊戲後數值有變。
-2. **Mod Studio**（macOS dmg、Linux AppImage `--modstudio`）能開啟；Blender 匯入匯出機甲 glTF 改形狀後遊戲裡外觀改變。
-3. **更新**：下載中關掉遊戲，重開後接著下載；斷線時顯示「重新連線中」。
-4. **macOS、Linux 輸入法**（IBus／Fcitx）的組字視窗位置。
-5. **暫離時按開始**的錯誤音效只響一次（自動測試重現不了重播兩次）。
+2. **Mod Studio**（macOS dmg、Linux AppImage `--modstudio`）能開啟。
+3. **用 Blender 修改**（Windows，有視窗的 Blender；步驟見 [modding-tools.md](modding-tools.md#用外部軟體修改)）：在 Mod Studio 把 Bushwacker 匯出成 GLB，在 Blender 改形狀後匯出、拖進視窗，預覽和第一關都看得到新形狀（拉近拉遠都是）。在 Blender 把部位改名再匯入，會出現清單讓你選對應部位。匯出 `bushwackerwalk.agl`、改走路動作再匯入，機甲照新動作走。把 PSD 或 JPEG 拖到它的貼圖上，遊戲裡看得到。
+4. **更新**：下載中關掉遊戲，重開後接著下載；斷線時顯示「重新連線中」。
+5. **macOS、Linux 輸入法**（IBus／Fcitx）的組字視窗位置。
+6. **暫離時按開始**的錯誤音效只響一次（自動測試重現不了重播兩次）。
 
 ## 擱置
 

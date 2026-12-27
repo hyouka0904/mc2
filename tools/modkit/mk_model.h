@@ -83,17 +83,42 @@ Bytes writeTgl(const TglModel& model);
 // returns false when it is not available.
 typedef std::function<bool(const std::string& file_name, Image* out)> TextureSource;
 
+struct AglAnimation; // mk_anim.h
+struct NamedAnimation {
+    std::string name;
+    const AglAnimation* anim;
+};
+
 // Writes <out_dir>/<name>.gltf, <name>.bin and one PNG per texture.
 bool exportGltf(const TglModel& model, const std::string& out_dir, const std::string& name,
-                const TextureSource& textures, std::string* error);
+                const TextureSource& textures, std::string* error,
+                const std::vector<NamedAnimation>& animations = {});
+
+// One file: <out_path> with the buffer and textures inside.
+bool exportGlb(const TglModel& model, const std::string& out_path, const TextureSource& textures,
+               std::string* error, const std::vector<NamedAnimation>& animations = {});
+
+// The scene node added on top when a model goes through other formats; never
+// a part of a model.
+extern const char* const kModelRootName; // "mc2_root"
 
 struct ImportedTexture {
     std::string file_name; // "atlasrgb.tga"
     Image image;
 };
 
+// Which part of the file became which part of the game's model.
+struct PartMatch {
+    std::string original; // "" for a new part
+    std::string role;     // of the original part, see requiredParts
+    std::string file;     // "" when the file has no such part
+    std::string how;      // "same name", "mapped", "similar name", "filled", "missing", "new"
+};
+
 struct GltfImport {
     TglModel model;
+    std::vector<PartMatch> parts; // with an original: its parts in order, then new ones
+    std::vector<std::string> file_parts; // every part name in the file
     std::vector<ImportedTexture> textures; // images found in the glTF
     std::vector<std::string> errors;       // the model must not be used
     std::vector<std::string> warnings;
@@ -101,15 +126,20 @@ struct GltfImport {
 
 // Options for importing a model that replaces an original (F16).
 struct ModelImportOptions {
-    // new part name -> original part name, applied first
+    // new part name -> original part name ("-": a new part), applied first
     std::map<std::string, std::string> part_map;
     bool auto_map = true;      // match remaining parts by similar names
     bool fill_missing = false; // missing original parts keep the original's position, without geometry
-    bool fit = false;          // scale the model to the original's height
+    bool fit = false;          // scale and move the model to the original's height and place
     int turn = 0;              // degrees around the vertical axis (0, 90, 180, 270)
+    // Pivots of the original for matching parts: the geometry stays where it
+    // is, but parts turn and move around the original's points.
+    bool original_centres = false;
     // set by the format converters
     std::string wrapper_node;  // a top-level helper node to drop (its transform is kept)
     bool flat = false;         // the format has no part hierarchy (OBJ, STL, PLY): centres come from the original
+    bool no_normals = false;   // normals in the file are computed, not the author's (STL, 3DS)
+    bool no_colour_alpha = false; // vertex colours without transparency (OBJ, PLY, Collada)
 };
 
 // Reads .gltf (external or embedded buffers) or .glb. `original` is the game
@@ -128,6 +158,15 @@ struct PartInfo {
     bool shape = false;
 };
 std::vector<PartInfo> requiredParts(const TglModel& original);
+
+// Writes the pictures found with an imported model as game textures into
+// `dir`: sizes are made usable (fitTexture), the layout follows the game's
+// own file from `original` when there is one, and a picture equal to it is
+// not written. `notes` gets what was changed, `written` the file names.
+typedef std::function<bool(const std::string& file_name, Bytes* tga)> OriginalTexture;
+bool writeImportedTextures(const std::vector<ImportedTexture>& textures, const std::string& dir,
+                           const OriginalTexture& original, std::vector<std::string>* written,
+                           std::vector<std::string>* notes, std::string* error);
 
 // Compares two models; empty when they hold the same data.
 std::string diffModels(const TglModel& a, const TglModel& b, float tolerance = 1e-5f);

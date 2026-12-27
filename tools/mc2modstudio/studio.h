@@ -16,6 +16,8 @@ struct Options {
     std::string mods_dir;        // --mods
     std::string open_mod;        // --open <mod id>
     std::string select;          // --select <game path> (screenshots)
+    std::string import_file;     // --import <file>: as if dropped on the window (tests)
+    int frame = -1;              // --frame <n>: show this frame of an animation (screenshots)
     std::string screenshot;      // --screenshot <png>: render, save, quit
     std::string lang;            // --lang zh|en
     std::string text_lang;       // --text <code>: open the Game text tab in that language

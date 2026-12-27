@@ -26,7 +26,7 @@ bool isModelFile(const std::string& path); // any importable extension
 // Writes `out_path` in the format of its extension, with the textures as PNG
 // files next to it.
 bool exportModel(const TglModel& model, const std::string& out_path, const TextureSource& textures,
-                 std::string* error);
+                 std::string* error, const std::vector<NamedAnimation>& animations = {});
 
 // Reads any importable model; see importGltf for `original` and `options`.
 bool importModel(const std::string& path, const TglModel* original, GltfImport* out,

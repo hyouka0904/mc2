@@ -50,10 +50,11 @@ First allow the firewall on both (Windows asks on the first start; choose Allow)
 ## Group C: optional (when you have time or that platform)
 
 1. **Mod Studio** (Windows): when ticked during setup it has a Start menu shortcut; make a mod that changes laser values without the command line, start the game from the tool, and the values have changed.
-2. **Mod Studio** (macOS dmg, Linux AppImage `--modstudio`) opens; a 'Mech glTF imported into Blender, reshaped and exported changes its look in the game.
-3. **Updates**: close the game during a download; after a restart the download carries on; without a connection it shows "Reconnecting".
-4. **macOS and Linux input methods** (IBus / Fcitx): position of the composition window.
-5. **Start while away**: the error sound plays only once (the automated tests cannot reproduce it playing twice).
+2. **Mod Studio** (macOS dmg, Linux AppImage `--modstudio`) opens.
+3. **Editing with Blender** (Windows, Blender with its window; steps in [modding-tools.md](modding-tools.md#editing-in-outside-programs)): in Mod Studio export the Bushwacker as GLB, reshape it in Blender, export and drop the file on the window: the preview and the first mission show the new shape, near and far. Rename its parts in Blender and import again: the panel lists the parts to choose. Export `bushwackerwalk.agl`, change the walk, import: the 'Mech walks the new way. Drop a PSD or JPEG on its texture: it shows in the game.
+4. **Updates**: close the game during a download; after a restart the download carries on; without a connection it shows "Reconnecting".
+5. **macOS and Linux input methods** (IBus / Fcitx): position of the composition window.
+6. **Start while away**: the error sound plays only once (the automated tests cannot reproduce it playing twice).
 
 ## On hold
 

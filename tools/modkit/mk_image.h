@@ -66,6 +66,9 @@ std::vector<std::string> exportImageExtensions(); // .png, .tga, .psd, .bmp
 // By file extension. `like` is the original game file, if any: TGA layout
 // and sizes are taken from it.
 bool decodeImage(const std::string& path_for_format, const Bytes& data, Image* out, std::string* error);
+// The same, but the content decides when it is a known kind (pictures inside
+// or next to models often have a wrong or no extension).
+bool decodeAnyImage(const std::string& path, const Bytes& data, Image* out, std::string* error);
 bool encodeImage(const std::string& path_for_format, const Image& img, const Bytes* like, Bytes* out,
                  std::string* error);
 
@@ -84,6 +87,11 @@ Image resized(const Image& img, int w, int h); // filtered (area average / bilin
 // has power-of-two sizes or there is no original), and textures larger than
 // `max_size` are shrunk. Each change is described in `notes`.
 Image fitTexture(const Image& img, const Image* original, std::vector<std::string>* notes, int max_size = 1024);
+
+// Sizes a new picture for the game file it becomes: terrain tiles (.txm)
+// keep theirs, font atlases are left alone, other textures use fitTexture.
+Image fitForGame(const std::string& game_path, const Image& img, const Image* original,
+                 std::vector<std::string>* notes);
 
 } // namespace mc2mk
 

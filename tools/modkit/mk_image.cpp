@@ -369,6 +369,45 @@ bool decodeStb(const Bytes& data, Image* out, const char* what, std::string* err
     return true;
 }
 
+// The merged picture of a PSD. stb_image takes white out of half transparent
+// pixels, as Photoshop mixes it into the merged picture of a layered file
+// with a transparent background. A plain alpha channel (any other file) has
+// the colours as they are, so those are read a second time without it.
+bool decodePsd(const Bytes& data, Image* out, std::string* error)
+{
+    if (!decodeStb(data, out, "PSD", error))
+        return false;
+    size_t at = 26;
+    auto u16 = [&](size_t p) { return p + 2 <= data.size() ? uint32_t(data[p]) << 8 | data[p + 1] : 0u; };
+    auto u32 = [&](size_t p) { return u16(p) << 16 | u16(p + 2); };
+    const uint32_t channels = u16(12), h = u32(14);
+    bool white = false;
+    for (int section = 0; section < 3; ++section) {
+        const uint32_t len = u32(at);
+        if (section == 2 && len >= 6 && u32(at + 4) >= 2)
+            white = (u16(at + 8) & 0x8000) != 0; // negative layer count: the alpha is the picture's transparency
+        if (len > data.size() || (at += 4 + size_t(len)) > data.size())
+            return true;
+    }
+    if (channels < 4 || white)
+        return true;
+    Bytes plain = data;
+    plain[12] = 0;
+    plain[13] = 3;
+    if (u16(at) == 1) { // packed: the table of row lengths loses the other channels' rows
+        const size_t table = at + 2 + size_t(h) * 2 * 3, more = size_t(h) * 2 * (channels - 3);
+        if (table + more > plain.size())
+            return true;
+        plain.erase(plain.begin() + long(table), plain.begin() + long(table + more));
+    }
+    Image colours;
+    if (decodeStb(plain, &colours, "PSD", nullptr) && colours.rgba.size() == out->rgba.size())
+        for (size_t i = 0; i + 3 < out->rgba.size(); i += 4)
+            for (size_t k = 0; k < 3; ++k)
+                out->rgba[i + k] = colours.rgba[i + k];
+    return true;
+}
+
 // ------------------------------------------------------------------ WebP
 
 bool webpSupported()
@@ -624,7 +663,7 @@ bool decodeImage(const std::string& path, const Bytes& data, Image* out, std::st
     case ImageFormat::Bmp: return decodeBmp(data, out, error);
     case ImageFormat::Png: return decodePng(data, out, error);
     case ImageFormat::Jpg: return decodeStb(data, out, "JPEG", error);
-    case ImageFormat::Psd: return decodeStb(data, out, "PSD", error);
+    case ImageFormat::Psd: return decodePsd(data, out, error);
     case ImageFormat::Gif: return decodeStb(data, out, "GIF", error);
     case ImageFormat::Webp: return decodeWebp(data, out, error);
     case ImageFormat::Dds: return decodeDds(data, out, error);
@@ -633,6 +672,28 @@ bool decodeImage(const std::string& path, const Bytes& data, Image* out, std::st
             *error = path + ": unsupported image type (use .png, .tga, .psd, .jpg, .bmp, .gif, .webp, .dds or .txm)";
         return false;
     }
+}
+
+bool decodeAnyImage(const std::string& path, const Bytes& d, Image* out, std::string* error)
+{
+    auto starts = [&](const char* magic, size_t n, size_t at = 0) {
+        return d.size() >= at + n && !memcmp(d.data() + at, magic, n);
+    };
+    if (starts("\x89PNG", 4))
+        return decodePng(d, out, error);
+    if (starts("\xFF\xD8\xFF", 3))
+        return decodeStb(d, out, "JPEG", error);
+    if (starts("8BPS", 4))
+        return decodePsd(d, out, error);
+    if (starts("GIF8", 4))
+        return decodeStb(d, out, "GIF", error);
+    if (starts("RIFF", 4) && starts("WEBP", 4, 8))
+        return decodeWebp(d, out, error);
+    if (starts("BM", 2) && decodeBmp(d, out, nullptr))
+        return true;
+    if (starts("DDS ", 4))
+        return decodeDds(d, out, error);
+    return decodeImage(path, d, out, error);
 }
 
 bool encodeImage(const std::string& path, const Image& img, const Bytes* like, Bytes* out, std::string* error)
@@ -818,6 +879,21 @@ Image scaled(const Image& img, int w, int h)
         }
     }
     return out;
+}
+
+Image fitForGame(const std::string& out, const Image& img, const Image* original, std::vector<std::string>* notes)
+{
+    if (imageFormatOf(out) == ImageFormat::Txm) {
+        const int side = original && !original->empty() ? original->w : 64;
+        if (img.w == img.h && (img.w == side || (!original && isPowerOfTwo(img.w))))
+            return img;
+        notes->push_back("resized from " + std::to_string(img.w) + "x" + std::to_string(img.h) + " to " +
+                         std::to_string(side) + "x" + std::to_string(side) + " (terrain tiles keep their size)");
+        return resized(img, side, side);
+    }
+    if (imageFormatOf(out) == ImageFormat::Bmp)
+        return img; // font atlases
+    return fitTexture(img, original, notes);
 }
 
 } // namespace mc2mk

@@ -63,8 +63,9 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 
 | 類型 | 能做的事 |
 |---|---|
-| 貼圖、介面圖片（`.tga`、地形 `.txm`、`.bmp`） | 原版和 Mod 版並排預覽、縮放；匯出 PNG，用 GIMP、Photoshop、Krita 修改後匯入（也可以拖進視窗）。會檢查尺寸（原圖是 2 的次方就必須是 2 的次方）、透明度，並沿用原檔的 TGA 格式 |
-| 模型（`.tgl`） | 3D 預覽（拖曳旋轉、滾輪縮放、貼圖、線框、節點），列出部位；匯出 glTF 給 Blender，改完匯入。匯入時檢查部位名稱、三角形數量和貼圖，並把修改過的貼圖一起轉回 TGA |
+| 貼圖、介面圖片（`.tga`、地形 `.txm`、`.bmp`） | 原版和 Mod 版並排預覽、縮放；匯出 PNG、TGA、PSD 或 BMP，用 GIMP、Photoshop、Krita 修改後匯入 PNG、PSD、TGA、JPEG、WebP、DDS、GIF 或 BMP（也可以拖進視窗）。遊戲不能用的尺寸會自動調整並提示，會檢查透明度，並沿用原檔的 TGA 格式 |
+| 模型（`.tgl`） | 3D 預覽（拖曳旋轉、滾輪縮放、貼圖、線框、節點），可直接播放它的動畫，列出部位；可匯出 glTF、GLB、FBX、OBJ、Collada，匯入以上格式和 3DS、X、PLY、STL。部位名稱不同或有疑慮時，會先顯示匯入結果：列出原模型的部位讓你從檔案裡選對應的部位，並可一鍵調整大小、轉向、補上缺少的部位 |
+| 動畫（`.agl`） | 在對應的模型上播放，可拖格數；連同模型匯出 glTF、GLB 或 FBX，改完匯入 |
 | 文字資料（`.fit`、`.csv`、`.abl`、`strings`） | 直接編輯，存入 Mod。FIT 會指出不像「型別 名稱 = 值」的行；CSV 會比對每行欄數和原檔；ABL 會檢查區塊開頭和結尾數量 |
 | 字型（`.glyph`、`.bmp`） | 用遊戲的畫法預覽範例文字；用 TTF/OTF 產生新字型，或把額外的字（例如遊戲字串裡的所有中文）加進原字型 |
 | 音效（`.wav`） | 播放原版和 Mod 版；匯入 WAV、OGG、MP3、FLAC，自動轉成和原檔相同聲道、取樣率的 16 位元 WAV |
@@ -98,9 +99,10 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 | `mc2mod package <mod> <out.mc2mod> --game <遊戲>` | 打包成 Mod 打包檔，附上 EULA |
 | `mc2mod install <檔案.mc2mod> <mods>` | 檢查打包檔並複製到 mods 資料夾 |
 | `mc2mod fst list\|extract` | 列出或取出遊戲檔案 |
-| `mc2mod texture export\|import` | `.tga`、`.txm`、`.bmp` 和 PNG 互轉；`--like <原檔>` 沿用原檔格式並檢查尺寸 |
+| `mc2mod texture export\|import` | `.tga`、`.txm`、`.bmp` 轉成 PNG、TGA、PSD、BMP，常見圖片格式都能轉回；`--like <原檔>` 沿用原檔格式，尺寸會自動調整（`--keep-size` 則直接拒絕） |
 | `mc2mod texture export-dir\|import-dir` | 整個資料夾一次轉換 |
-| `mc2mod model info\|export\|import` | `.tgl` 和 glTF / GLB 互轉；`--game <遊戲> --as data/tgl/<名稱>.tgl` 直接寫進 Mod |
+| `mc2mod model info\|formats\|export\|import` | `.tgl` 和 glTF、GLB、FBX、OBJ、DAE 互轉（另可匯入 3DS、X、PLY、STL）；`--game <遊戲> --as data/tgl/<名稱>.tgl` 直接寫進 Mod |
+| `mc2mod anim info\|export\|import` | `.agl` 和帶動畫的 glTF、GLB、FBX（含對應模型）互轉 |
 | `mc2mod font bake\|extend\|preview` | 用 TTF/OTF 產生字型、把字加進原字型、輸出預覽圖 |
 | `mc2mod sound convert\|info` | 轉成遊戲用的 WAV；`--like <原檔>` 沿用原檔的聲道和取樣率 |
 | `mc2mod pak unpack\|pack` | 拆開、重包 `.pak` |
@@ -117,7 +119,8 @@ mc2mod model import out/atlas.glb mods/my_atlas --game ~/MechCommander2 --as dat
 ### 格式說明
 
 - **貼圖**：遊戲的 TGA 是未壓縮的 24 位元、32 位元或 8 位元灰階，左下或左上起點。轉換會保留原檔的這些設定和附加欄位，所以沒修改的圖轉回去會和原檔完全相同。`.txm` 是 zlib 壓縮的 64×64 BGRA 地形方塊，尺寸不能改。
-- **模型**：`.tgl` 是部位（節點）的清單：每個部位有中心點、上層部位、頂點、三角形和貼圖編號。轉成 glTF 時 Z 軸反向（Blender 裡面向 +Z），每個部位是一個 glTF 節點，名稱不變。glTF 存不下的資料（精確中心點、繪製旗標、面法線、頂點編號）放在 `extras` 和 `_MC2_VERTEX` 屬性，沒修改的模型轉回去和原檔完全相同（全部 2030 個遊戲模型都驗證過）。在 Blender 修改後，這些值會重新計算；匯出時建議勾選「Custom Properties」保留 extras。部位名稱要保留：武器（`weapon_*`）、特效（`smoke_*`、`jumpjet_*`、`dust_*`）、損毀點和動畫（`.agl`）都靠名稱找部位。動畫目前不轉換，維持原檔。
+- **模型**：`.tgl` 是部位（節點）的清單：每個部位有中心點、上層部位、頂點、三角形和貼圖編號。轉成 glTF 時 Z 軸反向（Blender 裡面向 +Z），每個部位是一個 glTF 節點，名稱不變。glTF 存不下的資料（精確中心點、繪製旗標、面法線、頂點編號）放在 `extras` 和 `_MC2_VERTEX` 屬性，沒修改的模型轉回去和原檔完全相同（全部 2030 個遊戲模型都驗證過）。部位的角點和原模型相同時，匯入會補回格式或軟體弄丟的資料，所以沒修改的模型經過 FBX、OBJ、Collada 或 Blender 轉回來也完全相同；修改過的部位則重新計算。部位名稱要保留：武器（`weapon_*`）、特效（`smoke_*`、`jumpjet_*`、`dust_*`）、損毀點和動畫（`.agl`）都靠名稱找部位；名稱不同的模型在匯入時對應。
+- **動畫**：`.agl` 記錄每個會動的部位每一格的旋轉（部分部位還有位置），每秒 30 格，遊戲只顯示整格。匯入時用這個速度取樣，沒改的地方保留原值（697 個有內容的遊戲動畫都驗證過）。
 - **`.ase` 檔**：遊戲在磁碟上有 `.ase` 時，每次啟動都會重新解析並試著把 `.tgl` 存進遊戲資料夾，所以 Mod 應該放轉換好的 `.tgl`，不要放 `.ase`（檢查會提醒）。
 - **字型**：`.glyph` 是字元尺寸表，`.bmp` 是字元圖，遊戲用紅色通道當遮罩。中文等額外的字放在 `MCU1` 表裡；「加進原字型」會保留原本的字母位置，跟繁中補丁的做法相同。
 - **音效**：遊戲播放 PCM 或 MS-ADPCM 的 WAV。轉換後是 16 位元 PCM，聲道和取樣率跟被取代的檔案相同。
@@ -126,29 +129,59 @@ mc2mod model import out/atlas.glb mods/my_atlas --game ~/MechCommander2 --as dat
 
 ## 用外部軟體修改
 
-以下流程在 2026-12-27 實際跑過：改完放進 Mod，用 `-mods` 開任務，遊戲裡看得到改變。
+以下流程都實際跑過：改完放進 Mod，用 `-mods` 開任務，遊戲裡看得到改變。
 
-### 模型（Blender）
+### 模型
 
-1. 匯出：
+1. 匯出（這裡給 Blender 用；`mc2mod model formats` 會列出格式）：
    ```bash
-   mc2mod model export data/tgl/bushwacker.tgl out --game <遊戲>
+   mc2mod model export data/tgl/bushwacker.tgl out --format glb --game <遊戲>
    ```
-2. 在 Blender 用「檔案 → 匯入 → glTF 2.0」開 `out/bushwacker.gltf`。部位的名稱不要改（武器、特效、損毀點、動畫都靠名稱找部位），可以移動、縮放、改頂點、換貼圖。
-3. 「檔案 → 匯出 → glTF 2.0」，GLB 或 glTF 都可以。建議勾選 Custom Properties 保留 extras；沒勾也能匯回，只是中心點、法線等值會重新計算。
-4. 匯回 Mod，檢查：
+2. 修改：移動、縮放、改形狀、換貼圖都可以。部位名稱不要改（武器、特效、損毀點、動畫都靠名稱找部位），也不要加動畫。
+3. 從軟體匯出（設定見下表），匯入 Mod：
    ```bash
    mc2mod model import bushwacker.glb mods/my_mod --game <遊戲> --as data/tgl/bushwacker.tgl
    ```
    ```bash
    mc2mod check mods/my_mod
    ```
-   改過的貼圖會一起寫進 Mod。
-5. 測試：`mc2 -mods mods -mission mc2_01`。
+   改過的貼圖會一起寫進 Mod。遊戲在遠處改畫較簡單的模型（`bushwackerl1.tgl`），影子也另有一個模型；匯入時會一起替換，否則只有拉近才看得到改變（`--only-this` 不替換；你自己改過的會保留）。
+4. 測試：`mc2 -mods mods -mission mc2_01`。
 
-實測：Bushwacker 的軀幹和雙手武器在 Blender 放大 1.6 倍、貼圖染紅，第一關兩台 Bushwacker 都變了，Werewolf 不受影響。
+| 軟體 | 格式 | 設定 |
+|---|---|---|
+| Blender | GLB 或 FBX | glTF：檔案 → 匯出 → glTF 2.0，用預設值。FBX：用預設值 |
+| Maya、3ds Max、Cinema 4D、Houdini | FBX | 二進位 FBX，開啟「Embed Media」或把圖片放在旁邊，Y 軸朝上；不能讀 `.ma`、`.mb`、`.max` |
+| SketchUp、較舊的軟體 | DAE、OBJ 或 3DS | OBJ、STL、PLY 沒有部位階層：關節和定位點沿用原模型；請用 Y 軸朝上匯出（Blender 的 STL、PLY 預設是 Z） |
+| Substance、Photoshop、Krita、GIMP | 貼圖 | PNG、PSD、TGA、JPEG、WebP、DDS；遊戲只讀顏色貼圖（沒有法線、粗糙度貼圖） |
 
-限制：只支援 glTF；新模型的部位名稱必須和原本一樣；動畫（`.agl`）不轉換；Atlas、Bushwacker 等另有一張 `…rgbx.tga`，匯出時不會一起轉出來。更多格式和替換整個模型見 `doc/zh-TW/backlog.md` F16。
+### 用新模型替換原版
+
+新模型的部位可以用任何名稱。在 Mod Studio 選取原模型，按「匯入模型...」：會列出原模型需要的每個部位和用途，自動猜測相似的名稱，其餘由你選。命令列：
+
+```bash
+mc2mod model import mymech.fbx mods/my_mod --game <遊戲> --as data/tgl/bushwacker.tgl --map Torso_low=bw_torso --map map.txt --fill-missing --fit --turn 180 --parts
+```
+
+- `--map 新名稱=原名稱`（或一行一組的文字檔）指定對應；`--parts` 列出結果。名稱相似的會自動配對（`--no-auto-map` 關閉）。
+- `--fill-missing`：檔案裡沒有的武器點、特效點，放在原模型的位置。
+- `--fit` 縮放並移到原模型的高度和位置；`--turn` 轉向（遊戲模型在 glTF 面向 +Z，在 Blender 面向 -Y）。用公分做的檔案會自動辨識，不必加。
+- `--pivots original` 沿用原模型的關節位置；新部位的中心點不同時，原動畫仍然能用。
+
+### 動畫
+
+```bash
+mc2mod anim export data/tgl/bushwackerwalk.agl out --format glb --game <遊戲>
+```
+```bash
+mc2mod anim import bushwackerwalk.glb mods/my_mod --game <遊戲> --as data/tgl/bushwackerwalk.agl
+```
+
+檔案裡有模型和動畫。請把場景設成每秒 30 格（Blender：輸出屬性 → 影格率），直接動部位（不要用骨架），並保持長度：腳步聲等事件依格數觸發。檔案裡有多段動畫時用 `--name` 選一段。`--map`、`--fit`、`--turn` 和模型相同；OBJ、Collada 不能帶動畫匯出。
+
+測試：`scripts/run_modkit_test.py`（e2e `modkit`）匯入部位改名、改形狀、不同單位的 Bushwacker、JPEG 貼圖和改過的走路動畫，比對任務截圖；沒改的模型和動畫經 Blender 的 glTF、FBX 轉回來都完全相同。
+
+限制：遊戲沒有蒙皮（每個部位是硬的）；殘骸和斷臂是另外的模型（`…dam.tgl`、`…leftarm.tgl`）；有些模型列了遊戲沒有的第二張貼圖（`bushwackerrgbx.tga`），屬正常。
 
 ### 武器特效
 

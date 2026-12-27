@@ -24,12 +24,12 @@
 ## 未完成事項
 
 - U4 minisign 簽章：需要使用者建立 secret `MINISIGN_KEY`，不急。
-- BACKLOG 待挑：F16 模型、貼圖支援更多外部工具（FBX、OBJ、DAE…，部位對應、動畫）；F17 武器特效匯出編輯（`mc2.fx` 拆解、序列幀匯入、單一特效覆蓋）。待確認項目已照建議定案。
+- F17 武器特效匯出編輯（`mc2.fx` 拆解、序列幀匯入、單一特效覆蓋）：下一個要做。
 - M8 A0 細項（畫面內插等）見 `doc/zh-TW/roadmap/m8.md`。
 
 ## 工作規則（使用者指定，補充 CLAUDE.md）
 
-- 工作分支 `claude/admiring-maxwell-3xhqba`。推 `dev` 要先問（使用者說「要」才合併並發測試版，README 連結更新也一樣）。不碰 master 和 tag，不開 PR。
+- 工作分支 `claude/amazing-lamport-715hxd`。推 `dev` 要先問（使用者說「要」才合併並發測試版，README 連結更新也一樣）。不碰 master 和 tag，不開 PR。
 - 原版行為優先；確認是 bug 才改。
 - 新功能先寫進 `doc/zh-TW/backlog.md`，使用者指定後才做；修 bug、改既有功能照常處理。
 - HANDOFF 跟該階段的改動放在同一個 commit，不單獨發 commit。
@@ -64,12 +64,10 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ## 最近一次結果（2026-12-27）
 
 - 文件分語言資料夾 `doc/en/`、`doc/zh-TW/` 已完成（4fd271e）。
-- F16 進行中（這次提交是半成品，能編譯、ctest 44/44）：
-  - 已加：`cmake/MC2ModKitDeps.cmake`（stb_image、libwebp v1.6.0、Assimp v6.0.2，選項 `MC2_MODKIT_ASSIMP`、`MC2_MODKIT_WEBP`）；`mk_image` 讀 JPG／PSD／GIF／WebP／DDS（BC1–3、未壓縮）、寫 PSD、`resized`（面積平均／雙線性）、`fitTexture`（非 2 的次方調到最近的 2 的次方、超過 1024 縮小）；`mk_assimp.{h,cpp}`（`exportModel`／`importModel`，經 glTF 轉 FBX／DAE／OBJ／3DS／X／PLY／STL）；`mk_model.h` 的 `ModelImportOptions`、`requiredParts` 宣告。
-  - 還沒做／沒測：`importGltf` 還沒用 options（部位對應、自動配對、缺部位補位、`--fit`、`turn`、`wrapper_node` 丟掉 Assimp 的根節點、`flat` 格式用原模型的中心）；有原模型時依角點還原頂點編號、旗標、面法線、顏色（讓沒改的模型各格式來回相同）；`requiredParts` 未實作；`mc2mod` 指令（model export/import 用新格式、`--map`、`--fit`、`--turn`，texture import 自動 `fitTexture`）；Mod Studio；.agl 動畫匯出匯入；`unit_modkit`／`tool_mc2mod` 測試、e2e 截圖；文件兩語；新格式都還沒實際跑過。
+- F16 完成（外部工具改模型、貼圖、動畫）：FBX／OBJ／DAE／glTF／GLB 匯出，另可匯入 3DS／X／PLY／STL；部位對應、`--fit`、`--turn`、補部位；`.agl` 動畫匯出匯入；遠景與陰影模型一併替換；Mod Studio 有匯入面板與動畫播放。2030 個模型各格式、697 個動畫來回都和原檔相同；Blender glTF／FBX 來回相同。ctest 44/44、e2e `modkit`（gl、gpu）綠。
 - 之前：Blender 改模型、特效貼圖與雷射光束都能換進遊戲；e2e 45/45 綠（cc397e9）。
 
 ## 下一步
 
-1. 完成 F16（見上面「還沒做」），再做 F17（特效拆解、覆蓋、序列幀），找 bug 修到找不到，併入 dev 發測試版（使用者已同意，2026-12-27）。
+1. 做 F17（特效拆解、覆蓋、序列幀），再找 bug 修到找不到，併入 dev 發測試版（使用者已同意，2026-12-27）。
 2. 使用者回報驗證清單的結果時優先修。

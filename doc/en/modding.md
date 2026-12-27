@@ -18,7 +18,8 @@ Almost all of MechCommander 2's content is data files, so mods can change or add
 | Missions and maps (a new mission can be started with `-mission <name>`) | `data/missions/`, `data/terrain/` |
 | Game logic and AI (ABL scripts) | `data/missions/*.abl`, `data/missions/warriors/` and others |
 | UI layouts and images | `data/art/*.fit`, `*.tga` |
-| 3D models ('Mechs, vehicles, buildings; export to glTF and edit in Blender and others, see [tools](modding-tools.md#editing-in-outside-programs)) | `data/tgl/*.tgl` |
+| 3D models ('Mechs, vehicles, buildings; export to glTF, FBX, OBJ or Collada and edit in Blender and others, see [tools](modding-tools.md#editing-in-outside-programs)) | `data/tgl/*.tgl` |
+| Movement of models (walk, run, fall, doors, turrets; see [tools](modding-tools.md#animations)) | `data/tgl/*.agl` |
 | Weapon effects: effect textures, laser beam colour and width, which effect a weapon uses (the effects themselves, `data/effects/mc2.fx`, have no tool yet) | `data/tgl/128/fx*.tga`, `data/objects/object2.pak`, `data/objects/effects.csv` |
 | Sounds, streamed music and voice | `data/sound/` |
 | Fonts (`.glyph` metrics + `.bmp` glyph image, replace both) | `assets/graphics/`; Traditional Chinese fonts in `localization/zh-TW/fonts/` |

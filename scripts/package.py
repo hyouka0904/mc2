@@ -124,7 +124,7 @@ def copy_dep_licenses(build_dir, dest):
     """Licenses of the libraries the configure step downloaded (SDL3 etc.)."""
     lic = os.path.join(dest, "licenses")
     for src in sorted(glob.glob(os.path.join(build_dir, "_deps", "*-src"))):
-        for f in ("LICENSE.txt", "LICENSE", "LICENSE.md"):
+        for f in ("LICENSE.txt", "LICENSE", "LICENSE.md", "COPYING"):
             path = os.path.join(src, f)
             if os.path.isfile(path):
                 name = os.path.basename(src)[:-len("-src")]

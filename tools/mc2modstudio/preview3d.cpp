@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "preview3d.h"
 
+#include "mk_parts.h"
+
 #include <algorithm>
 #include <cmath>
 
 namespace studio {
-
-bool isHelperNode(const std::string& id)
-{
-    const std::string l = mc2mk::lower(id);
-    return l.compare(0, 4, "_pab") == 0 || l.compare(0, 4, "los_") == 0 || l.compare(0, 9, "spotlight") == 0 ||
-           l.compare(0, 8, "slcircle") == 0;
-}
 
 ModelPreview::~ModelPreview()
 {
@@ -27,6 +22,7 @@ void ModelPreview::clear()
             SDL_DestroyTexture(t);
     textures_.clear();
     model_ = mc2mk::TglModel();
+    pose_.clear();
     highlight = -1;
 }
 
@@ -50,7 +46,7 @@ void ModelPreview::setModel(SDL_Renderer* r, const mc2mk::TglModel& model,
     float mn[3] = {1e30f, 1e30f, 1e30f}, mx[3] = {-1e30f, -1e30f, -1e30f};
     bool any = false;
     for (const mc2mk::TglNode& n : model_.nodes)
-        for (const mc2mk::TglVertex& v : isHelperNode(n.id) ? std::vector<mc2mk::TglVertex>() : n.vertices)
+        for (const mc2mk::TglVertex& v : mc2mk::isHelperPart(n.id) ? std::vector<mc2mk::TglVertex>() : n.vertices)
             for (int k = 0; k < 3; ++k) {
                 const float p = v.pos[k] + n.center[k];
                 mn[k] = std::min(mn[k], p);
@@ -112,10 +108,18 @@ SDL_Texture* ModelPreview::render(SDL_Renderer* r, int w, int h)
         return zc > 0.01f;
     };
 
+    const bool posed = pose_.size() == model_.nodes.size();
+    // a point or direction of a part in model space
+    auto turned = [&](size_t ni, const float* v, float* out) {
+        for (int k = 0; k < 3; ++k)
+            out[k] = posed ? v[0] * pose_[ni].rot[k] + v[1] * pose_[ni].rot[3 + k] + v[2] * pose_[ni].rot[6 + k] : v[k];
+    };
+    auto centre = [&](size_t ni) { return posed ? pose_[ni].center : model_.nodes[ni].center; };
+
     std::vector<Tri> tris;
     for (size_t ni = 0; ni < model_.nodes.size(); ++ni) {
         const mc2mk::TglNode& n = model_.nodes[ni];
-        if (!show_helpers && isHelperNode(n.id) && int(ni) != highlight)
+        if (!show_helpers && mc2mk::isHelperPart(n.id) && int(ni) != highlight)
             continue;
         for (const mc2mk::TglTriangle& t : n.triangles) {
             Tri tri;
@@ -123,15 +127,19 @@ SDL_Texture* ModelPreview::render(SDL_Renderer* r, int w, int h)
             bool ok = true;
             for (int k = 0; k < 3; ++k) {
                 const mc2mk::TglVertex& v = n.vertices[t.v[k]];
-                const float p[3] = {v.pos[0] + n.center[0], v.pos[1] + n.center[1], v.pos[2] + n.center[2]};
+                float p[3];
+                turned(ni, v.pos, p);
+                for (int e = 0; e < 3; ++e)
+                    p[e] += centre(ni)[e];
                 ok = project(p, &tri.v[k].position.x, &tri.v[k].position.y, &d[k]) && ok;
                 tri.v[k].tex_coord.x = t.uv[k * 2];
                 tri.v[k].tex_coord.y = t.uv[k * 2 + 1];
             }
             if (!ok)
                 continue;
-            float lum = 0.35f + 0.65f * std::max(0.0f, t.normal[0] * light[0] + t.normal[1] * light[1] +
-                                                         t.normal[2] * light[2]);
+            float nrm[3];
+            turned(ni, t.normal, nrm);
+            float lum = 0.35f + 0.65f * std::max(0.0f, nrm[0] * light[0] + nrm[1] * light[1] + nrm[2] * light[2]);
             float rr = lum, gg = lum, bb = lum;
             if (int(ni) == highlight) {
                 rr = std::min(1.0f, lum + 0.4f);
@@ -177,9 +185,8 @@ SDL_Texture* ModelPreview::render(SDL_Renderer* r, int w, int h)
     }
     if (show_joints) {
         for (size_t ni = 0; ni < model_.nodes.size(); ++ni) {
-            const mc2mk::TglNode& n = model_.nodes[ni];
             float x, y, d;
-            if (!project(n.center, &x, &y, &d))
+            if (!project(centre(ni), &x, &y, &d))
                 continue;
             const bool hl = int(ni) == highlight;
             SDL_SetRenderDrawColor(r, hl ? 255 : 240, hl ? 80 : 200, 40, 255);

@@ -29,29 +29,9 @@ Sizes as in the roadmap: **S** ≈ under half a day, **M** ≈ 1–2 days, **L**
 
 Next number: F18
 
-### F16 More outside tools to edit or replace models and textures (L)
-
-- Source: 2026-12-27, the user: "I want to export to outside tools, edit and import back, or make a new one in an outside tool to replace the original; support as many outside tools as possible, for the modelling above too."
-- Goal: mod authors edit the game's models and textures in the programs they know (Blender, Maya, 3ds Max, Cinema 4D, Houdini, SketchUp, Photoshop, Krita, GIMP, Substance, ...) or make a whole new one to replace the original. Models are glTF / GLB only and textures PNG only today; editing an original model in Blender was tested and works (2026-12-27).
-- Scope:
-  - Model export and import add FBX, OBJ, Collada (DAE), and the other formats the Assimp library reads and writes (3DS, PLY, STL, X and others, as far as a round trip really works); glTF stays the main format that keeps the most data.
-  - "Make a new one to replace it": when a new model's part names differ from the original's, the import lists the parts the original needs (weapon points `weapon_*`, effect points, joints, animated parts) so the author maps them in Mod Studio, or matches them automatically by similar names; missing parts give a clear error or fall back to the original positions. A new model whose size or orientation is far off gets a warning and a one-click scale and turn.
-  - Animations (`.agl`) export as glTF / FBX animations and import back after editing or redoing them outside; a new model that keeps the original animations is checked for matching parts.
-  - Texture import adds PSD (flattened layers), JPG, BMP, TGA, WebP and DDS; export stays mainly PNG, with TGA and PSD as options. Sizes that are not powers of two or larger than the original are handled and reported.
-  - Both Mod Studio and `mc2mod`; the docs (`doc/<language>/modding*.md`, the starter kit) give each program's export settings.
-  - Not: modelling or painting inside Mod Studio; terrain editing.
-- Depends on: none (builds on F3's tgl / glTF conversion).
-- Acceptance:
-  - One 'Mech model exported and imported back once each as FBX, OBJ, DAE and glTF; unchanged results equal the original (or differ only in data that only glTF can hold, with the differences listed).
-  - A new 'Mech made in Blender with completely different part names, mapped in Mod Studio and put in the game: it walks, fires from its weapons and shows damage effects.
-  - An animation exported to Blender, changed and imported back changes the motion in the game.
-  - PSD and JPG textures import directly and show in the game.
-- Tests: `unit_modkit` gains round trips for each format and part mapping; an e2e test "script edits a model and an animation → import into a mod → screenshot in a mission" (CI has no Blender, a script edits instead); locally once more with headless Blender; once on Windows with the Blender GUI (added to the checklist).
-- Open questions: none. Decided (2026-12-27): native Maya / 3ds Max files (.ma/.mb/.max) are not supported; authors export FBX from those programs.
-
 ### F17 Export weapon effects to outside tools to edit or replace them (XL)
 
-- Source: 2026-12-27, as F16.
+- Source: 2026-12-27, the user: "I want to export to outside tools, edit and import back, or make a new one in an outside tool to replace the original."
 - Goal: mod authors change the look and motion of weapon and explosion effects, or make new ones in outside effect tools to replace the originals. Today only effect textures and laser beam colour and width can change (tested and working); the effects themselves (`data/effects/mc2.fx`, every effect in one binary file) cannot be edited, and changing a laser replaces the whole `object2.pak`.
 - Scope:
   - Unpack and repack the effect library: `mc2.fx` exports as one folder per effect (readable text settings with particle kinds, counts, lifetimes, speeds, size and colour curves; textures as PNG; models inside an effect as glTF) and packs back after editing; unchanged it packs back equal to the original.
@@ -60,7 +40,7 @@ Next number: F18
   - Curve parameters export as CSV / text for spreadsheets or text editors.
   - Mod Studio gains an effect preview (play, pause, background) that shows changes at once.
   - Not: a full particle editor (node graph) in Mod Studio; reading Unreal, Unity or PopcornFX project files directly.
-- Depends on: none; reuses F16's texture formats once those are done.
+- Depends on: none; reuses the picture import of the mod tools (`mk_image`).
 - Acceptance:
   - `mc2.fx` unpacked and repacked equals the original byte for byte.
   - Changing one explosion's colour curve and particle count: the mod holds only that effect, and only it changes in the game.

@@ -4,13 +4,17 @@
 
 #include "mc2test.h"
 
+#include "mk_anim.h"
+#include "mk_assimp.h"
 #include "mk_audio.h"
 #include "mk_font.h"
 #include "mk_fst.h"
 #include "mk_image.h"
 #include "mk_json.h"
+#include "mk_links.h"
 #include "mk_model.h"
 #include "mk_pak.h"
+#include "mk_parts.h"
 #include "mk_project.h"
 #include "mk_shader.h"
 
@@ -224,6 +228,35 @@ TEST(json_parse_and_dump)
     CHECK(float(k.num()) == f);
 }
 
+TEST(pictures_of_other_programs)
+{
+    const Image src = pattern(32, 16, true);
+    Image opaque = src;
+    for (size_t i = 3; i < opaque.rgba.size(); i += 4)
+        opaque.rgba[i] = 255;
+    std::string err;
+    for (const std::string& ext : exportImageExtensions()) {
+        const Image& in = ext == ".bmp" ? opaque : src;
+        Bytes file;
+        CHECK(encodeImage("a" + ext, in, nullptr, &file, &err));
+        Image back;
+        CHECK(decodeImage("a" + ext, file, &back, &err));
+        CHECK(back.rgba == in.rgba);
+        Image any; // by content, whatever the name says
+        CHECK(ext == ".tga" || (decodeAnyImage("wrong.name", file, &any, &err) && any.rgba == in.rgba));
+        file.resize(file.size() / 3);
+        decodeImage("a" + ext, file, &back, &err); // must not crash
+    }
+    std::vector<std::string> notes;
+    const Image odd = pattern(300, 200, false);
+    Image fit = fitForGame("data/tgl/128/a.tga", odd, nullptr, &notes);
+    CHECK_EQ(fit.w, 256);
+    CHECK(isPowerOfTwo(fit.h));
+    CHECK_EQ(notes.size(), size_t(1));
+    fit = fitForGame("data/textures/a.txm", odd, nullptr, &notes);
+    CHECK(fit.w == 64 && fit.h == 64);
+}
+
 // ------------------------------------------------------------------ models
 
 static TglModel sampleModel()
@@ -276,6 +309,8 @@ static TglModel sampleModel()
     TglNode weapon;
     weapon.id = "weapon_centertorso";
     weapon.parent = "a_torso";
+    weapon.center[0] = 1.5f;
+    weapon.center[1] = 12;
     weapon.center[2] = -8;
     weapon.relative[2] = -5;
     m.nodes.push_back(weapon);
@@ -360,7 +395,8 @@ TEST(gltf_import_from_editor_without_extras)
     CHECK_EQ(b.textures.size(), m.textures.size());
     const TglNode& s = b.nodes[size_t(b.findNode("a_torso"))];
     CHECK_EQ(s.triangles.size(), size_t(2));
-    CHECK_EQ(s.vertices.size(), size_t(4)); // the unused vertex is gone
+    CHECK_EQ(s.vertices.size(), size_t(5)); // an unchanged part is the original's, unused vertex included
+    CHECK_EQ(diffModels(m, b, 0), std::string());
     for (int k = 0; k < 3; ++k)
         CHECK(std::fabs(s.center[k] - m.nodes[1].center[k]) < 1e-5f);
     CHECK_EQ(s.parent, std::string("joint_root"));
@@ -429,6 +465,227 @@ TEST(glb_and_transformed_nodes)
         // (1,0,0) rotated 90 degrees about z and scaled by 2 -> (0,2,0)
         CHECK(std::fabs(n.vertices[1].pos[0]) < 1e-5f && std::fabs(n.vertices[1].pos[1] - 2) < 1e-5f);
     }
+}
+
+// Round trips through every format this build writes; what a format cannot
+// hold comes back from the original.
+TEST(every_model_format_round_trips)
+{
+    TglModel m = sampleModel();
+    const std::string dir = tempDir("formats");
+    std::string err;
+    for (const ModelFormat& f : modelExportFormats()) {
+        const std::string file = dir + "/" + f.ext.substr(1) + "/mech" + f.ext;
+        CHECK(exportModel(m, file, nullptr, &err));
+        GltfImport imp;
+        CHECK(importModel(file, &m, &imp));
+        CHECK_EQ(f.ext + diffModels(m, imp.model, 1e-4f), f.ext);
+    }
+    CHECK(!exportModel(m, dir + "/mech.xyz", nullptr, &err));
+    CHECK(isModelFile("a/B.GLB") && !isModelFile("a.png"));
+    GltfImport imp;
+    CHECK(writeText(dir + "/broken.glb", "glTF but not really"));
+    CHECK(!importModel(dir + "/broken.glb", &m, &imp));
+    CHECK(!importModel(dir + "/missing.gltf", &m, &imp));
+}
+
+TEST(part_names_are_matched)
+{
+    CHECK(partNameSimilarity("Weapon_CenterTorso.001", "weapon_centertorso") > 0.9);
+    CHECK(partNameSimilarity("cockpit", "weapon_leftarm") < 0.5);
+    const TglModel m = sampleModel();
+    const std::vector<FilePart> parts = {{"Joint_Root.001", false}, {"Body", true}, {"gun tip", false}};
+    ModelImportOptions opt;
+    opt.part_map["gun tip"] = "weapon_centertorso";
+    std::vector<std::string> how, problems;
+    std::vector<int> match = matchParts(parts, m, opt, &how, &problems);
+    CHECK_EQ(match[0], 0);
+    CHECK_EQ(match[1], 1); // the only part with geometry on both sides
+    CHECK_EQ(match[2], 2);
+    CHECK_EQ(how[2], std::string("mapped"));
+    CHECK(problems.empty());
+    opt.part_map["gun tip"] = "weapon_nowhere";
+    matchParts(parts, m, opt, &how, &problems);
+    CHECK_EQ(problems.size(), size_t(1));
+    const std::vector<PartInfo> need = requiredParts(m);
+    CHECK_EQ(need.size(), size_t(3));
+    CHECK_EQ(need[2].role, std::string("weapon point"));
+}
+
+TEST(replacement_model_is_mapped_fitted_and_filled)
+{
+    const TglModel m = sampleModel();
+    TglModel other = m; // other names, 3 times as large, no weapon point
+    other.nodes.pop_back();
+    other.nodes[0].id = "base";
+    other.nodes[1].id = "hull";
+    other.nodes[1].parent = "base";
+    for (TglNode& n : other.nodes) {
+        for (int k = 0; k < 3; ++k) {
+            n.center[k] *= 3;
+            n.relative[k] *= 3;
+        }
+        for (TglVertex& v : n.vertices)
+            for (float& c : v.pos)
+                c *= 3;
+    }
+    const std::string dir = tempDir("replace");
+    std::string err;
+    CHECK(exportGlb(other, dir + "/new.glb", nullptr, &err));
+    ModelImportOptions opt;
+    opt.part_map["base"] = "joint_root";
+    opt.part_map["hull"] = "a_torso";
+    GltfImport imp;
+    CHECK(!importGltf(dir + "/new.glb", &m, &imp, &opt)); // the weapon point is missing
+    bool said = false;
+    for (const std::string& e : imp.errors)
+        said = said || e.find("weapon_centertorso") != std::string::npos;
+    CHECK(said);
+    CHECK_EQ(imp.file_parts.size(), size_t(2));
+    opt.fill_missing = true;
+    CHECK(importGltf(dir + "/new.glb", &m, &imp, &opt));
+    CHECK(!imp.warnings.empty()); // three times as large
+    opt.fit = true;
+    CHECK(importGltf(dir + "/new.glb", &m, &imp, &opt));
+    CHECK_EQ(imp.model.nodes.size(), size_t(3));
+    const TglNode& torso = imp.model.nodes[1];
+    CHECK_EQ(torso.id, std::string("a_torso"));
+    CHECK(std::fabs(torso.vertices[1].pos[0] - 4) < 0.01f);
+    CHECK(std::fabs(torso.center[1] - 12) < 0.01f);
+    CHECK_EQ(imp.model.nodes[2].id, std::string("weapon_centertorso"));
+    CHECK(std::fabs(imp.model.nodes[2].center[2] + 8) < 0.01f);
+    opt.turn = 90;
+    CHECK(importGltf(dir + "/new.glb", &m, &imp, &opt));
+    const TglVertex& v = imp.model.nodes[1].vertices[1];
+    CHECK(std::fabs(v.pos[0]) < 0.01f && std::fabs(std::fabs(v.pos[2]) - 4) < 0.01f);
+}
+
+// -------------------------------------------------------------- animations
+
+static AglAnimation sampleAnimation()
+{
+    AglAnimation a;
+    AglTrack root;
+    root.id = "joint_root";
+    root.frames = 11;
+    AglTrack torso = root;
+    torso.id = "a_torso";
+    for (int f = 0; f < 11; ++f) {
+        root.pos.push_back({float(f) * 0.5f, 10, 0});
+        root.rot.push_back({0, 0, 0, 1});
+        const float half = float(f) * 0.05f;
+        torso.rot.push_back({0, std::sin(half), 0, std::cos(half)});
+    }
+    a.tracks.push_back(root);
+    a.tracks.push_back(torso);
+    return a;
+}
+
+TEST(agl_read_write)
+{
+    const AglAnimation a = sampleAnimation();
+    const Bytes file = writeAgl(a);
+    AglAnimation b;
+    std::string err;
+    CHECK(readAgl(file, &b, &err));
+    CHECK(writeAgl(b) == file);
+    CHECK_EQ(b.frames(), 11u);
+    CHECK_EQ(b.findTrack("A_TORSO"), 1);
+    Bytes bad = file;
+    bad.resize(bad.size() - 3);
+    CHECK(!readAgl(bad, &b, &err));
+    bad = file;
+    bad[0] ^= 1;
+    CHECK(!readAgl(bad, &b, &err));
+    CHECK(!readAgl(Bytes(), &b, &err));
+    TglModel m = sampleModel();
+    CHECK(missingParts(m, a).empty());
+    m.nodes[1].id = "hull";
+    CHECK_EQ(missingParts(m, a).size(), size_t(1));
+}
+
+TEST(animation_round_trips_and_edits)
+{
+    const TglModel m = sampleModel();
+    const AglAnimation a = sampleAnimation();
+    const std::string dir = tempDir("anim");
+    std::string err;
+    for (const char* ext : {".gltf", ".glb", ".fbx"}) {
+        if (std::string(ext) == ".fbx" && !assimpSupported())
+            continue;
+        const std::string file = dir + "/walk" + ext;
+        CHECK(exportModel(m, file, nullptr, &err, {NamedAnimation{"walk", &a}}));
+        AnimationImport imp;
+        CHECK(importAnimation(file, m, &a, &imp));
+        CHECK_EQ(imp.warnings.size(), size_t(0));
+        CHECK(writeAgl(imp.anim) == writeAgl(a));
+        // without the original: the same motion, only for the parts that move
+        CHECK(importAnimation(file, m, nullptr, &imp));
+        CHECK_EQ(imp.anim.tracks.size(), size_t(2));
+        CHECK_EQ(imp.anim.frames(), 11u);
+        CHECK(std::fabs(imp.anim.tracks[1].rot[10][1] - a.tracks[1].rot[10][1]) < 1e-3f);
+    }
+    // changed outside: the torso turns twice as far
+    AglAnimation edited = a;
+    for (int f = 0; f < 11; ++f)
+        edited.tracks[1].rot[size_t(f)] = {0, std::sin(float(f) * 0.1f), 0, std::cos(float(f) * 0.1f)};
+    CHECK(exportGlb(m, dir + "/edit.glb", nullptr, &err, {NamedAnimation{"walk", &edited}, NamedAnimation{"old", &a}}));
+    AnimationImport imp;
+    CHECK(importAnimation(dir + "/edit.glb", m, &a, &imp));
+    CHECK_EQ(imp.warnings.size(), size_t(1)); // two animations: the first is used
+    CHECK(imp.anim.tracks[0].pos == a.tracks[0].pos);
+    CHECK(std::fabs(imp.anim.tracks[1].rot[10][1] - std::sin(1.0f)) < 1e-3f);
+    CHECK(importAnimation(dir + "/edit.glb", m, &a, &imp, nullptr, "old"));
+    CHECK(writeAgl(imp.anim) == writeAgl(a));
+    CHECK(!importAnimation(dir + "/edit.glb", m, &a, &imp, nullptr, "run"));
+    CHECK(exportGlb(m, dir + "/still.glb", nullptr, &err));
+    CHECK(!importAnimation(dir + "/still.glb", m, &a, &imp));
+    // the pose: the weapon point turns with the torso
+    const std::vector<PartPose> pose = poseAt(m, a, 10);
+    CHECK_EQ(pose.size(), size_t(3));
+    CHECK(std::fabs(pose[0].center[0] - 5) < 1e-4f);
+    CHECK(std::fabs(pose[2].center[0] - (pose[1].center[0] - 5 * std::sin(1.0f))) < 1e-3f);
+}
+
+TEST(animations_find_their_model)
+{
+    const std::string dir = tempDir("owner");
+    const Bytes tgl = writeTgl(sampleModel()), agl = writeAgl(sampleAnimation());
+    for (const char* n : {"mech", "mechbig", "typo", "gun1"})
+        CHECK(writeFile(dir + "/data/tgl/" + n + ".tgl", tgl));
+    for (const char* n : {"mechwalk", "mechbigwalk", "namedrun", "gunopen1", "lost"})
+        CHECK(writeFile(dir + "/data/tgl/" + n + ".agl", agl));
+    CHECK(writeText(dir + "/data/tgl/named.ini", "[TGLData]\r\nst FileName0 = \"Typo\"\r\nf Distance0 = 0.0\r\n"
+                    "st FileName1 = \"Mech\"\r\nf Distance1 = 1500.0\r\nst ShadowName=\"MechBig\"\r\n"
+                    "[TGLDamage]\r\nst FileName=\"Gun1\"\r\n"));
+    GameFiles game;
+    CHECK(game.scan(dir));
+    std::map<std::string, std::string> of = animationModels(game);
+    CHECK_EQ(of["data/tgl/mechwalk.agl"], std::string("data/tgl/mech.tgl"));
+    CHECK_EQ(of["data/tgl/mechbigwalk.agl"], std::string("data/tgl/mechbig.tgl"));
+    CHECK_EQ(of["data/tgl/namedrun.agl"], std::string("data/tgl/typo.tgl"));
+    CHECK_EQ(of.count("data/tgl/lost.agl"), size_t(0));
+    CHECK_EQ(modelForAnimation("data/tgl/namedrun.agl", game), std::string("data/tgl/typo.tgl"));
+    const std::vector<ModelVariant> v = modelVariants("data/tgl/Typo.tgl", game);
+    CHECK_EQ(v.size(), size_t(3));
+    if (v.size() == 3) {
+        CHECK(v[0].kind == ModelVariant::Far && v[0].path == "data/tgl/mech.tgl" && v[0].distance == 1500);
+        CHECK(v[1].kind == ModelVariant::Shadow && v[1].path == "data/tgl/mechbig.tgl");
+        CHECK(v[2].kind == ModelVariant::Wreck && v[2].path == "data/tgl/gun1.tgl");
+    }
+    CHECK(modelVariants("data/tgl/gun1.tgl", game).empty());
+    // a new model replaces both, but not one the author changed
+    const std::string mod = tempDir("owner_mod");
+    const Bytes first(20, 1), second(20, 2), own(20, 3);
+    std::vector<ModelVariant> written;
+    CHECK(writeVariants(mod, "data/tgl/typo.tgl", first, Bytes(), game, &written, nullptr));
+    CHECK_EQ(written.size(), size_t(2));
+    CHECK(writeFile(contentPath(mod, "data/tgl/mechbig.tgl"), own));
+    written.clear();
+    CHECK(writeVariants(mod, "data/tgl/typo.tgl", second, first, game, &written, nullptr));
+    CHECK_EQ(written.size(), size_t(1));
+    Bytes now;
+    CHECK(readFile(contentPath(mod, "data/tgl/mechbig.tgl"), &now) && now == own);
 }
 
 TEST(model_file_checks)

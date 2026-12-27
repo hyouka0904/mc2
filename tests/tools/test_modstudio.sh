@@ -48,5 +48,32 @@ out=$("$studio" --game "$work/game" --mods "$work/mods" --new-from-kit learn --l
 grep -q "^id = learn$" "$work/mods/learn/mod.ini" || fail "no mod made from the starter kit: $out"
 [ -f "$work/mods/learn/content/data/sound/support.pak" ] || fail "starter kit content not copied: $out"
 
+# Models and animations (F16): a game model shown in one frame of its animation,
+# and a file with other part names dropped on it opens the import panel
+if command -v python3 >/dev/null; then
+    mkdir -p "$work/game/data/tgl"
+    python3 "$repo/tests/tools/make_test_model.py" "$work/new.gltf" joint_root weapon_box 0
+    python3 "$repo/tests/tools/make_test_model.py" "$work/other.gltf" base arm 2
+    "$tool" model import "$work/new.gltf" "$work/game/data/tgl/crane.tgl" >/dev/null || fail "model import"
+    "$tool" anim import "$work/new.gltf" "$work/game/data/tgl/cranemove.agl" --model "$work/game/data/tgl/crane.tgl" \
+        >/dev/null || fail "anim import"
+    shot() { # <name> <options...>
+        name=$1; shift
+        out=$("$studio" --game "$work/game" --mods "$work/mods" --open smoke --lang en --screenshot "$work/$name.png" \
+              "$@" 2>&1) || fail "studio ($name) exited with an error: $out"
+        [ -s "$work/$name.png" ] || fail "no screenshot ($name): $out"
+    }
+    shot frame0 --select data/tgl/cranemove.agl --frame 0
+    shot frame3 --select data/tgl/cranemove.agl --frame 3
+    cmp -s "$work/frame0.png" "$work/frame3.png" && fail "the animation does not move the preview"
+    shot same --select data/tgl/crane.tgl --import "$work/new.gltf"
+    [ -f "$work/mods/smoke/content/data/tgl/crane.tgl" ] || fail "a model with the same parts is imported at once: $out"
+    rm "$work/mods/smoke/content/data/tgl/crane.tgl"
+    shot panel --select data/tgl/crane.tgl --import "$work/other.gltf"
+    [ ! -f "$work/mods/smoke/content/data/tgl/crane.tgl" ] || fail "a model with other parts must ask first"
+    shot anim --select data/tgl/cranemove.agl --import "$work/new.gltf"
+    [ -f "$work/mods/smoke/content/data/tgl/cranemove.agl" ] || fail "animation not imported: $out"
+fi
+
 "$studio" --version | grep -q "mod studio" || fail "--version"
 echo "PASS: mc2modstudio"

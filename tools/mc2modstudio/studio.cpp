@@ -5,6 +5,9 @@
 
 #include "studio.h"
 
+#include "mk_anim.h"
+#include "mk_assimp.h"
+#include "mk_parts.h"
 #include "preview3d.h"
 
 #include "mc2_version.h"
@@ -13,6 +16,7 @@
 #include "mk_fst.h"
 #include "mk_image.h"
 #include "mk_json.h"
+#include "mk_links.h"
 #include "mk_model.h"
 #include "mk_pak.h"
 #include "mk_project.h"
@@ -53,7 +57,7 @@ static std::string LS(const char* en, const char* zh)
 // ----------------------------------------------------------------- app
 
 enum class DialogPurpose {
-    None, GameDir, ModsDir, ExportPng, ImportImage, ExportGltf, ImportGltf, ImportSound, ExportFile, BakeTtf,
+    None, GameDir, ModsDir, ExportPng, ImportImage, ExportModel, ImportModel, ExportAnim, ImportAnim, ImportSound, ExportFile, BakeTtf,
     ExtendTtf, CharsFile, PakUnpack, PakPack, PackageZip
 };
 
@@ -78,6 +82,13 @@ struct Selected {
     // models
     TglModel model;
     std::string model_error;
+    // animations: of an .agl file, or the one playing on a model
+    AglAnimation anim;
+    std::string anim_path, anim_model;     // game paths
+    std::vector<std::string> model_anims;  // the .agl files that move this model
+    std::vector<std::string> anim_missing; // parts it moves that the model lacks
+    float anim_time = 0;
+    bool anim_playing = true;
     // fonts
     BitmapFont font;
     bool font_ok = false;
@@ -87,6 +98,17 @@ struct Selected {
     // sound
     AudioFormat sound;
     bool sound_ok = false;
+};
+
+// A model being imported: shown before it is written into the mod when parts
+// have to be matched or something needs a look.
+struct ModelImport {
+    std::string file; // "" = none
+    bool has_original = false;
+    TglModel original;
+    ModelImportOptions options;
+    GltfImport result;
+    bool variants = true; // also as the far and shadow models
 };
 
 class App {
@@ -141,7 +163,16 @@ private:
     void addToMod(const std::string& game_path);
     void removeFromMod(const std::string& game_path);
     void importImage(const std::string& file);
-    void importModel(const std::string& file);
+    void startModelImport(const std::string& file);
+    void rerunModelImport();
+    void finishModelImport();
+    void drawModelImport();
+    void importAnim(const std::string& file);
+    void playAnim(const std::string& agl);
+    void drawAnimControls();
+    void drawAnimPanel();
+    void drawPreview(float share);
+    void exportModelTo(const std::string& file, bool with_animation);
     void importSound(const std::string& file);
     void saveText();
     void checkModNow();
@@ -181,6 +212,10 @@ private:
     bool only_mod_ = false;
     Selected sel_;
     ModelPreview preview_;
+    ModelImport import_;
+    int model_format_ = 0;            // index into the formats of the export buttons
+    std::map<std::string, std::string> anim_models_; // .agl -> .tgl of the game
+    bool anim_models_ready_ = false;
     float img_zoom_ = 1.0f;
     int bake_size_ = 14;
     std::string extra_chars_;
@@ -328,6 +363,8 @@ App::App(SDL_Window* w, SDL_Renderer* r, const Options& o) : window_(w), rendere
         openMod(mod_id_);
     if (!opts_.select.empty())
         select(opts_.select);
+    if (!opts_.import_file.empty())
+        drop(opts_.import_file);
     if (!opts_.text_lang.empty()) {
         text_tab_ = true;
         text_lang_ = opts_.text_lang;
@@ -373,6 +410,7 @@ void App::openGame(const std::string& dir)
         log(2, err);
         return;
     }
+    anim_models_ready_ = false;
     game_dir_ = dir;
     size_t archives = game_.archives().size();
     log(0, LS("Game folder: ", "遊戲資料夾：") + dir + " (" + std::to_string(game_.files().size()) +
@@ -457,6 +495,7 @@ void App::clearSelection()
         if (t)
             SDL_DestroyTexture(t);
     sel_ = Selected();
+    import_ = ModelImport();
     preview_.clear();
 }
 
@@ -506,6 +545,19 @@ void App::select(const std::string& path)
             preview_.setModel(renderer_, sel_.model, modelTextures(sel_.model));
         else
             sel_.model_error = err;
+        if (!anim_models_ready_ && game_ok_) {
+            anim_models_ = animationModels(game_);
+            anim_models_ready_ = true;
+        }
+        for (const auto& kv : anim_models_)
+            if (kv.second == sel_.path)
+                sel_.model_anims.push_back(kv.first);
+    } else if (ext == ".agl") {
+        sel_.anim_model = game_ok_ ? modelForAnimation(sel_.path, game_) : std::string();
+        Bytes b;
+        if (!sel_.anim_model.empty() && readCurrent(sel_.anim_model, &b) && readTgl(b, &sel_.model, &err))
+            preview_.setModel(renderer_, sel_.model, modelTextures(sel_.model));
+        playAnim(sel_.path);
     } else if (ext == ".glyph" || (ext == ".bmp" && sel_.kind == AssetKind::Font)) {
         const std::string gp = replaceExtension(sel_.path, ".glyph");
         Bytes g, b;
@@ -568,15 +620,19 @@ void App::drop(const std::string& path)
     if (sel_.path.empty())
         return log(1, LS("Select a game file first, then drop the new version on the window.",
                          "請先選擇一個遊戲檔案，再把新檔案拖進視窗。"));
-    const std::string ext = extension(path);
-    if (ext == ".png" || ext == ".tga")
+    const std::string ext = extension(path), target = extension(sel_.path);
+    const std::vector<std::string> pictures = importImageExtensions();
+    if (std::find(pictures.begin(), pictures.end(), ext) != pictures.end() &&
+        imageFormatOf(sel_.path) != ImageFormat::Unknown)
         importImage(path);
-    else if (ext == ".gltf" || ext == ".glb")
-        importModel(path);
-    else if (ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac")
+    else if (isModelFile(path) && target == ".tgl")
+        startModelImport(path);
+    else if (isModelFile(path) && target == ".agl")
+        importAnim(path);
+    else if (target == ".wav" && (ext == ".wav" || ext == ".ogg" || ext == ".mp3" || ext == ".flac"))
         importSound(path);
     else
-        log(1, LS("This kind of file cannot be imported here: ", "這種檔案不能在這裡匯入：") + baseName(path));
+        log(1, LS("This kind of file cannot replace the selected one: ", "這種檔案不能取代選取的檔案：") + baseName(path));
 }
 
 bool App::requireMod()
@@ -605,31 +661,20 @@ void App::handleDialog(DialogPurpose p, const std::string& path)
         break;
     case DialogPurpose::ExportPng: {
         const Image& img = sel_.in_mod ? sel_.mod_img : sel_.game_img;
-        if (writeFile(path, encodePng(img), &err))
-            log(0, LS("Exported ", "已匯出 ") + path);
+        const std::vector<std::string> can = exportImageExtensions();
+        const std::string to = std::find(can.begin(), can.end(), extension(path)) == can.end() ? path + ".png" : path;
+        Bytes data;
+        if (encodeImage(to, img, nullptr, &data, &err) && writeFile(to, data, &err))
+            log(0, LS("Exported ", "已匯出 ") + to);
         else
             log(2, err);
         break;
     }
     case DialogPurpose::ImportImage: importImage(path); break;
-    case DialogPurpose::ExportGltf: {
-        TextureSource src = [this](const std::string& name, Image* out) {
-            std::map<std::string, Image> all = modelTextures(sel_.model);
-            auto it = all.find(name);
-            if (it == all.end())
-                return false;
-            *out = it->second;
-            return true;
-        };
-        if (exportGltf(sel_.model, path, stem(sel_.path), src, &err))
-            log(0, LS("Exported ", "已匯出 ") + joinPath(path, stem(sel_.path) + ".gltf") +
-                       LS(" (open it in Blender: File > Import > glTF 2.0)",
-                          "（用 Blender 開啟：File > Import > glTF 2.0）"));
-        else
-            log(2, err);
-        break;
-    }
-    case DialogPurpose::ImportGltf: importModel(path); break;
+    case DialogPurpose::ExportModel: exportModelTo(path, false); break;
+    case DialogPurpose::ExportAnim: exportModelTo(path, true); break;
+    case DialogPurpose::ImportModel: startModelImport(path); break;
+    case DialogPurpose::ImportAnim: importAnim(path); break;
     case DialogPurpose::ImportSound: importSound(path); break;
     case DialogPurpose::ExportFile: {
         const Bytes& d = sel_.in_mod ? sel_.mod_data : sel_.game_data;
@@ -738,6 +783,7 @@ void App::importImage(const std::string& file)
     if (!readFile(file, &in, &err) || !decodeImage(file, in, &img, &err))
         return log(2, err);
     std::vector<std::string> warnings;
+    img = fitForGame(sel_.path, img, sel_.in_game ? &sel_.game_img : nullptr, &warnings);
     const std::vector<std::string> problems = checkReplacement(sel_.path, sel_.game_img, img, &warnings);
     for (const std::string& w : warnings)
         log(1, w);
@@ -754,14 +800,38 @@ void App::importImage(const std::string& file)
     reloadSelection();
 }
 
-void App::importModel(const std::string& file)
+// Reads the file and matches its parts. A model that needs no decision goes
+// straight into the mod; otherwise the import panel opens.
+void App::startModelImport(const std::string& file)
 {
     if (!requireMod())
         return;
-    TglModel original;
-    const bool has_orig = sel_.in_game && readTgl(sel_.game_data, &original, nullptr);
-    GltfImport imp;
-    importGltf(file, has_orig ? &original : nullptr, &imp);
+    import_ = ModelImport();
+    import_.file = file;
+    import_.has_original = sel_.in_game && readTgl(sel_.game_data, &import_.original, nullptr);
+    rerunModelImport();
+    const GltfImport& r = import_.result;
+    bool plain = r.errors.empty() && r.warnings.empty();
+    for (const PartMatch& p : r.parts)
+        plain = plain && (p.how == "same name" || !import_.has_original);
+    if (plain)
+        finishModelImport();
+}
+
+void App::rerunModelImport()
+{
+    importModel(import_.file, import_.has_original ? &import_.original : nullptr, &import_.result, &import_.options);
+    if (!import_.result.model.nodes.empty()) {
+        std::map<std::string, Image> tex = modelTextures(import_.result.model);
+        for (const ImportedTexture& t : import_.result.textures)
+            tex[t.file_name] = t.image;
+        preview_.setModel(renderer_, import_.result.model, tex);
+    }
+}
+
+void App::finishModelImport()
+{
+    const GltfImport& imp = import_.result;
     for (const std::string& w : imp.warnings)
         log(1, w);
     if (!imp.errors.empty()) {
@@ -771,28 +841,107 @@ void App::importModel(const std::string& file)
         return;
     }
     std::string err;
-    if (!writeFile(contentPath(mod_dir_, sel_.path), writeTgl(imp.model), &err))
+    const Bytes data = writeTgl(imp.model);
+    if (!writeFile(contentPath(mod_dir_, sel_.path), data, &err))
         return log(2, err);
-    const std::string tex_dir = dirName(sel_.path) + "/128/";
-    for (const ImportedTexture& t : imp.textures) {
-        Bytes like, enc;
-        const bool has_like = game_ok_ && game_.read(tex_dir + t.file_name, &like);
-        if (has_like) {
-            Image orig;
-            decodeTga(like, &orig, nullptr, nullptr);
-            if (orig.rgba == t.image.rgba && orig.w == t.image.w)
-                continue; // unchanged texture: keep the game's
-        }
-        if (encodeImage(t.file_name, t.image, has_like ? &like : nullptr, &enc, &err) &&
-            writeFile(contentPath(mod_dir_, tex_dir + t.file_name), enc, &err))
-            log(0, LS("Texture written: ", "貼圖已寫入：") + tex_dir + t.file_name);
-        else
+    if (import_.variants && game_ok_ && import_.has_original && !diffModels(import_.original, imp.model).empty()) {
+        std::vector<ModelVariant> also;
+        if (!writeVariants(mod_dir_, sel_.path, data, sel_.mod_data, game_, &also, &err))
             log(2, err);
+        for (const ModelVariant& v : also)
+            log(0, (v.kind == ModelVariant::Shadow ? LS("Shadow model replaced too: ", "陰影模型也已替換：")
+                                                   : LS("Far-away model replaced too: ", "遠景模型也已替換：")) +
+                       v.path);
     }
+    const std::string tex_dir = dirName(sel_.path) + "/128/";
+    std::vector<std::string> written, notes;
+    const OriginalTexture game_texture = [&](const std::string& name, Bytes* tga) {
+        return game_ok_ && game_.read(tex_dir + name, tga);
+    };
+    if (!writeImportedTextures(imp.textures, contentPath(mod_dir_, dirName(sel_.path) + "/128"), game_texture, &written,
+                               &notes, &err))
+        log(2, err);
+    for (const std::string& n : notes)
+        log(1, n);
+    for (const std::string& n : written)
+        log(0, LS("Texture written: ", "貼圖已寫入：") + tex_dir + n);
     log(0, LS("Model imported: ", "模型已匯入：") + sel_.path + " (" + std::to_string(imp.model.triangleCount()) +
                LS(" triangles)", " 個三角形）"));
     refreshModFiles();
     reloadSelection();
+}
+
+void App::exportModelTo(const std::string& file, bool with_animation)
+{
+    std::string to = file, err;
+    const std::vector<ModelFormat> formats = modelExportFormats();
+    bool known = false;
+    for (const ModelFormat& f : formats)
+        known = known || extension(to) == f.ext;
+    if (!known)
+        to += formats[size_t(model_format_) < formats.size() ? size_t(model_format_) : 0].ext;
+    const std::map<std::string, Image> all = modelTextures(sel_.model);
+    const TextureSource src = [&](const std::string& name, Image* out) {
+        auto it = all.find(name);
+        if (it == all.end())
+            return false;
+        *out = it->second;
+        return true;
+    };
+    std::vector<NamedAnimation> anims;
+    if (with_animation && sel_.anim.frames())
+        anims.push_back(NamedAnimation{stem(sel_.anim_path), &sel_.anim});
+    if (!anims.empty() && extension(to) != ".gltf" && extension(to) != ".glb" && extension(to) != ".fbx")
+        return log(2, LS("Animations are written as .gltf, .glb or .fbx.", "動畫只能匯出成 .gltf、.glb 或 .fbx。"));
+    if (exportModel(sel_.model, to, src, &err, anims))
+        log(0, LS("Exported ", "已匯出 ") + to +
+                   LS(" (open it in Blender: File > Import)", "（用 Blender 開啟：File > Import）"));
+    else
+        log(2, err);
+}
+
+void App::importAnim(const std::string& file)
+{
+    if (!requireMod())
+        return;
+    if (sel_.model.nodes.empty())
+        return log(2, LS("The model this animation moves was not found.", "找不到這個動畫對應的模型。"));
+    AglAnimation original;
+    const bool has_orig = sel_.in_game && readAgl(sel_.game_data, &original, nullptr) && original.frames();
+    AnimationImport imp;
+    importAnimation(file, sel_.model, has_orig ? &original : nullptr, &imp);
+    for (const std::string& w : imp.warnings)
+        log(1, w);
+    for (const std::string& e : imp.errors)
+        log(2, e);
+    std::string err;
+    if (!imp.errors.empty())
+        return log(2, LS("The animation was not imported.", "動畫沒有匯入。"));
+    if (!writeFile(contentPath(mod_dir_, sel_.path), writeAgl(imp.anim), &err))
+        return log(2, err);
+    log(0, LS("Animation imported: ", "動畫已匯入：") + sel_.path + " (" + std::to_string(imp.anim.frames()) +
+               LS(" frames)", " 格）"));
+    refreshModFiles();
+    reloadSelection();
+}
+
+// Plays an animation on the shown model ("" = none).
+void App::playAnim(const std::string& agl)
+{
+    sel_.anim = AglAnimation();
+    sel_.anim_path.clear();
+    sel_.anim_missing.clear();
+    sel_.anim_time = 0;
+    preview_.setPose({});
+    Bytes b;
+    std::string err;
+    if (agl.empty())
+        return;
+    if (!readCurrent(agl, &b) || !readAgl(b, &sel_.anim, &err))
+        return log(2, err.empty() ? agl : err);
+    sel_.anim_path = agl;
+    if (!sel_.model.nodes.empty())
+        sel_.anim_missing = missingParts(sel_.model, sel_.anim);
 }
 
 void App::importSound(const std::string& file)
@@ -1549,6 +1698,15 @@ void App::drawImage(const char* title, SDL_Texture* tex, const Image& img, float
     ImGui::EndGroup();
 }
 
+// ".png", ".tga" -> "png;tga" for the file dialogs
+static std::string extensionPatterns(const std::vector<std::string>& exts)
+{
+    std::string out;
+    for (const std::string& e : exts)
+        out += (out.empty() ? "" : ";") + e.substr(1);
+    return out;
+}
+
 void App::drawTexturePanel()
 {
     if (!sel_.image_error.empty())
@@ -1568,25 +1726,41 @@ void App::drawTexturePanel()
         drawImage(L("Mod", "Mod 版"), sel_.mod_tex, sel_.mod_img, each);
     }
     ImGui::Separator();
-    if (ImGui::Button(L("Export PNG...", "匯出 PNG...")))
-        openDialog(DialogPurpose::ExportPng, true, false, "PNG", "png", stem(sel_.path) + ".png");
+    if (ImGui::Button(L("Export picture...", "匯出圖片...")))
+        openDialog(DialogPurpose::ExportPng, true, false, "PNG / TGA / PSD / BMP",
+                   extensionPatterns(exportImageExtensions()).c_str(), stem(sel_.path) + ".png");
     ImGui::SameLine();
-    if (ImGui::Button(L("Import PNG...", "匯入 PNG...")))
-        openDialog(DialogPurpose::ImportImage, false, false, "PNG / TGA", "png;tga");
-    ImGui::TextDisabled("%s", L("Edit the PNG in GIMP, Photoshop or Krita, then import it (or drop it on the window). Size and "
-                                "transparency are checked; the game's file layout is kept.",
-                                "用 GIMP、Photoshop 或 Krita 修改 PNG 後匯入（或拖進視窗）。工具會檢查尺寸和透明度，並保留原檔格式。"));
+    if (ImGui::Button(L("Import picture...", "匯入圖片...")))
+        openDialog(DialogPurpose::ImportImage, false, false, L("Pictures", "圖片"),
+                   extensionPatterns(importImageExtensions()).c_str());
+    ImGui::TextDisabled("%s", L("Edit the picture in GIMP, Photoshop or Krita, then import it (or drop it on the window): PNG, "
+                                "PSD, TGA, JPEG, WebP, DDS, GIF or BMP. Sizes the game cannot use are changed; the "
+                                "game's file layout is kept.",
+                                "用 GIMP、Photoshop 或 Krita 修改後匯入（或拖進視窗）：PNG、PSD、TGA、JPEG、WebP、DDS、GIF、BMP 都可以。"
+                                "遊戲不能用的尺寸會自動調整，並保留原檔格式。"));
 }
 
-void App::drawModelPanel()
+static const char* roleLabel(const std::string& role)
 {
-    if (!sel_.model_error.empty()) {
-        ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "%s", sel_.model_error.c_str());
-        return;
-    }
-    const TglModel& m = sel_.model;
-    ImGui::Text(L("%zu parts, %zu triangles, %zu textures", "%zu 個部位、%zu 個三角形、%zu 張貼圖"), m.nodes.size(),
-                m.triangleCount(), m.textures.size());
+    if (role == "weapon point")
+        return L("weapon point", "武器位置");
+    if (role == "effect point")
+        return L("effect point", "特效位置");
+    if (role == "light / helper")
+        return L("light / helper", "燈光 / 輔助");
+    if (role == "animation handle")
+        return L("animation handle", "動畫控制點");
+    if (role == "point")
+        return L("point", "定位點");
+    if (role == "joint")
+        return L("joint", "關節");
+    if (role == "shape")
+        return L("shape", "外形");
+    return role.c_str();
+}
+
+void App::drawPreview(float share)
+{
     ImGui::Checkbox(L("Textures", "貼圖"), &preview_.textured);
     ImGui::SameLine();
     ImGui::Checkbox(L("Wireframe", "線框"), &preview_.wireframe);
@@ -1594,7 +1768,7 @@ void App::drawModelPanel()
     ImGui::Checkbox(L("Joints", "節點"), &preview_.show_joints);
     ImGui::SameLine();
     ImGui::Checkbox(L("Lights / helpers", "燈光和輔助部位"), &preview_.show_helpers);
-    const float h = std::max(200.0f, ImGui::GetContentRegionAvail().y * 0.6f);
+    const float h = std::max(200.0f, ImGui::GetContentRegionAvail().y * share);
     const float w = ImGui::GetContentRegionAvail().x;
     SDL_Texture* tex = preview_.render(renderer_, int(w), int(h));
     if (tex) {
@@ -1610,14 +1784,205 @@ void App::drawModelPanel()
         }
     }
     ImGui::TextDisabled("%s", L("Drag to rotate, wheel to zoom.", "拖曳旋轉，滾輪縮放。"));
-    if (ImGui::Button(L("Export glTF...", "匯出 glTF...")))
-        openDialog(DialogPurpose::ExportGltf, false, true, nullptr, nullptr);
+}
+
+// Play / pause and the frame slider of the chosen animation.
+void App::drawAnimControls()
+{
+    const uint32_t frames = sel_.anim.frames();
+    if (!frames) {
+        if (!sel_.anim_path.empty())
+            ImGui::TextUnformatted(L("This animation has no frames.", "這個動畫沒有內容（0 格）。"));
+        return;
+    }
+    const float fps = std::max(1.0f, std::fabs(sel_.anim.frameRate()));
+    if (sel_.anim_playing && opts_.screenshot.empty())
+        sel_.anim_time = std::fmod(sel_.anim_time + ImGui::GetIO().DeltaTime, float(frames) / fps);
+    int frame = std::min(int(frames) - 1, int(sel_.anim_time * fps + 0.001f));
+    if (opts_.frame >= 0)
+        frame = std::min(int(frames) - 1, opts_.frame);
+    if (ImGui::Button(sel_.anim_playing ? L("Pause", "暫停") : L("Play", "播放"), ImVec2(80, 0)))
+        sel_.anim_playing = !sel_.anim_playing;
     ImGui::SameLine();
-    if (ImGui::Button(L("Import glTF / GLB...", "匯入 glTF / GLB...")))
-        openDialog(DialogPurpose::ImportGltf, false, false, "glTF", "gltf;glb");
-    ImGui::TextDisabled("%s", L("Keep the part names: weapons, effects and animations find parts by name. Animations (.agl) "
-                                "stay as they are.",
-                                "請保留部位名稱：武器、特效和動畫都靠名稱找部位。動畫（.agl）維持原樣。"));
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::SliderInt("##frame", &frame, 0, int(frames) - 1, L("frame %d", "第 %d 格"))) {
+        sel_.anim_playing = false;
+        sel_.anim_time = float(frame) / fps;
+    }
+    ImGui::Text(L("%u frames, %.0f per second, %.2f s", "%u 格，每秒 %.0f 格，%.2f 秒"), frames, double(fps),
+                double(sel_.anim.seconds()));
+    for (const std::string& p : sel_.anim_missing)
+        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), L("The model has no part %s, which this animation moves.",
+                                                       "模型沒有這個動畫會動的部位 %s。"), p.c_str());
+    if (!sel_.model.nodes.empty())
+        preview_.setPose(poseAt(sel_.model, sel_.anim, uint32_t(frame)));
+}
+
+void App::drawAnimPanel()
+{
+    if (sel_.model.nodes.empty()) {
+        ImGui::TextWrapped("%s", L("The model this animation moves was not found.", "找不到這個動畫對應的模型。"));
+        return;
+    }
+    ImGui::Text("%s %s", L("Moves the model", "對應的模型："), sel_.anim_model.c_str());
+    drawAnimControls();
+    drawPreview(0.7f);
+    if (sel_.anim.frames() && ImGui::Button(L("Export with the model...", "連同模型匯出...")))
+        openDialog(DialogPurpose::ExportAnim, true, false, "glTF / FBX", "glb;gltf;fbx", stem(sel_.path) + ".glb");
+    ImGui::SameLine();
+    std::vector<std::string> readable;
+    for (const ModelFormat& f : modelImportFormats())
+        if (f.hierarchy)
+            readable.push_back(f.ext);
+    if (ImGui::Button(L("Import animation...", "匯入動畫...")))
+        openDialog(DialogPurpose::ImportAnim, false, false, L("Animated models", "有動畫的模型"),
+                   extensionPatterns(readable).c_str());
+    ImGui::TextWrapped("%s", L("Animate the parts in Blender at 30 frames per second, keep their names, export the file and "
+                               "import it here. Footsteps and other timed events use frame numbers, so keep the length.",
+                               "在 Blender 用每秒 30 格製作部位的動畫，保留部位名稱，匯出後在這裡匯入。"
+                               "腳步聲等事件是依格數觸發，請保持原本的長度。"));
+}
+
+// The model being imported: parts, options and what is wrong with it.
+void App::drawModelImport()
+{
+    const GltfImport& r = import_.result;
+    ImGui::Text("%s %s", L("Importing", "正在匯入"), baseName(import_.file).c_str());
+    bool changed = false;
+    ModelImportOptions& o = import_.options;
+    if (import_.has_original) {
+        changed |= ImGui::Checkbox(L("Fit to the original's size and place", "縮放並移到原模型的大小和位置"), &o.fit);
+        ImGui::SameLine();
+        if (ImGui::Button(L("Turn 90 degrees", "轉 90 度"))) {
+            o.turn = (o.turn + 90) % 360;
+            changed = true;
+        }
+        ImGui::SameLine();
+        ImGui::Text("%d", o.turn);
+        changed |= ImGui::Checkbox(L("Fill in missing parts", "補上缺少的部位"), &o.fill_missing);
+        ImGui::SameLine();
+        changed |= ImGui::Checkbox(L("Turn around the original's joints", "沿用原模型的轉動點"), &o.original_centres);
+    }
+    if (game_ok_ && import_.has_original)
+        ImGui::Checkbox(L("Also replace the far-away and shadow models", "遠景和陰影模型也一起替換"), &import_.variants);
+    if (ImGui::Button(L("Import into the mod", "匯入到 Mod")) && r.errors.empty())
+        return finishModelImport();
+    ImGui::SameLine();
+    if (ImGui::Button(L("Cancel", "取消")))
+        return reloadSelection();
+    for (const std::string& e : r.errors)
+        ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "%s", e.c_str());
+    ImGui::PushTextWrapPos(0);
+    for (const std::string& w : r.warnings)
+        ImGui::TextColored(ImVec4(1, 0.8f, 0.3f, 1), "%s", w.c_str());
+    ImGui::PopTextWrapPos();
+    drawPreview(0.4f);
+    if (import_.has_original &&
+        ImGui::BeginTable("match", 3, ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg,
+                          ImVec2(0, std::max(ImGui::GetContentRegionAvail().y, 12 * ImGui::GetFrameHeightWithSpacing())))) {
+        ImGui::TableSetupColumn(L("Original part", "原模型的部位"));
+        ImGui::TableSetupColumn(L("Used for", "用途"));
+        ImGui::TableSetupColumn(L("Part of the file", "檔案裡的部位"));
+        ImGui::TableHeadersRow();
+        for (size_t i = 0; i < r.parts.size(); ++i) {
+            const PartMatch p = r.parts[i];
+            ImGui::PushID(int(i));
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(p.original.empty() ? L("(new part)", "（新部位）") : p.original.c_str());
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted(roleLabel(p.role));
+            ImGui::TableNextColumn();
+            if (p.original.empty()) {
+                ImGui::TextUnformatted(p.file.c_str());
+            } else {
+                if (p.how == "missing")
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.4f, 0.4f, 1));
+                ImGui::SetNextItemWidth(-1);
+                const std::string shown = p.how == "filled"    ? L("(filled in)", "（自動補上）")
+                                          : p.file.empty()     ? L("(missing)", "（缺少）")
+                                          : p.how == "similar name" ? p.file + L("  (guessed)", "（推測）")
+                                                                    : p.file;
+                if (ImGui::BeginCombo("##file", shown.c_str())) {
+                    for (const std::string& f : r.file_parts)
+                        if (ImGui::Selectable(f.c_str(), f == p.file)) {
+                            for (auto it = o.part_map.begin(); it != o.part_map.end();)
+                                it = it->second == p.original ? o.part_map.erase(it) : std::next(it);
+                            if (!p.file.empty() && p.file != f)
+                                o.part_map[p.file] = "-";
+                            o.part_map[f] = p.original;
+                            changed = true;
+                        }
+                    ImGui::EndCombo();
+                }
+                if (p.how == "missing")
+                    ImGui::PopStyleColor();
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    if (changed)
+        rerunModelImport();
+}
+
+void App::drawModelPanel()
+{
+    if (!import_.file.empty())
+        return drawModelImport();
+    if (!sel_.model_error.empty()) {
+        ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "%s", sel_.model_error.c_str());
+        return;
+    }
+    const TglModel& m = sel_.model;
+    ImGui::Text(L("%zu parts, %zu triangles, %zu textures", "%zu 個部位、%zu 個三角形、%zu 張貼圖"), m.nodes.size(),
+                m.triangleCount(), m.textures.size());
+    if (!sel_.model_anims.empty()) {
+        ImGui::SetNextItemWidth(-1);
+        std::string chosen;
+        bool pick = false;
+        if (ImGui::BeginCombo("##anim", sel_.anim_path.empty() ? L("Play an animation...", "播放動畫...")
+                                                               : stem(sel_.anim_path).c_str())) {
+            if (ImGui::Selectable(L("(none)", "（無）")))
+                pick = true;
+            for (const std::string& a : sel_.model_anims)
+                if (ImGui::Selectable(stem(a).c_str(), a == sel_.anim_path)) {
+                    chosen = a;
+                    pick = true;
+                }
+            ImGui::EndCombo();
+        }
+        if (pick)
+            playAnim(chosen);
+        drawAnimControls();
+    }
+    drawPreview(0.6f);
+    const std::vector<ModelFormat> formats = modelExportFormats();
+    model_format_ = std::min(model_format_, int(formats.size()) - 1);
+    ImGui::SetNextItemWidth(170);
+    if (ImGui::BeginCombo("##format", formats[size_t(model_format_)].name.c_str())) {
+        for (size_t i = 0; i < formats.size(); ++i)
+            if (ImGui::Selectable(formats[i].name.c_str(), int(i) == model_format_))
+                model_format_ = int(i);
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(L("Export...", "匯出..."))) {
+        const ModelFormat& f = formats[size_t(model_format_)];
+        openDialog(DialogPurpose::ExportModel, true, false, f.name.c_str(), f.ext.c_str() + 1, stem(sel_.path) + f.ext);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button(L("Import model...", "匯入模型..."))) {
+        std::vector<std::string> readable;
+        for (const ModelFormat& f : modelImportFormats())
+            readable.push_back(f.ext);
+        openDialog(DialogPurpose::ImportModel, false, false, L("Models", "模型"), extensionPatterns(readable).c_str());
+    }
+    ImGui::PushTextWrapPos(0);
+    ImGui::TextDisabled("%s", L("Weapons, effects and animations find parts by name; when names differ, the import asks "
+                                "which part is which.",
+                                "武器、特效和動畫都靠名稱找部位；名稱不同時，匯入時會讓你選擇對應的部位。"));
+    ImGui::PopTextWrapPos();
     if (ImGui::BeginTable("nodes", 3, ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg, ImVec2(0, -1))) {
         ImGui::TableSetupColumn(L("Part", "部位"));
         ImGui::TableSetupColumn(L("Parent", "上層"));
@@ -1897,9 +2262,7 @@ void App::drawInspector()
     else if (sel_.kind == AssetKind::Text || sel_.kind == AssetKind::Script || sel_.kind == AssetKind::Mission)
         drawTextPanel();
     else if (ext == ".agl")
-        ImGui::TextWrapped("%s", L("Animations (.agl) are kept as they are; a changed model must keep the part names "
-                                   "they move.",
-                                   "動畫（.agl）維持原樣；修改模型時要保留動畫會用到的部位名稱。"));
+        drawAnimPanel();
     else
         ImGui::TextUnformatted(L("No preview for this kind of file.", "這種檔案沒有預覽。"));
     ImGui::EndChild();

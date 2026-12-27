@@ -18,7 +18,8 @@
 | 任務與地圖（新增任務後可用 `-mission <名稱>` 直接啟動） | `data/missions/`、`data/terrain/` |
 | 遊戲邏輯與 AI（ABL 腳本） | `data/missions/*.abl`、`data/missions/warriors/` 等 |
 | 介面版面與圖片 | `data/art/*.fit`、`*.tga` |
-| 3D 模型（機甲、載具、建築；匯出成 glTF 在 Blender 等軟體修改，見[製作工具](modding-tools.md#用外部軟體修改)） | `data/tgl/*.tgl` |
+| 3D 模型（機甲、載具、建築；匯出成 glTF、FBX、OBJ 或 Collada 在 Blender 等軟體修改，見[製作工具](modding-tools.md#用外部軟體修改)） | `data/tgl/*.tgl` |
+| 模型的動作（走、跑、倒下、開門、砲塔；見[製作工具](modding-tools.md#動畫)） | `data/tgl/*.agl` |
 | 武器特效：特效貼圖、雷射光束的顏色和粗細、武器用哪個特效（特效本身 `data/effects/mc2.fx` 目前沒有工具） | `data/tgl/128/fx*.tga`、`data/objects/object2.pak`、`data/objects/effects.csv` |
 | 音效、串流音樂與語音 | `data/sound/` |
 | 字型（`.glyph` 字距表＋`.bmp` 字圖，兩個一起換） | `assets/graphics/`；繁中字型在 `localization/zh-TW/fonts/` |
