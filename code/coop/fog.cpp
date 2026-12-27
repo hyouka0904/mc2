@@ -26,6 +26,9 @@ namespace {
 const int kTeams = 8;
 const float kMarkEvery = 0.5f;      // game seconds between markings
 const float kMinRadius = 640.0f;    // world units: 5 vertices, a unit without sensors
+// added per world unit of sensor range, so each sensor sees clearly further:
+// standard (1) 5 vertices, extended (400) 8, advanced (550) 10, cyclops (800) 12
+const float kSensorScale = 1.2f;
 const float kMaxRadius = 3200.0f;
 const int kRefreshRows = 2;         // unchanged rows resent per team each round
 const int kMaxMessagesPerRound = 8;
@@ -71,9 +74,9 @@ float SightRadius (MoverPtr m) {
 	float r = kMinRadius;
 	SensorSystem* s = m->getSensorSystem();
 	if (s) {
-		const float range = s->getEffectiveRange();
-		if (range > r)
-			r = range;
+		const float range = s->getEffectiveRange();  // ECM jamming lowers it
+		if (range > 0.0f)
+			r += range * kSensorScale;
 	}
 	return (r > kMaxRadius) ? kMaxRadius : r;
 }

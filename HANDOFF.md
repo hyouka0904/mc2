@@ -87,7 +87,12 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - 測試前要把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 要改名成 `libmc2res.so`，遊戲載入的是這個名字），否則會跑到舊版本，或出現 missing string res。
 - ASan＋UBSan：見 `doc/dev/testing.zh-TW.md`「記憶體與未定義行為檢查」（Debug、`-fno-sanitize-recover`，執行加 `ASAN_OPTIONS=detect_leaks=0`；同時跑太多聯機情境會記憶體不足，一次 3 個）。
 
-## 最近一次結果（2026-12-25，找 bug）
+## 最近一次結果（2026-12-27，迷霧視野看感測器）
+
+- 使用者要求不同感測器開圖範圍明顯不同：視野半徑改為 640＋感測器範圍×1.2（標準 5 格、擴充 8、進階 10、獨眼 12 格頂點）。偵查目標 24% 沒動（是用原本半徑調的，好感測器會比較容易達成）。實機項目加在 VERIFY B11。
+- ctest 44/44；e2e 45/45 綠。
+
+## 之前的結果（2026-12-25，找 bug）
 
 - 修掉：零件表未知形式的列 form 未初始化（UBSan，闖關武器分類讀到）；補給箱滿時整排移位（所有箱子重新公告）；任務教學卡在別的模式／跳過教學後仍出現；房間重開時隊友配裝視窗沒關；護送車隊擠在一起，油罐車爆炸（半徑 200）一秒內連帶炸光整隊（gen-bot-escort 偶發失敗的原因，間距改 300 兩列）；測試 bot 也會打讓車隊停下的敵人（800 內）。
 - ASan＋UBSan 全部 e2e（修正後重跑失敗組全過；shots-gpu 的 mc2_05 差 0.5% 是 Debug 版畫面差異）；護送雙人連跑 30 次全過；ctest 44/44；e2e 45/45 綠。
