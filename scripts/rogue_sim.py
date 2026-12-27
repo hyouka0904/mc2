@@ -8,7 +8,7 @@ the runs got, the win rate of each level, the wall time per level and the
 players' C-Bills after each level. A run stops at the first level it
 loses, or where the bot test reports a problem (<out>/<seed>.txt says
 which). The numbers are a guide for tuning data/coop/*.csv and rogue.fit
-(balance table: doc/roadmap/m6.md R9), not a test: the bot plays one fixed way
+(balance table: doc/en/roadmap/m6.md R9), not a test: the bot plays one fixed way
 (4 of the shop's top 'Mech, attack-move to each objective).
 
   timeout 7200 python3 scripts/rogue_sim.py game --mode assault --runs 4 --out sim

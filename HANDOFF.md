@@ -1,6 +1,6 @@
 # 交接資訊（HANDOFF）
 
-> 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/code-map.md)，計畫看 [ROADMAP](doc/ROADMAP_MULTIPLAYER_ZH.md)（各里程碑在 `doc/roadmap/`），新需求看 [BACKLOG](doc/BACKLOG_ZH.md)。
+> 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/zh-TW/code-map.md)，計畫看 [ROADMAP](doc/zh-TW/roadmap.md)（各里程碑在 `doc/zh-TW/roadmap/`），新需求看 [BACKLOG](doc/zh-TW/backlog.md)。
 > 最後更新：2026-12-27
 
 ## 任務目標
@@ -19,21 +19,21 @@
 
 ## 待使用者實機確認
 
-全部在 [doc/VERIFY_ZH.md](doc/VERIFY_ZH.md)（A 組一台電腦約 20 分鐘、B 組兩台約 40 分鐘、C 組選測），回報寫編號即可。開發不等回報。
+全部在 [doc/zh-TW/verify.md](doc/zh-TW/verify.md)（A 組一台電腦約 20 分鐘、B 組兩台約 40 分鐘、C 組選測），回報寫編號即可。開發不等回報。
 
 ## 未完成事項
 
 - U4 minisign 簽章：需要使用者建立 secret `MINISIGN_KEY`，不急。
 - BACKLOG 待挑：F16 模型、貼圖支援更多外部工具（FBX、OBJ、DAE…，部位對應、動畫）；F17 武器特效匯出編輯（`mc2.fx` 拆解、序列幀匯入、單一特效覆蓋）。待確認項目已照建議定案。
-- M8 A0 細項（畫面內插等）見 `doc/roadmap/m8.md`。
+- M8 A0 細項（畫面內插等）見 `doc/zh-TW/roadmap/m8.md`。
 
 ## 工作規則（使用者指定，補充 CLAUDE.md）
 
 - 工作分支 `claude/admiring-maxwell-3xhqba`。推 `dev` 要先問（使用者說「要」才合併並發測試版，README 連結更新也一樣）。不碰 master 和 tag，不開 PR。
 - 原版行為優先；確認是 bug 才改。
-- 新功能先寫進 `doc/BACKLOG_ZH.md`，使用者指定後才做；修 bug、改既有功能照常處理。
+- 新功能先寫進 `doc/zh-TW/backlog.md`，使用者指定後才做；修 bug、改既有功能照常處理。
 - HANDOFF 跟該階段的改動放在同一個 commit，不單獨發 commit。
-- 文件分流：玩家說明書在 `doc/manual/`（每個模式一份），開發說明一個主題一頁（索引 `doc/DEVELOPMENT*.md`），Mod 說明分 `modding*.md`（格式、使用）和 `modding-tools*.md`（工具、外部軟體流程）。中英兩版一起改。
+- 文件分語言資料夾：`doc/en/` 和 `doc/zh-TW/` 檔案一樣只是語言不同（2026-12-27），中英兩版一起改；只有 `doc/RELEASE_NOTES.md` 留在 doc 根目錄（中英合一，release workflow 讀它）。每個資料夾裡：玩家說明書 `manual/`（每個模式一份），開發說明一個主題一頁（索引 `DEVELOPMENT.md`、`dev/`），Mod 說明分 `modding.md`（格式、使用）和 `modding-tools.md`（工具、外部軟體流程），路線圖 `roadmap.md`＋`roadmap/`。
 
 ## 重要決策
 
@@ -58,16 +58,15 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 - 測試前把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 改名 `libmc2res.so`）。
 - 容器重開後要重裝 glslang-tools、spirv-tools、spirv-cross、mesa-vulkan-drivers、libegl1、fonts-noto-cjk，否則 gpu 組和 zh-TW 組會失敗。
-- ASan＋UBSan 見 `doc/dev/testing.zh-TW.md`「記憶體與未定義行為檢查」（一次最多 3 個聯機情境）。
-- Blender 無介面測試：scratchpad 的 venv 裝 `pip install bpy` 即可（流程見 `doc/modding-tools.zh-TW.md`「用外部軟體修改」）。
+- ASan＋UBSan 見 `doc/zh-TW/dev/testing.md`「記憶體與未定義行為檢查」（一次最多 3 個聯機情境）。
+- Blender 無介面測試：scratchpad 的 venv 裝 `pip install bpy` 即可（流程見 `doc/zh-TW/modding-tools.md`「用外部軟體修改」）。
 
 ## 最近一次結果（2026-12-27）
 
-- 實測 Mod 流程：Bushwacker 匯出 → Blender 5.3.1 放大部位、染色 → 匯回 → 遊戲裡改變；特效貼圖改綠、雷射光束改綠變粗，bot 攻擊機庫逐格比對看得到差異。repo 沒改程式。
-- 整理文件：新增玩家說明書（護送／回收／偵查、闖關、雙人對戰），README 模式表和功能清單更新；開發說明拆出命令列參數、實際執行遊戲的測試、Bot 與重播、新聯機模式四頁；Mod 說明拆出製作工具頁並寫入外部軟體流程。連結檢查 0 錯誤；ctest `env_vars` 通過。
-- 之前：迷霧視野看感測器，ctest 44/44、e2e 45/45 綠。
+- 文件分語言資料夾 `doc/en/`、`doc/zh-TW/`：原本只有中文的按鍵表、驗證清單、新功能清單、語言包說明、功能索引、路線圖和全部里程碑都翻成英文；所有連結、程式註解、mod.ini、Mod Studio 的說明網址改到新路徑（範例 Mod 的 golden 包重產）。連結檢查 0 錯誤；ctest 44/44。
+- 之前：實測 Blender 改模型、特效貼圖與雷射光束都能換進遊戲；e2e 45/45 綠（cc397e9）。
 
 ## 下一步
 
-1. 等使用者挑 F16／F17 或其他工作，或同意合併 dev。
+1. 開發 F16（更多模型、貼圖格式）和 F17（特效拆解、覆蓋、序列幀），做完找 bug，併入 dev 發測試版（使用者已同意，2026-12-27）。
 2. 使用者回報驗證清單的結果時優先修。

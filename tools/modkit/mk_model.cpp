@@ -545,7 +545,7 @@ bool exportGltf(const TglModel& model, const std::string& out_dir, const std::st
     }
     Json ex = Json::object(), mc2 = Json::object();
     mc2.set("format", "tgl");
-    mc2.set("note", "Exported for modding. Keep node names; see doc/modding.md.");
+    mc2.set("note", "Exported for modding. Keep node names; see doc/en/modding.md.");
     ex.set("mc2", mc2);
     root.set("extras", ex);
     return writeText(joinPath(out_dir, name + ".gltf"), root.dump(true) + "\n", error);

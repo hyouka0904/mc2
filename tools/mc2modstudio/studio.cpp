@@ -956,8 +956,8 @@ void App::drawMenu()
     }
     if (ImGui::BeginMenu(L("Help", "說明"))) {
         if (ImGui::MenuItem(L("Modding guide (web)", "Mod 製作說明（網頁）")))
-            SDL_OpenURL(g_zh ? "https://github.com/hyouka0904/mc2/blob/master/doc/modding.zh-TW.md"
-                             : "https://github.com/hyouka0904/mc2/blob/master/doc/modding.md");
+            SDL_OpenURL(g_zh ? "https://github.com/hyouka0904/mc2/blob/master/doc/zh-TW/modding.md"
+                             : "https://github.com/hyouka0904/mc2/blob/master/doc/en/modding.md");
         if (ImGui::MenuItem(L("Check for updates now", "立即檢查更新"))) {
             gos_update::Config cfg;
             cfg.currentVersion = MC2_VERSION;

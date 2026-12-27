@@ -9,14 +9,15 @@ MechCommander 2 source port: original game code on a reimplemented GameOS layer 
 - Reply to the user in Traditional Chinese.
 - Always run the game under `timeout` (it can hang; test scripts have their own timeouts).
 - Do not work on DXIL (D3D12 shaders) without the user's go-ahead.
-- `HANDOFF.md` is the running handoff: task goal, done, awaiting real-machine tests, open items, decisions, test commands and latest results, next step. Update it after each important stage, not only at the end, and always inside the commit of that stage's work: never a HANDOFF-only commit. Keep it short; change details belong in commits, design notes in `doc/code-map.md`.
+- `HANDOFF.md` is the running handoff: task goal, done, awaiting real-machine tests, open items, decisions, test commands and latest results, next step. Update it after each important stage, not only at the end, and always inside the commit of that stage's work: never a HANDOFF-only commit. Keep it short; change details belong in commits, design notes in the code map `doc/<lang>/code-map.md`.
 - Push only to the assigned `claude/...` branch. Merging into `dev` needs the user's OK each time; never push `master` or tags; no PR unless asked.
 - Prefer the original game's behaviour unless something is a confirmed bug.
-- When the user reports a **new feature** (not a bug and not a change to an existing feature), do not implement it in the same pass. Write it as a deliverable task in `doc/BACKLOG_ZH.md` (format there) and wait until the user picks it. Delete a task from the file once done; put its F number in the commit subject. Bugs and changes are fixed as usual; ask when unsure which it is.
-- `doc/KEYS_ZH.md` is the key table (keyboard, mouse, gamepad, debug keys). Update it in the same commit whenever a key binding changes.
+- When the user reports a **new feature** (not a bug and not a change to an existing feature), do not implement it in the same pass. Write it as a deliverable task in the backlog `doc/<lang>/backlog.md` (format there) and wait until the user picks it. Delete a task from the file once done; put its F number in the commit subject. Bugs and changes are fixed as usual; ask when unsure which it is.
+- `doc/<lang>/keys.md` is the key table (keyboard, mouse, gamepad, debug keys). Update it in the same commit whenever a key binding changes.
 - After a test pre-release is published (Release workflow run by hand), update the test-version download link at the top of `README.md` and `README.zh-TW.md` to the new tag without being asked. Do it only once the release exists.
-- Roadmap work does not wait for real-machine reports (user's decision, 2026-12-18): finish a milestone with all automated tests green, add what needs a real machine to `doc/VERIFY_ZH.md` (grouped so one session checks many items), and go on in the order of the roadmap's "驗證策略與順序". Reported problems come first.
-- Save tokens: read only the `doc/dev/*.md` page you need (index: `doc/DEVELOPMENT.md`) and the roadmap by section (`grep -n '^#' <file>`, then read the range), not whole.
+- Roadmap work does not wait for real-machine reports (user's decision, 2026-12-18): finish a milestone with all automated tests green, add what needs a real machine to `doc/<lang>/verify.md` (grouped so one session checks many items), and go on in the order of the roadmap's "Verification strategy and order". Reported problems come first.
+- Docs: `doc/en/` and `doc/zh-TW/` hold the same files in English and Traditional Chinese (`<lang>` below is either). Change both languages in the same commit (user's decision, 2026-12-27). `doc/RELEASE_NOTES.md` stays bilingual in one file (the release workflow reads it).
+- Save tokens: read only the `doc/en/dev/*.md` page you need (index: `doc/en/DEVELOPMENT.md`) and the roadmap by section (`grep -n '^#' <file>`, then read the range), not whole.
 
 ## Build and test
 
@@ -33,11 +34,11 @@ timeout 900 python3 scripts/run_net_test.py game [--scenario logistics|version|a
 - Copy a fresh `build/mc2` and `build/out/res/libmc2res_64.so` into the game directory before end-to-end tests; on Linux the library must be named `libmc2res.so` there (the game loads that name).
 - `MC2_NO_DIALOGS=1` turns dialogs into stderr; `MC2_USER_DIR` gives a fresh user folder. Every `MC2_*` variable is listed in `GameOS/include/gos_env.h` and read with `gos_Env(GosEnv::NAME)`; ctest `env_vars` enforces it. Flow tests fail on `STOP`, `FATAL`, `ASSERT`, `MSGBOX`, `Segmentation` and translated file names (`scripts/log_checks.py`) in the log. Release builds have no `SPEW`; use `fprintf(stderr, ...)` for messages tests check.
 - Unit tests use `tests/framework/mc2test.h` and `mc2_add_unit_test(...)`. Debug builds define `_ARMOR`.
-- Build options, CI and packaging: `doc/dev/building.md`, `doc/dev/testing.md` (tests, CI), `doc/dev/releases.md` (packages); command-line and deterministic-mode options: `doc/dev/cmdline.md`; bots and replays: `doc/dev/bot.md`; new LAN modes and maps: `doc/dev/modes.md`.
+- Build options, CI and packaging: `doc/en/dev/building.md`, `doc/en/dev/testing.md` (tests, CI), `doc/en/dev/releases.md` (packages); command-line and deterministic-mode options: `doc/en/dev/cmdline.md`; bots and replays: `doc/en/dev/bot.md`; new LAN modes and maps: `doc/en/dev/modes.md`.
 
 ## Architecture
 
-`code/` game logic (entry `mechcmd2.cpp`) → `gui/`, `mclib/` (engine, `mlr/`, `gosfx/`, `stuff/`) → `GameOS/` (SDL3 platform layer; `render/gl/` is the only place OpenGL calls are allowed; `net/gos_net.h` is the only ENet user; `update/`, `mods/`). Feature → file map: `doc/code-map.md`.
+`code/` game logic (entry `mechcmd2.cpp`) → `gui/`, `mclib/` (engine, `mlr/`, `gosfx/`, `stuff/`) → `GameOS/` (SDL3 platform layer; `render/gl/` is the only place OpenGL calls are allowed; `net/gos_net.h` is the only ENet user; `update/`, `mods/`). Feature → file map: `doc/en/code-map.md`.
 
 - **Files**: loose files in the game directory win over `.fst` archives. Settings and saves go to `SDL_GetPrefPath`.
 - **Shaders**: GLSL in `shaders/`, cross-compiled at build time for SDL3 GPU. `PerDraw` must match its C++ struct (`shader_spirv` test).

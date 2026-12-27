@@ -1,7 +1,7 @@
 FITini
 
 // Roguelike runs (ROADMAP M6, code/coop/run.h). Change a number and restart
-// the game: no rebuild. doc/roadmap/m6.md explains each value.
+// the game: no rebuild. doc/en/roadmap/m6.md explains each value.
 //
 //   Levels           levels in a run
 //   BossEvery        every n-th level is made two difficulty steps harder

@@ -497,7 +497,7 @@ bool GpuDevice::init()
     const bool debug = gos_Env(GosEnv::GPU_DEBUG) != nullptr;
     if (!loadManifest("shaders/compiled")) {
         fprintf(stderr, "SDL3 GPU: shaders/compiled/shaders.txt is missing: build the project with "
-                        "glslangValidator and spirv-val installed (see doc/dev/building.md)\n");
+                        "glslangValidator and spirv-val installed (see doc/en/dev/building.md)\n");
         return false;
     }
     // Ask only for the shader formats that were shipped. Offering DXIL

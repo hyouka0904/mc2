@@ -13,6 +13,6 @@ A sample mod that ships with the game, off by default. Each file in `content/` i
 | 5 | Packet file / 封包 | `content/data/sound/support.pak` | [05-pak.md](05-pak.md) |
 | 6 | Font / 字型 | `content/assets/graphics/agencyfb17.bmp`, `.glyph` | [06-font.md](06-font.md) |
 
-Files under `content/` replace the game file with the same path (case does not matter). `mod.ini` names the mod; `enabled = false` keeps it off until the player turns it on. The full rules are in `doc/modding.md` of the source (Traditional Chinese: `doc/modding.zh-TW.md`). `scripts/make_starter_kit.py` makes files 1, 3, 4, 5 and 6 from the original game files.
+Files under `content/` replace the game file with the same path (case does not matter). `mod.ini` names the mod; `enabled = false` keeps it off until the player turns it on. The full rules are in `doc/en/modding.md` of the source (Traditional Chinese: `doc/zh-TW/modding.md`). `scripts/make_starter_kit.py` makes files 1, 3, 4, 5 and 6 from the original game files.
 
-`content/` 底下的檔案會取代遊戲裡相同路徑的檔案（不分大小寫）。`mod.ini` 寫 Mod 的名稱；`enabled = false` 讓它在玩家勾選前不啟用。完整規則在原始碼的 `doc/modding.zh-TW.md`。第 1、3、4、5、6 個檔案由 `scripts/make_starter_kit.py` 從原版遊戲檔產生。
+`content/` 底下的檔案會取代遊戲裡相同路徑的檔案（不分大小寫）。`mod.ini` 寫 Mod 的名稱；`enabled = false` 讓它在玩家勾選前不啟用。完整規則在原始碼的 `doc/zh-TW/modding.md`。第 1、3、4、5、6 個檔案由 `scripts/make_starter_kit.py` 從原版遊戲檔產生。

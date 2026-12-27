@@ -1,7 +1,7 @@
 FITini
 
 // Two-player versus (ROADMAP M7, code/coop/versus.h). Change a number and
-// restart the game: no rebuild. doc/roadmap/m7.md explains each value.
+// restart the game: no rebuild. doc/en/roadmap/m7.md explains each value.
 //
 //   CaptureSeconds  seconds one side alone needs inside a point to take it
 //   DrainPercent    an empty point's capture bar drains at this share of the capture speed

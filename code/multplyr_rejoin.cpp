@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // F14: a player who lost the connection to the host comes back to the
-// running mission (doc/dev/multiplayer.md, "Coming back").
+// running mission (doc/en/dev/multiplayer.md, "Coming back").
 //
 // The host keeps the player's slot (playerInfo leftSession, its AI drives
 // their units) and the token it gave them at join. A join request with that

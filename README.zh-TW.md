@@ -36,13 +36,13 @@
 - 單人戰役、單人任務、存讀檔、機甲整備都能正常遊玩。
 - **區網聯機**：2–8 台電腦在同一區網對戰，Windows、macOS、Linux 可以互連。
 - 支援 Mod 與 Modpack。
-- **手把**：插上手把就能玩（支援熱插拔）。左搖桿移動游標、右搖桿捲動地圖、LT/RT 縮放、A/B 是滑鼠左右鍵、按住 X 攻擊、按住 Y 跑步、按住 LB 加選、RB 選取畫面上全部單位、十字鍵上下左右是護衛／跳躍／強制開火／原地開火、Start 開選單、Back 暫停。開關和游標速度在選項 > 快捷鍵。所有按鍵見[按鍵表](doc/KEYS_ZH.md)。
+- **手把**：插上手把就能玩（支援熱插拔）。左搖桿移動游標、右搖桿捲動地圖、LT/RT 縮放、A/B 是滑鼠左右鍵、按住 X 攻擊、按住 Y 跑步、按住 LB 加選、RB 選取畫面上全部單位、十字鍵上下左右是護衛／跳躍／強制開火／原地開火、Start 開選單、Back 暫停。開關和游標速度在選項 > 快捷鍵。所有按鍵見[按鍵表](doc/zh-TW/keys.md)。
 - **繁體中文介面**：介面、任務簡報、百科全書都已翻譯（選項 > 遊戲玩法 > 語言，重新啟動後生效）。聯機的聊天和名稱可以用輸入法打中文。
 - **新的聯機模式**（沒特別寫就是 1–4 人）：合作攻堅；生成地圖上的合作護送、回收、偵查；連打 10 關的闖關（突擊或防守）；雙人對戰（佔領或殲滅，也能一個人對 AI 小隊）。另有戰爭迷霧、補給箱、任務中的教學提示卡，掉線後可以重新連回進行中的任務。
 
-**[開發說明（建置、架構、測試、發佈）→](doc/DEVELOPMENT.zh-TW.md)**
+**[開發說明（建置、架構、測試、發佈）→](doc/zh-TW/DEVELOPMENT.md)**
 
-[功能與檔案索引](doc/code-map.md)
+[功能與檔案索引](doc/zh-TW/code-map.md)
 
 ---
 
@@ -52,18 +52,18 @@
 
 | 模式 | 說明書 | 狀態 |
 |---|---|---|
-| 區網對戰（原版多人模式） | **[區網對戰說明書](doc/manual/lan-skirmish.zh-TW.md)** | 可以玩 |
-| 合作攻堅（1–4 人，地圖「卡佛五號：礦業基地」）；所有合作模式共通的規則 | **[合作任務說明書](doc/manual/coop.zh-TW.md)** | 可以玩，等待實機測試 |
-| 合作護送、回收、偵查（生成地圖、戰爭迷霧） | **[護送、回收、偵查說明書](doc/manual/coop-missions.zh-TW.md)** | 可以玩，等待實機測試 |
-| 闖關突擊／防守（10 關） | **[闖關說明書](doc/manual/roguelike.zh-TW.md)** | 可以玩，等待實機測試 |
-| 雙人對戰（佔領、殲滅） | **[雙人對戰說明書](doc/manual/versus.zh-TW.md)** | 可以玩，等待實機測試 |
+| 區網對戰（原版多人模式） | **[區網對戰說明書](doc/zh-TW/manual/lan-skirmish.md)** | 可以玩 |
+| 合作攻堅（1–4 人，地圖「卡佛五號：礦業基地」）；所有合作模式共通的規則 | **[合作任務說明書](doc/zh-TW/manual/coop.md)** | 可以玩，等待實機測試 |
+| 合作護送、回收、偵查（生成地圖、戰爭迷霧） | **[護送、回收、偵查說明書](doc/zh-TW/manual/coop-missions.md)** | 可以玩，等待實機測試 |
+| 闖關突擊／防守（10 關） | **[闖關說明書](doc/zh-TW/manual/roguelike.md)** | 可以玩，等待實機測試 |
+| 雙人對戰（佔領、殲滅） | **[雙人對戰說明書](doc/zh-TW/manual/versus.md)** | 可以玩，等待實機測試 |
 
 ---
 
 ## 其他
 
-- [Mod / Modding / Modpack](doc/modding.zh-TW.md)：用 Mod 修改遊戲資料，視覺化製作工具 Mod Studio（貼圖、模型、字型、音效、著色器轉換）和命令列工具 `mc2mod`。
-- [聯機模式與中文補丁的工作清單](doc/ROADMAP_MULTIPLAYER_ZH.md)（只有中文）。
+- [Mod / Modding / Modpack](doc/zh-TW/modding.md)：用 Mod 修改遊戲資料，視覺化製作工具 Mod Studio（貼圖、模型、字型、音效、著色器轉換）和命令列工具 `mc2mod`。
+- [聯機模式與中文補丁的工作清單](doc/zh-TW/roadmap.md)。
 - [原作者網站](https://alariq.github.io/mc2-website/)。
 
 ### 與原專案的差異
@@ -77,7 +77,7 @@
 - **Bot 與機器學習**：固定步長模擬、本機 bot 協定與 Python 套件 `mc2gym`、無畫面執行、決定性雜湊與重播。
 - **測試**：單元測試、無畫面的任務冒煙測試、固定步長的截圖比對測試、UI 流程測試、網路測試、效能量測腳本，以及 Linux / Windows / macOS 三平台 CI。
 - **功能**：Mod / Modpack 系統、`mc2mod` 工具與 Mod Studio；自動更新（測試版頻道、區塊下載）；手把；繁體中文語言包與輸入法；多人模式可用的機甲設計；3D 音效 API；記憶體配置追蹤。
-- **修正與整理**：能以 GCC 13 建置；編譯警告 643 → 0；A* 尋路錯誤與開放清單效能；RLE TGA 解碼；快速存讀檔、選項畫面、暫停選單；macOS 上 `#pragma pack(4)` 造成的結構排列錯誤；以 AddressSanitizer + UBSan 找到的記憶體錯誤與未定義行為；音效改以裝置取樣率混音並加上限幅器。細節見[開發說明](doc/DEVELOPMENT.zh-TW.md)。
+- **修正與整理**：能以 GCC 13 建置；編譯警告 643 → 0；A* 尋路錯誤與開放清單效能；RLE TGA 解碼；快速存讀檔、選項畫面、暫停選單；macOS 上 `#pragma pack(4)` 造成的結構排列錯誤；以 AddressSanitizer + UBSan 找到的記憶體錯誤與未定義行為；音效改以裝置取樣率混音並加上限幅器。細節見[開發說明](doc/zh-TW/DEVELOPMENT.md)。
 
 #### 來自原作者的修正
 下列修正出自原作者在本 fork 分出之後的上游修改，由本 fork 移植（括號內為原專案的 commit）：
@@ -93,7 +93,7 @@
 
 #### 原專案有、本 fork 沒有
 - 硬體 T&L 繪圖路徑：本 fork 的 SDL3 GPU 後端採用不同做法，不適用。
-- Windows 預編譯第三方套件與建置教學：本 fork 改用 vcpkg，見[在 Windows 上建置](doc/dev/building.zh-TW.md#在-windows-上建置)。
+- Windows 預編譯第三方套件與建置教學：本 fork 改用 vcpkg，見[在 Windows 上建置](doc/zh-TW/dev/building.md#在-windows-上建置)。
 - 多螢幕視窗處理（displayIndex）。
 
 ### 授權
