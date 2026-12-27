@@ -47,7 +47,7 @@ enum MC_TextureKey
 #define TEXTURE_CACHE_SIZE			(40*1024*1024)	//Extra space here to facilitate editting
 #define MAX_CACHE_SIZE				(40*1024*1024)	//Actual amount map must run in!
 #define MC_MAXFACES					50000
-#define MAX_LZ_BUFFER_SIZE			((256*256*4) + 1024)
+#define MIN_LZ_BUFFER_SIZE			((256*256*4) + 1024)	//Grows for larger textures (mods)
 
 #define MC2_ISTERRAIN				1
 #define MC2_DRAWSOLID				2
@@ -354,6 +354,8 @@ class MC_TextureManager
 
 		static MemoryPtr				lzBuffer1;					//Used to compress/decompress textures from cache.
 		static MemoryPtr				lzBuffer2;					//Used to compress/decompress textures from cache.
+		static size_t					lzBufferSize;
+		void							needLzBuffers (size_t textureSize);	//Makes both hold this texture, compressed or not
 		/* iBufferRefCount is used to help determine if lzBuffer1&2 are valid. The assumption
 		is that if there are no valid MC_TextureManagers then lzBuffer1&2 are not valid. */
 		static int				iBufferRefCount;

@@ -49,6 +49,7 @@
 #include<gosfx/gosfxheaders.hpp>
 #include "render/render_types.h" // uint32_to_vec4
 #include "utils/vec.h"
+#include "fxoverride.h"
 
 //---------------------------------------------------------------------------
 // static globals
@@ -57,6 +58,7 @@ gos_VERTEXManager *MC_TextureManager::gvManager = NULL;
 gos_RenderShapeManager<TG_RenderShape> *MC_TextureManager::rsManager = NULL;
 MemoryPtr			MC_TextureManager::lzBuffer1 = NULL;
 MemoryPtr			MC_TextureManager::lzBuffer2 = NULL;
+size_t				MC_TextureManager::lzBufferSize = 0;
 int				MC_TextureManager::iBufferRefCount = 0;
 
 bool MLRVertexLimitReached = false;
@@ -263,6 +265,28 @@ void MC_TextureManager::destroy (void)
 }
 
 //----------------------------------------------------------------------
+void MC_TextureManager::needLzBuffers (size_t textureSize)
+{
+	//Compressing data that does not compress makes it a little larger.
+	size_t size = textureSize + textureSize / 512 + 1024;
+	if (size < MIN_LZ_BUFFER_SIZE)
+		size = MIN_LZ_BUFFER_SIZE;
+	if (lzBuffer1 && size <= lzBufferSize)
+		return;
+
+	if (lzBuffer1)
+	{
+		textureCacheHeap->Free(lzBuffer1);
+		textureCacheHeap->Free(lzBuffer2);
+	}
+	lzBuffer1 = (MemoryPtr)textureCacheHeap->Malloc(size);
+	gosASSERT(lzBuffer1 != NULL);
+	lzBuffer2 = (MemoryPtr)textureCacheHeap->Malloc(size);
+	gosASSERT(lzBuffer2 != NULL);
+	lzBufferSize = size;
+}
+
+//----------------------------------------------------------------------
 MC_TextureManager::~MC_TextureManager (void)
 {
 	MC_TextureManager::iBufferRefCount--;
@@ -278,6 +302,7 @@ MC_TextureManager::~MC_TextureManager (void)
 			}
 			lzBuffer1 = NULL;
 			lzBuffer2 = NULL;
+			lzBufferSize = 0;
 		}
 	}
 
@@ -346,30 +371,11 @@ void MC_TextureManager::flush (bool justTextures)
 	// ReStart the GOS FX.
 	gos_PushCurrentHeap(gosFX::Heap);
 	
-	gosFX::EffectLibrary::Instance = new gosFX::EffectLibrary();
-	Check_Object(gosFX::EffectLibrary::Instance);
-
-	FullPathFileName effectsName;
-	effectsName.init(effectsPath,"mc2.fx","");
-
-	File effectFile;
-	long result = effectFile.open(effectsName);
-	if (result != NO_ERR)
-		STOP(("Could not find MC2.fx"));
-		
-	long effectsSize = effectFile.fileSize();
-	MemoryPtr effectsData = (MemoryPtr)systemHeap->Malloc(effectsSize);
-	effectFile.read(effectsData,effectsSize);
-	effectFile.close();
-	
-	effectStream = new Stuff::MemoryStream(effectsData,effectsSize);
-	gosFX::EffectLibrary::Instance->Load(effectStream);
+	loadEffectLibrary();
 	
 	gosFX::LightManager::Instance = new gosFX::LightManager();
 
 	gos_PopCurrentHeap();
-
-	systemHeap->Free(effectsData);
 }
 
 //----------------------------------------------------------------------
@@ -1724,14 +1730,7 @@ DWORD MC_TextureManager::textureFromMemory (DWORD *data, gos_TextureFormat key, 
 	masterTextureNodes[i].width = width;
 	long txmSize = width * width * bitDepth;
 	
-	if (!lzBuffer1)
-	{
-		lzBuffer1 = (MemoryPtr)textureCacheHeap->Malloc(MAX_LZ_BUFFER_SIZE);
-		gosASSERT(lzBuffer1 != NULL);
-		
-		lzBuffer2 = (MemoryPtr)textureCacheHeap->Malloc(MAX_LZ_BUFFER_SIZE);
-		gosASSERT(lzBuffer2 != NULL);
-	}
+	needLzBuffers(txmSize);
 	
 	actualTextureSize += txmSize;
 	DWORD txmCompressSize = LZCompress(lzBuffer2,(MemoryPtr)data,txmSize,1);
@@ -1862,14 +1861,7 @@ DWORD MC_TextureManager::loadTexture (const char *textureFullPathName, gos_Textu
 	
 	long txmSize = textureFile.fileSize();
 	
-	if (!lzBuffer1)
-	{
-		lzBuffer1 = (MemoryPtr)textureCacheHeap->Malloc(MAX_LZ_BUFFER_SIZE);
-		gosASSERT(lzBuffer1 != NULL);
-		
-		lzBuffer2 = (MemoryPtr)textureCacheHeap->Malloc(MAX_LZ_BUFFER_SIZE);
-		gosASSERT(lzBuffer2 != NULL);
-	}
+	needLzBuffers(txmSize);
 
 	//Try reading the RAW data out of the fastFile.
 	// If it succeeds, we just saved a complete compress, decompress and two memcpys!!
@@ -1877,7 +1869,6 @@ DWORD MC_TextureManager::loadTexture (const char *textureFullPathName, gos_Textu
 	long result = textureFile.readRAW(masterTextureNodes[i].textureData,textureCacheHeap);
 	if (!result)
 	{
-		gosASSERT(txmSize <= MAX_LZ_BUFFER_SIZE);
 		textureFile.read(lzBuffer1,txmSize);
 
 		textureFile.close();
@@ -1930,12 +1921,10 @@ long MC_TextureManager::saveTexture (DWORD textureIndex, const char *textureFull
 		{
 			//------------------------------------------
 			// Badboys are now LZ Compressed in texture cache.
+			needLzBuffers(masterTextureNodes[textureIndex].width & 0x0fffffff);
 			long origSize = LZDecomp(MC_TextureManager::lzBuffer2,(MemoryPtr)masterTextureNodes[textureIndex].textureData,masterTextureNodes[textureIndex].lzCompSize);
 			if (origSize != (masterTextureNodes[textureIndex].width & 0x0fffffff))
 				STOP(("Decompressed to different size from original!  Txm:%s  Width:%d  DecompSize:%d",masterTextureNodes[textureIndex].nodeName,(masterTextureNodes[textureIndex].width & 0x0fffffff),origSize));
-
-			if (origSize >= MAX_LZ_BUFFER_SIZE)
-				STOP(("Texture TOO large: %s",masterTextureNodes[textureIndex].nodeName));
 
 			textureFile.write(MC_TextureManager::lzBuffer2, origSize);
 		}
@@ -2004,13 +1993,11 @@ DWORD MC_TextureNode::get_gosTextureHandle (void)	//If texture is not in VidRAM,
 			// Cache this badboy IN.
 			// Badboys are now LZ Compressed in texture cache.
 			// Uncompress, then memcpy.
+			mcTextureManager->needLzBuffers(width & 0x0fffffff);
 			long origSize = LZDecomp(MC_TextureManager::lzBuffer2,(MemoryPtr)textureData,lzCompSize);
 			if (origSize != (width & 0x0fffffff))
 				STOP(("Decompressed to different size from original!  Txm:%s  Width:%d  DecompSize:%d",nodeName,(width & 0x0fffffff),origSize));
 
-			if (origSize >= MAX_LZ_BUFFER_SIZE)
-				STOP(("Texture TOO large: %s",nodeName));
-			
 			gosTextureHandle = gos_NewTextureFromMemory(key,nodeName,MC_TextureManager::lzBuffer2,(width & 0x0fffffff),hints);
 			mcTextureManager->currentUsedTextures++;
 			lastUsed = turn;
@@ -2032,6 +2019,7 @@ DWORD MC_TextureNode::get_gosTextureHandle (void)	//If texture is not in VidRAM,
 			DWORD txmSize = pTextureData.Height * pTextureData.Height * sizeof(DWORD);
 			gosASSERT(textureData);
 			
+			mcTextureManager->needLzBuffers(txmSize);
 			LZDecomp(MC_TextureManager::lzBuffer2,(MemoryPtr)textureData,lzCompSize);
 			memcpy(pTextureData.pTexture,MC_TextureManager::lzBuffer2,txmSize);
 			 
