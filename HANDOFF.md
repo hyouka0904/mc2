@@ -9,7 +9,7 @@
 
 ## 目前狀態
 
-- 正式版 v0.1.1（master `9c04233`，2026-12-01）。最新測試版 [v0.1.2-test.104](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.104)（dev `cc397e9`，迷霧視野依感測器分級）。
+- 正式版 v0.1.1（master `9c04233`，2026-12-01）。最新測試版 [v0.1.2-test.109](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.109)（dev `5d2e0d3`，F16 外部模型工具、F17 特效、Mod Studio 語言）。
 - 完成：
   - 移植與基礎：SDL3、GPU／GL 雙後端、三平台、影片、打包、存檔相容、自動更新（測試版頻道、區塊更新）、手把、繁中語言包、Mod 與 Mod Studio、機甲設計。
   - 聯機：M1 區網對戰；F14 斷線重連（不暫停世界、AI 代管）；F15 房主任務中踢人；聯機沒有暫停和快速存讀檔。
@@ -72,5 +72,5 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 下一步
 
-1. Mod Studio 語言併入 dev、發測試版，再更新兩份 README 連結（使用者已同意，2026-12-27）。
+1. 等使用者的實機驗證結果或從 backlog 指定新功能。
 2. 使用者回報驗證清單的結果時優先修。
