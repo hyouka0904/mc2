@@ -15,7 +15,7 @@
 2. The host presses **Host Game**, enters a room name → **Accept**.
 3. Everyone else presses **Go to LAN Browser**, picks the room → **Join**. The room list broadcasts a query on the LAN every second, so rooms on the same network appear by themselves; no IP needed.
    - If no room shows up (different subnet, broadcasts blocked), choose **Internet (Direct TCP/IP)** instead, enter the host's IP → **Join Game**.
-4. The host picks the map and rules. Everyone picks a team and faction, then selects **Prepare**. Read the briefing, assemble a lance and assign pilots, then select **Finish prep** to return to the room.
+4. The host picks the map and rules (the **Fog of War** box at the bottom left of the room makes the map light up only where your own units have looked). The mode box at the top right turns the room into co-op, roguelike or versus; each mode has a manual listed in the README. Everyone picks a team and faction, then selects **Prepare**. Read the briefing, assemble a lance and assign pilots, then select **Finish prep** to return to the room.
 5. The host can select **Start game** once everyone is ready, within budget and meets the room rules. Rule changes require players to prepare again.
    - Ready only shows while you have finished preparing and are on the room screen. Opening the System menu (top right, or Options and the Encyclopedia from it) or Player Prefs makes you not ready until you are back in the room.
    - To step away, select **Away** at the top: the others see AWAY in your Ready box and the host cannot start. The button turns into **I'm back**; select it again to return.
@@ -29,6 +29,7 @@ The chat recipient menu offers everyone, your team or one player. Select the rec
 - You can only select and command your own units; click a teammate's unit to see its info.
 - Multiplayer has no pause: **P** does nothing, and **Esc** only opens your own menu while the battle keeps going. There is no quick save or quick load either.
 - **Enter** chats with everyone, **Shift+Enter** with your team.
+- Hold **Tab** to see each player's kills, losses, damage dealt and taken, and ping; it goes away when you let go. (Switching tabs of the control panel at the bottom left is now **Q**.)
 - Everything else works as in single player; press **F1** for the full hotkey list.
 - If a player drops, the host's AI takes over their units; if the host drops, the mission ends for everyone.
 - A dropped player can come back: the game offers **Reconnect** (it keeps trying for a minute), and after a crash or restart the main menu asks whether to go back. You load the mission again and get your units back in their current state; the battle never stops for it. Camera, selection and groups start fresh. Saying no or Leave ends it; the AI keeps your units.

@@ -38,7 +38,7 @@ Microsoft released the game source under the Shared Source license, but its engi
 - Mods and modpacks.
 - **Gamepad**: plug one in and play (hot-plugging works). Left stick: cursor; right stick: scroll the map; LT/RT: zoom; A/B: left/right mouse button; hold X: attack; hold Y: run; hold LB: add to the selection; RB: select all on screen; d-pad up/down/left/right: guard / jump / force fire / fire from position; Start: menu; Back: pause. On/off and the cursor speed are in Options > Hotkeys.
 - **Traditional Chinese**: the whole interface, briefings and encyclopedia (Options > Gameplay > Language; restart). Type Chinese with your input method in LAN chat and names.
-- New multiplayer modes: co-op assault is playable; more co-op missions, roguelike and 1v1 are in development.
+- **New multiplayer modes** (1–4 players unless noted): co-op assault; co-op escort, salvage and recon on generated maps; ten-level roguelike runs (assault or defense); two-player versus (capture or annihilation, or alone against an AI lance). Fog of war, supply crates, in-mission hint cards, and reconnecting to a running game after a drop.
 
 **[Development guide (building, architecture, tests, releases) →](doc/DEVELOPMENT.md)**
 
@@ -53,10 +53,10 @@ Single player plays as in the original game; press **F1** in a mission for the f
 | Mode | Manual | Status |
 |---|---|---|
 | LAN skirmish (the original multiplayer mode) | **[LAN skirmish manual](doc/manual/lan-skirmish.md)** | Playable |
-| Co-op assault (1–4 players, map "Carver V: Mining Base") | **[Co-op manual](doc/manual/coop.md)** | Playable, awaiting real-machine tests |
-| Co-op escort, salvage, recon | When it ships | Planned |
-| Roguelike assault / defense | When it ships | Planned |
-| 1v1 (capture, annihilation) | When it ships | Planned |
+| Co-op assault (1–4 players, map "Carver V: Mining Base"); rules shared by all co-op modes | **[Co-op manual](doc/manual/coop.md)** | Playable, awaiting real-machine tests |
+| Co-op escort, salvage, recon (generated maps, fog of war) | **[Escort, salvage and recon](doc/manual/coop-missions.md)** | Playable, awaiting real-machine tests |
+| Roguelike assault / defense (10 levels) | **[Roguelike manual](doc/manual/roguelike.md)** | Playable, awaiting real-machine tests |
+| Versus (2 players, capture or annihilation) | **[Versus manual](doc/manual/versus.md)** | Playable, awaiting real-machine tests |
 
 ---
 
@@ -73,9 +73,10 @@ This fork branched from upstream `7130807` (master, April 2022). Below is what t
 #### Added in this fork
 - **Rendering**: SDL2 replaced by SDL3 (with SDL3_mixer and SDL3_ttf); a new SDL3 GPU backend is the default (Vulkan on Linux / Windows, Metal on macOS) with OpenGL as a fallback; shaders are compiled to SPIR-V and MSL at build time; draw batching and a texture atlas bring the first mission under 100 draw calls; TG model lighting moved into shaders.
 - **Platforms and releases**: macOS support (`.app`); packages and a release workflow for all three platforms, with CI installing and starting each package; saves and settings moved to the system user-data folder with automatic migration; version number and `-version`; free disk space check at startup; slimmer Win32 platform layer.
-- **Multiplayer**: LAN play (ENet, host-authoritative simulation, room discovery, disconnect handling, network pause).
+- **Multiplayer**: LAN play (ENet, host-authoritative simulation, room discovery, disconnect handling, reconnecting to a running game, kicking players); co-op, roguelike and versus modes; a seeded map generator; fog of war.
+- **Bots and machine learning**: a fixed-step simulation, a local bot protocol and the `mc2gym` Python package, headless runs, determinism hashes and replays.
 - **Testing**: unit tests, headless mission smoke tests, fixed-step screenshot comparison tests, UI flow tests, network tests, benchmark scripts, and CI on Linux, Windows and macOS.
-- **Features**: mod / modpack system and the `mc2mod` tool; 3D audio API; memory allocation tracking.
+- **Features**: mod / modpack system, the `mc2mod` tool and Mod Studio; automatic updates (test channel, partial downloads); gamepad; Traditional Chinese language pack and IME input; 'Mech designs shared with multiplayer; 3D audio API; memory allocation tracking.
 - **Fixes and cleanup**: builds with GCC 13; compiler warnings 643 → 0; A* pathfinding bug and open-list performance; RLE TGA decoding; quick save / load, the options screen and the pause menu; struct layout broken by `#pragma pack(4)` on macOS; memory errors and undefined behaviour found with AddressSanitizer + UBSan; audio mixed at the device sample rate with a limiter. Details in the [development guide](doc/DEVELOPMENT.md).
 
 #### Fixes from the upstream author

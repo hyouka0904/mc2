@@ -81,39 +81,7 @@ then assembles the data, the executable, `libmc2res.so` and `shaders/` into `gam
 It also copies the repository's `data/coop`, `data/tutorial` and `data/missions` (co-op AI brains and shops)
 and builds the co-op maps.
 
-#### Co-op maps
-
-The co-op maps are not stored in the repository: `scripts/build_coop_maps.py <mc2srcdata> <game>` builds them from an
-original multiplayer map and a layout in `scripts/coop_maps/<name>.json` and writes `data/missions/<name>.fit` and
-`.pak`. The layout keeps the base map's terrain, water, colour map and scenery and gives:
-
-- `anchors`: named points; other entries use `"at"` with `dx`/`dy`.
-- `objects`: buildings and turrets added to the map (object type numbers from `object2.pak`, team 7 = the enemy;
-  `parent` links a turret to its control building and a control to its generator), `swaps`: the map's own objects
-  given another type (by index; removing objects is avoided because the map stores their footprints).
-- `units`: the enemy force (`tier`: the unit is there with that many players or more; `brain`: `CoopGuard` or
-  `CoopWave` with `trigger` objective and `target`), `drop_zones`: the players' start points.
-- `objectives`: the original objective system (`DestroySpecificStructure`, `CaptureSpecificStructure`,
-  `MoveAnyUnitToArea`, `MoveAllSurvivingMechsToArea`, `BooleanFlagIsSet`; actions `SetBooleanFlag`,
-  `DisplayResourceTextMessage`), with flags to chain the phases.
-- `coop`: `[CoopMission]` keys (`ExtractionObjective`, `ExtractionTime`, `ResupplyObjective`), `settings`:
-  `[MissionSettings]` keys such as `GameMode = "coop"` and `PurchaseFile`.
-- Versus maps (M7, `pvp01`, `pvp02`): `versus` writes `[Versus]` (`mode` capture or annihilate, `points` with the
-  `base` side of each base point); objects, swaps and objectives take `team` 0 or 1; `claims` gives a side the map's
-  turrets and gates within `radius` of a point together with their control buildings (unowned ones fire at
-  everybody); a unit with `rival: <side>` belongs to the AI lance that plays a side without a player (brain
-  `VersusRival`, walks to `target`); drop zone slot k is side k % 2.
-
-#### Generated maps (M4 G0)
-
-`scripts/genmap_poc.py <mc2srcdata> <game> [--seed N]` writes the test map `gen_poc` from scratch: terrain heights
-(a ridge from the south edge plus random hills), a colour map, a co-op `.fit` with four drop zones and one enemy mech
-on the `GoTarget` brain (`data/missions/warriors/gotarget.abl`), and an empty movement packet. Its `.fit` says
-`[MissionSettings] b GeneratedMap = TRUE`, so the game builds the movement data when the map loads
-(`code/gen/genmap.*`: a cell is blocked at the map edge or where the slope is over 33 degrees, the value the original
-maps fit). Not part of `prepare_game_dir.sh`; run it before the `genmap` net test. `MC2_TRACK_UNITS=<seconds>` logs
-every unit's position (`[track]`). `--stress N` also writes `gen_stress`, the same ground with N enemy mechs (at most
-120, a team's limit) that head for the players' drop zones; the `stress` net test uses it.
+The hand-made co-op and versus maps are built separately, see [New LAN modes](modes.md#maps).
 
 Without the LFS movies you can use 1-second test patterns instead (the game runs normally; the cutscenes are just test patterns):
 

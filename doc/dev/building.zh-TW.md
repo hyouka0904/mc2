@@ -80,20 +80,7 @@ scripts/prepare_game_dir.sh build mc2srcdata game
 再把資料、執行檔、`libmc2res.so` 與 `shaders/` 組合到 `game/` 目錄。
 它也會複製 repo 的 `data/coop`、`data/tutorial` 和 `data/missions`（合作模式的 AI 腳本和商店），並產生合作地圖。
 
-#### 合作地圖
-
-合作地圖不放在 repo 裡：`scripts/build_coop_maps.py <mc2srcdata> <game>` 用原版多人地圖加上 `scripts/coop_maps/<名稱>.json` 的配置，產生 `data/missions/<名稱>.fit` 和 `.pak`。地形、水面、地表色圖和樹木沿用原圖，配置檔指定：
-
-- `anchors`：具名座標點，其他項目用 `"at"` 加上 `dx`/`dy` 參照。
-- `objects`：新增的建築和砲塔（物件編號取自 `object2.pak`，第 7 隊是敵軍；`parent` 把砲塔連到控制塔、控制塔連到發電機）；`swaps`：把原圖的物件換成別的類型（用索引指定；不刪除物件，因為地圖記錄了它們佔的格子）。
-- `units`：敵軍（`tier`：玩家人數達到這個值才出現；`brain`：`CoopGuard`，或 `CoopWave` 加上觸發目標 `trigger` 和目的地 `target`）；`drop_zones`：玩家出生點。
-- `objectives`：原版的目標系統（`DestroySpecificStructure`、`CaptureSpecificStructure`、`MoveAnyUnitToArea`、`MoveAllSurvivingMechsToArea`、`BooleanFlagIsSet`；動作 `SetBooleanFlag`、`DisplayResourceTextMessage`），用旗標串起各階段。
-- `coop`：`[CoopMission]` 的設定（`ExtractionObjective`、`ExtractionTime`、`ResupplyObjective`）；`settings`：`[MissionSettings]` 的設定，例如 `GameMode = "coop"` 和 `PurchaseFile`。
-- 對戰地圖（M7，`pvp01`、`pvp02`）：`versus` 寫 `[Versus]`（`mode` 是 capture 或 annihilate，`points` 的陣地據點用 `base` 標是哪一方的）；物件、`swaps` 和目標可以帶 `team` 0 或 1；`claims` 把某點 `radius` 內原圖的砲塔、閘門和它們的控制站歸給一方（沒有主人的砲塔會打所有人）；`rival: <方>` 的單位是那一方沒有玩家時上場的 AI 小隊（大腦 `VersusRival`，走向 `target`）；出生點第 k 格是第 k % 2 方。
-
-#### 產生地圖（M4 G0）
-
-`scripts/genmap_poc.py <mc2srcdata> <game> [--seed N]` 從零寫出測試地圖 `gen_poc`：地形高度（從南邊伸出的山脊加隨機小丘）、地表色圖、合作模式 `.fit`（四個出生點、一台用 `GoTarget` 腳本的敵方機甲，`data/missions/warriors/gotarget.abl`）和空的移動資料。`.fit` 寫了 `[MissionSettings] b GeneratedMap = TRUE`，遊戲載入時才建移動資料（`code/gen/genmap.*`：地圖邊緣或坡度超過 33 度的格子不可通行，這個值和原版地圖吻合）。`prepare_game_dir.sh` 不會產生它，跑聯機 `genmap` 前要先執行。`MC2_TRACK_UNITS=<秒>` 會定時記下每個單位的位置（`[track]`）。`--stress N` 另外寫出 `gen_stress`：同一塊地形，N 台敵方機甲（最多 120，一個隊伍的上限）朝玩家出生點前進，聯機 `stress` 用它。
+合作和對戰的手工地圖要另外產生，見[新聯機模式](modes.zh-TW.md#地圖)。
 
 若無法取得 LFS 動畫檔，可以用 1 秒的測試畫面代替（遊戲可正常執行，只是過場動畫是測試畫面）：
 

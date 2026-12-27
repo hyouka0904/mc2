@@ -4,10 +4,16 @@
 
 1–4 players on the same local network (or a virtual LAN) fight a computer-controlled enemy together. Hosting, joining, the firewall and connection problems work as in a LAN skirmish: see the [LAN skirmish manual](lan-skirmish.md).
 
+This manual covers the rules every co-op mode shares (room, budget, resupply, results) and the assault map "Carver V: Mining Base". The other co-op games have their own manuals:
+
+- [Escort, salvage and recon](coop-missions.md): in the same Co-op Missions mode, on generated maps with fog of war.
+- [Roguelike runs](roguelike.md): ten levels in a row, with money and mods carried to the next level.
+- [Versus](versus.md): two players against each other (not co-op, but the room and resupply rules are the same).
+
 ## Starting a co-op mission
 
 1. Main menu → **Multiplayer** → **Local Network** → **Host Game**, as for a skirmish.
-2. In the room, open the mode box at the end of the map name row (top right) and pick **Co-op Missions**. The room loads the mode's first map (for now "Carver V: Mining Base"), and **Load Map** then lists the co-op maps only. Picking another mode turns the room back into a skirmish. To find a co-op room, set the room list's **Show** button (left of Host Game) to **Co-op**.
+2. In the room, open the mode box at the end of the map name row (top right) and pick **Co-op Missions**. The room loads the mode's first map, "Carver V: Mining Base", and **Load Map** then lists the co-op maps only (plus three generated maps: escort, salvage and recon). Picking another mode turns the room back into a skirmish. To find a co-op room, set the room list's **Show** button (left of Host Game) to **Co-op**.
 3. The first time you enter a co-op room, the game asks whether you want the tutorial: Yes, No or Don't ask again. The **Tutorial** button at the bottom left of the room shows it again at any time.
    It walks through the room (players, team drops, mode and map, Prepare, Start Game) and the mission (objectives, the stats panel, ammo, results).
 4. Once the others have joined, everyone presses **Prepare** to buy mechs and assign pilots, then **Ready** to return to the room. When everyone is ready, the host presses **Start Game**. The host may also start alone.
@@ -20,7 +26,7 @@
 - **Drop weight**: 300 tons per player.
 - **Limited ammo**: ammo runs out. See Resupply below.
 - **Enemy force** grows with the room: about 19 units for 1 player, 30 for 2, 41 for 3, 46 for 4.
-- The preparation panel on the right of the room lists every teammate's drop.
+- The preparation panel on the right of the room lists every teammate's drop; click a 'Mech's name to see its loadout (read only).
 
 ## Carver V: Mining Base
 
@@ -36,6 +42,7 @@ After the Carver V campaign a pirate alliance took over the mining base. You are
 - Each phase's objectives appear once the previous phase is done (the objectives button lists them; markers show them on the map).
 - The enemy sends reinforcements as each phase is completed.
 - During the extraction the chat shows the time left.
+- If you watched the tutorial, hint cards also show during the mission (the next one comes after a time or an event).
 
 **Optional objectives** (they do not decide the outcome):
 
@@ -65,5 +72,5 @@ After the mission the screen shows:
 
 ## Current limits
 
-- One co-op map for now. Escort, salvage and recon missions come in later versions.
+- The assault has this one hand-made map only.
 - The salvage craft and units leaving the battlefield are not synchronized yet; as in a skirmish, turn the salvage craft off.
