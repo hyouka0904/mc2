@@ -310,9 +310,9 @@ long WeaponBoltType::init (FilePtr objFile, unsigned long fileSize)
 		lightRGB = bgrTorgb(lightRGB);
 	}
 	
-	//------------------------------------------------------------------
 	applyModLook();
 
+	//------------------------------------------------------------------
 	// Initialize the base object Type from the current file.
 	result = ObjectType::init(&bullFile);
 	

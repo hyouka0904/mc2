@@ -1853,23 +1853,26 @@ DWORD MC_TextureManager::loadTexture (const char *textureFullPathName, gos_Textu
 	// This way, we never need to know anything about the texture AND we can store PMGs
 	// in memory instead of TGAs which use WAY less RAM!
 	File textureFile;
-#ifdef _DEBUG
-	long textureFileOpenResult = 
-#endif
-		textureFile.open(textureFullPathName);
-	gosASSERT(textureFileOpenResult == NO_ERR);
+	// A missing file (a wrong name in a mod) shows as nothing: 2x2 clear pixels
+	static BYTE blank[18+2*2*4] = {0,0,2, 0,0,0,0,0, 0,0,0,0, 2,0, 2,0, 32, 8};
+	const bool found = (textureFile.open(textureFullPathName) == NO_ERR) && (textureFile.fileSize() > 0);
+	if (!found)
+		fprintf(stderr,"texture not found: %s\n",textureFullPathName);
 	
-	long txmSize = textureFile.fileSize();
+	long txmSize = found ? textureFile.fileSize() : (long)sizeof(blank);
 	
 	needLzBuffers(txmSize);
 
 	//Try reading the RAW data out of the fastFile.
 	// If it succeeds, we just saved a complete compress, decompress and two memcpys!!
 	//
-	long result = textureFile.readRAW(masterTextureNodes[i].textureData,textureCacheHeap);
+	long result = !found ? 0 : textureFile.readRAW(masterTextureNodes[i].textureData,textureCacheHeap);
 	if (!result)
 	{
-		textureFile.read(lzBuffer1,txmSize);
+		if (found)
+			textureFile.read(lzBuffer1,txmSize);
+		else
+			memcpy(lzBuffer1,blank,txmSize);
 
 		textureFile.close();
 

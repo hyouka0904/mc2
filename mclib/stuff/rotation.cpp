@@ -888,6 +888,14 @@ UnitQuaternion&
 	
 
 	Scalar t = x*x + y*y + z*z;
+	if (!(t < 1.0e30f))
+	{
+		// not a number or too large: no rotation. Dividing by it would give
+		// 0 0 0 0, and TestInstance() and this would call each other for ever
+		x = y = z = 0.0f;
+		w = 1.0f;
+		return *this;
+	}
 	if (t <= 1.0f)
 	{
 		t = Sqrt(1.0f - t);
@@ -925,6 +933,13 @@ UnitQuaternion&
 		return Normalize();
 
 	Scalar t = x*x + y*y + z*z;
+	if (!(t < 1.0e30f))
+	{
+		// not a number or too large, as in Normalize()
+		x = y = z = 0.0f;
+		w = 1.0f;
+		return *this;
+	}
 	if (t <= 1.0f)
 	{
 		t = SqrtApproximate(1.0f - t);

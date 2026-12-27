@@ -1026,6 +1026,16 @@ TEST(broken_effect_files_are_refused)
         const bool game = fxGameTakes(b, &why);
         const bool tools = readFx(b, &lib, &why);
         CHECK(!game || tools);
+        if (game && i % 8 == 0) { // and the preview plays it
+            FxPlayer player;
+            player.start(lib, 1, 100);
+            const float camera[3] = {0, 50, -80};
+            std::vector<FxTriangle> tris;
+            for (int k = 0; k < 6; ++k) {
+                player.advance(0.1);
+                player.draw(camera, &tris);
+            }
+        }
     }
     // effects that start each other
     FxLibrary loop;
@@ -1036,6 +1046,22 @@ TEST(broken_effect_files_are_refused)
     ev.effect = 0;
     loop.effects[1].events.push_back(ev);
     CHECK(!fxGameTakes(writeFx(loop), &why));
+    // values that crashed or hung the game
+    FxLibrary one;
+    one.effects.assign(1, FxEffect(FxKind::Group));
+    one.effects[0].look.w[0] = 1;
+    one.effects[0].look.texture = "fx01";
+    CHECK(fxGameTakes(writeFx(one), &why));
+    const auto refused = [&](void (*change)(FxEffect&)) {
+        FxLibrary bad = one;
+        change(bad.effects[0]);
+        return !fxGameTakes(writeFx(bad), &why);
+    };
+    CHECK(refused([](FxEffect& e) { e.look.texture.clear(); }));
+    CHECK(refused([](FxEffect& e) { e.look.w[1] = 0x00FF; }));
+    CHECK(refused([](FxEffect& e) { e.look.w[2] = 0xFFFFFF0F; }));
+    CHECK(refused([](FxEffect& e) { e.life.v[0] = std::nanf(""); }));
+    CHECK(refused([](FxEffect& e) { e.life.v[0] = 1e30f; }));
 }
 
 TEST(effect_player_draws_every_kind)
@@ -1157,6 +1183,7 @@ TEST(weapon_looks_are_saved_and_add_up)
     CHECK(fxReadWeaponSettings("FITini\r\n[Look]\r\nf BulgeWidth = 4\r\nFITend\r\n", &settings, &err));
     CHECK_EQ(settings.size(), size_t(3));
     CHECK(!fxReadWeaponSettings("FITini\n[Look]\nf Speed = 4\nFITend\n", &settings, &err));
+    CHECK(!fxReadWeaponSettings("FITini\n[Look]\nf BulgeWidth = nan\nFITend\n", &settings, &err));
     CHECK_EQ(settings.size(), size_t(3));
     CHECK_EQ(fxWeaponRow("data/effects/weapon_12.fit"), 12);
     CHECK_EQ(fxWeaponRow("data/effects/weapon_x.fit"), -1);

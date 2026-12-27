@@ -47,6 +47,25 @@ struct Walk {
 			memcpy(&v, p + at - 4, 4);
 		return v;
 	}
+	// numbers gosFX calculates with: one that is not finite spreads until
+	// the rotation code calls itself without end
+	bool numbers(uint64_t n)
+	{
+		if (!skip(n * 4))
+			return false;
+		for (uint64_t i = 0; i < n; ++i) {
+			float v;
+			memcpy(&v, p + at - (n - i) * 4, 4);
+			if (!(v >= -1e6f && v <= 1e6f))
+				return bad("a value that is not a number or beyond a million");
+		}
+		return true;
+	}
+	uint32_t numberList(uint32_t each)
+	{
+		const uint32_t n = u32();
+		return numbers(uint64_t(n) * each) ? n : 0;
+	}
 	// a counted list; returns the count, 0 on error
 	uint32_t list(size_t each)
 	{
@@ -66,10 +85,19 @@ struct Walk {
 	void curve(char type)
 	{
 		if (type == 'X') {
-			if (!list(12))
+			const uint32_t n = numberList(3); // time, slope, value
+			if (!n)
 				bad("a curve without points");
+			float last = -1;
+			for (uint32_t i = 0; i < n && why.empty(); ++i) {
+				float t;
+				memcpy(&t, p + at - size_t(n - i) * 12, 4);
+				if (t < 0 || t > 1 || t <= last)
+					bad("curve points out of order");
+				last = t;
+			}
 		} else {
-			skip(type == 'C' ? 4 : type == 'L' ? 8 : 16);
+			numbers(type == 'C' ? 1 : type == 'L' ? 2 : 4);
 		}
 	}
 	void version()
@@ -80,12 +108,18 @@ struct Walk {
 	}
 	void look()
 	{
-		const uint32_t render = u32();
-		skip(20);
+		const uint32_t render = u32(), changes = u32() & 0x3FFF, allows = u32() & 0x3FFF;
+		skip(12);
+		// a part of the texture's bits would mix two texture numbers
+		if ((changes && changes != 0x3FFF) || (allows && allows != 0x3FFF))
+			bad("wrong texture mask");
 		if (render & 0x3FFF) {
 			if ((render & 7) != 1)
 				bad("wrong texture number");
+			const size_t name = at + 4;
 			text();
+			if (why.empty() && (at <= name || !p[name]))
+				bad("a texture without a name");
 			skip(4);
 		}
 	}
@@ -97,12 +131,12 @@ struct Walk {
 				bad("unknown kind of mesh");
 				return;
 			}
-			const uint32_t corners = list(12), uv = list(8);
+			const uint32_t corners = numberList(3), uv = numberList(2);
 			const uint32_t strips = list(1), mode = u32();
 			look();
 			const uint32_t index = list(2);
 			const size_t first = at - size_t(index) * 2;
-			const uint32_t colours = list(4), normals = list(12);
+			const uint32_t colours = list(4), normals = numberList(3);
 			if (!why.empty())
 				return;
 			if (corners > 1024 || uv != corners || colours != corners || normals != corners || strips || mode != 1 || index % 3)
@@ -127,9 +161,10 @@ struct Walk {
 		text();
 		const uint32_t events = u32();
 		for (uint32_t i = 0; i < events && why.empty(); ++i) {
-			skip(8);
+			numbers(1);
+			skip(4);
 			starts->push_back(u32());
-			skip(48);
+			numbers(12);
 		}
 		curve('C');
 		curve('S');
@@ -153,7 +188,7 @@ struct Walk {
 				if (u32() > 7)
 					bad("unknown cross section");
 				break;
-			case '3': skip(12); break;
+			case '3': numbers(3); break;
 			case 't': text(); break;
 			case 'e': starts->push_back(u32()); break;
 			case 'g':
@@ -164,7 +199,7 @@ struct Walk {
 				version();
 				const uint32_t n = u32();
 				for (uint32_t i = 0; i < n && why.empty(); ++i) {
-					skip(28);
+					numbers(7);
 					shape();
 				}
 				break;
@@ -285,8 +320,8 @@ bool fxReadWeaponSettings(const std::string& text, FxWeaponSettings* out, std::s
 				ok = ok || type + " " + key == k;
 			char* rest = NULL;
 			if (type == "f") {
-				strtod(v.c_str(), &rest);
-				ok = ok && !v.empty() && !*rest;
+				const double d = strtod(v.c_str(), &rest);
+				ok = ok && !v.empty() && !*rest && d > -1e6 && d < 1e6; // not nan or inf either
 			} else if (type == "ul" || type == "uc" || type == "l") {
 				const unsigned long n = strtoul(v.c_str(), &rest, 0);
 				ok = ok && !v.empty() && !*rest && (type != "uc" || n < 256);
