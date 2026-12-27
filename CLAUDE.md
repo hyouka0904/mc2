@@ -16,6 +16,7 @@ MechCommander 2 source port: original game code on a reimplemented GameOS layer 
 - `doc/<lang>/keys.md` is the key table (keyboard, mouse, gamepad, debug keys). Update it in the same commit whenever a key binding changes.
 - After a test pre-release is published (Release workflow run by hand), update the test-version download link at the top of `README.md` and `README.zh-TW.md` to the new tag without being asked. Do it only once the release exists.
 - Roadmap work does not wait for real-machine reports (user's decision, 2026-12-18): finish a milestone with all automated tests green, add what needs a real machine to `doc/<lang>/verify.md` (grouped so one session checks many items), and go on in the order of the roadmap's "Verification strategy and order". Reported problems come first.
+- Every new or changed feature updates its docs in the same commit (user's rule, 2026-12-27): what the player or modder sees (manual, `modding*.md`, `keys.md`, READMEs as they apply), `code-map.md`, and `verify.md` when it needs a real machine. Check this again before merging into `dev`.
 - Docs: `doc/en/` and `doc/zh-TW/` hold the same files in English and Traditional Chinese (`<lang>` below is either). Change both languages in the same commit (user's decision, 2026-12-27). `doc/RELEASE_NOTES.md` stays bilingual in one file (the release workflow reads it).
 - Save tokens: read only the `doc/en/dev/*.md` page you need (index: `doc/en/DEVELOPMENT.md`) and the roadmap by section (`grep -n '^#' <file>`, then read the range), not whole.
 
