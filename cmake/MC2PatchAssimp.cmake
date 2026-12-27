@@ -20,3 +20,14 @@ if(NOT text MATCHES "MC2: vertices of earlier meshes")
     endforeach()
     file(WRITE ${file} "${text}")
 endif()
+
+# MSVC refuses /source-charset:utf-8 next to this project's /utf-8, which
+# means the same and more.
+set(file CMakeLists.txt)
+file(READ ${file} text)
+string(REPLACE "ADD_COMPILE_OPTIONS(/source-charset:utf-8)" "# MC2: the project sets /utf-8" patched "${text}")
+if(NOT patched STREQUAL text)
+    file(WRITE ${file} "${patched}")
+elseif(NOT text MATCHES "MC2: the project sets /utf-8")
+    message(FATAL_ERROR "MC2PatchAssimp: ${file} changed; check whether it still sets the source character set")
+endif()
