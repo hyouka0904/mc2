@@ -817,8 +817,10 @@ bool near3(const float* a, const double* b, double tol)
 
 } // namespace
 
-bool importGltf(const std::string& path, const TglModel* original, GltfImport* out)
+bool importGltf(const std::string& path, const TglModel* original, GltfImport* out,
+                const ModelImportOptions* options)
 {
+    (void)options; // F16: part mapping, fit and flat formats are not wired in yet
     *out = GltfImport();
     Gltf g;
     std::string err;

@@ -27,6 +27,7 @@
 #include "mk_json.h"
 
 #include <functional>
+#include <map>
 
 namespace mc2mk {
 
@@ -98,10 +99,35 @@ struct GltfImport {
     std::vector<std::string> warnings;
 };
 
+// Options for importing a model that replaces an original (F16).
+struct ModelImportOptions {
+    // new part name -> original part name, applied first
+    std::map<std::string, std::string> part_map;
+    bool auto_map = true;      // match remaining parts by similar names
+    bool fill_missing = false; // missing original parts keep the original's position, without geometry
+    bool fit = false;          // scale the model to the original's height
+    int turn = 0;              // degrees around the vertical axis (0, 90, 180, 270)
+    // set by the format converters
+    std::string wrapper_node;  // a top-level helper node to drop (its transform is kept)
+    bool flat = false;         // the format has no part hierarchy (OBJ, STL, PLY): centres come from the original
+};
+
 // Reads .gltf (external or embedded buffers) or .glb. `original` is the game
 // model being replaced, if any: its node order and texture list are kept and
 // its node names are required (weapons, effects and animations use them).
-bool importGltf(const std::string& path, const TglModel* original, GltfImport* out);
+// With an original, parts that still match it (same corners) get back the
+// data the file format could not hold: vertex numbering, exact values,
+// render flags, face normals and vertex colours.
+bool importGltf(const std::string& path, const TglModel* original, GltfImport* out,
+                const ModelImportOptions* options = nullptr);
+
+// Parts an original model needs, with what each is for (weapon point, effect
+// point, joint, shape), for the mapping step of a replacement model.
+struct PartInfo {
+    std::string id, role;
+    bool shape = false;
+};
+std::vector<PartInfo> requiredParts(const TglModel& original);
 
 // Compares two models; empty when they hold the same data.
 std::string diffModels(const TglModel& a, const TglModel& b, float tolerance = 1e-5f);

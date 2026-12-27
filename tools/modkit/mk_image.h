@@ -12,6 +12,9 @@
 //         the game, smaller for mip levels).
 //   .bmp  font atlases (written by SDL).
 //   .png  the exchange format for GIMP, Photoshop, Krita...
+//   Imports also read .jpg/.jpeg, .psd (the flattened image Photoshop,
+//   Krita and GIMP save with it), .gif, .webp and .dds (uncompressed or
+//   BC1-BC3); exports can also write .psd (one flattened image).
 
 #include "mk_util.h"
 
@@ -35,7 +38,7 @@ struct TgaInfo {
     bool valid = false;
 };
 
-enum class ImageFormat { Unknown, Tga, Txm, Bmp, Png };
+enum class ImageFormat { Unknown, Tga, Txm, Bmp, Png, Jpg, Psd, Gif, Webp, Dds };
 ImageFormat imageFormatOf(const std::string& path);
 
 bool decodeTga(const Bytes& data, Image* out, TgaInfo* info, std::string* error);
@@ -50,6 +53,15 @@ bool decodePng(const Bytes& data, Image* out, std::string* error);
 Bytes encodePng(const Image& img);
 bool decodeBmp(const Bytes& data, Image* out, std::string* error);
 Bytes encodeBmp(const Image& img);
+bool decodeStb(const Bytes& data, Image* out, const char* what, std::string* error); // jpg, psd, gif
+bool decodeWebp(const Bytes& data, Image* out, std::string* error);
+bool decodeDds(const Bytes& data, Image* out, std::string* error);
+Bytes encodePsd(const Image& img);
+bool webpSupported();
+
+// Extensions an import can read / an export can write, for file dialogs.
+std::vector<std::string> importImageExtensions();
+std::vector<std::string> exportImageExtensions(); // .png, .tga, .psd, .bmp
 
 // By file extension. `like` is the original game file, if any: TGA layout
 // and sizes are taken from it.
@@ -65,6 +77,13 @@ std::vector<std::string> checkReplacement(const std::string& game_path, const Im
 
 bool isPowerOfTwo(int v);
 Image scaled(const Image& img, int w, int h); // nearest neighbour, for previews
+Image resized(const Image& img, int w, int h); // filtered (area average / bilinear)
+
+// Makes an imported picture usable as a game texture: sizes that are not
+// powers of two are rounded to the nearest power of two (when the original
+// has power-of-two sizes or there is no original), and textures larger than
+// `max_size` are shrunk. Each change is described in `notes`.
+Image fitTexture(const Image& img, const Image* original, std::vector<std::string>* notes, int max_size = 1024);
 
 } // namespace mc2mk
 
