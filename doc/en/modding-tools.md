@@ -59,6 +59,7 @@ The window has four parts:
 - **Left: mods.** Create (empty, or a copy of the [Mod Starter Kit](modding.md#mod-starter-kit)) or pick a mod and edit `mod.ini` in a form (name, version, required mods, conflicts). Before saving it checks the id, the version syntax, and whether required mods are installed in a matching version. Below are the mod's files; "Start the game with this mod" runs the game with only this mod (and the mods it needs).
 - **Middle: game files.** Every file of the game folder and its `.fst` archives, with search and a type filter. Green files are replaced or added by the mod.
 - **Middle, "Game text" tab.** Every text of the game with its English original, the game's translation and the mod's version, in the language chosen at the top (English, the installed language packs and the languages the mod adds). Search finds names and texts. Pick a text, change it, and "Save into the mod" writes it to `localization/<language>/strings.txt`; the check under the box says at once whether the game can use it (placeholders, font names) and saving is refused when it cannot. "Use the game's text" removes the mod's version.
+- **Middle, "Effects" tab.** Every weapon and explosion effect and the weapons that use it, played in the preview on the right (pause, time, background, flying speed). Export one to a folder and edit it with the preview following, make one from pictures, and set each weapon's effects, beam and shot (see [Weapon effects](#weapon-effects)).
 - **Right: the selected file.** "Add to mod" copies it to the right place under `content/`; then, by type:
 
 | Type | What you can do |
@@ -103,6 +104,7 @@ The original game data is under Microsoft's Shared Source license (`EULA.txt`): 
 | `mc2mod texture export-dir\|import-dir` | whole folders |
 | `mc2mod model info\|formats\|export\|import` | `.tgl` to and from glTF, GLB, FBX, OBJ, DAE (and from 3DS, X, PLY, STL); `--game <game> --as data/tgl/<name>.tgl` writes into a mod |
 | `mc2mod anim info\|export\|import` | `.agl` to and from an animated glTF, GLB or FBX of its model |
+| `mc2mod fx list\|export\|import\|curves\|sequence\|weapons\|weapon\|unpack\|pack` | weapon effects and explosions, see [Weapon effects](#weapon-effects) |
 | `mc2mod font bake\|extend\|preview` | font from TTF/OTF, characters added to a game font, preview image |
 | `mc2mod sound convert\|info` | to the game's WAV; `--like <original>` keeps its channels and rate |
 | `mc2mod pak unpack\|pack` | packet files |
@@ -185,14 +187,23 @@ Limits: the game has no skinned meshes (each part is rigid); wrecks and torn-off
 
 ### Weapon effects
 
-Effects are not 3D models: their particle settings are in `data/effects/mc2.fx` (a gosFX binary file that no tool can edit yet, see `doc/en/backlog.md` F17). What you can change now:
+Effects are not 3D models: they are particle settings (gosFX), all in the game's `data/effects/mc2.fx`. A mod holds only the effects it changes, one file each (`data/effects/<name>.fx`), and the game puts them in place of its own on load; an effect with a new name is added. Mod Studio's "Effects" tab does everything below with a preview that plays; on the command line:
 
-| What | File | How |
-|---|---|---|
-| Effect textures (explosions, flames, smoke, missile trails, PPC, laser beam pattern) | `data/tgl/128/fx*.tga` (14 files) | `mc2mod texture export data/tgl/128/fx_ppc.tga fx_ppc.png --game <game>` to PNG, edit in any paint program, `texture import --like <original>` back |
-| Laser beam colour and width | the beam entries in `data/objects/object2.pak` (`MiddleRGB`, `FrontRGB`, `BackRGB`, `BulgeWidth`, `TextureName` and more) | `mc2mod pak unpack`, edit as text, `pak pack` |
-| Which effect a weapon uses | `data/objects/effects.csv` | edit directly |
+| What | Commands |
+|---|---|
+| Find an effect | `mc2mod fx list ppc --game <game>`; `mc2mod fx weapon mods/my_mod PPC --game <game>` shows what a weapon uses |
+| Change an effect | `fx export PPC_Hit work --game <game>`, edit, `fx import work mods/my_mod --game <game>` |
+| Curves in a spreadsheet | `fx curves export work curves.csv`, edit, `fx curves import curves.csv work` |
+| An explosion made in another program | `fx sequence frames/ mods/my_mod --name My_Boom --fps 30 --height 40 --game <game> --weapon PPC --as hit` |
+| How a weapon's beam or shot looks, and its effects | `fx weapon mods/my_mod "Medium Laser" MiddleRGB=0x00ff00 BulgeWidth=6 Hit=My_Boom --game <game>` |
+| Every effect at once | `fx unpack all --game <game>`, `fx pack all mc2.fx` (unchanged: the same file) |
 
-Tested: the 14 effect textures recoloured green turned the hangar's explosion green; 12 lasers set to green and three times as wide drew wide green beams.
+**An exported effect** is a folder: `effect.txt` with one `[section]` per part (the effect first, then its flashes, smoke, sparks and so on), the pictures as PNG and the shapes as `.glb`. Values are a number (`5`), start to end (`1>0`), points over the life (`keys 0:1 0.5:2 end:0`, times 0 to 1) or `poly a b c d`; `rand 0.5>1.5` after a value multiplies it by a random number for each particle. The file explains itself at the top. Pictures you change become new textures of this effect alone; `--replace-textures` changes them for every effect that uses them. While Mod Studio shows the folder, every save shows at once.
 
-Note: changing lasers replaces the whole `object2.pak` (it holds every object's data), so two mods that both change it overwrite each other; it is also part of the game data that must match in LAN games.
+**Picture sequences** (EmberGen, Blender, Houdini, After Effects, Photoshop): numbered pictures (PNG, TGA, WebP and so on) in a folder, or one sheet with `--grid 8x8`. Up to 256 pictures; they are put on one texture of at most 1024 pixels, so 64 pictures get 128 pixels each: 16 to 64 is a good number. Render with a transparent background, or on black with `--additive` for flames. The picture always faces the camera; its centre is at the point of the hit, so for a blast on the ground raise it with `--up` (about half the height). As a flight effect it turns with the shot.
+
+**Weapon looks** are `data/effects/weapon_<row>.fit` with only the changed settings, so a mod for the medium laser and one for the PPC work together. Colours are 0xRRGGBB. Damage, speed and range are not part of it. The whole table (`data/objects/effects.csv`) and `object2.pak` can still be replaced, but then two mods that change them overwrite each other.
+
+Limits: at most 256 cards, 341 shards and 128 trails per part (the importer says so); `mc2mod check` refuses effects the game would skip (it says why in the log, `[mods] effect file skipped`). The preview has no lighting or terrain and approximates one blend mode (`addkeep`). Hits on the ground only show when "Non-weapon effects" is on in the game's options. No node-graph editor, and project files of Unreal, Unity, PopcornFX and Effekseer are not read: render them to pictures.
+
+Tested: `scripts/run_fx_test.py` (e2e `fx`) recolours a laser, changes one effect's colours and particle counts, plays a picture sequence where missiles land, alone and all three together, and compares mission pictures.

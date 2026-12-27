@@ -129,6 +129,7 @@ class WeaponBoltType : public ObjectType
 		
 		virtual long init (FilePtr objFile, unsigned long fileSize);
 		long init (FitIniFilePtr objFile);
+		void applyModLook (void);
 		
 		~WeaponBoltType (void)
 		{

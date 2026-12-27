@@ -28,6 +28,8 @@ set(SOURCES ${SOURCES}
     userinput.cpp
     vport.cpp
     weaponfx.cpp
+    fxcheck.cpp
+    fxoverride.cpp
     csvfile.cpp
     fastfile.cpp
     ffile.cpp

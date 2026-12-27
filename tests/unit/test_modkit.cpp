@@ -9,6 +9,9 @@
 #include "mk_audio.h"
 #include "mk_font.h"
 #include "mk_fst.h"
+#include "mk_fx.h"
+#include "mk_fxsim.h"
+#include "mk_fxtext.h"
 #include "mk_image.h"
 #include "mk_json.h"
 #include "mk_links.h"
@@ -17,6 +20,8 @@
 #include "mk_parts.h"
 #include "mk_project.h"
 #include "mk_shader.h"
+
+#include "../../mclib/fxcheck.h"
 
 #include <cmath>
 #include <cstring>
@@ -829,6 +834,337 @@ TEST(shader_build_matches_the_game_manifest)
 }
 
 // ---------------------------------------------------------------- projects
+
+// ----------------------------------------------------------- effects (F17)
+
+static uint32_t fxRandom()
+{
+    static uint32_t s = 12345;
+    s = s * 1664525u + 1013904223u;
+    return s >> 8;
+}
+
+static float fxValue(float low, float high)
+{
+    return low + (high - low) * float(fxRandom() % 10007) / 10007.0f;
+}
+
+static FxCurve fxCurve(char type, float low, float high)
+{
+    FxCurve c;
+    c.type = type;
+    const float a = fxValue(low, high), b = fxValue(low, high);
+    if (c.type == 'C')
+        c.v = {a};
+    else if (c.type == 'L')
+        c.v = {a, b - a};
+    else if (c.type == 'S')
+        c.v = {a, 0.1f * (b - a), 0.2f * (b - a), 0.3f * (b - a)};
+    else // time, slope, value
+        c.v = {0, (b - a) / 0.3f, a, 0.3f, 0, b, 0.7f, (a - b) / 0.3f, b};
+    return c;
+}
+
+// One effect that starts a part of every kind, with values of every form
+static FxLibrary everyKindOfEffect()
+{
+    FxLibrary lib;
+    FxEffect root(FxKind::Group);
+    root.name = "Test_Effect";
+    root.life = constantCurve1('C', 1.5f);
+    lib.effects.push_back(root);
+    for (int k = 1; k < int(FxKind::Count); ++k) {
+        const FxKind kind = FxKind(k);
+        if (kind == FxKind::ParticleCloud || kind == FxKind::SpinningCloud || kind == FxKind::Singleton ||
+            kind == FxKind::Perts || kind == FxKind::Light)
+            continue; // bases of others, and kinds the game's file does not use
+        FxEffect e(kind);
+        e.name = std::string("Part_") + fxKindName(kind);
+        std::string err;
+        CHECK(parseFxLook("texture:fx_test blend:add zwrite:off priority:3", &e.look, &err));
+        for (size_t i = 0; i < e.fields.size(); ++i) {
+            const FxFieldDef& d = fxFields(kind)[i];
+            const std::string name = d.name;
+            FxField& f = e.fields[i];
+            if (!strchr("CLSX", d.type) || name == "max_count" || name == "particle_life")
+                continue;
+            const bool size = name.find("height") != std::string::npos || name.find("width") != std::string::npos ||
+                              name == "aspect" || name == "scale";
+            f.age = fxCurve(d.type, size ? 0.25f : 0, 1);
+            if (f.seeded)
+                f.seed = fxCurve(d.seed, 0.5f, 1);
+        }
+        FxEvent ev;
+        ev.time = 0.1f * float(k % 4);
+        ev.effect = uint32_t(lib.effects.size());
+        ev.matrix[3] = float(k);
+        lib.effects[0].events.push_back(ev);
+        lib.effects.push_back(e);
+        if (kind == FxKind::Shape || kind == FxKind::Shapes || kind == FxKind::Debris) {
+            FxPiece piece;
+            FxMesh m;
+            m.pos = {0, 0, 0, 2, 0, 0, 0, 2, 0};
+            m.uv = {0, 0, 1, 0, 0, 1};
+            m.normal = {0, 0, 1, 0, 0, 1, 0, 0, 1};
+            m.argb = {0xFFFFFFFF, 0xFF808080, 0xFF204060};
+            m.index = {0, 1, 2};
+            m.look = e.look;
+            piece.radius = 2;
+            piece.meshes.push_back(m);
+            lib.effects.back().pieces.push_back(piece);
+            if (FxField* reach = lib.effects.back().field("radius"))
+                reach->f[0] = 2; // as far as the mesh reaches
+        }
+        if (kind == FxKind::Effects) { // starts one for each particle
+            FxEffect child(FxKind::Card);
+            child.name = "Particle";
+            for (size_t i = 0; i < fxFields(kind).size(); ++i)
+                if (fxFields(kind)[i].type == 'E')
+                    lib.effects.back().fields[i].i = uint32_t(lib.effects.size());
+            lib.effects.push_back(child);
+        }
+    }
+    return lib;
+}
+
+static bool fxGameTakes(const Bytes& data, std::string* why)
+{
+    return fxLibraryOk(data.data(), data.size(), why);
+}
+
+TEST(effect_library_round_trips)
+{
+    const FxLibrary lib = everyKindOfEffect();
+    const Bytes data = writeFx(lib);
+    std::string err;
+    CHECK(fxGameTakes(data, &err));
+    CHECK_EQ(err, std::string());
+    FxLibrary back;
+    CHECK(readFx(data, &back, &err));
+    CHECK_EQ(back.effects.size(), lib.effects.size());
+    CHECK(writeFx(back) == data);
+    CHECK_EQ(back.find("test_EFFECT"), 0);
+
+    // as a folder of its own, and the whole library as folders
+    const std::string dir = tempDir("fx");
+    const TextureSource none;
+    CHECK(exportFx(back, 0, dir + "/one", none, &err));
+    CHECK_EQ(err, std::string());
+    FxImport in;
+    CHECK(importFx(dir + "/one", nullptr, none, false, &in, &err));
+    CHECK_EQ(err, std::string());
+    CHECK(writeFx(in.lib) == writeFx(fxSubtree(back, 0))); // parts in the order they start
+    CHECK(unpackFx(back, dir + "/all", {"Test_Effect"}, none, &err));
+    FxLibrary packed;
+    CHECK(packFx(dir + "/all", &packed, &err));
+    CHECK_EQ(err, std::string());
+    CHECK(writeFx(packed) == data);
+
+    // curves as a table: unchanged rows change nothing, one value one curve
+    std::vector<std::string> changed;
+    std::string csv = fxCurvesCsv(back);
+    CHECK(applyFxCurvesCsv(csv, &packed, &changed, &err));
+    CHECK(changed.empty());
+    CHECK(writeFx(packed) == data);
+    const size_t row = csv.find(",alpha,life,0,"), value = row + strlen(",alpha,life,0,");
+    CHECK(row != std::string::npos);
+    csv.replace(value, csv.find(',', value) - value, "0.123");
+    CHECK(applyFxCurvesCsv(csv, &packed, &changed, &err));
+    CHECK_EQ(changed.size(), size_t(1));
+    CHECK(writeFx(packed) != data);
+}
+
+TEST(effect_values_are_read_and_checked)
+{
+    std::string err;
+    for (const char* text : {"5", "0.1", "1>0", "poly 1 0.5 -2 0.1", "keys 0:1 0.5:0.8 end:0"}) {
+        FxCurve c;
+        CHECK(parseFxCurve(text, text[0] == 'p' ? 'S' : 'X', &c, &err));
+        CHECK_EQ(fxCurveText(c), std::string(text));
+    }
+    FxCurve c;
+    CHECK(parseFxCurve("keys 0:1 0.5:0.8 end:0", 'X', &c, &err));
+    CHECK(std::fabs(c.at(0.25f) - 0.9f) < 1e-5f);
+    CHECK(std::fabs(c.at(1.0f)) < 1e-5f);
+    for (const char* bad : {"", "x", "1>", "poly", "keys 0.5:1 0.2:1", "keys 0:1 0.5", "nan", "1e99"})
+        CHECK(!parseFxCurve(bad, 'X', &c, &err));
+
+    // a setting that is not there, and a part that starts itself
+    const std::string dir = tempDir("fx_bad");
+    auto import = [&](const std::string& text) {
+        writeFile(dir + "/effect.txt", Bytes(text.begin(), text.end()), nullptr);
+        FxImport in;
+        err.clear();
+        return importFx(dir, nullptr, TextureSource(), false, &in, &err);
+    };
+    CHECK(import("[Boom]\nkind = group\nlife = 1\n"));
+    CHECK(!import("[Boom]\nkind = group\nlife = 1\ncolour = 2\n"));
+    CHECK(!err.empty());
+    CHECK(!import("[Boom]\nkind = group\nlife = 1\nevent = 0 Boom\n"));
+    CHECK(!import("[Boom]\nkind = group\nlife = 1\nevent = 0 Nothing\n"));
+    CHECK(!import("[Boom]\nkind = fire\nlife = 1\n"));
+}
+
+TEST(broken_effect_files_are_refused)
+{
+    const Bytes data = writeFx(everyKindOfEffect());
+    std::string why;
+    for (size_t n = 0; n < data.size(); n += 1 + data.size() / 400) {
+        const Bytes cut(data.begin(), data.begin() + std::ptrdiff_t(n));
+        FxLibrary lib;
+        CHECK(!fxGameTakes(cut, &why));
+        CHECK(!readFx(cut, &lib, &why));
+    }
+    Bytes extra = data;
+    extra.push_back(0);
+    CHECK(!fxGameTakes(extra, &why));
+    // any changed byte: refused or read, never a crash; what the game takes the tools read too
+    for (int i = 0; i < 4000; ++i) {
+        Bytes b = data;
+        b[(size_t(fxRandom()) << 8 ^ fxRandom()) % b.size()] = uint8_t(fxRandom());
+        FxLibrary lib;
+        const bool game = fxGameTakes(b, &why);
+        const bool tools = readFx(b, &lib, &why);
+        CHECK(!game || tools);
+    }
+    // effects that start each other
+    FxLibrary loop;
+    loop.effects.assign(2, FxEffect(FxKind::Group));
+    FxEvent ev;
+    ev.effect = 1;
+    loop.effects[0].events.push_back(ev);
+    ev.effect = 0;
+    loop.effects[1].events.push_back(ev);
+    CHECK(!fxGameTakes(writeFx(loop), &why));
+}
+
+TEST(effect_player_draws_every_kind)
+{
+    const FxLibrary lib = everyKindOfEffect();
+    const float camera[3] = {0, 50, -80};
+    for (uint32_t seed = 1; seed <= 5; ++seed) {
+        FxPlayer a, b;
+        a.start(lib, seed, 100);
+        b.start(lib, seed, 100);
+        size_t most = 0;
+        for (int i = 0; i < 40; ++i) {
+            a.advance(0.05);
+            b.advance(0.02);
+            b.advance(0.03);
+            std::vector<FxTriangle> ta, tb;
+            a.draw(camera, &ta);
+            b.draw(camera, &tb);
+            most = std::max(most, ta.size());
+            CHECK_EQ(ta.size(), tb.size()); // the same whatever the frame rate
+            for (const FxTriangle& t : ta)
+                for (int k = 0; k < 3; ++k)
+                    CHECK(std::isfinite(t.pos[k][0]) && std::isfinite(t.pos[k][1]) && std::isfinite(t.pos[k][2]));
+        }
+        CHECK(most > 0);
+    }
+    FxPlayer empty;
+    empty.start(FxLibrary());
+    empty.advance(1);
+    CHECK(empty.finished());
+}
+
+TEST(pictures_become_an_effect)
+{
+    const std::string dir = tempDir("fx_seq");
+    std::vector<std::string> files;
+    std::string err;
+    for (int i = 0; i < 5; ++i) {
+        Image img = pattern(32, 32, true);
+        for (int x = 0; x < 32; ++x) { // the left half says which picture it is
+            uint8_t* p = &img.rgba[size_t(x) * 4];
+            p[0] = x < 16 ? uint8_t(40 * i) : 255;
+            p[1] = p[2] = 0;
+            p[3] = 255;
+        }
+        files.push_back(dir + "/f" + std::to_string(i) + ".png");
+        CHECK(writeFile(files.back(), encodePng(img), nullptr));
+    }
+    FxSequenceOptions o;
+    o.name = "Boom";
+    o.fps = 10;
+    FxImport fx;
+    CHECK(fxFromSequence(files, o, &fx, &err));
+    CHECK_EQ(err, std::string());
+    CHECK(fxGameTakes(writeFx(fx.lib), &err));
+    CHECK_EQ(fx.textures.size(), size_t(1));
+    CHECK_EQ(fx.textures[0].file_name, std::string("fx_boom.tga"));
+    const Image& t = fx.textures[0].image;
+    CHECK_EQ(t.w, 128);
+    CHECK_EQ(t.h, 64);
+    // mirrored, as the game draws it; picture 4 starts the second row
+    CHECK_EQ(int(t.rgba[(32 * 3 + 31) * 4]), 120);
+    CHECK_EQ(int(t.rgba[(128 * 32 + 31) * 4]), 160);
+    CHECK_EQ(int(t.rgba[(128 * 32) * 4]), 255);
+    CHECK(std::fabs(fx.lib.effects[0].life.at(0) - 0.5f) < 1e-6f);
+
+    // into a mod, with a weapon that uses it
+    const std::string mod = dir + "/mod";
+    std::vector<std::string> written;
+    CHECK(writeFxToMod(fx, mod, &written, &err));
+    CHECK_EQ(written.size(), size_t(2));
+    CHECK(fs::exists(mod + "/content/data/effects/boom.fx"));
+    CHECK(checkFxFiles(mod + "/content").empty());
+    writeFile(mod + "/content/data/effects/bad.fx", Bytes{'G', 'F', 'X', '#'}, nullptr);
+    CHECK_EQ(checkFxFiles(mod + "/content").size(), size_t(1));
+
+    o.columns = 5; // one file per picture is no sheet
+    o.rows = 1;
+    CHECK(!fxFromSequence(files, o, &fx, &err));
+    files.resize(1);
+    CHECK(!fxFromSequence(files, o, &fx, &err)); // 32 does not divide by 5
+    o.columns = 4;
+    CHECK(fxFromSequence(files, o, &fx, &err));
+    files[0] = dir + "/none.png";
+    CHECK(!fxFromSequence(files, o, &fx, &err));
+}
+
+TEST(weapon_looks_are_saved_and_add_up)
+{
+    const std::string fit = "FITini\n[BeamProjectileData]\nul MiddleRGB = 0xff0000\nf BulgeWidth = 2.0\nFITend\n";
+    std::vector<PakPacket> packets(3);
+    packets[2].data.assign(fit.begin(), fit.end());
+    const std::string csv = "n,Flight,Flash,Hit,Obj,Miss,Label\r\n0,A,B,C,2,D,Red Laser\r\n1,E,F,G,0,H,Gun\r\n";
+    std::vector<FxWeapon> weapons;
+    std::string err;
+    CHECK(readFxWeapons(Bytes(csv.begin(), csv.end()), writePak(packets), &weapons, &err));
+    CHECK_EQ(weapons.size(), size_t(2));
+    CHECK(weapons[0].beam);
+    CHECK_EQ(weapons[0].look["MiddleRGB"], std::string("0xff0000"));
+    CHECK_EQ(weapons[1].miss, std::string("H"));
+
+    FxWeapon w = weapons[0];
+    w.hit = "Boom";
+    w.look["MiddleRGB"] = "0x00ff00";
+    const std::string mod = tempDir("fx_weapon");
+    CHECK(writeModWeapon(mod, w, weapons[0], &err));
+    FxWeapon back = weapons[0];
+    CHECK(readModWeapon(mod, &back, &err));
+    CHECK_EQ(back.hit, std::string("Boom"));
+    CHECK_EQ(back.flight, std::string("A"));
+    CHECK_EQ(back.look["MiddleRGB"], std::string("0x00ff00"));
+
+    // the game's reader: only what changed, and a second mod adds its part
+    FxWeaponSettings settings;
+    CHECK(fxReadWeaponSettings(writeFxWeapon(w, weapons[0]), &settings, &err));
+    CHECK_EQ(settings.size(), size_t(2));
+    CHECK_EQ(settings["effects/hit"], std::string("Boom"));
+    CHECK_EQ(settings["look/middlergb"], std::string("0x00ff00"));
+    CHECK(fxReadWeaponSettings("FITini\r\n[Look]\r\nf BulgeWidth = 4\r\nFITend\r\n", &settings, &err));
+    CHECK_EQ(settings.size(), size_t(3));
+    CHECK(!fxReadWeaponSettings("FITini\n[Look]\nf Speed = 4\nFITend\n", &settings, &err));
+    CHECK_EQ(settings.size(), size_t(3));
+    CHECK_EQ(fxWeaponRow("data/effects/weapon_12.fit"), 12);
+    CHECK_EQ(fxWeaponRow("data/effects/weapon_x.fit"), -1);
+
+    // back to the original: no file is left
+    CHECK(writeModWeapon(mod, weapons[0], weapons[0], &err));
+    CHECK(!fs::exists(mod + "/content/data/effects/weapon_0.fit"));
+}
 
 TEST(project_manifest_checks_and_packaging)
 {

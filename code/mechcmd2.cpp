@@ -64,6 +64,7 @@
 
 #ifndef PREFS_H
 #include"prefs.h"
+#include"fxoverride.h"
 #endif
 
 extern CPrefs prefs;
@@ -1554,30 +1555,12 @@ void __stdcall InitializeGameEngine()
 		// Start the GOS FX.
 		gos_PushCurrentHeap(gosFX::Heap);
 		
-		gosFX::EffectLibrary::Instance = new gosFX::EffectLibrary();
-		Check_Object(gosFX::EffectLibrary::Instance);
-	
-		FullPathFileName effectsName;
-		effectsName.init(effectsPath,"mc2.fx","");
-	
-		File effectFile;
-		long result = effectFile.open(effectsName);
-		if (result != NO_ERR)
-			STOP(("Could not find MC2.fx"));
-			
-		long effectsSize = effectFile.fileSize();
-		MemoryPtr effectsData = (MemoryPtr)systemHeap->Malloc(effectsSize);
-		effectFile.read(effectsData,effectsSize);
-		effectFile.close();
-		
-		effectStream = new Stuff::MemoryStream(effectsData,effectsSize);
-		gosFX::EffectLibrary::Instance->Load(effectStream);
+		loadEffectLibrary();
 		
 		gosFX::LightManager::Instance = new gosFX::LightManager();
 	
 		gos_PopCurrentHeap();
 	
-		systemHeap->Free(effectsData);
 		
 	
 		//--------------------------------------------------------------

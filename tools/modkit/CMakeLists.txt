@@ -4,7 +4,7 @@
 
 set(MC2_MODKIT_SOURCES
     mk_util.cpp mk_fst.cpp mk_image.cpp mk_pak.cpp mk_audio.cpp mk_font.cpp mk_json.cpp
-    mk_links.cpp mk_model.cpp mk_parts.cpp mk_anim.cpp mk_project.cpp mk_text.cpp)
+    mk_links.cpp mk_model.cpp mk_parts.cpp mk_anim.cpp mk_fx.cpp mk_fxdir.cpp mk_fxweapon.cpp mk_fxsim.cpp ${CMAKE_SOURCE_DIR}/mclib/fxcheck.cpp mk_project.cpp mk_text.cpp)
 
 add_library(mc2modkit STATIC ${MC2_MODKIT_SOURCES})
 set_target_properties(mc2modkit PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)

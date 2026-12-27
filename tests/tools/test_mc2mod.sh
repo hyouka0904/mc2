@@ -158,4 +158,34 @@ if command -v python3 >/dev/null; then
     "$tool" check "$work/mods/my_mod" | grep -q "^ok:" || fail "check with a model and an animation"
 fi
 
+# effects (F17): a picture sequence is the test game's effect library
+mkdir -p "$work/fxgame/data/effects" "$work/fxgame/data/objects"
+printf 'n,flight,flash,hit,object,miss,label\r\n0,NONE,NONE,Boom,0,NONE,Red Laser\r\n1,NONE,NONE,NONE,0,Boom,Gun\r\n' \
+    > "$work/fxgame/data/objects/effects.csv"
+"$tool" new "$work/fxmods" boom >/dev/null || fail "new (effects)"
+"$tool" fx sequence "$work/menu.png" "$work/fxmods/boom" --name Boom --grid 2x2 --seconds 1 >/dev/null || fail "fx sequence"
+cp "$work/fxmods/boom/content/data/effects/boom.fx" "$work/fxgame/data/effects/mc2.fx"
+mkdir -p "$work/fxgame/data/tgl/128"
+cp "$work/fxmods/boom/content/data/tgl/128/fx_boom.tga" "$work/fxgame/data/tgl/128/"
+"$tool" fx list --game "$work/fxgame" | grep -q "Boom" || fail "fx list"
+"$tool" fx unpack "$work/fxall" --game "$work/fxgame" >/dev/null || fail "fx unpack"
+"$tool" fx pack "$work/fxall" "$work/packed.fx" >/dev/null || fail "fx pack"
+cmp -s "$work/packed.fx" "$work/fxgame/data/effects/mc2.fx" || fail "the effect library must pack to the same file"
+"$tool" fx export Boom "$work/fx1" --game "$work/fxgame" >/dev/null || fail "fx export"
+"$tool" fx curves export "$work/fx1" "$work/curves.csv" >/dev/null || fail "fx curves export"
+"$tool" fx curves import "$work/curves.csv" "$work/fx1" >/dev/null || fail "fx curves import"
+"$tool" new "$work/fxmods" same >/dev/null
+"$tool" fx import "$work/fx1" "$work/fxmods/same" --game "$work/fxgame" >/dev/null || fail "fx import"
+cmp -s "$work/fxmods/same/content/data/effects/boom.fx" "$work/packed.fx" || fail "an unchanged effect must stay the same"
+[ ! -e "$work/fxmods/same/content/data/tgl" ] || fail "an unchanged picture must not be copied"
+sed 's/^red = .*/red = 0.25/' "$work/fx1/effect.txt" > "$work/effect.new" && mv "$work/effect.new" "$work/fx1/effect.txt"
+"$tool" fx import "$work/fx1" "$work/fxmods/same" --game "$work/fxgame" >/dev/null || fail "fx import (changed)"
+cmp -s "$work/fxmods/same/content/data/effects/boom.fx" "$work/packed.fx" && fail "the change is lost"
+"$tool" fx weapon "$work/fxmods/same" Gun Hit=Boom --game "$work/fxgame" >/dev/null || fail "fx weapon"
+grep -q 'st Hit = "Boom"' "$work/fxmods/same/content/data/effects/weapon_1.fit" || fail "fx weapon: not written"
+"$tool" fx weapon "$work/fxmods/same" Gun Hit=Nothing --game "$work/fxgame" >/dev/null && fail "fx weapon: unknown effect"
+"$tool" check "$work/fxmods/same" | grep -q "^ok:" || fail "check with effects"
+head -c 100 "$work/packed.fx" > "$work/fxmods/same/content/data/effects/cut.fx"
+"$tool" check "$work/fxmods/same" | grep -q "cut.fx" || fail "check: a cut effect file is not reported"
+
 echo "PASS: mc2mod"

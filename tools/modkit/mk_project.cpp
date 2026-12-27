@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include "mk_fx.h"
 #include "mk_project.h"
 #include "mk_text.h"
 
@@ -114,6 +115,8 @@ CheckResult checkMod(const std::string& mod_dir, const std::string& mods_dir)
         r.errors.push_back(e);
     for (const std::string& w : checkModelFiles(joinPath(mod_dir, "content")))
         r.warnings.push_back(w);
+    for (const std::string& e : checkFxFiles(joinPath(mod_dir, "content")))
+        r.errors.push_back(e);
     std::error_code ec;
     if (fs::is_directory(joinPath(mod_dir, "content/shaders/compiled/dxil"), ec))
         r.warnings.push_back("content/shaders/compiled/dxil: remove it; with DXIL files Windows may pick D3D12, which "

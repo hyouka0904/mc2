@@ -12,6 +12,7 @@
 #endif
 
 #include"weaponfx.h"
+#include"fxoverride.h"
 //---------------------------------------------------------------------------------
 // weapon FX Equivalancy.  Stores names now for GOS FX
 WeaponEffects *weaponEffects = NULL;
@@ -48,6 +49,22 @@ void WeaponEffects::init (const char *effectCSVFileName)
 		effectFile.readString(i+2,4,effects[i].hitEffectName,49);
 		effectFile.readString(i+2,6,effects[i].missEffectName,49);
 		effectFile.readLong(i+2,5,effects[i].effectObjNum);
+
+		// A mod may give this row other effects without replacing the table
+		if (const FxWeaponSettings* mod = fxWeaponSettings(i))
+		{
+			static const char* const keys[4] = {"effects/flight","effects/flash","effects/hit","effects/miss"};
+			char* names[4] = {effects[i].effectName,effects[i].muzzleFlashName,effects[i].hitEffectName,effects[i].missEffectName};
+			for (int k=0;k<4;k++)
+			{
+				const FxWeaponSettings::const_iterator set = mod->find(keys[k]);
+				if (set != mod->end())
+				{
+					strncpy(names[k],set->second.c_str(),49);
+					names[k][49] = 0;
+				}
+			}
+		}
 	}
 }
 

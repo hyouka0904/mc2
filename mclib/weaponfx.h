@@ -134,6 +134,11 @@ class WeaponEffects
 			
 			return -1;
 		}
+
+		long getNumEffects (void)
+		{
+			return numEffects;
+		}
 	
 };
 

@@ -5,6 +5,7 @@
 //                [--lang zh|en] [--no-update-check]
 //                [--select <game path>] [--screenshot <out.png>]
 //                [--text <language> [--text-search <words>] [--set-text IDS_NAME=text]]
+//                [--fx <effect> [--fx-time <seconds>]]
 //                [--new-from-kit <id>]
 //
 // --screenshot renders the interface a few frames, saves it and exits (used
@@ -30,7 +31,8 @@ static void usage()
            "usage: mc2modstudio [--game <dir>] [--mods <dir>] [--open <mod id>] [--lang zh|en]\n"
            "                    [--no-update-check] [--select <game path>] [--screenshot <out.png>]\n"
            "                    [--text <language> [--text-search <words>] [--set-text IDS_NAME=text]]\n"
-           "                    [--new-from-kit <id>] [--import <file>] [--frame <n>]\n",
+           "                    [--new-from-kit <id>] [--import <file|folder>] [--frame <n>]\n"
+           "                    [--fx <effect> [--fx-time <seconds>]]\n",
            MC2_VERSION);
 }
 
@@ -72,6 +74,10 @@ int main(int argc, char** argv)
             opts.text_search = next();
         else if (a == "--set-text")
             opts.set_text = next();
+        else if (a == "--fx")
+            opts.fx = next();
+        else if (a == "--fx-time")
+            opts.fx_time = atof(next().c_str());
         else if (a == "--new-from-kit")
             opts.new_from_kit = next();
         else if (a == "--no-update-check")

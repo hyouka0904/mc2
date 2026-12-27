@@ -24,7 +24,6 @@
 ## 未完成事項
 
 - U4 minisign 簽章：需要使用者建立 secret `MINISIGN_KEY`，不急。
-- F17 武器特效匯出編輯（`mc2.fx` 拆解、序列幀匯入、單一特效覆蓋）：下一個要做。
 - M8 A0 細項（畫面內插等）見 `doc/zh-TW/roadmap/m8.md`。
 
 ## 工作規則（使用者指定，補充 CLAUDE.md）
@@ -64,10 +63,11 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ## 最近一次結果（2026-12-27）
 
 - 文件分語言資料夾 `doc/en/`、`doc/zh-TW/` 已完成（4fd271e）。
+- F17 完成（特效）：`mc2.fx` 拆解重包與原檔相同；Mod 可只放單一特效 `data/effects/<名稱>.fx`、單一武器外觀 `weapon_<列>.fit`；連續圖片匯入、曲線 CSV、Mod Studio「特效」分頁預覽。順便修掉散裝貼圖大於 256×256 會寫爆記憶體的舊 bug（`txmmgr`）。ctest 44/44、e2e `fx`（gl、gpu）綠，ASan 乾淨。
 - F16 完成（外部工具改模型、貼圖、動畫）：FBX／OBJ／DAE／glTF／GLB 匯出，另可匯入 3DS／X／PLY／STL；部位對應、`--fit`、`--turn`、補部位；`.agl` 動畫匯出匯入；遠景與陰影模型一併替換；Mod Studio 有匯入面板與動畫播放。2030 個模型各格式、697 個動畫來回都和原檔相同；Blender glTF／FBX 來回相同。ctest 44/44、e2e `modkit`（gl、gpu）綠。
 - 之前：Blender 改模型、特效貼圖與雷射光束都能換進遊戲；e2e 45/45 綠（cc397e9）。
 
 ## 下一步
 
-1. 做 F17（特效拆解、覆蓋、序列幀），再找 bug 修到找不到，併入 dev 發測試版（使用者已同意，2026-12-27）。
+1. 找 bug 修到找不到，併入 dev 發測試版（使用者已同意，2026-12-27）。
 2. 使用者回報驗證清單的結果時優先修。

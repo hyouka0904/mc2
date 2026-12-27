@@ -8,6 +8,7 @@
 #include "mk_anim.h"
 #include "mk_assimp.h"
 #include "mk_parts.h"
+#include "fxpanel.h"
 #include "preview3d.h"
 
 #include "mc2_version.h"
@@ -58,7 +59,7 @@ static std::string LS(const char* en, const char* zh)
 
 enum class DialogPurpose {
     None, GameDir, ModsDir, ExportPng, ImportImage, ExportModel, ImportModel, ExportAnim, ImportAnim, ImportSound, ExportFile, BakeTtf,
-    ExtendTtf, CharsFile, PakUnpack, PakPack, PackageZip
+    ExtendTtf, CharsFile, PakUnpack, PakPack, PackageZip, FxExport, FxFolder, FxPictures, FxSheet
 };
 
 struct LogLine {
@@ -226,6 +227,10 @@ private:
     std::string text_lang_ = "en", text_loaded_for_, text_filter_, text_sel_, text_edit_;
     std::map<std::string, std::string> game_text_, mod_text_;
     std::vector<std::string> text_file_problems_;
+    // effects (F17)
+    FxPanel fx_;
+    bool fx_tab_ = false, fx_shown_ = false;
+    void setUpEffects();
     // log
     std::vector<LogLine> log_;
     // dialogs (results arrive from SDL, possibly on another thread)
@@ -302,6 +307,7 @@ void App::saveSettings()
 
 App::App(SDL_Window* w, SDL_Renderer* r, const Options& o) : window_(w), renderer_(r), opts_(o)
 {
+    setUpEffects();
     user_dir_ = userDir();
     std::error_code ec;
     fs::create_directories(user_dir_, ec);
@@ -363,8 +369,14 @@ App::App(SDL_Window* w, SDL_Renderer* r, const Options& o) : window_(w), rendere
         openMod(mod_id_);
     if (!opts_.select.empty())
         select(opts_.select);
+    if (!opts_.fx.empty()) {
+        fx_tab_ = fx_shown_ = true;
+        fx_.open(opts_.fx);
+    }
     if (!opts_.import_file.empty())
         drop(opts_.import_file);
+    if (opts_.fx_time >= 0)
+        fx_.hold(opts_.fx_time);
     if (!opts_.text_lang.empty()) {
         text_tab_ = true;
         text_lang_ = opts_.text_lang;
@@ -422,6 +434,7 @@ void App::openGame(const std::string& dir)
     else if (game_version_ != MC2_VERSION)
         log(1, LS("The game is version ", "遊戲版本是 ") + game_version_ + LS(", the studio ", "，工具是 ") +
                    MC2_VERSION + LS(". Checks may not match what the game does.", "。檢查結果可能和遊戲實際行為不同。"));
+    fx_.setGame(&game_);
     refreshModFiles();
 }
 
@@ -467,6 +480,25 @@ void App::refreshModFiles()
         all.insert(kv.first);
     all.insert(mod_files_.begin(), mod_files_.end());
     all_paths_.assign(all.begin(), all.end());
+    fx_.setMod(mod_dir_);
+}
+
+void App::setUpEffects()
+{
+    fx_.renderer = renderer_;
+    fx_.tr = [](const char* en, const char* zh) { return L(en, zh); };
+    fx_.log = [this](int level, const std::string& text) { log(level, text); };
+    fx_.require_mod = [this] { return requireMod(); };
+    fx_.mod_changed = [this] { refreshModFiles(); };
+    fx_.ask = [this](FxPanel::Dialog d) {
+        if (d == FxPanel::Sheet)
+            openDialog(DialogPurpose::FxSheet, false, false, L("Pictures", "圖片"),
+                       "png;tga;psd;jpg;jpeg;bmp;gif;webp;dds");
+        else
+            openDialog(d == FxPanel::ExportTo ? DialogPurpose::FxExport
+                       : d == FxPanel::Pictures ? DialogPurpose::FxPictures : DialogPurpose::FxFolder,
+                       false, true, nullptr, nullptr);
+    };
 }
 
 bool App::readCurrent(const std::string& p, Bytes* out)
@@ -616,6 +648,12 @@ void App::openDialog(DialogPurpose p, bool save, bool folder, const char* filter
 
 void App::drop(const std::string& path)
 {
+    std::error_code ec;
+    if (fs::is_directory(fs::u8path(path), ec)) { // an effect, or its pictures
+        fx_tab_ = fx_shown_ = true;
+        fx_.openFolder(path);
+        return;
+    }
     // A dropped file is imported into the selected asset.
     if (sel_.path.empty())
         return log(1, LS("Select a game file first, then drop the new version on the window.",
@@ -742,6 +780,10 @@ void App::handleDialog(DialogPurpose p, const std::string& path)
         }
         break;
     case DialogPurpose::PackageZip: packageMod(path); break;
+    case DialogPurpose::FxExport: fx_.chosen(FxPanel::ExportTo, path); break;
+    case DialogPurpose::FxFolder: fx_.chosen(FxPanel::ImportFrom, path); break;
+    case DialogPurpose::FxPictures: fx_.chosen(FxPanel::Pictures, path); break;
+    case DialogPurpose::FxSheet: fx_.chosen(FxPanel::Sheet, path); break;
     default: break;
     }
 }
@@ -1379,6 +1421,7 @@ static const char* kindLabel(int k)
 void App::drawBrowser()
 {
     bool show_text = false;
+    fx_shown_ = false;
     if (ImGui::BeginTabBar("browser")) {
         if (ImGui::BeginTabItem(L("Game files", "遊戲檔案"))) {
             ImGui::EndTabItem();
@@ -1389,10 +1432,19 @@ void App::drawBrowser()
             show_text = true;
             text_tab_ = false; // a request (--text) is used once
         }
+        if (ImGui::BeginTabItem(L("Effects", "特效"), nullptr, fx_tab_ ? ImGuiTabItemFlags_SetSelected : 0)) {
+            ImGui::EndTabItem();
+            fx_shown_ = true;
+            fx_tab_ = false;
+        }
         ImGui::EndTabBar();
     }
     if (show_text) {
         drawGameText();
+        return;
+    }
+    if (fx_shown_) {
+        fx_.drawList();
         return;
     }
     if (!game_ok_) {
@@ -2223,6 +2275,8 @@ void App::drawPakPanel()
 
 void App::drawInspector()
 {
+    if (fx_shown_)
+        return fx_.drawPreview();
     if (sel_.path.empty()) {
         ImGui::TextWrapped("%s", L("Select a file in the list to preview, edit or replace it.",
                                    "從清單選擇一個檔案來預覽、修改或替換。"));

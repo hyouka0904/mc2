@@ -221,10 +221,11 @@ void
 		Register_Object(debrisPieces[i]);
 	}
 
-	Verify(maxRadius > minRadius);
+	// one piece, or all of one size (possible with mods): no division by 0
+	Verify(maxRadius >= minRadius);
 	for(i=0;i<nrOfParticles;i++)
 	{
-		debrisSeed[i] = (debrisSpheres[i].radius-minRadius)/(maxRadius-minRadius);
+		debrisSeed[i] = (maxRadius > minRadius) ? (debrisSpheres[i].radius-minRadius)/(maxRadius-minRadius) : 0.5f;
 	}
 }
 

@@ -3,7 +3,7 @@
 
 set(MC2_UPDATE_DIR ${CMAKE_SOURCE_DIR}/GameOS/gameos)
 add_executable(mc2modstudio WIN32 MACOSX_BUNDLE
-    main.cpp studio.cpp preview3d.cpp
+    main.cpp studio.cpp preview3d.cpp fxpanel.cpp
     ${MC2_UPDATE_DIR}/update/gos_update.cpp
     ${MC2_UPDATE_DIR}/update/gos_update_install.cpp
     ${MC2_UPDATE_DIR}/update/gos_update_delta.cpp

@@ -59,6 +59,7 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 - **左邊：Mod**。建立（空白，或複製 [Mod 入門範本](modding.md#mod-入門範本)）或選擇 Mod，用表單編輯 `mod.ini`（名稱、版本、需要的 Mod、衝突）。存檔前會檢查代號、版本格式，以及需要的 Mod 是否已安裝、版本是否符合。下方列出 Mod 裡的檔案，按「用這個 Mod 啟動遊戲」會只開這個 Mod（和它需要的 Mod）啟動遊戲。
 - **中間：遊戲檔案**。列出遊戲資料夾和 `.fst` 封存檔裡的所有檔案，可以搜尋、依類型篩選。綠色的是 Mod 已經取代或新增的檔案。
 - **中間的「遊戲文字」分頁**。依上方選的語言（英文、已安裝的語言包和 Mod 新增的語言），列出遊戲每一條文字的英文原文、遊戲譯文和 Mod 版本，可以搜尋名稱和文字。選一條修改，按「存入 Mod」寫進 `localization/<語言>/strings.txt`；輸入框下方即時顯示遊戲能不能用（佔位符、字型檔名），不能用時不准存。「改回遊戲原文」會移除 Mod 的版本。
+- **中間的「特效」分頁**。列出所有武器和爆炸特效以及使用它的武器，右邊播放預覽（暫停、時間、背景、飛行速度）。可以匯出成資料夾修改（預覽會跟著更新）、用連續圖片製作新特效，以及設定每種武器的特效、光束和彈體（見[武器特效](#武器特效)）。
 - **右邊：選取的檔案**。按「加入 Mod」複製到 `content/` 的正確位置，再依類型修改：
 
 | 類型 | 能做的事 |
@@ -103,6 +104,7 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 | `mc2mod texture export-dir\|import-dir` | 整個資料夾一次轉換 |
 | `mc2mod model info\|formats\|export\|import` | `.tgl` 和 glTF、GLB、FBX、OBJ、DAE 互轉（另可匯入 3DS、X、PLY、STL）；`--game <遊戲> --as data/tgl/<名稱>.tgl` 直接寫進 Mod |
 | `mc2mod anim info\|export\|import` | `.agl` 和帶動畫的 glTF、GLB、FBX（含對應模型）互轉 |
+| `mc2mod fx list\|export\|import\|curves\|sequence\|weapons\|weapon\|unpack\|pack` | 武器特效和爆炸，見[武器特效](#武器特效) |
 | `mc2mod font bake\|extend\|preview` | 用 TTF/OTF 產生字型、把字加進原字型、輸出預覽圖 |
 | `mc2mod sound convert\|info` | 轉成遊戲用的 WAV；`--like <原檔>` 沿用原檔的聲道和取樣率 |
 | `mc2mod pak unpack\|pack` | 拆開、重包 `.pak` |
@@ -185,14 +187,23 @@ mc2mod anim import bushwackerwalk.glb mods/my_mod --game <遊戲> --as data/tgl/
 
 ### 武器特效
 
-特效不是 3D 模型，粒子設定在 `data/effects/mc2.fx`（gosFX 二進位檔，目前沒有工具能編輯，見 `doc/zh-TW/backlog.md` F17）。現在能改的有三種：
+特效不是 3D 模型，而是粒子設定（gosFX），全部放在遊戲的 `data/effects/mc2.fx`。Mod 只放自己改的特效，一個特效一個檔案（`data/effects/<名稱>.fx`），遊戲載入時用它取代原本的特效；用新名稱就是新增特效。Mod Studio 的「特效」分頁可以做下面所有事，而且能播放預覽；命令列：
 
-| 要改什麼 | 檔案 | 做法 |
-|---|---|---|
-| 特效貼圖（爆炸、火焰、煙、飛彈尾焰、PPC、雷射光束的圖案） | `data/tgl/128/fx*.tga`（14 張） | `mc2mod texture export data/tgl/128/fx_ppc.tga fx_ppc.png --game <遊戲>` 轉成 PNG，用任何繪圖軟體改，再 `texture import --like <原檔>` 轉回 |
-| 雷射光束的顏色和粗細 | `data/objects/object2.pak` 裡的光束設定（`MiddleRGB`、`FrontRGB`、`BackRGB`、`BulgeWidth`、`TextureName` 等） | `mc2mod pak unpack` 拆開，用文字編輯器改，再 `pak pack` 打包回去 |
-| 哪個武器用哪個特效 | `data/objects/effects.csv` | 直接編輯 |
+| 要做什麼 | 指令 |
+|---|---|
+| 找特效 | `mc2mod fx list ppc --game <遊戲>`；`mc2mod fx weapon mods/my_mod PPC --game <遊戲>` 列出武器用的特效 |
+| 修改特效 | `fx export PPC_Hit work --game <遊戲>`，修改後 `fx import work mods/my_mod --game <遊戲>` |
+| 用試算表改曲線 | `fx curves export work curves.csv`，修改後 `fx curves import curves.csv work` |
+| 使用其他軟體做的爆炸 | `fx sequence frames/ mods/my_mod --name My_Boom --fps 30 --height 40 --game <遊戲> --weapon PPC --as hit` |
+| 武器的光束、彈體外觀和使用的特效 | `fx weapon mods/my_mod "Medium Laser" MiddleRGB=0x00ff00 BulgeWidth=6 Hit=My_Boom --game <遊戲>` |
+| 一次處理全部特效 | `fx unpack all --game <遊戲>`、`fx pack all mc2.fx`（沒修改時和原檔相同） |
 
-實測：14 張特效貼圖改成綠色，摧毀機庫的爆炸變綠；12 種雷射改成綠色、寬度 3 倍，光束變粗變綠。
+**匯出的特效**是一個資料夾：`effect.txt` 裡每個 `[區段]` 是一個部分（第一個是特效本身，其後是閃光、煙、火花等），圖片是 PNG，形狀是 `.glb`。數值可以是數字（`5`）、從頭到尾（`1>0`）、壽命中的幾個點（`keys 0:1 0.5:2 end:0`，時間 0 到 1）或 `poly a b c d`；後面加 `rand 0.5>1.5` 表示每個粒子再乘上一個隨機數。檔案開頭有說明。改過的圖片會變成這個特效專用的新貼圖；加 `--replace-textures` 則連其他使用同一張貼圖的特效一起改。Mod Studio 正在預覽這個資料夾時，存檔後立刻看得到結果。
 
-注意：改雷射要替換整個 `object2.pak`（所有物件的資料都在裡面），兩個都改它的 Mod 會互相蓋掉；它也屬於「遊戲部分」，聯機時雙方必須一樣。
+**連續圖片**（EmberGen、Blender、Houdini、After Effects、Photoshop）：資料夾裡的編號圖片（PNG、TGA、WebP 等），或一張圖集加 `--grid 8x8`。最多 256 張；會合成一張最大 1024 像素的貼圖，所以 64 張時每張剩 128 像素，建議 16 到 64 張。輸出時用透明背景；黑底的火焰加 `--additive`。圖片永遠面向鏡頭，中心在命中點，所以地面爆炸要用 `--up` 往上移（約高度的一半）。當作飛行特效時會跟著彈體轉向。
+
+**武器外觀**是 `data/effects/weapon_<列號>.fit`，只寫改過的設定，所以改中型雷射的 Mod 和改 PPC 的 Mod 可以一起用。顏色是 0xRRGGBB。傷害、速度、射程不在這裡。整張表（`data/objects/effects.csv`）和 `object2.pak` 仍然可以整個替換，但兩個都改它們的 Mod 會互相蓋掉。
+
+限制：每個部分最多 256 張卡片、341 個碎片、128 條尾跡（匯入時會說明）；`mc2mod check` 會擋下遊戲會略過的特效（日誌裡有原因，`[mods] effect file skipped`）。預覽沒有光照和地形，有一種混色（`addkeep`）是近似的。打在地面的特效要在遊戲選項開啟「非武器特效」才看得到。沒有節點式編輯器，也不能讀 Unreal、Unity、PopcornFX、Effekseer 的專案檔：請輸出成圖片。
+
+測試：`scripts/run_fx_test.py`（e2e `fx`）改雷射顏色、改一個特效的顏色和粒子數、在飛彈落點播放連續圖片，分開和三個一起執行，並比對任務截圖。

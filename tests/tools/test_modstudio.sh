@@ -75,5 +75,30 @@ if command -v python3 >/dev/null; then
     [ -f "$work/mods/smoke/content/data/tgl/cranemove.agl" ] || fail "animation not imported: $out"
 fi
 
+# Effects (F17): the preview plays an effect, a folder and pictures; paused at two times it differs
+mkdir -p "$work/game/data/effects" "$work/game/data/objects" "$work/game/data/tgl/128" "$work/pictures"
+printf 'n,flight,flash,hit,object,miss,label\r\n0,NONE,NONE,Boom,0,NONE,Red Laser\r\n' > "$work/game/data/objects/effects.csv"
+"$tool" new "$work/fxmods" boom >/dev/null
+"$tool" texture export "$tga" "$work/sheet.png" >/dev/null || fail "texture export"
+"$tool" fx sequence "$work/sheet.png" "$work/fxmods/boom" --name Boom --grid 4x4 --seconds 2 >/dev/null || fail "fx sequence"
+cp "$work/fxmods/boom/content/data/effects/boom.fx" "$work/game/data/effects/mc2.fx"
+cp "$work/fxmods/boom/content/data/tgl/128/fx_boom.tga" "$work/game/data/tgl/128/"
+"$tool" fx export Boom "$work/fxdir" --game "$work/game" >/dev/null || fail "fx export"
+cp "$work/sheet.png" "$work/pictures/1.png"
+cp "$work/sheet.png" "$work/pictures/2.png"
+fxshot() { # <name> <options...>
+    name=$1; shift
+    out=$("$studio" --game "$work/game" --mods "$work/mods" --open smoke --lang en --screenshot "$work/$name.png" \
+          "$@" 2>&1) || fail "studio ($name) exited with an error: $out"
+    [ -s "$work/$name.png" ] || fail "no screenshot ($name): $out"
+}
+fxshot fx0 --fx Boom --fx-time 0.1
+fxshot fx1 --fx Boom --fx-time 1.1
+cmp -s "$work/fx0.png" "$work/fx1.png" && fail "the effect preview does not play"
+fxshot fx0b --fx Boom --fx-time 0.1
+cmp -s "$work/fx0.png" "$work/fx0b.png" || fail "the effect preview is not the same twice"
+fxshot fxdir --import "$work/fxdir" --fx-time 0.1
+fxshot fxpics --import "$work/pictures" --fx-time 0.01
+
 "$studio" --version | grep -q "mod studio" || fail "--version"
 echo "PASS: mc2modstudio"

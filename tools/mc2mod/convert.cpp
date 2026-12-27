@@ -4,6 +4,7 @@
 
 #include "convert.h"
 
+#include "mk_fx.h"
 #include "mk_anim.h"
 #include "mk_assimp.h"
 #include "mk_audio.h"
@@ -41,7 +42,7 @@ struct Args {
 // Options take a value except for the listed flags; --map may repeat.
 Args parse(int argc, char** argv, int first)
 {
-    static const char* const flags[] = {"--fit", "--fill-missing", "--no-auto-map", "--keep-size", "--parts"};
+    static const char* const flags[] = {"--fit", "--fill-missing", "--no-auto-map", "--keep-size", "--parts", "--additive", "--replace-textures"};
     Args a;
     for (int i = first; i < argc; ++i) {
         const std::string s = argv[i];
@@ -616,6 +617,230 @@ int addCmd(const Args& a)
     return 0;
 }
 
+bool parseNumberOption(const Args& a, const char* name, float* out, std::string* err)
+{
+    if (!a.has(name))
+        return true;
+    char* end = nullptr;
+    const std::string s = a.get(name);
+    *out = strtof(s.c_str(), &end);
+    if (!s.empty() && !*end)
+        return true;
+    *err = std::string(name) + ": \"" + s + "\" is not a number";
+    return false;
+}
+
+int writeEffect(const FxImport& fx, const std::string& mod_dir)
+{
+    std::string err;
+    std::vector<std::string> files;
+    for (const std::string& n : fx.notes)
+        printf("note: %s\n", n.c_str());
+    if (!writeFxToMod(fx, mod_dir, &files, &err))
+        return fail(err);
+    for (const std::string& f : files)
+        printf("wrote %s\n", contentPath(mod_dir, f).c_str());
+    return 0;
+}
+
+// Settings "Name=value" of a weapon in a mod
+int setWeapon(const FxGame& fx, const std::string& mod_dir, const std::string& which,
+              const std::vector<std::string>& settings)
+{
+    std::string err;
+    const int i = fx.weapon(which);
+    if (i < 0)
+        return fail(which + (i == -1 ? ": no such weapon" : ": several weapons have this in their name") +
+                    " (mc2mod fx weapons lists them)");
+    const FxWeapon& original = fx.weapons[size_t(i)];
+    FxWeapon w = original;
+    if (!readModWeapon(mod_dir, &w, &err))
+        return fail(err);
+    for (const std::string& s : settings) {
+        const size_t eq = s.find('=');
+        const std::string key = trim(s.substr(0, eq)), value = eq == std::string::npos ? "" : trim(s.substr(eq + 1));
+        std::string* slot = lower(key) == "flight" ? &w.flight : lower(key) == "flash" ? &w.flash
+                          : lower(key) == "hit"    ? &w.hit
+                          : lower(key) == "miss"   ? &w.miss
+                                                   : nullptr;
+        if (eq == std::string::npos)
+            return fail("write Name=value: " + s);
+        if (slot) {
+            std::error_code ec;
+            if (!value.empty() && value != "NONE" && fx.lib.find(value) < 0 &&
+                !fs::exists(contentPath(mod_dir, fxFileName(value)), ec))
+                return fail(value + ": neither the game nor the mod has this effect");
+            *slot = value;
+            continue;
+        }
+        bool known = false;
+        for (const FxBoltKey& k : fxBoltKeys())
+            if (lower(k.name) == lower(key)) {
+                w.look[k.name] = value;
+                known = true;
+            }
+        if (!known)
+            return fail(key + ": unknown setting (mc2mod fx weapon <mod_dir> <weapon> lists them)");
+    }
+    if (!settings.empty()) {
+        if (!writeModWeapon(mod_dir, w, original, &err))
+            return fail(err);
+        printf("wrote %s\n", contentPath(mod_dir, "data/effects/weapon_" + std::to_string(w.row) + ".fit").c_str());
+        return 0;
+    }
+    printf("%d %s (%s)\nFlight=%s\nFlash=%s\nHit=%s\nMiss=%s\n", w.row, w.label.c_str(), w.beam ? "beam" : "bolt",
+           w.flight.c_str(), w.flash.c_str(), w.hit.c_str(), w.miss.c_str());
+    for (const FxBoltKey& k : fxBoltKeys()) {
+        auto it = w.look.find(k.name);
+        printf("%s=%s\n", k.name, it == w.look.end() ? "" : it->second.c_str());
+    }
+    return 0;
+}
+
+int fxCmd(const Args& a)
+{
+    std::string err;
+    if (a.pos.empty())
+        return 2;
+    const std::string& cmd = a.pos[0];
+    // commands on folders only
+    if (cmd == "pack" && a.pos.size() == 3) {
+        FxLibrary lib;
+        if (!packFx(a.pos[1], &lib, &err) || !writeFile(a.pos[2], writeFx(lib), &err))
+            return fail(err);
+        printf("wrote %s (%zu parts)\n", a.pos[2].c_str(), lib.effects.size());
+        return 0;
+    }
+    if (cmd == "curves" && a.pos.size() == 4 && a.pos[1] == "export") {
+        if (!exportFxCurves(a.pos[2], a.pos[3], &err))
+            return fail(err);
+        printf("wrote %s\n", a.pos[3].c_str());
+        return 0;
+    }
+    if (cmd == "curves" && a.pos.size() == 4 && a.pos[1] == "import") {
+        std::vector<std::string> changed;
+        if (!importFxCurves(a.pos[2], a.pos[3], &changed, &err))
+            return fail(err);
+        for (const std::string& c : changed)
+            printf("changed %s\n", c.c_str());
+        printf("%zu curves changed\n", changed.size());
+        return 0;
+    }
+
+    GameFiles gf;
+    FxGame fx;
+    const bool game = a.has("--game");
+    if (game && (!gf.scan(a.get("--game"), &err) || !fx.load(gf, &err)))
+        return fail(err);
+    // an effect of the game, or of a mod's .fx file
+    auto find = [&](const std::string& name, FxLibrary* lib, int* index, std::string* mod) {
+        if (extension(name) == ".fx") {
+            Bytes data;
+            if (!readFile(name, &data, &err) || !readFx(data, lib, &err))
+                return false;
+            *index = 0;
+            const std::string path = mc2mod::normalizePath(fs::absolute(fs::u8path(name)).generic_string());
+            const size_t at = path.rfind("/content/data/effects/");
+            if (at != std::string::npos)
+                *mod = fs::absolute(fs::u8path(name)).generic_u8string().substr(0, at);
+            if (!lib->effects.empty())
+                return true;
+            err = name + ": no effect in the file";
+            return false;
+        }
+        *lib = fx.lib;
+        *index = lib->find(name);
+        if (*index < 0)
+            err = !game ? "give --game <dir>" : name + ": the game has no such effect (mc2mod fx list)";
+        return *index >= 0;
+    };
+    if (cmd == "list" && a.pos.size() <= 2 && game) {
+        const std::string filter = a.pos.size() == 2 ? lower(a.pos[1]) : "";
+        const std::vector<int> parent = fx.lib.parents();
+        for (size_t i = 0; i < fx.lib.effects.size(); ++i) {
+            const FxEffect& e = fx.lib.effects[i];
+            if ((parent[i] >= 0 && !fx.named.count(e.name)) || lower(e.name).find(filter) == std::string::npos)
+                continue;
+            std::string used;
+            for (const FxWeapon& w : fx.weapons) {
+                const std::string* s[] = {&w.flight, &w.flash, &w.hit, &w.miss};
+                static const char* const n[] = {"flight", "flash", "hit", "miss"};
+                for (int k = 0; k < 4; ++k)
+                    if (lower(*s[k]) == lower(e.name))
+                        used += (used.empty() ? "" : ", ") + (w.label.empty() ? std::to_string(w.row) : w.label) + " " + n[k];
+            }
+            printf("%-26s %3zu parts  %s\n", e.name.c_str(), fxSubtree(fx.lib, int(i)).effects.size(), used.c_str());
+        }
+        return 0;
+    }
+    if (cmd == "export" && a.pos.size() == 3) {
+        FxLibrary lib;
+        int index = 0;
+        std::string mod;
+        if (!find(a.pos[1], &lib, &index, &mod) ||
+            !exportFx(lib, index, a.pos[2], fxTextures(game ? &gf : nullptr, mod), &err))
+            return fail(err);
+        printf("%s -> %s (%zu parts)\n", a.pos[1].c_str(), joinPath(a.pos[2], "effect.txt").c_str(),
+               fxSubtree(lib, index).effects.size());
+        return 0;
+    }
+    if (cmd == "import" && a.pos.size() == 3 && game) {
+        FxImport imp;
+        if (!importFx(a.pos[1], &fx.lib, fxTextures(&gf, ""), a.has("--replace-textures"), &imp, &err))
+            return fail(err);
+        return writeEffect(imp, a.pos[2]);
+    }
+    if (cmd == "unpack" && a.pos.size() == 2 && game) {
+        if (!unpackFx(fx.lib, a.pos[1], fx.named, fxTextures(&gf, ""), &err))
+            return fail(err);
+        printf("wrote %s (%zu parts)\n", joinPath(a.pos[1], "library.txt").c_str(), fx.lib.effects.size());
+        return 0;
+    }
+    if (cmd == "weapons" && game) {
+        for (const FxWeapon& w : fx.weapons)
+            printf("%3d %-26s %s\n", w.row, w.label.c_str(), w.object <= 0 ? "" : w.beam ? "beam" : "bolt");
+        return 0;
+    }
+    if (cmd == "weapon" && a.pos.size() >= 3 && game)
+        return setWeapon(fx, a.pos[1], a.pos[2], std::vector<std::string>(a.pos.begin() + 3, a.pos.end()));
+    if (cmd == "sequence" && a.pos.size() >= 3) {
+        FxSequenceOptions o;
+        FxImport imp;
+        float frames = 0;
+        o.name = a.get("--name", o.name);
+        o.additive = a.has("--additive");
+        if (!parseNumberOption(a, "--seconds", &o.seconds, &err) || !parseNumberOption(a, "--fps", &o.fps, &err) ||
+            !parseNumberOption(a, "--height", &o.height, &err) || !parseNumberOption(a, "--up", &o.up, &err) ||
+            !parseNumberOption(a, "--frames", &frames, &err))
+            return fail(err);
+        o.frames = int(frames);
+        if (a.has("--grid") && sscanf(a.get("--grid").c_str(), "%dx%d", &o.columns, &o.rows) != 2)
+            return fail("write --grid <columns>x<rows>");
+        if (a.has("--weapon") && !game)
+            return fail("--weapon needs --game <dir>");
+        std::vector<std::string> pictures(a.pos.begin() + 1, a.pos.end() - 1);
+        std::error_code ec;
+        if (pictures.size() == 1 && fs::is_directory(fs::u8path(pictures[0]), ec)) {
+            const std::string dir = pictures[0];
+            pictures.clear();
+            for (const fs::directory_entry& f : fs::directory_iterator(fs::u8path(dir), ec)) {
+                const std::string n = f.path().filename().u8string();
+                const std::vector<std::string> can = importImageExtensions();
+                if (std::find(can.begin(), can.end(), extension(n)) != can.end())
+                    pictures.push_back(joinPath(dir, n));
+            }
+            std::sort(pictures.begin(), pictures.end());
+        }
+        if (!fxFromSequence(pictures, o, &imp, &err))
+            return fail(err);
+        const int r = writeEffect(imp, a.pos.back());
+        if (r || !a.has("--weapon"))
+            return r;
+        return setWeapon(fx, a.pos.back(), a.get("--weapon"), {a.get("--as", "hit") + "=" + o.name});
+    }
+    return 2;
+}
+
 int checkCmd(const Args& a)
 {
     if (a.pos.empty())
@@ -676,6 +901,18 @@ const char* convertUsage()
            "  mc2mod anim import <model> <out.agl> [--like <original.agl>] --model <file.tgl> [options]\n"
            "  mc2mod anim import <model> <mod_dir> --game <dir> --as <data/tgl/name.agl> [options]\n"
            "       options: --name <animation in the file>, --map, --fit, --turn as for models\n"
+           "  mc2mod fx list [filter] --game <dir>        weapon and explosion effects, who uses them\n"
+           "  mc2mod fx export <effect|file.fx> <dir> --game <dir>\n"
+           "                                              effect.txt, pictures, shapes as .glb\n"
+           "  mc2mod fx import <dir> <mod_dir> --game <dir> [--replace-textures]\n"
+           "  mc2mod fx curves export <dir> <out.csv> | fx curves import <in.csv> <dir>\n"
+           "  mc2mod fx sequence <pictures...|folder|sheet> <mod_dir> --name <effect> [--grid 4x4] [--frames N]\n"
+           "       [--fps 30 | --seconds S] [--height 30] [--up 0] [--additive]\n"
+           "       [--game <dir> --weapon <weapon> --as flight|flash|hit|miss]\n"
+           "  mc2mod fx weapons --game <dir>              weapons whose look can be changed\n"
+           "  mc2mod fx weapon <mod_dir> <weapon> [Name=value...] --game <dir>\n"
+           "                                              show or change its effects, beam and bolt\n"
+           "  mc2mod fx unpack <dir> --game <dir> | fx pack <dir> <out.fx>   every effect at once\n"
            "  mc2mod font bake <font.ttf> <size> <out.glyph> [--chars <utf8.txt>] [--text <chars>] [--face N]\n"
            "  mc2mod font extend <game.glyph> <font.ttf> <out.glyph> --chars <utf8.txt>\n"
            "  mc2mod font preview <font.glyph> <text> <out.png>\n"
@@ -694,6 +931,8 @@ int runConvertCommand(const std::string& cmd, int argc, char** argv)
         return modelCmd(a);
     if (cmd == "anim")
         return animCmd(a);
+    if (cmd == "fx")
+        return fxCmd(a);
     if (cmd == "font")
         return fontCmd(a);
     if (cmd == "sound")

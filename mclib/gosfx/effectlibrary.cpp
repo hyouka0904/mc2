@@ -88,6 +88,55 @@ void
 
 //------------------------------------------------------------------------------
 //
+bool
+	gosFX::EffectLibrary::LoadOverride(Stuff::MemoryStream* stream)
+{
+	Verify(gos_GetCurrentHeap() == Heap);
+	int version = ReadGFXVersion(stream);
+	unsigned len;
+	*stream >> len;
+	const unsigned base = m_effects.GetLength();
+	m_effects.SetLength(base + len);
+	for (unsigned i=0; i<len; ++i)
+		m_effects[base + i] = NULL;
+	for (unsigned i=0; i<len; ++i)
+	{
+		gosFX::Effect::Specification *spec =
+			gosFX::Effect::Specification::Create(stream, version);
+		Check_Object(spec);
+		spec->m_effectID = base + i;
+		Stuff::ChainIteratorOf<Event*> events(&spec->m_events);
+		Event *event;
+		while ((event = events.ReadAndNext()) != NULL)
+			event->m_effectID += base;
+		if (spec->GetClassID() == EffectCloudClassID)
+			static_cast<EffectCloud__Specification*>(spec)->m_particleEffectID += base;
+		m_effects[base + i] = spec;
+	}
+
+	//
+	//-------------------------------------------------------------------
+	// The replaced effect moves to the end; nothing starts it from there
+	//-------------------------------------------------------------------
+	//
+	gosFX::Effect::Specification *first = m_effects[base];
+	for (unsigned i=0; i<base; ++i)
+	{
+		gosFX::Effect::Specification *old = m_effects[i];
+		if (old && !S_stricmp(old->m_name, first->m_name))
+		{
+			m_effects[i] = first;
+			first->m_effectID = i;
+			m_effects[base] = old;
+			old->m_effectID = base;
+			return true;
+		}
+	}
+	return false;
+}
+
+//------------------------------------------------------------------------------
+//
 gosFX::Effect::Specification*
 	gosFX::EffectLibrary::Find(const char* name)
 {

@@ -38,6 +38,12 @@ namespace gosFX
 		void
 			Save(Stuff::MemoryStream* stream);
 
+		// Adds the effects of another library, which start only each other.
+		// Its first one takes the place (and the number) of the effect of
+		// the same name, if there is one: returns true then.
+		bool
+			LoadOverride(Stuff::MemoryStream* stream);
+
 		enum MergeMode {
 			OnlyAddNewEffects,
 			ReplaceMatchingEffects,

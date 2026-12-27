@@ -20,7 +20,7 @@ Almost all of MechCommander 2's content is data files, so mods can change or add
 | UI layouts and images | `data/art/*.fit`, `*.tga` |
 | 3D models ('Mechs, vehicles, buildings; export to glTF, FBX, OBJ or Collada and edit in Blender and others, see [tools](modding-tools.md#editing-in-outside-programs)) | `data/tgl/*.tgl` |
 | Movement of models (walk, run, fall, doors, turrets; see [tools](modding-tools.md#animations)) | `data/tgl/*.agl` |
-| Weapon effects: effect textures, laser beam colour and width, which effect a weapon uses (the effects themselves, `data/effects/mc2.fx`, have no tool yet) | `data/tgl/128/fx*.tga`, `data/objects/object2.pak`, `data/objects/effects.csv` |
+| Weapon effects and explosions, one file per effect, and how each weapon's beam or shot looks (see [tools](modding-tools.md#weapon-effects)) | `data/effects/<name>.fx`, `data/effects/weapon_<row>.fit`; effect textures `data/tgl/128/fx*.tga` |
 | Sounds, streamed music and voice | `data/sound/` |
 | Fonts (`.glyph` metrics + `.bmp` glyph image, replace both) | `assets/graphics/`; Traditional Chinese fonts in `localization/zh-TW/fonts/` |
 | Shaders (default GPU renderer) | `shaders/compiled/`: edit the GLSL in `shaders/`, compile with `scripts/build_shaders.py <source dir> <out dir>` and put its `shaders.txt`, `spirv/` (Windows, Linux) and `msl/` (macOS) here; leave out `dxil/` (releases do not use D3D12) |

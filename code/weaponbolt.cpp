@@ -39,6 +39,7 @@
 #endif
 
 #include<gameos.hpp>
+#include"fxoverride.h"
 
 //---------------------------------------------------------------------------
 extern bool hasGuardBand;
@@ -310,12 +311,72 @@ long WeaponBoltType::init (FilePtr objFile, unsigned long fileSize)
 	}
 	
 	//------------------------------------------------------------------
+	applyModLook();
+
 	// Initialize the base object Type from the current file.
 	result = ObjectType::init(&bullFile);
 	
 	return(result);
 }
 	
+//---------------------------------------------------------------------------
+// Mods change how the bolt of a weapon looks and sounds without replacing
+// object2.pak (mclib/fxoverride.h). Speed, times and damage are not among
+// the settings: players of one LAN game may use different looks.
+void WeaponBoltType::applyModLook (void)
+{
+	if (!weaponEffects)
+		return;
+
+	for (long row=0;row<weaponEffects->getNumEffects();row++)
+	{
+		const FxWeaponSettings* mod = (weaponEffects->GetEffectObjNum(row) == getObjTypeNum()) ? fxWeaponSettings(row) : NULL;
+		if (!mod)
+			continue;
+
+		for (FxWeaponSettings::const_iterator i=mod->begin();i!=mod->end();++i)
+		{
+			const char* key = i->first.c_str();
+			const char* text = i->second.c_str();
+			const float number = (float)atof(text);
+			const DWORD whole = (DWORD)strtoul(text,NULL,0);
+			const bool yes = (text[0] == 't') || (text[0] == 'T') || (text[0] == '1');
+
+			// colours are 0xRRGGBB for beams and bolts alike
+			if (!strcmp(key,"look/middlergb")) middleRGB = whole & 0x00ffffff;
+			else if (!strcmp(key,"look/midedgergb")) midEdgeRGB = whole & 0x00ffffff;
+			else if (!strcmp(key,"look/frontrgb")) frontRGB = whole & 0x00ffffff;
+			else if (!strcmp(key,"look/backrgb")) backRGB = whole & 0x00ffffff;
+			else if (!strcmp(key,"look/lightrgb")) lightRGB = whole & 0x00ffffff;
+			else if (!strcmp(key,"look/edgealpha")) edgeAlpha = (unsigned char)whole;
+			else if (!strcmp(key,"look/boltalpha")) boltAlpha = (unsigned char)whole;
+			else if (!strcmp(key,"look/bulgewidth")) bulgeWidth = number;
+			else if (!strcmp(key,"look/bulgelength")) bulgeLength = number;
+			else if (!strcmp(key,"look/projectilelength")) projLength = isBeam ? projLength : number;
+			else if (!strcmp(key,"look/beamwiggle")) beamWiggle = number;
+			else if (!strcmp(key,"look/uvanimrate")) uvAnimRate = number;
+			else if (!strcmp(key,"look/uvrepeat")) uvRepeat = number;
+			else if (!strcmp(key,"look/unitlength")) unitLength = (number < Stuff::SMALL) ? 1.0f : number;
+			else if (!strcmp(key,"look/miptexture")) mipTexture = yes;
+			else if (!strcmp(key,"look/firingsoundfx")) fireSoundFX = (long)whole;
+			else if (!strcmp(key,"look/pointlight")) lightSource = yes;
+			else if (!strcmp(key,"look/maxradius")) maxRadius = number;
+			else if (!strcmp(key,"look/outradius")) outRadius = number;
+			else if (!strcmp(key,"look/intensity")) intensity = number;
+			else if (!strcmp(key,"look/texturename"))
+			{
+				if (textureName)
+					ObjectTypeManager::objectCache->Free(textureName);
+				textureName = (char *)ObjectTypeManager::objectCache->Malloc(strlen(text)+1);
+				strcpy(textureName,text);
+			}
+		}
+
+		if (lightSource && (outRadius <= maxRadius))
+			outRadius = maxRadius + 1.0f;
+	}
+}
+
 //---------------------------------------------------------------------------
 bool WeaponBoltType::handleCollision (GameObjectPtr collidee, GameObjectPtr collider)
 {

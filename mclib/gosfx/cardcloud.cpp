@@ -248,8 +248,9 @@ void
 void
 	gosFX::CardCloud__Specification::SetWidth()
 {
-	m_width =
-		static_cast<BYTE>(1.0f / m_USize.ComputeValue(0.0f, 0.0f));
+	// 1 at least (a frame wider than the texture): it divides later
+	const Stuff::Scalar size = m_USize.ComputeValue(0.0f, 0.0f);
+	m_width = (size > 1.0f/256.0f && size < 1.0f) ? static_cast<BYTE>(1.0f / size) : 1;
 }
 
 //############################################################################
