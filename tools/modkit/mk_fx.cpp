@@ -103,7 +103,8 @@ const std::vector<FxFieldDef>& fxFields(FxKind kind)
         {"radius", 'F', 0, "size of the shape around its centre"},
     };
     static const std::vector<std::vector<FxFieldDef> > all = [] {
-        std::vector<std::vector<FxFieldDef> > v(size_t(FxKind::Count));
+        std::vector<std::vector<FxFieldDef> > v;
+        v.resize(size_t(FxKind::Count));
         auto join = [](std::vector<FxFieldDef> a, const std::vector<FxFieldDef>& b) {
             a.insert(a.end(), b.begin(), b.end());
             return a;
