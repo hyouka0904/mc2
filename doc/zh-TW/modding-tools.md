@@ -75,7 +75,7 @@ mc2mod new-pack packs/hardcore/modpack.ini hardcore laser_rebalance=^1.2 core_tw
 
 - **下方：訊息**。檢查結果、錯誤和警告。
 
-選單「Mod」有：檢查、編譯著色器、打包（.mc2mod）、開啟 Mod 資料夾、啟動遊戲。設定（遊戲資料夾、Mod 資料夾、語言）存在使用者資料夾的 `modstudio.json`；預設 Mod 資料夾是使用者資料夾的 `mods/`。介面有繁中和英文（「檢視」選單），中文需要系統有中文字型（Windows 的微軟正黑體、macOS 的蘋方、Linux 的 Noto Sans CJK）。
+選單「Mod」有：檢查、編譯著色器、打包（.mc2mod）、開啟 Mod 資料夾、啟動遊戲。設定（遊戲資料夾、Mod 資料夾、語言）存在使用者資料夾的 `modstudio.json`；預設 Mod 資料夾是使用者資料夾的 `mods/`。介面有繁中和英文，跟著系統的第一個語言：中文顯示繁中，其他語言一律英文。選單「Language / 語言」可以固定用其中一種，或選「跟隨系統」；`--lang auto|en|zh-TW` 只影響這一次啟動。中文需要系統有中文字型（Windows 的微軟正黑體、macOS 的蘋方、Linux 的 Noto Sans CJK）。
 
 ### 版本和更新
 

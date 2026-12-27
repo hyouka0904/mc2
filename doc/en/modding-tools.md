@@ -75,7 +75,7 @@ The window has four parts:
 
 - **Bottom: messages.** Check results, errors and warnings.
 
-The "Mod" menu has: Check, Build shaders, Package (.mc2mod), Open the mod folder, Start the game. Settings (game folder, mods folder, language) are kept in `modstudio.json` in the user folder; the default mods folder is `mods/` there. The interface is in English and Traditional Chinese ("View" menu); Chinese needs a Chinese system font (Microsoft JhengHei on Windows, PingFang on macOS, Noto Sans CJK on Linux).
+The "Mod" menu has: Check, Build shaders, Package (.mc2mod), Open the mod folder, Start the game. Settings (game folder, mods folder, language) are kept in `modstudio.json` in the user folder; the default mods folder is `mods/` there. The interface is in English and Traditional Chinese. It follows the first language of the system: Chinese shows Traditional Chinese, every other language English. The "Language / 語言" menu chooses one of them or "Same as the system"; `--lang auto|en|zh-TW` does so for one start. Chinese needs a Chinese system font (Microsoft JhengHei on Windows, PingFang on macOS, Noto Sans CJK on Linux).
 
 ### Versions and updates
 

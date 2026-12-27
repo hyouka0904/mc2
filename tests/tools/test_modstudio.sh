@@ -28,6 +28,36 @@ for lang in en zh; do
           --lang $lang --screenshot "$work/shot_$lang.png" 2>&1) || fail "studio ($lang) exited with an error: $out"
     [ -s "$work/shot_$lang.png" ] || fail "no screenshot ($lang): $out"
 done
+# The interface language: from the system (Chinese, or English for all others), a chosen one
+# stays, and the file of an older version counts as chosen only where it differs from the system
+if [ "$(uname -s)" = "Linux" ]; then
+    lang_is() { # <expected> <LANG> <modstudio.json or ""> [options...]
+        want=$1; sys=$2; json=$3; shift 3
+        rm -rf "$work/luser"; mkdir -p "$work/luser"
+        [ -z "$json" ] || printf '%s' "$json" > "$work/luser/modstudio.json"
+        out=$(env -u LANGUAGE -u LC_ALL LANG="$sys" MC2_USER_DIR="$work/luser" "$studio" --game "$work/game" \
+              --mods "$work/mods" --screenshot "$work/lang.png" "$@" 2>&1) || fail "studio ($sys $json) exited: $out"
+        echo "$out" | grep -q "^interface language: $want$" || fail "language $want expected for $sys $json $*: $out"
+    }
+    lang_is en es_ES.UTF-8 ""
+    lang_is en en_US.UTF-8 ""
+    lang_is en C ""
+    lang_is en ja_JP.UTF-8 '{"language": "auto"}'
+    lang_is en zh_TW.UTF-8 '{"language": "en"}'
+    lang_is en zh_TW.UTF-8 '{"lang": "en"}'
+    lang_is en es_ES.UTF-8 '{"language": "xx"}'
+    lang_is en zh_TW.UTF-8 "" --lang es
+    # the same with Chinese, where a font for it is installed
+    if "$studio" --game "$work/game" --mods "$work/mods" --lang zh-TW --screenshot "$work/lang.png" 2>&1 |
+            grep -q "^interface language: zh-TW$"; then
+        lang_is zh-TW zh_TW.UTF-8 ""
+        lang_is zh-TW zh_TW.UTF-8 '{"lang": "zh"}'
+        lang_is zh-TW es_ES.UTF-8 '{"lang": "zh"}'
+        lang_is zh-TW es_ES.UTF-8 '{"language": "zh-TW"}'
+        lang_is zh-TW zh_TW.UTF-8 '{"language": "en"}' --lang auto
+        lang_is zh-TW zh_HK.UTF-8 '{broken'
+    fi
+fi
 # Game text (F7): search, change one text in the mod, refuse a bad one
 out=$("$studio" --game "$work/game" --mods "$work/mods" --open smoke --text en --text-search exit \
       --set-text "IDS_MM_EXIT=LEAVE BASE" --lang en --screenshot "$work/shot_text.png" 2>&1) ||

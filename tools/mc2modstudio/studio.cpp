@@ -44,7 +44,7 @@ namespace studio {
 
 // ------------------------------------------------------------- language
 
-static bool g_zh = true;
+static bool g_zh = false;
 // Every interface text is given in both languages where it is used.
 static const char* L(const char* en, const char* zh)
 {
@@ -53,6 +53,24 @@ static const char* L(const char* en, const char* zh)
 static std::string LS(const char* en, const char* zh)
 {
     return L(en, zh);
+}
+
+// The setting is "auto" (as the system), "en" or "zh-TW"; "" when the text is none of them
+static std::string languageSetting(const std::string& s)
+{
+    if (s == "zh" || s == "zh-TW" || s == "zh-tw")
+        return "zh-TW";
+    return s == "en" || s == "auto" ? s : std::string();
+}
+
+// The first language of the system: Chinese or, for every other one, English
+static std::string systemLanguage()
+{
+    int n = 0;
+    SDL_Locale** loc = SDL_GetPreferredLocales(&n);
+    const bool zh = loc && n > 0 && loc[0]->language && !strcmp(loc[0]->language, "zh");
+    SDL_free(loc);
+    return zh ? "zh-TW" : "en";
 }
 
 // ----------------------------------------------------------------- app
@@ -118,11 +136,13 @@ public:
     ~App();
     void draw();
     void drop(const std::string& path);
+    void applyLanguage(); // from the setting and the system
     bool quit = false;
 
 private:
     // settings
     void loadSettings();
+    void setLanguage(const char* setting);
     void saveSettings();
     std::string settingsPath() const;
     // game and mods
@@ -189,6 +209,8 @@ private:
     SDL_Renderer* renderer_;
     Options opts_;
     std::string game_dir_, mods_dir_, user_dir_;
+    std::string lang_ = "auto"; // see languageSetting()
+    bool cjk_font_ = false;
     GameFiles game_;
     bool game_ok_ = false;
     std::string game_version_;
@@ -269,26 +291,36 @@ void App::loadSettings()
 {
     std::string text;
     Json j;
-    if (readText(settingsPath(), &text) && Json::parse(text, &j, nullptr)) {
-        game_dir_ = j["game_dir"].str();
-        mods_dir_ = j["mods_dir"].str();
-        mod_id_ = j["mod"].str();
-        if (j["lang"].isString())
-            g_zh = j["lang"].str() != "en";
-    } else {
-        // first start: the interface language from the system
-        int n = 0;
-        SDL_Locale** loc = SDL_GetPreferredLocales(&n);
-        g_zh = false;
-        for (int i = 0; loc && i < n && loc[i]; ++i)
-            if (loc[i]->language && !strcmp(loc[i]->language, "zh")) {
-                g_zh = true;
-                break;
-            } else if (i == 0) {
-                break;
-            }
-        SDL_free(loc);
+    if (!readText(settingsPath(), &text) || !Json::parse(text, &j, nullptr))
+        return;
+    if (j["language"].isString()) {
+        const std::string l = languageSetting(j["language"].str());
+        lang_ = l.empty() ? "auto" : l;
+    } else if (j["lang"].isString()) {
+        // older versions: the language of the first start was kept like a
+        // chosen one: only one that differs from the system was chosen
+        const std::string l = languageSetting(j["lang"].str());
+        lang_ = l.empty() || l == systemLanguage() ? "auto" : l;
     }
+    if (!opts_.screenshot.empty())
+        return; // the same picture whatever was open last
+    game_dir_ = j["game_dir"].str();
+    mods_dir_ = j["mods_dir"].str();
+    mod_id_ = j["mod"].str();
+}
+
+// Without a font for it Chinese would be boxes: English then, but the
+// setting stays
+void App::applyLanguage()
+{
+    g_zh = cjk_font_ && (lang_ == "auto" ? systemLanguage() : lang_) == "zh-TW";
+}
+
+void App::setLanguage(const char* setting)
+{
+    lang_ = setting;
+    applyLanguage();
+    saveSettings();
 }
 
 void App::saveSettings()
@@ -299,7 +331,7 @@ void App::saveSettings()
     j.set("game_dir", game_dir_);
     j.set("mods_dir", mods_dir_);
     j.set("mod", mod_id_);
-    j.set("lang", g_zh ? "zh" : "en");
+    j.set("language", lang_);
     writeText(settingsPath(), j.dump(true) + "\n");
 }
 
@@ -311,10 +343,10 @@ App::App(SDL_Window* w, SDL_Renderer* r, const Options& o) : window_(w), rendere
     user_dir_ = userDir();
     std::error_code ec;
     fs::create_directories(user_dir_, ec);
-    if (opts_.screenshot.empty())
-        loadSettings();
+    loadSettings();
     if (!opts_.lang.empty())
-        g_zh = opts_.lang != "en";
+        lang_ = languageSetting(opts_.lang).empty() ? "en" : languageSetting(opts_.lang);
+    const bool want_zh = (lang_ == "auto" ? systemLanguage() : lang_) == "zh-TW";
 
     // UI font with Chinese characters from the system, if there is one
     ImGuiIO& io = ImGui::GetIO();
@@ -327,20 +359,20 @@ App::App(SDL_Window* w, SDL_Renderer* r, const Options& o) : window_(w), rendere
                                       "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
                                       "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
                                       "/usr/share/fonts/wenquanyi/wqy-microhei/wqy-microhei.ttc"};
-    bool cjk_font = false;
-    if (opts_.screenshot.empty() || g_zh)
+    if (opts_.screenshot.empty() || want_zh)
         for (const char* p : cjk)
             if (fs::exists(p, ec) && io.Fonts->AddFontFromFileTTF(p, 17.0f)) {
-                cjk_font = true;
+                cjk_font_ = true;
                 break;
             }
-    if (!cjk_font) {
+    if (!cjk_font_) {
         io.Fonts->AddFontDefault();
-        if (g_zh) {
-            g_zh = false;
+        if (want_zh)
             log(1, "No Chinese font found on this system: the interface is in English.");
-        }
     }
+    applyLanguage();
+    if (!opts_.screenshot.empty())
+        fprintf(stderr, "interface language: %s\n", g_zh ? "zh-TW" : "en");
 
     // where the game is: next to the studio, else the last one used
     if (!opts_.game_dir.empty())
@@ -1134,17 +1166,6 @@ void App::drawMenu()
             launchGame();
         ImGui::EndMenu();
     }
-    if (ImGui::BeginMenu(L("View", "檢視"))) {
-        if (ImGui::MenuItem("English", nullptr, !g_zh)) {
-            g_zh = false;
-            saveSettings();
-        }
-        if (ImGui::MenuItem("繁體中文", nullptr, g_zh)) {
-            g_zh = true;
-            saveSettings();
-        }
-        ImGui::EndMenu();
-    }
     if (ImGui::BeginMenu(L("Help", "說明"))) {
         if (ImGui::MenuItem(L("Modding guide (web)", "Mod 製作說明（網頁）")))
             SDL_OpenURL(g_zh ? "https://github.com/hyouka0904/mc2/blob/master/doc/zh-TW/modding.md"
@@ -1164,6 +1185,17 @@ void App::drawMenu()
         }
         ImGui::Separator();
         ImGui::TextDisabled("%s %s", L("Version", "版本"), MC2_VERSION);
+        ImGui::EndMenu();
+    }
+    // named in both languages: whoever cannot read the one shown finds it
+    if (ImGui::BeginMenu(cjk_font_ ? "Language / 語言" : "Language")) {
+        if (ImGui::MenuItem(L("Same as the system", "跟隨系統"), nullptr, lang_ == "auto"))
+            setLanguage("auto");
+        if (ImGui::MenuItem("English", nullptr, lang_ == "en"))
+            setLanguage("en");
+        if (ImGui::MenuItem(cjk_font_ ? "繁體中文" : "Traditional Chinese (no Chinese font found)", nullptr,
+                            lang_ == "zh-TW", cjk_font_))
+            setLanguage("zh-TW");
         ImGui::EndMenu();
     }
     ImGui::EndMenuBar();
@@ -2396,6 +2428,11 @@ void drawApp(App* app)
 bool wantsQuit(App* app)
 {
     return app->quit;
+}
+
+void localeChanged(App* app)
+{
+    app->applyLanguage();
 }
 
 void dropFile(App* app, const char* path)

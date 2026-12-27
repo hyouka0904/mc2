@@ -26,6 +26,7 @@ Windows   Start menu > MechCommander 2 Mod Studio (choose "Mod Studio" in the
           installer), or mc2modstudio.exe in the game folder.
 macOS     "MechCommander 2 Mod Studio" from the dmg, next to the game.
 Linux     Tarball: ./mc2modstudio. AppImage: run it with --modstudio.
+English or Traditional Chinese, as the system; change it in its "Language" menu.
 Mods you share that contain the original art may only be distributed
 non-commercially (licenses/EULA.txt; the studio adds it to mod packages).
 

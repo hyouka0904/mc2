@@ -31,6 +31,7 @@
 - 工作分支 `claude/amazing-lamport-715hxd`。推 `dev` 要先問（使用者說「要」才合併並發測試版，README 連結更新也一樣）。不碰 master 和 tag，不開 PR。
 - 原版行為優先；確認是 bug 才改。
 - 新功能先寫進 `doc/zh-TW/backlog.md`，使用者指定後才做；修 bug、改既有功能照常處理。
+- 每次加或改功能，同一個 commit 更新相關文件；併入 dev 前再檢查一次（2026-12-27）。
 - HANDOFF 跟該階段的改動放在同一個 commit，不單獨發 commit。
 - 文件分語言資料夾：`doc/en/` 和 `doc/zh-TW/` 檔案一樣只是語言不同（2026-12-27），中英兩版一起改；只有 `doc/RELEASE_NOTES.md` 留在 doc 根目錄（中英合一，release workflow 讀它）。每個資料夾裡：玩家說明書 `manual/`（每個模式一份），開發說明一個主題一頁（索引 `DEVELOPMENT.md`、`dev/`），Mod 說明分 `modding.md`（格式、使用）和 `modding-tools.md`（工具、外部軟體流程），路線圖 `roadmap.md`＋`roadmap/`。
 
@@ -63,11 +64,13 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 ## 最近一次結果（2026-12-27）
 
 - 文件分語言資料夾 `doc/en/`、`doc/zh-TW/` 已完成（4fd271e）。
+- Mod Studio 介面語言：預設跟隨系統（中文→繁中，其他→英文），選單「Language / 語言」可固定；沒有中文字型時用英文但不改設定。
+- 找 bug（到找不到為止）：壞特效檔 fuzz（ASan 實跑 30 多組）修掉無限遞迴、貼圖遮罩、空貼圖名、缺貼圖；工具讀檔 fuzz 1.4 萬次無記憶體錯誤；Windows 編譯修好（Assimp `/utf-8`、`mk_fx.cpp`）。e2e 47/47、CI（Linux、Windows）全綠（b1e1a3a）。
 - F17 完成（特效）：`mc2.fx` 拆解重包與原檔相同；Mod 可只放單一特效 `data/effects/<名稱>.fx`、單一武器外觀 `weapon_<列>.fit`；連續圖片匯入、曲線 CSV、Mod Studio「特效」分頁預覽。順便修掉散裝貼圖大於 256×256 會寫爆記憶體的舊 bug（`txmmgr`）。ctest 44/44、e2e `fx`（gl、gpu）綠，ASan 乾淨。
 - F16 完成（外部工具改模型、貼圖、動畫）：FBX／OBJ／DAE／glTF／GLB 匯出，另可匯入 3DS／X／PLY／STL；部位對應、`--fit`、`--turn`、補部位；`.agl` 動畫匯出匯入；遠景與陰影模型一併替換；Mod Studio 有匯入面板與動畫播放。2030 個模型各格式、697 個動畫來回都和原檔相同；Blender glTF／FBX 來回相同。ctest 44/44、e2e `modkit`（gl、gpu）綠。
 - 之前：Blender 改模型、特效貼圖與雷射光束都能換進遊戲；e2e 45/45 綠（cc397e9）。
 
 ## 下一步
 
-1. 找 bug 修到找不到，併入 dev 發測試版（使用者已同意，2026-12-27）。
+1. Mod Studio 語言併入 dev、發測試版，再更新兩份 README 連結（使用者已同意，2026-12-27）。
 2. 使用者回報驗證清單的結果時優先修。

@@ -2,7 +2,7 @@
 // mc2modstudio - visual mod tool for MechCommander 2 (F1-F4).
 //
 //   mc2modstudio [--game <dir>] [--mods <dir>] [--open <mod id>]
-//                [--lang zh|en] [--no-update-check]
+//                [--lang auto|en|zh-TW] [--no-update-check]
 //                [--select <game path>] [--screenshot <out.png>]
 //                [--text <language> [--text-search <words>] [--set-text IDS_NAME=text]]
 //                [--fx <effect> [--fx-time <seconds>]]
@@ -28,8 +28,8 @@
 static void usage()
 {
     printf("MechCommander 2 mod studio %s\n"
-           "usage: mc2modstudio [--game <dir>] [--mods <dir>] [--open <mod id>] [--lang zh|en]\n"
-           "                    [--no-update-check] [--select <game path>] [--screenshot <out.png>]\n"
+           "usage: mc2modstudio [--game <dir>] [--mods <dir>] [--open <mod id>]\n"
+           "                    [--lang auto|en|zh-TW] [--no-update-check] [--select <game path>] [--screenshot <out.png>]\n"
            "                    [--text <language> [--text-search <words>] [--set-text IDS_NAME=text]]\n"
            "                    [--new-from-kit <id>] [--import <file|folder>] [--frame <n>]\n"
            "                    [--fx <effect> [--fx-time <seconds>]]\n",
@@ -136,6 +136,8 @@ int main(int argc, char** argv)
             if (e.type == SDL_EVENT_QUIT ||
                 (e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && e.window.windowID == SDL_GetWindowID(window)))
                 running = false;
+            if (e.type == SDL_EVENT_LOCALE_CHANGED)
+                studio::localeChanged(app);
             if (e.type == SDL_EVENT_DROP_FILE && e.drop.data)
                 studio::dropFile(app, e.drop.data);
         }

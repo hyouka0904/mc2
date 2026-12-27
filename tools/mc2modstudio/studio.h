@@ -19,7 +19,7 @@ struct Options {
     std::string import_file;     // --import <file>: as if dropped on the window (tests)
     int frame = -1;              // --frame <n>: show this frame of an animation (screenshots)
     std::string screenshot;      // --screenshot <png>: render, save, quit
-    std::string lang;            // --lang zh|en
+    std::string lang;            // --lang auto|en|zh-TW (zh is the same; any other: en)
     std::string text_lang;       // --text <code>: open the Game text tab in that language
     std::string text_search;     // --text-search <words>
     std::string set_text;        // --set-text IDS_NAME=text: change it in the mod (tests)
@@ -36,6 +36,8 @@ void destroyApp(App* app);
 // One frame of interface (between ImGui::NewFrame and ImGui::Render).
 void drawApp(App* app);
 bool wantsQuit(App* app);
+// Called for SDL_EVENT_LOCALE_CHANGED.
+void localeChanged(App* app);
 // Called for SDL_EVENT_DROP_FILE.
 void dropFile(App* app, const char* path);
 
