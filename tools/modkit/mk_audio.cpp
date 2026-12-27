@@ -78,10 +78,14 @@ static bool decode(const Bytes& input, int want_channels, int want_rate, int* ch
             *error = std::string("audio: ") + SDL_GetError();
         return false;
     }
-    MIX_AudioDecoder* dec = MIX_CreateAudioDecoder_IO(SDL_IOFromConstMem(input.data(), input.size()), true, 0);
+    // closed here: the mixer leaves it open when it cannot read the file
+    SDL_IOStream* io = SDL_IOFromConstMem(input.data(), input.size());
+    MIX_AudioDecoder* dec = MIX_CreateAudioDecoder_IO(io, false, 0);
     if (!dec) {
         if (error)
             *error = std::string("audio: cannot decode this file (WAV, OGG, MP3 or FLAC): ") + SDL_GetError();
+        if (io)
+            SDL_CloseIO(io);
         return false;
     }
     SDL_AudioSpec src;
@@ -96,6 +100,7 @@ static bool decode(const Bytes& input, int want_channels, int want_rate, int* ch
     while ((n = MIX_DecodeAudio(dec, buf.data(), int(buf.size() * 2), &dst)) > 0)
         samples->insert(samples->end(), buf.begin(), buf.begin() + n / 2);
     MIX_DestroyAudioDecoder(dec);
+    SDL_CloseIO(io);
     if (n < 0) {
         if (error)
             *error = std::string("audio: decoding failed: ") + SDL_GetError();
