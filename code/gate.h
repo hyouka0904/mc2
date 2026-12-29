@@ -217,12 +217,6 @@ class Gate : public TerrainObject
 			return ((GateTypePtr)getObjectType())->getDamageLvl() - damage;
 		}
 
-		virtual long kill (void)
-		{
-			//Do nothing for now.  Later, Buildings may do something.
-			return NO_ERR;
-		}
-
 		void blowAnyOffendingObject (void);
 
 		virtual bool isBuilding(void)
@@ -249,8 +243,6 @@ class Gate : public TerrainObject
 
 		void destroyGate(void);
 		
-		virtual bool isLinked (void);
-
 		virtual GameObjectPtr getParent (void);
 
 		virtual void setParentId (DWORD pId);

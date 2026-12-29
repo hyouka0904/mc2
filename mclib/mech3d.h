@@ -253,7 +253,7 @@ typedef struct _MechAppearanceData
 	bool						oncePerFrame;
 	bool						lockRotation;
 
-	bool						inDebugMoveMode;
+	bool						inDebugMoveMode;	// these four are unused: they keep the saved size
 	bool						singleStepMode;
 	bool						nextStep;
 	bool						prevStep;
@@ -332,10 +332,6 @@ class Mech3DAppearance: public ObjectAppearance
 		bool						oncePerFrame;
 		bool						lockRotation;
 
-		bool						inDebugMoveMode;
-		bool						singleStepMode;
-		bool						nextStep;
-		bool						prevStep;
 
 		float						velocity;
 		long						status;
@@ -460,11 +456,6 @@ class Mech3DAppearance: public ObjectAppearance
 
 		virtual void initFX (void);
 
-		virtual AppearanceTypePtr getAppearanceType (void)
-		{
-			return mechType;
-		}
-
 		virtual long update (bool animate = true);
 		virtual long render (long depthFixup = 0);
 		virtual long renderShadows (void);
@@ -505,8 +496,6 @@ class Mech3DAppearance: public ObjectAppearance
 		{
 			return fallen;
 		}
-		
-		virtual bool isMouseOver (float px, float py);
 		
 		virtual bool recalcBounds (void);
 		
@@ -595,11 +584,6 @@ class Mech3DAppearance: public ObjectAppearance
 			return -1;
 		}
 		
-		virtual long getFrameNumber (long partNum)
-		{
-			return frameNum;
-		}
-
 		virtual float getNumFramesInGesture (unsigned long gestureId)
 		{
 			if (mechType)
@@ -665,11 +649,6 @@ class Mech3DAppearance: public ObjectAppearance
 			return MECH_APPR_TYPE;
 		}
 
-		virtual void setDebugMoveMode (void)
-		{
-			inDebugMoveMode = true;
-		}
-
 		//--------------------------------------------
 		// Once site Objects are in place, go get 'em
 		virtual void setWeaponNodeUsed (long nodeId);
@@ -690,21 +669,6 @@ class Mech3DAppearance: public ObjectAppearance
 		
 		virtual void setWeaponNodeRecycle(long nodeId, float time);
 		
- 		virtual void setSingleStepMode (void)
-		{
-			singleStepMode ^= true;
-		}
-		
-		virtual void setPrevFrame (void)
-		{
-			prevStep = true;
-		}
-		
-		virtual void setNextFrame (void)
-		{
-			nextStep = true;
-		}
-
 		virtual void setSensorLevel (long lvl)
 		{
 			sensorLevel = lvl;

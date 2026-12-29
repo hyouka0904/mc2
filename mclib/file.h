@@ -132,7 +132,6 @@ class File
 
 	public:
 
-		static bool				logFileTraffic;
 		static unsigned long	lastError;
 
 	// Member Functions
@@ -190,7 +189,6 @@ class File
 			long writeFloat (float value);
 
 			long writeString (const char *buffer);
-			long writeLine (char *buffer);
 
 			bool isOpen (void);
 
@@ -227,10 +225,6 @@ class File
 			void removeChild (FilePtr child);
 
 };
-
-//---------------------------------------------------------------------------
-
-
 
 //---------------------------------------------------------------------------
 #endif

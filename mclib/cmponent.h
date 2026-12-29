@@ -234,10 +234,6 @@ class MasterComponent {
 			return(CV);
 		}
 
-		float getWeaponHeat (void) {
-			return(stats.weapon.heat);
-		}
-
 		float getWeaponDamage (void) {
 			return(stats.weapon.damage);
 		}

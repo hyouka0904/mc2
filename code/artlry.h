@@ -253,11 +253,6 @@ class Artillery : public GameObject
 
 		virtual void init (bool create, ObjectTypePtr _type);
 
-		virtual long kill (void) 
-		{
-			return(NO_ERR);
-		}
-		
 		virtual void setCommanderId (long _commanderId);
 		virtual long getCommanderId (void)
 		{

@@ -178,11 +178,6 @@ class GenericAppearance : public ObjectAppearance
 
 		virtual void init (AppearanceTypePtr tree = NULL, GameObjectPtr obj = NULL);
 
-		virtual AppearanceTypePtr getAppearanceType (void)
-		{
-			return appearType;
-		}
-
 		void changeSkyToSkyNum (char *txmName, char *newName);
 		
 		GenericAppearance (void)
@@ -226,15 +221,11 @@ class GenericAppearance : public ObjectAppearance
 			objectNameId = objId;
 		}
 
-		virtual bool isMouseOver (float px, float py);
-		
 		virtual void setObjectParameters (const Stuff::Vector3D &pos, float rot, long selected, long alignment, long homeRelations);
 		
 		virtual void setMoverParameters (float turretRot, float lArmRot = 0.0f, float rArmRot = 0.0f, bool isAirborne = false);
 		
 		virtual void setObjStatus (long oStatus);
-		
-		virtual void markTerrain (_ScenarioMapCellInfo* pInfo, int type, int counter);
 		
 		virtual void markMoveMap (bool passable);
 

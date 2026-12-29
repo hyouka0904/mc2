@@ -335,8 +335,6 @@ void TerrainObject::rotate (float yaw, float pitch)
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
 char* TerrainObject::getName (void) {
 
 	/*
@@ -722,12 +720,6 @@ void TerrainObject::init (bool create, ObjectTypePtr objType) {
 
 //---------------------------------------------------------------------------
 
-void TerrainObject::killFire (void) {
-
-}
-
-//---------------------------------------------------------------------------
-
 void TerrainObject::lightOnFire (float timeToBurn) 
 {
 }
@@ -924,25 +916,6 @@ void TerrainObject::calcCellFootprint (Stuff::Vector3D& pos) {
 		vectorFootprint[2].Zero();
 		vectorFootprint[3].Zero();
 	}
-}
-
-//---------------------------------------------------------------------------
-
-long TerrainObject::getLineOfSightNodes (long eyeCellRow, long eyeCellCol, long* cells) {
-
-	cells[0] = cellFootprint[0];
-	cells[1] = cellFootprint[1];
-
-	cells[2] = cellFootprint[0];
-	cells[3] = cellFootprint[3];
-
-	cells[4] = cellFootprint[2];
-	cells[5] = cellFootprint[3];
-
-	cells[6] = cellFootprint[2];
-	cells[7] = cellFootprint[1];
-
-	return(4);
 }
 
 //---------------------------------------------------------------------------

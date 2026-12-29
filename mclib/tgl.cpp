@@ -1129,8 +1129,6 @@ long TG_TypeShape::ParseASEFile (BYTE *aseBuffer, const char *fileName)
    			listOfTypeTriangles[i].uvdata.v2 = 0.0f;
 		}
 
-		//------------------------------------------------------------
-
 		//---------------------------------------------------------------------
 		// Color Data for the face.
 		//Load up the CFaces
@@ -1268,8 +1266,6 @@ long TG_TypeShape::ParseASEFile (BYTE *aseBuffer, const char *fileName)
 		}
 
 		//------------------------------------------------------------
-
-		//------------------------------------------------------------
 		// Dig out the face Normal.
 		sprintf(faceId,"%s %d",ASE_FACE_NORMAL_ID,i);
 		faceData = strstr((char *)aseBuffer,faceId);
@@ -1371,120 +1367,6 @@ long TG_TypeShape::ParseASEFile (BYTE *aseBuffer, const char *fileName)
 
 	TG_Shape::tglHeap->Free(vertexNormalCount);
 	return(0);
-}	
-
-//-------------------------------------------------------------------------------
-//Function returns 0 if OK.  -1 if file not found or file not ASE Format.		
-//This function loads the ASE file into the TG_Triangle and TG_Vertex lists.
-//It allocates memory.  These are straight tglHeap->Mallocs at present.
-//
-// NOTE: Only takes the first GEOMOBJECT from the ASE file.  Multi-object
-// Files will require user intervention to parse!!
-int TG_TypeShape::LoadTGShapeFromASE (const char *fileName)
-{
-	//-----------------------------------------------------
-	// Fully loads and parses an ASE File.  These files are
-	// output by 3D Studio MAX's ASCII Scene Exporter.
-
-	//------------------------------------------
-	// Check if exists by getting size
-	long aseFileSize = gos_FileSize(fileName);
-	gosASSERT(aseFileSize > 0);
-
-	//---------------------------------------
-	// Create Buffer to read entire file into
-	BYTE *aseContents = (BYTE *)TG_Shape::tglHeap->Malloc(aseFileSize);
-	gosASSERT(aseContents != NULL);
-
-	//---------------------------------------
-	// Open File and read it and close it
-	HGOSFILE aseFile;
-	gos_OpenFile(&aseFile,fileName,READONLY);
-
-#ifdef _DEBUG
-	long dataRead = 
-#endif
-		gos_ReadFile(aseFile,aseContents,aseFileSize);
-	gosASSERT(dataRead == aseFileSize);
-
-	gos_CloseFile(aseFile);
-
-	//----------------------------------------
-	// Check for valid ASE Header data.
-	gosASSERT(S_strnicmp(ASE_HEADER,(char *)aseContents,strlen(ASE_HEADER)) == 0);
-
-	//---------------------------------------
-	// Find the number of Textures
-	char textureId[256];
-	char *textureData;
-
-	char numberData[256];
-	sprintf(textureId,ASE_MATERIAL_COUNT);
-	textureData = strstr((char *)aseContents,textureId);
-	if (!textureData)
-		return(-1);
-
-	textureData += strlen(ASE_MATERIAL_COUNT)+1;
-	GetNumberData(textureData,numberData);
-	long numMaterials = atol(numberData);
-
-	numTextures = 0;
-	unsigned char *aseBuffer = aseContents;
-	for (long nmt=0;nmt<numMaterials;nmt++)
-	{
-		sprintf(textureId,ASE_MATERIAL_CLASS);
-		textureData = strstr((char *)aseBuffer,textureId);
-		if (!textureData)
-			return(-1);
-
-		textureData += strlen(ASE_MATERIAL_CLASS)+1;
-		GetWordData(textureData,numberData);
-
-		if (strstr(numberData,"Standard"))
-		{
-			numTextures++;
-		}
-		else if (strstr(numberData,"Multi"))
-		{
-			//----------------------------------------------------
-			//NOT SUPPORTED YET!  Multiple Textures per building!
-			// Support NOW!  Must have trees!
-			textureData = strstr(textureData,ASE_SUBMATERIAL_COUNT);
-			gosASSERT(textureData != NULL);
-
-			textureData += strlen(ASE_SUBMATERIAL_COUNT);
-			GetNumberData(textureData,numberData);
-
-			numTextures += atol(numberData);
-		}
-
-		aseBuffer = (unsigned char *)textureData;
-	}
-
-	listOfTextures = (TG_TinyTexturePtr)TG_Shape::tglHeap->Malloc(sizeof(TG_TinyTexture) * numTextures);
-	gosASSERT(listOfTextures != NULL);
-
-	memset(listOfTextures,0x0,sizeof(TG_TinyTexture) * numTextures);
-
-	for (long i=0;i<numTextures;i++)
-	{
-		//-------------------------------------------------------------------------------
-		// Get and store texture Name.  Will need multiple for Multi-Sub if implemented
-		// NEVER GET ACTUAL TEXTURES HERE.  ALWAYS HAPPENS IN MULTI!!!!!!!!!!
-		// Just set 'em!
-		listOfTextures[i].mcTextureNodeIndex = 0xffffffff;
-		listOfTextures[i].gosTextureHandle = 0xffffffff;
-		listOfTextures[i].textureAlpha = false;
-	}
-
-	//---------------------------------------------------
-	// Calling from top will load just first GEOMOBJECT!
-	long parseResult = ParseASEFile(aseContents,fileName);
-
-	TG_Shape::tglHeap->Free(aseContents);
-	aseContents = NULL;
-
-	return(parseResult);
 }	
 
 //-------------------------------------------------------------------------------

@@ -161,10 +161,6 @@ class ObjectType {
 		
 		virtual bool handleDestruction (GameObjectPtr collidee, GameObjectPtr collider);
 
-		virtual float getBurnTime (void) {
-			return(0.0);
-		}
-
 		void createExplosion (Stuff::Vector3D &position, float dmg = 0.0, float rad = 0.0);
 };
 

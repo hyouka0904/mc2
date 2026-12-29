@@ -135,7 +135,6 @@ extern float				MaxTimeRevealed;
 extern bool CantTouchThis;
 
 extern WeaponFireChunk CurMoverWeaponFireChunk;
-extern void DebugWeaponFireChunk (WeaponFireChunkPtr chunk1, WeaponFireChunkPtr chunk2, GameObjectPtr attacker);
 extern void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker, GameObjectPtr target);
 
 
@@ -554,8 +553,6 @@ bool GroundVehicleType::handleDestruction (GameObjectPtr collidee, GameObjectPtr
 
 	return(true);
 }
-
-//----------------------------------------------------------------------------------
 
 //----------------------------------------------------------------------------------
 
@@ -2657,14 +2654,6 @@ void GroundVehicle::updateNetworkControl (void) {
 
 //---------------------------------------------------------------------------
 
-void GroundVehicle::updatePlayerControl (void) {
-
-	control.reset();
-
-}
-
-//---------------------------------------------------------------------------
-
 void GroundVehicle::updateDynamics (void) {
 
 	if (!appearance)
@@ -3791,7 +3780,7 @@ long GroundVehicle::buildStatusChunk (void) {
 	chunk2.data = statusChunk.data;
 	chunk2.unpack(this);
 	if (!statusChunk.equalTo(&chunk2))
-		Fatal(0, " BAD Statuschunk: save stchunk.dbg file! ");
+		Fatal(0, " BAD Statuschunk ");
 #endif
 
 	return(NO_ERR);
@@ -3875,7 +3864,7 @@ long GroundVehicle::buildMoveChunk (void) {
 		return(NO_ERR); //Assert(0, " BAD PACKET! ");
 	}
 	if (!moveChunk.equalTo(this, &chunk2))
-		Fatal(0, " Bad gvehicl movechunk: save mvchunk.dbg file! ");
+		Fatal(0, " Bad gvehicl movechunk ");
 #endif
 
 	return(NO_ERR);
@@ -4333,7 +4322,7 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 				chunk2.data = chunk.data;
 				chunk2.unpack(this);
 				if (!chunk.equalTo(&chunk2))
-					Fatal(0, " GVehicle.fireWeapon: Bad WeaponFireChunk (save wfchunk.dbg file now) ");
+					Fatal(0, " GVehicle.fireWeapon: Bad WeaponFireChunk ");
 				addWeaponFireChunk(CHUNK_SEND, &chunk);
 				LogWeaponFireChunk(&chunk, this, target);
 			}
@@ -4426,7 +4415,7 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 				chunk2.data = chunk.data;
 				chunk2.unpack(this);
 				if (!chunk.equalTo(&chunk2))
-					Fatal(0, " GVehicle.fireWeapon: Bad WeaponFireChunk (save wfchunk.dbg file now) ");
+					Fatal(0, " GVehicle.fireWeapon: Bad WeaponFireChunk ");
 				addWeaponFireChunk(CHUNK_SEND, &chunk);
 				LogWeaponFireChunk(&chunk, this, target);
 			}
@@ -4557,7 +4546,7 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 						chunk2.data = chunk.data;
 						chunk2.unpack(this);
 						if (!chunk.equalTo(&chunk2))
-							Fatal(0, " GVehicl.fireWeapon: Bad WeaponFireChunk (save wfchunk.dbg file now) ");
+							Fatal(0, " GVehicl.fireWeapon: Bad WeaponFireChunk ");
 						addWeaponFireChunk(CHUNK_SEND, &chunk);
 						LogWeaponFireChunk(&chunk, this, target);
 					}
@@ -4660,7 +4649,7 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 					chunk2.data = chunk.data;
 					chunk2.unpack(this);
 					if (!chunk.equalTo(&chunk2))
-						Fatal(0, " GVehicl.fireWeapon: Bad WeaponFireChunk (save wfchunk.dbg file now) ");
+						Fatal(0, " GVehicl.fireWeapon: Bad WeaponFireChunk ");
 					addWeaponFireChunk(CHUNK_SEND, &chunk);
 					LogWeaponFireChunk(&chunk, this, target);
 				}
@@ -4845,7 +4834,6 @@ long GroundVehicle::handleWeaponFire (long weaponIndex,
 		Assert(targetPoint != NULL, 0, " GVehicl.handleWeaponFire: MUST have targetpoint with network miss! ");
 		if (isStreakMissile) {
 			CurMoverWeaponFireChunk.unpack(this);
-			DebugWeaponFireChunk(&CurMoverWeaponFireChunk, NULL, this);
 			Assert(false, 0, " GVehicl.handleWeaponFire: streaks shouldn't miss! ");
 		}
 
@@ -4913,9 +4901,6 @@ long GroundVehicle::handleWeaponFire (long weaponIndex,
 
 	return(NO_ERR);
 }
-
-//---------------------------------------------------------------------------
-
 
 //---------------------------------------------------------------------------
 

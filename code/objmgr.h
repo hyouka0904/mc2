@@ -430,10 +430,6 @@ class GameObjectManager {
 			return(maxMovers);
 		}
 
-		long getNumGoodMovers (void) {
-			return(numGoodMovers);
-		}
-
 		long getNumTerrainObjects (void) {
 			return(numTerrainObjects);
 		}
@@ -471,10 +467,6 @@ class GameObjectManager {
 
 		MoverPtr getMover (long index) {
 			return(moverList[index]);
-		}
-
-		MoverPtr getGoodMover (long index) {
-			return(goodMoverList[index]);
 		}
 
 		GameObjectPtr findByPartId (long partId, bool includeInactive = false);

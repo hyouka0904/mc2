@@ -522,7 +522,7 @@ const char* MissionBegin::update()
 				// F14: joined the room again; its screen takes a player who
 				// came back into the mission on to the load
 				beginMPlayer();
-				restartMPlayer( NULL );
+				restartMPlayer();
 				return NULL;
 			}
 			else if ( LogisticsScreen::MULTIPLAYERRESTART == mainMenu->getStatus() )
@@ -783,7 +783,7 @@ const char* MissionBegin::update()
             // Launch or Back: ready again whenever the drop still holds a
             // piloted mech that fits the room's rules
             lobby->completePreparation();
-            restartMPlayer(nullptr);
+            restartMPlayer();
             return NULL;
         }
 
@@ -1091,9 +1091,6 @@ void MissionBegin::beginSplash( const char* playerName)
 	bDone = 0;
 	if ( mainMenu )
 	{
-		if ( MPlayer && MPlayer->launchedFromLobby )
-			mainMenu->skipIntro();
-
 		mainMenu->setDrawBackground( true );
 		mainMenu->begin();
 		soundSystem->playDigitalSample( LOG_MAINMENUBUTTON );
@@ -1279,7 +1276,7 @@ void MissionBegin::setToMissionBriefing()
 
 }
 
-void MissionBegin::restartMPlayer( const char* playerName )
+void MissionBegin::restartMPlayer()
 {
 	bReadyToLoad = 0;
 	bDone = 0;
@@ -1301,32 +1298,12 @@ void MissionBegin::restartMPlayer( const char* playerName )
 		if ( screens[curScreenX][curScreenY] )
 		{
 			screens[curScreenX][curScreenY]->begin();
-
-			if ( playerName )
-			{
-				((MPParameterScreen*)screens[curScreenX][curScreenY])->setHostLeftDlg(playerName);
-			}
 		}
 
 
 
 }
 
-void MissionBegin::beginZone()
-{
-	beginMPlayer();
-	restartMPlayer(NULL);
-	bReadyToLoad = 0;
-	bDone = 0;
-
-	LogisticsData::instance->startMultiPlayer();
-
-	mainMenu->skipIntro();
-
-	ChatWindow::init();
-
-
-}
 void MissionBegin::beginAtConnectionScreen()
 {
 

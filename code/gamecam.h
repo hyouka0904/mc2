@@ -97,23 +97,6 @@ class GameCamera : public Camera
 			}
 		}
 
-		virtual void allTight (void)
-		{
-			long i=0;
-			GameObjectPtr mvt = NULL;
-			while (i<ObjectManager->getNumGoodMovers())
-			{
-				mvt = ObjectManager->getGoodMover(i);
-				if (!mvt->isDestroyed() && !mvt->isDisabled())
-					break;
-				i++;
-			}
-
-			tiltNormal();
-			setTarget(mvt);
-			ZoomTight();
-		}
-
 		void toggleCompass()
 		{
 			drawCompass ^= true;

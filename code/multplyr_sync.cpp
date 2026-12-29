@@ -919,8 +919,10 @@ void MultiPlayer::handleReinforcement (NETPLAYER sender, MCMSG_Reinforcement* ms
 			long cid = msg->commanderID;
 			if ((cid >= 0) && (cid < MAX_MC_PLAYERS)) {
 				playerInfo[cid].resourcePoints += msg->vehicleID;
-				if (msg->vehicleID > 0)
+				if (msg->vehicleID > 0) {
 					playerInfo[cid].resourcePointsGained += msg->vehicleID;
+					fprintf(stderr, "[net] commander %ld gains %d resource points\n", cid, (int)msg->vehicleID);
+				}
 			}
 			return;
 		}

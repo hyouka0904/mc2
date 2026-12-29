@@ -289,8 +289,6 @@ class GroundVehicle : public Mover {
 
 		virtual void updateAIControl (void);
 
-		virtual void updatePlayerControl (void);
-
 		virtual void updateNetworkControl (void);
 
 		virtual void updateDynamics (void);
@@ -365,10 +363,6 @@ class GroundVehicle : public Mover {
 
 		virtual float relFacingTo (Stuff::Vector3D goal, long bodyLocation = -1);
 		
-		virtual float relViewFacingTo (Stuff::Vector3D goal) {
-			return(relFacingTo(goal, GROUNDVEHICLE_LOCATION_TURRET));
-		}
-
 		virtual Stuff::Vector3D getPositionFromHS (long weaponType);
 
 		virtual bool canMove (void) {
@@ -392,10 +386,6 @@ class GroundVehicle : public Mover {
 			}
 
 			return maxArmorLocation + 1;	//Always assume you need one point more than the best armor to be sure.
-		}
-
-		virtual long getThrottle (void) {
-			return(control.settings.groundVehicle.throttle);
 		}
 
 		virtual bool isLayingMines (void) {
@@ -443,15 +433,6 @@ class GroundVehicle : public Mover {
 				return(0.0);
 		}
 
-		bool burnRecoverPoints (float pointsToBurn) {
-			if (canRecover && pointsToBurn <= armor[GROUNDVEHICLE_LOCATION_TURRET].curArmor) {
-				armor[GROUNDVEHICLE_LOCATION_TURRET].curArmor -= pointsToBurn;
-				return(true);
-				}
-			else
-				return(false);
-		}
-
 		virtual bool isRefit(){ return canRefit; }
 		virtual bool isRecover() { return canRecover; }
 
@@ -461,14 +442,6 @@ class GroundVehicle : public Mover {
 		
 		virtual bool isMech (void)
 		{
-			return false;
-		}
-		
-		virtual bool isVehicle (void)
-		{
-			if (dynamics.max.groundVehicle.speed != 0.0) 
-				return true;
-			
 			return false;
 		}
 		

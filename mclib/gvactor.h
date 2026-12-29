@@ -189,7 +189,6 @@ class GVAppearance : public ObjectAppearance
 		float										roll;
 		float										actualTurretRotation;
 		float										velocityMagnitude;
-		bool										inDebugMoveMode;
 		long										sensorLevel;
 		float										hazeFactor;
 		long										status;
@@ -241,11 +240,6 @@ class GVAppearance : public ObjectAppearance
 
 		virtual void init (AppearanceTypePtr tree = NULL, GameObjectPtr obj = NULL);
 
-		virtual AppearanceTypePtr getAppearanceType (void)
-		{
-			return appearType;
-		}
-
 		GVAppearance (void)
 		{
 			init();
@@ -289,8 +283,6 @@ class GVAppearance : public ObjectAppearance
 			objectNameId = objId;
 		}
 
-		virtual bool isMouseOver (float px, float py);
-		
 		virtual void setObjectParameters (const Stuff::Vector3D &pos, float rot, long selected, long team, long homeRelations);
 
 		virtual void setMoverParameters (float turretRot, float lArmRot = 0.0f, float rArmRot = 0.0f, bool isAirborne = false);
@@ -321,8 +313,6 @@ class GVAppearance : public ObjectAppearance
 		virtual void setWeaponNodeUsed (long nodeId);
 		
 		virtual Stuff::Vector3D getWeaponNodePosition (long nodeId);
-		
-		virtual Stuff::Vector3D getSmokeNodePosition (long nodeId);
 		
 		virtual Stuff::Vector3D getDustNodePosition (long nodeId);
 		

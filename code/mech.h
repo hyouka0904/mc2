@@ -446,8 +446,6 @@ class BattleMech : public Mover {
 
 		virtual void updateAIControl (void);
 
-		virtual void updatePlayerControl (void);
-
 		virtual void updateNetworkControl (void);
 
 		virtual void updateDynamics (void);
@@ -458,19 +456,11 @@ class BattleMech : public Mover {
 
 		virtual void renderShadows (void);
 	
-		virtual bool isCrippled (void) {
-			return((legStatus == LEG_STATUS_IMPAIRED_RIGHT) ||(legStatus == LEG_STATUS_IMPAIRED_LEFT) || (legStatus == LEG_STATUS_DESTROYED));
-		}
-
 		virtual long calcHitLocation (GameObjectPtr attacker, long weaponIndex, long attackSource, long attackType);
 
 		virtual long handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChunk = false);
 
 		virtual float weaponLocked (long weaponIndex, Stuff::Vector3D targetPosition);
-
-		virtual float getWeaponHeat (long weaponIndex) {
-			return(MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponHeat());
-		}
 
 		virtual void pilotingCheck (unsigned long situation = 0, float modifier = 0.0);
 
@@ -542,10 +532,6 @@ class BattleMech : public Mover {
 
 		virtual float relFacingTo (Stuff::Vector3D goal, long bodyLocation = -1);
 
-		virtual float relViewFacingTo (Stuff::Vector3D goal) {
-			return(relFacingTo(goal, MECH_BODY_LOCATION_CTORSO));
-		}
-
 		virtual bool canPowerUp (void);
 
 		virtual Stuff::Vector3D getPositionFromHS (long weaponType);
@@ -596,22 +582,12 @@ class BattleMech : public Mover {
 
 		virtual float getJumpRange (long* numOffsets = NULL, long* jumpCost = NULL);
 
-		virtual bool handleFall (bool forward);
-
 		virtual bool handleEjection (void);
-
-		float calcMaxSpeed (void);
 
 		virtual float groupTravelSpeed (void);
 
 		// a group's cap at or below the walk speed: walk instead of run
 		bool groupCapForcesWalk (void);
-
-		float calcSlowSpeed (void);
-
-		float calcModerateSpeed (void);
-
-		long calcSpriteSpeed (float speed, unsigned long flags, long& state, long& throttle);
 
 		~BattleMech (void) {
 			destroy();
@@ -632,11 +608,6 @@ class BattleMech : public Mover {
 		virtual bool isMech (void)
 		{
 			return true;
-		}
-		
-		virtual bool isVehicle (void)
-		{
-			return false;
 		}
 		
 		virtual bool isGuardTower (void)

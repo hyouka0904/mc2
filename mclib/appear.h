@@ -145,11 +145,6 @@ class Appearance
 			return NO_ERR;
 		}
 
-		virtual AppearanceTypePtr getAppearanceType (void)
-		{
-			return NULL;
-		}
-
 		bool canBeSeen (void)
 		{
 			return(inView);
@@ -164,13 +159,6 @@ class Appearance
 		{
 			return screenPos;
 		}
-
-		virtual bool isMouseOver (float px, float py)
-		{
-			return FALSE;		//Never over a base appearance
-		}
-				
-		virtual void drawSelectBox (DWORD color);
 
 		virtual void drawSelectBrackets (DWORD color);
 
@@ -198,15 +186,6 @@ class Appearance
 			return 0;
 		}
 		
-		virtual void setVelocityPercentage (float percent)
-		{
-		}
-		
-		virtual long getFrameNumber (void)
-		{
-			return 0;
-		}
-
 		virtual unsigned long getAppearanceClass (void)
 		{
 			return BASE_APPEARANCE;
@@ -239,11 +218,6 @@ class Appearance
 			return -1;
 		}
 		
-		virtual long getCurrentGestureGoal (void)
-		{
-			return -1;
-		}
-
 		virtual long getCurrentGestureId (void)
 		{
 			return 0;
@@ -303,14 +277,6 @@ class Appearance
 
 		virtual void setWeaponNodeRecycle(long nodeId, float time)
 		{
-		}
-		
-		virtual Stuff::Vector3D getSmokeNodePosition (long nodeId)
-		{
-			Stuff::Vector3D position;
-			position.x = position.y = position.z = 0.0f;
-
-			return position;
 		}
 		
 		virtual Stuff::Vector3D getDustNodePosition (long nodeId)
@@ -398,22 +364,6 @@ class Appearance
 		{
 		}
 		
-		virtual void setDebugMoveMode (void)
-		{
-		}
-
-		virtual void setSingleStepMode (void)
-		{
-		}
-		
-		virtual void setPrevFrame (void)
-		{
-		}
-		
-		virtual void setNextFrame (void)
-		{
-		}
-
 		virtual void setVisibility (bool vis, bool sen)
 		{
 			visible = vis;
@@ -448,10 +398,6 @@ class Appearance
 			return(0);
 		}
 
-		virtual void markTerrain (_ScenarioMapCellInfo* pInfo, int type, int counter)
-		{
-		}
-		
 		virtual long markMoveMap (bool passable, long* lineOfSightRect, bool useheight = false, short* cellList = NULL)
 		{
 			return(0);
@@ -522,11 +468,6 @@ class Appearance
 			return -1;
 		}
 
-		virtual bool getIsLit (void)
-		{
-			return false;
-		}
-		
 		virtual void setLightsOut (bool lightFlag)
 		{
 		

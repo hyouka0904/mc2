@@ -134,14 +134,6 @@ class MoverGroup {
 
 		virtual MoverPtr getPoint (void);
 
-		virtual void setDisbandOnNoPoint (bool setting) {
-			disbandOnNoPoint = setting;
-		}
-
-		virtual bool getDisbandOnNoPoint (void) {
-			return(disbandOnNoPoint);
-		}
-
 		MoverPtr getMover (long i);
 
 		MoverPtr selectPoint (bool excludePoint);

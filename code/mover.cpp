@@ -147,7 +147,6 @@ SortListPtr					Mover::sortList = NULL;
 extern float				DefaultAttackRadius;
 
 extern float WeaponFireModifiers[NUM_WEAPONFIRE_MODIFIERS];
-extern void DebugWeaponFireChunk (WeaponFireChunkPtr chunk1, WeaponFireChunkPtr chunk2, GameObjectPtr attacker);
 
 //--------
 // EXTERNS
@@ -420,8 +419,6 @@ float LegShotModifier = 0.0f;
 //***************************************************************************
 // MISC routines
 //***************************************************************************
-
-//***************************************************************************
 // MOVECHUNK class
 //***************************************************************************
 
@@ -438,104 +435,6 @@ float LegShotModifier = 0.0f;
 #define	MOVECHUNK_STEP_MASK			0x00000007
 
 #define	MOVECHUNK_NUM_STEPS			3
-
-//---------------------------------------------------------------------------
-
-void DebugMoveChunk (MoverPtr mover, MoveChunkPtr chunk1, MoveChunkPtr chunk2) {
-
-	ChunkDebugMsg[0] = '\0';
-	char outString[512];
-
-	if (mover) {
-		sprintf(outString, "Mover = %s (%ld)\n",
-			mover->getName(),
-			mover->getPartId());
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "Mover World Pos = (%.4f, %.4f, %.4f)\n",
-			mover->getPosition().x,
-			mover->getPosition().y,
-			mover->getPosition().z);
-		strcat(ChunkDebugMsg, outString);
-
-		int cellPos[2];
-		mover->getCellPosition(cellPos[0], cellPos[1]);
-		sprintf(outString, "Mover Obj Cell Pos = [%d, %d]\n", cellPos[0], cellPos[1]);
-		strcat(ChunkDebugMsg, outString);
-		if (mover->getPilot() == NULL)
-			strcat(ChunkDebugMsg, "NULL pilot!\n");
-		if ((mover->getObjectClass() == BATTLEMECH) && ((BattleMechPtr)mover)->inJump) {
-			int jumpDest[2];
-			land->worldToCell(((BattleMechPtr)mover)->jumpGoal, jumpDest[0], jumpDest[1]);
-			sprintf(outString, "Jumping to [%d, %d]\n", jumpDest[0], jumpDest[1]);
-			strcat(ChunkDebugMsg, outString);
-		}
-		strcat(ChunkDebugMsg, "\n");
-	}
-
-	if (chunk1) {
-		strcat(ChunkDebugMsg, "CHUNK1\n");
-
-		for (int i = 0; i < 4; i++) {
-			sprintf(outString, "stepPos[%d] = (%ld, %ld)\n",
-				i,
-				chunk1->stepPos[i][0],
-				chunk1->stepPos[i][1]);
-			strcat(ChunkDebugMsg, outString);
-		}
-
-		sprintf(outString, "stepRelPos = %ld, %ld, %ld\n",
-			chunk1->stepRelPos[0],
-			chunk1->stepRelPos[1],
-			chunk1->stepRelPos[2]);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "numSteps = %ld\n", chunk1->numSteps);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "run = %c\n", chunk1->run ? 'T' : 'F');
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "moving = %c\n", chunk1->moving ? 'T' : 'F');
-		strcat(ChunkDebugMsg, outString);
-	}
-
-	if (chunk2) {
-		strcat(ChunkDebugMsg, "\nCHUNK2\n");
-
-		for (int i = 0; i < 4; i++) {
-			sprintf(outString, "stepPos[%d] = (%ld, %ld)\n",
-				i,
-				chunk2->stepPos[i][0],
-				chunk2->stepPos[i][1]);
-			strcat(ChunkDebugMsg, outString);
-		}
-
-		sprintf(outString, "stepRelPos = %ld, %ld, %ld\n",
-			chunk2->stepRelPos[0],
-			chunk2->stepRelPos[1],
-			chunk2->stepRelPos[2]);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "numSteps = %ld\n", chunk2->numSteps);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "moving = %c\n", chunk2->moving ? 'T' : 'F');
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "run = %c\n", chunk2->run ? 'T' : 'F');
-		strcat(ChunkDebugMsg, outString);
-	}
-
-	File* debugFile = new File;
-	debugFile->create("mvchunk.dbg");
-	debugFile->writeString(ChunkDebugMsg);
-	debugFile->close();
-	delete debugFile;
-	debugFile = NULL;
-
-	ExceptionGameMsg = ChunkDebugMsg;
-}
 
 //---------------------------------------------------------------------------
 
@@ -791,9 +690,8 @@ void MoveChunk::pack (MoverPtr mover) {
 	//-------------------------
 	// Lots'a error checking...
 	if ((numSteps < 1) || (numSteps > 4)) {
-		DebugMoveChunk(mover, this, NULL);
 		char errMsg[1024];
-		sprintf(errMsg, " MoveChunk.pack: bad numSteps %ld (save mvchunk.dbg file) ", numSteps);
+		sprintf(errMsg, " MoveChunk.pack: bad numSteps %ld ", numSteps);
 		Assert(false, numSteps, errMsg);
 	}
 #endif
@@ -861,9 +759,8 @@ void MoveChunk::unpack (MoverPtr mover) {
 	//-------------------------
 	// Lots'a error checking...
 	if ((numSteps < 1) || (numSteps > 4)) {
-		DebugMoveChunk(mover, this, NULL);
 		char errMsg[1024];
-		sprintf(errMsg, " MoveChunk.unpack: bad numSteps %ld (save mvchunk.dbg file) ", numSteps);
+		sprintf(errMsg, " MoveChunk.unpack: bad numSteps %ld ", numSteps);
 		Assert(false, numSteps, errMsg);
 	}
 #endif
@@ -874,29 +771,24 @@ void MoveChunk::unpack (MoverPtr mover) {
 bool MoveChunk::equalTo (MoverPtr mover, MoveChunkPtr chunk) {
 
 	if (numSteps != chunk->numSteps) {
-		DebugMoveChunk(mover, this, chunk);
 		return(false);
 	}
 
 	if (run != chunk->run) {
-		DebugMoveChunk(mover, this, chunk);
 		return(false);
 	}
 
 	if (moving != chunk->moving) {
-		DebugMoveChunk(mover, this, chunk);
 		return(false);
 	}
 
 	for (long i = 0; i < numSteps; i++)
 		if ((stepPos[i][0] != chunk->stepPos[i][0]) || (stepPos[i][1] != chunk->stepPos[i][1])) {
-			DebugMoveChunk(mover, this, chunk);
 			return(false);
 		}
 
 	for (int i = 0; i < numSteps - 1; i++) {
 		if (stepRelPos[i] != chunk->stepRelPos[i]) {
-			DebugMoveChunk(mover, this, chunk);
 			return(false);
 		}
 	}
@@ -926,215 +818,6 @@ void Mover::setMoveChunk (MovePathPtr path, MoveChunkPtr chunk) {
 
 //***************************************************************************
 // Status Chunk class
-//***************************************************************************
-
-void DebugStatusChunk (MoverPtr mover, StatusChunkPtr chunk1, StatusChunkPtr chunk2) {
-
-	ChunkDebugMsg[0] = '\0';
-
-	char outString[512];
-
-	if (mover) {
-		sprintf(outString, "\nmover = %s (%ld)\n", mover->name, mover->getPartId());
-		strcat(ChunkDebugMsg, outString);
-		}
-	else
-		strcat(ChunkDebugMsg, "\nmover = ???\n");
-
-	if (chunk1) {
-		strcat(ChunkDebugMsg, "\nCHUNK1\n");
-
-		GameObjectPtr target = NULL;
-		Stuff::Vector3D targetPoint;
-		targetPoint.Zero();
-		bool isTargetPoint = false;
-		if (chunk1->targetType == STATUSCHUNK_TARGET_MOVER)
-			target = (GameObjectPtr)MPlayer->moverRoster[chunk1->targetId];
-		else if (chunk1->targetType == STATUSCHUNK_TARGET_TERRAIN)
-			target = ObjectManager->findByPartId(chunk1->targetId);
-		else if (chunk1->targetType == STATUSCHUNK_TARGET_SPECIAL)
-			target = ObjectManager->findByPartId(chunk1->targetId);
-		else if (chunk1->targetType == STATUSCHUNK_TARGET_LOCATION) {
-			targetPoint.x = (float)chunk1->targetCellRC[1] * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
-			targetPoint.y = (Terrain::worldUnitsMapSide / 2) - ((float)chunk1->targetCellRC[0] * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
-			targetPoint.z = (float)land->getTerrainElevation(targetPoint);
-			isTargetPoint = true;
-		}
-
-		if (target) {
-			if (target->isMover()) {
-				sprintf(outString, "target = %s (%ld)\n", ((MoverPtr)target)->name, target->getPartId());
-				strcat(ChunkDebugMsg, outString);
-				}
-			else {
-				sprintf(outString, "target = objClass %d (%ld)\n", target->getObjectClass(), target->getPartId());
-				strcat(ChunkDebugMsg, outString);
-			}
-			}
-		else if (isTargetPoint) {
-			sprintf(outString, "target point = (%f, %f, %f)\n", targetPoint.x, targetPoint.y, targetPoint.z);
-			strcat(ChunkDebugMsg, outString);
-			}
-		else if (chunk1->targetType == STATUSCHUNK_TARGET_NONE) {
-			sprintf(outString, "target = NONE\n");
-			strcat(ChunkDebugMsg, outString);
-			}
-		else {
-			strcat(ChunkDebugMsg, "target = ???\n");
-			if (chunk1->targetType == STATUSCHUNK_TARGET_TERRAIN) {
-				//---------------------------------------------------------------------
-				// If the TargetType is terrain, let's at least list all of the terrain
-				// objects in this Block/Vertex...
-				long numObjsInTile = 0;
-				long partId = chunk1->targetId - chunk1->targetItemNumber;
-				for (long i = 0; i < MAX_TERRAIN_TILE_ITEMS; i++) {
-					GameObjectPtr curTarget = ObjectManager->findByPartId(partId + i);
-					if (curTarget) {
-						numObjsInTile++;
-						sprintf(outString, "    %ld: objClass %d (%ld)\n", i, curTarget->getObjectClass(), curTarget->getPartId());
-						strcat(ChunkDebugMsg, outString);
-					}
-				}
-				if (numObjsInTile > 0) {
-					sprintf(outString, "    There are %ld terrain objects in this tile.\n", numObjsInTile);
-					strcat(ChunkDebugMsg, outString);
-				}
-			}
-		}
-
-		sprintf(outString, "bodyState = %ld\n", chunk1->bodyState);
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "targetType = %d\n", chunk1->targetType);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "targetId = %ld\n", chunk1->targetId);
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "targetBlockOrTrainNumber = %ld\n", chunk1->targetBlockOrTrainNumber);
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "targetVertexOrCarNumber = %ld\n", chunk1->targetVertexOrCarNumber);
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "targetItemNumber = %d\n", chunk1->targetItemNumber);
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "targetCellRC = (%d, %d)\n", chunk1->targetCellRC[0], chunk1->targetCellRC[1]);
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "ejectOrderGiven = %c\n", chunk1->ejectOrderGiven ? 'T' : 'F');
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "jumpOrder = %c\n", chunk1->jumpOrder ? 'T' : 'F');
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "data = %lx\n", chunk1->data);
-		strcat(ChunkDebugMsg, outString);
-	}
-
-	if (chunk2) {
-		strcat(ChunkDebugMsg, "\nCHUNK2\n");
-
-		GameObjectPtr target = NULL;
-		Stuff::Vector3D targetPoint;
-		targetPoint.Zero();
-		bool isTargetPoint = false;
-		if (chunk1->targetType == STATUSCHUNK_TARGET_MOVER)
-			target = (GameObjectPtr)MPlayer->moverRoster[chunk2->targetId];
-		else if (chunk1->targetType == STATUSCHUNK_TARGET_TERRAIN)
-			target = ObjectManager->findByPartId(chunk2->targetId);
-		else if (chunk1->targetType == STATUSCHUNK_TARGET_SPECIAL)
-			target = ObjectManager->findByPartId(chunk2->targetId);
-		else if (chunk1->targetType == STATUSCHUNK_TARGET_LOCATION) {
-			targetPoint.x = (float)chunk2->targetCellRC[1] * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
-			targetPoint.y = (Terrain::worldUnitsMapSide / 2) - ((float)chunk2->targetCellRC[0] * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
-			targetPoint.z = (float)land->getTerrainElevation(targetPoint);
-			isTargetPoint = true;
-		}
-
-		if (target) {
-			if (target->isMover()) {
-				sprintf(outString, "target = %s (%ld)\n", ((MoverPtr)target)->name, target->getPartId());
-				strcat(ChunkDebugMsg, outString);
-				}
-			else {
-				sprintf(outString, "target = objClass %d (%ld)\n", target->getObjectClass(), target->getPartId());
-				strcat(ChunkDebugMsg, outString);
-			}
-			}
-		else if (isTargetPoint) {
-			sprintf(outString, "target point = (%f, %f, %f)\n", targetPoint.x, targetPoint.y, targetPoint.z);
-			strcat(ChunkDebugMsg, outString);
-			}
-		else if (chunk1->targetType == STATUSCHUNK_TARGET_NONE) {
-			sprintf(outString, "target = NONE\n");
-			strcat(ChunkDebugMsg, outString);
-			}
-		else {
-			strcat(ChunkDebugMsg, "target = ???\n");
-			if (chunk2->targetType == STATUSCHUNK_TARGET_TERRAIN) {
-				//---------------------------------------------------------------------
-				// If the TargetType is terrain, let's at least list all of the terrain
-				// objects in this Block/Vertex...
-				long numObjsInTile = 0;
-				long partId = chunk1->targetId - chunk2->targetItemNumber;
-				for (long i = 0; i < MAX_TERRAIN_TILE_ITEMS; i++) {
-					GameObjectPtr curTarget = ObjectManager->findByPartId(partId + i);
-					if (curTarget) {
-						numObjsInTile++;
-						sprintf(outString, "    %ld: objClass %d (%ld)\n", i, curTarget->getObjectClass(), curTarget->getPartId());
-						strcat(ChunkDebugMsg, outString);
-					}
-				}
-				if (numObjsInTile > 0) {
-					sprintf(outString, "    There are %ld terrain objects in this tile.\n", numObjsInTile);
-					strcat(ChunkDebugMsg, outString);
-				}
-			}
-		}
-
-		sprintf(outString, "bodyState = %ld\n", chunk2->bodyState);
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "targetType = %d\n", chunk2->targetType);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "targetId = %ld\n", chunk2->targetId);
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "targetBlockOrTrainNumber = %ld\n", chunk2->targetBlockOrTrainNumber);
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "targetVertexOrCarNumber = %ld\n", chunk2->targetVertexOrCarNumber);
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "targetItemNumber = %d\n", chunk2->targetItemNumber);
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "targetCellRC = (%d, %d)\n", chunk2->targetCellRC[0], chunk2->targetCellRC[1]);
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "ejectOrderGiven = %c\n", chunk2->ejectOrderGiven ? 'T' : 'F');
-		strcat(ChunkDebugMsg, outString);
-			
-		sprintf(outString, "jumpOrder = %c\n", chunk2->jumpOrder ? 'T' : 'F');
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "data = %lx\n", chunk2->data);
-		strcat(ChunkDebugMsg, outString);
-	}
-
-	File* debugFile = new File;
-	debugFile->create("stchunk.dbg");
-	debugFile->writeString(ChunkDebugMsg);
-	debugFile->close();
-	delete debugFile;
-	debugFile = NULL;
-
-	ExceptionGameMsg = ChunkDebugMsg;
-}
-
 //---------------------------------------------------------------------------
 
 void* StatusChunk::operator new (size_t ourSize) {
@@ -1371,37 +1054,30 @@ void StatusChunk::unpack (MoverPtr mover) {
 bool StatusChunk::equalTo (StatusChunkPtr chunk) {
 
 	if (bodyState != chunk->bodyState) {
-		DebugStatusChunk(NULL, this, chunk);
 		return(false);
 	}
 
 	if (ejectOrderGiven != chunk->ejectOrderGiven) {
-		DebugStatusChunk(NULL, this, chunk);
 		return(false);
 	}
 
 	if (jumpOrder != chunk->jumpOrder) {
-		DebugStatusChunk(NULL, this, chunk);
 		return(false);
 	}
 
 	if (targetType != chunk->targetType) {
-		DebugStatusChunk(NULL, this, chunk);
 		return(false);
 	}
 
 	if (targetId != chunk->targetId) {
-		DebugStatusChunk(NULL, this, chunk);
 		return(false);
 	}
 
 	if (targetCellRC[0] != chunk->targetCellRC[0]) {
-		DebugStatusChunk(NULL, this, chunk);
 		return(false);
 	}
 
 	if (targetCellRC[1] != chunk->targetCellRC[1]) {
-		DebugStatusChunk(NULL, this, chunk);
 		return(false);
 	}
 
@@ -1574,9 +1250,6 @@ void MoverControl::update (MoverPtr mover) {
 			break;
 		case CONTROL_NET:
 			mover->updateNetworkControl();
-			break;
-		case CONTROL_PLAYER:
-			mover->updatePlayerControl();
 			break;
 		default:
 			Fatal(type, " MoverControl.update: bad control type ");
@@ -2151,8 +1824,6 @@ void Mover::release (void) {
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
 void Mover::setPartId (long newPartId) {
 
 	partId = newPartId;
@@ -2436,20 +2107,6 @@ float Mover::getTerrainAngle (void) {
 
 //------------------------------------------------------------------------------------------
 
-float Mover::getVelocityTilt (void) {
-
-	//---------------------------
-	// Create vector for velocity
-	Stuff::Vector3D facingVec = getRotationVector();
-
-	float result = positionNormal * facingVec;
-	result = my_acos(result) * RADS_TO_DEGREES;
-
-	return(result);
-}
-
-//------------------------------------------------------------------------------------------
-
 float Mover::getFireArc (void) {
 
 	switch (getObjectClass()) {
@@ -2587,13 +2244,6 @@ void Mover::setSensorRange (float range) {
 
 	if (sensorSystem)
 		sensorSystem->setRange(range);
-}
-
-//---------------------------------------------------------------------------
-
-bool Mover::hasActiveProbe (void) {
-
-	return(probe != 255);
 }
 
 //---------------------------------------------------------------------------
@@ -2761,14 +2411,6 @@ if (queuePlayerOrder)
 				break;
 		}
 	return(NO_ERR);
-}
-
-//----------------------------------------------------------------------------------
-
-void Mover::reduceAntiMissileAmmo (long numAntiMissiles) {
-
-	if (numAntiMissiles > 0)
-		reduceAmmo(MasterComponent::masterList[inventory[antiMissileSystem[0]].masterID].getWeaponAmmoMasterId(), numAntiMissiles);
 }
 
 //----------------------------------------------------------------------------------
@@ -2963,13 +2605,9 @@ Stuff::Vector3D Mover::getLOSPosition (void)
 }
 
 
-//---------------------------------------------------------------------------
-
 //----------------------------------------------------------------------------
 
 bool FromMP = false;
-
-//----------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
@@ -2984,8 +2622,7 @@ long Mover::addWeaponFireChunk (long which, WeaponFireChunkPtr chunk) {
 	testChunk.data = chunk->data;
 	testChunk.unpack(this);
 	if (!chunk->equalTo(&testChunk)) {
-		DebugWeaponFireChunk(chunk, &testChunk, this);
-		Assert(false, 0, " Mover.addWeaponFireChunk: bad weaponfire chunk (save wfchunk.dbg file) ");
+		Assert(false, 0, " Mover.addWeaponFireChunk: bad weaponfire chunk ");
 	}
 
 	weaponFireChunks[which][numWeaponFireChunks[which]++] = chunk->data;
@@ -3063,8 +2700,7 @@ long Mover::updateWeaponFireChunks (long which) {
 		else if (chunk.targetType == 1 /*WEAPONFIRECHUNK_TARGET_TERRAIN*/) {
 			GameObjectPtr target = ObjectManager->findByPartId(chunk.targetId);
 			if (target == NULL) {
-				DebugWeaponFireChunk (&chunk, NULL, this);
-				Assert(false, 0, " Mover.updateWeaponFireChunks: NULL Terrain Target (save wfchunk.dbg file) ");
+				Assert(false, 0, " Mover.updateWeaponFireChunks: NULL Terrain Target ");
 			}
 			handleWeaponFire(weaponIndex,
 							 target,
@@ -3077,8 +2713,7 @@ long Mover::updateWeaponFireChunks (long which) {
 		else if (chunk.targetType == 2 /*WEAPONFIRECHUNK_TARGET_TRAIN*/) {
 			GameObjectPtr target = ObjectManager->findByPartId(chunk.targetId);
 			if (target == NULL) {
-				DebugWeaponFireChunk (&chunk, NULL, this);
-				Assert(false, 0, " Mover.updateWeaponFireChunks: NULL Special Target (save wfchunk.dbg file) ");
+				Assert(false, 0, " Mover.updateWeaponFireChunks: NULL Special Target ");
 			}
 			handleWeaponFire(weaponIndex,
 							 target,
@@ -3238,11 +2873,6 @@ long Mover::getThreatRating (void) {
 		return((long)((float)threatRating * newThreatMultiplier));
 	return(threatRating);
 }
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
 
 //------------------------------------------------------------------------------------------
 
@@ -3476,8 +3106,6 @@ float startLocal = 40.0f;
 	}
 	return(0);
 }
-
-//----------------------------------------------------------------------------
 
 //----------------------------------------------------------------------------
 
@@ -5059,20 +4687,6 @@ void Mover::startWeaponRecycle (long weaponIndex) {
 									   MasterComponent::masterList[inventory[weaponIndex].masterID].getWeaponRecycleTime();
 }
 
-//------------------------------------------------------------------------------------------
-
-long Mover::tallyAmmo (long ammoMasterId) {
-
-	long tally = 0;
-	long firstAmmo = numOther + numWeapons;
-	for (long item = firstAmmo; item < firstAmmo + numAmmos; item++) {
-		if (inventory[item].masterID == ammoMasterId)
-			tally += inventory[item].amount;
-	}
-
-	return(tally);
-}
-
 //---------------------------------------------------------------------------
 
 bool Mover::needsRefit(void) {
@@ -5175,7 +4789,6 @@ long Mover::reduceAmmo (long ammoMasterId, long amount) {
 	return(amountUsed);
 }
 
-//---------------------------------------------------------------------------
 //---------------------------------------------------------------------------
 
 void Mover::deductWeaponShot (long weaponIndex, long ammoAmount) {
@@ -5817,8 +5430,6 @@ bool Mover::refit (float pointsAvailable, float& pointsUsed, bool ammoOnly) {
 
 	return(result);
 }
-
-//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
@@ -6540,8 +6151,6 @@ void Mover::Load (MoverData *data)
 		getAppearance()->resetPaintScheme(data->psRed,data->psGreen,data->psBlue);
 	}
 }
-
-//***************************************************************************
 
 //***************************************************************************
 // Group orders: units ordered together keep to the slowest one's speed

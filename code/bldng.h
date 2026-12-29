@@ -214,10 +214,6 @@ class Building : public TerrainObject
 
 		virtual void setDamage (float newDamage);		//Damage encodes which groundtile to use, too.
 		
-		virtual long kill (void) {
-			return(NO_ERR);
-		}
-
 		virtual char* getName (void);
 
 		virtual Stuff::Vector3D getPositionFromHS (long weaponType) 
@@ -270,10 +266,6 @@ class Building : public TerrainObject
 			refitBuddyWID = objWID;
 		}
 
-		virtual void openFootPrint (void);
-
-		virtual void closeFootPrint (void);
-
 		virtual bool isCaptureable (long capturingTeamID);
 
 		virtual void setCommanderId (long _commanderId);
@@ -297,8 +289,6 @@ class Building : public TerrainObject
 			return(true);
 		}
 		
-
-		virtual bool isLinked (void);
 
 		virtual GameObjectPtr getParent (void);
 
@@ -324,14 +314,6 @@ class Building : public TerrainObject
 		virtual bool isPowerSource(void)
 		{
 			return ((BuildingTypePtr)getObjectType())->powerSource;
-		}
-		
-		virtual bool isLit (void)
-		{
-			if (appearance)
-				return appearance->getIsLit();
-				
-			return false;
 		}
 		
 		virtual bool isSpecialBuilding(void)

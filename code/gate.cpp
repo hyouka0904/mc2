@@ -782,12 +782,6 @@ float Gate::getLittleExtent (void)
 }
 
 //---------------------------------------------------------------------------
-bool Gate::isLinked (void)
-{
-	return (parent != 0);
-}
-
-//---------------------------------------------------------------------------
 GameObjectPtr Gate::getParent (void)
 {
 	return (ObjectManager->getByWatchID(parent));

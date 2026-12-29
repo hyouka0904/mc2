@@ -108,11 +108,6 @@ class Carnage : public GameObject
 
 			virtual void destroy (void);
 
-			virtual long kill (void) 
-			{
-				return(NO_ERR);
-			}
-
 			virtual bool onScreen (void);
 
 			virtual long update (void);

@@ -345,18 +345,6 @@ bool BuildingType::handleDestruction (GameObjectPtr collidee, GameObjectPtr coll
 //---------------------------------------------------------------------------
 // class Building
 //---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
-void Building::openFootPrint (void) {
-}
-
-//---------------------------------------------------------------------------
-
-void Building::closeFootPrint (void) {
-}
-
-//---------------------------------------------------------------------------
 long Building::updateAnimations (void)
 {
 	//---------------------------------------------
@@ -923,8 +911,6 @@ bool Building::isNeutral (TeamPtr team) {
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
 bool Building::isCaptureable (long capturingTeamID) {
 
 		return(getFlag(OBJECT_FLAG_CAPTURABLE) && getAwake() && (getTeamId() != capturingTeamID)  && !isDestroyed());
@@ -1167,8 +1153,6 @@ void Building::init (bool create, ObjectTypePtr objType) {
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
 long Building::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChunk) 
 {
 	if (!shotInfo)
@@ -1313,12 +1297,6 @@ float Building::getDamageLevel (void) {
 	if (type)
 		return(type->getDamageLevel());
 	return(0.0);
-}
-
-//---------------------------------------------------------------------------
-bool Building::isLinked (void)
-{
-	return (parent != 0);
 }
 
 //---------------------------------------------------------------------------

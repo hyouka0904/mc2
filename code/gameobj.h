@@ -379,10 +379,6 @@ class GameObject {
 			return(appearance);
 		}
 		
-		virtual bool underPlayerControl (void) {
-			return (false);
-		}
-		
 		virtual long getGroupId (void) {
 			return(-1);
 		}
@@ -428,10 +424,6 @@ class GameObject {
 		
 		virtual void getBlockAndVertexNumber (int &blockNum, int &vertexNum);
 
-		virtual long getTypeHandle (void) {
-			return(typeHandle);
-		}
-
 		virtual ObjectTypePtr getObjectType (void);
 		
 		virtual void init (bool create, ObjectTypePtr _type);
@@ -457,9 +449,6 @@ class GameObject {
 		}
 
 		virtual void setFireHandle (GameObjectHandle handle) {
-		}
-
-		virtual void killFire (void) {
 		}
 
 		virtual float getAppearRadius (void)
@@ -590,10 +579,6 @@ class GameObject {
 				status = newStatus;
 		}
 
-		virtual bool isCrippled (void) {
-			return(false);
-		}
-
 		virtual bool isDisabled (void) {
 			return((status == OBJECT_STATUS_DISABLED) || (status == OBJECT_STATUS_DESTROYED));
 		}
@@ -651,11 +636,6 @@ class GameObject {
 
 		virtual long cellDistanceFrom (GameObjectPtr obj);
 
-		virtual void calcLineOfSightNodes (void) {
-		}
-
-		virtual long getLineOfSightNodes (long eyeCellRow, long eyeCellCol, long* cells);
-
 		virtual bool lineOfSight (long cellRow, long cellCol, bool checkVisibleBits = true);
 
 		virtual bool lineOfSight (Stuff::Vector3D point, bool checkVisibleBits = true);
@@ -663,21 +643,6 @@ class GameObject {
 		virtual bool lineOfSight (GameObjectPtr target, float startExtRad = 0.0f, bool checkVisibleBits = true);
 	
 		virtual float relFacingTo (Stuff::Vector3D goal, long bodyLocation = -1);
-
-		virtual float relViewFacingTo (Stuff::Vector3D goal) 
-		{
-			return(GameObject::relFacingTo(goal));
-		}
-
-		virtual long openStatusWindow (long x, long y, long w, long h) 
-		{
-			return(NO_ERR);
-		}
-
-		virtual long closeStatusWindow (void) 
-		{
-			return(NO_ERR);
-		}
 
 		virtual long getMoveState (void)
 		{
@@ -731,11 +696,6 @@ class GameObject {
 			return false;
 		}
 		
- 		virtual bool isLit (void)
-		{
-			return false;
-		}
-
 		virtual void setPowerSupply (GameObjectPtr power)
 		{
 		
@@ -743,13 +703,6 @@ class GameObject {
 		
 		//----------------------
 		// DEBUG FLAGS functions
-
-		virtual void setDebugFlag (unsigned short flag, bool set) {
-			if (set)
-				debugFlags |= flag;
-			else
-				debugFlags &= (flag ^ 0xFFFF);
-		}
 
 		virtual bool getDebugFlag (unsigned short flag) {
 			return((debugFlags & flag) != 0);
@@ -817,22 +770,12 @@ class GameObject {
 			return ((flags & OBJECT_FLAG_TARGETED) != 0);
 		}
 
-		virtual void setDrawNormal()
-		{
-			drawFlags = DRAW_NORMAL;
-		}
-
 		virtual void setDrawText( bool set )
 		{
 			if ( set )
 				drawFlags |= DRAW_TEXT;
 			else
 				drawFlags &=( DRAW_TEXT ^ 0xffffffff );
-		}
-
-		virtual long getDrawText()
-		{
-			return drawFlags & DRAW_TEXT;
 		}
 
 		virtual void setDrawBars( bool set )
@@ -856,11 +799,6 @@ class GameObject {
 				drawFlags &=( DRAW_BRACKETS ^ 0xffffffff );
 		}
 
-		virtual long getDrawBrackets()
-		{
-			return drawFlags & DRAW_BRACKETS;
-		}
-
 		virtual void setDrawColored( bool set )
 		{
 			if ( set )
@@ -869,20 +807,11 @@ class GameObject {
 				drawFlags &=( DRAW_COLORED ^ 0xffffffff );
 		}
 
-		virtual long getDrawColored()
-		{
-			return drawFlags & DRAW_COLORED;
-		}
-		
 		virtual void setObscured (bool set) {
 			if (set)
 				flags |= OBJECT_FLAG_OBSCURED;
 			else
 				flags &= (OBJECT_FLAG_OBSCURED ^ 0xFFFFFFFF);
-		}
-
-		virtual bool getObscured (void) {
-			return ((flags & OBJECT_FLAG_OBSCURED) != 0);
 		}
 
 		virtual bool isTargeted (void) {
@@ -913,13 +842,6 @@ class GameObject {
 
 		virtual bool getExistsAndAwake (void) {
 			return(getExists() && getAwake());
-		}
-
-		virtual void setUseMe (bool set) {
-			if (set)
-				flags |= OBJECT_FLAG_USEME;
-			else
-				flags &= (OBJECT_FLAG_USEME ^ 0xFFFFFFFF);
 		}
 
 		virtual bool getUseMe (void) {
@@ -988,10 +910,6 @@ class GameObject {
 		virtual void setSensorRange (float range) {
 		}
 
-		virtual bool hasActiveProbe (void) {
-			return(false);
-		}
-
 		virtual float getEcmRange (void) {
 			return(0.0);
 		}
@@ -1000,9 +918,6 @@ class GameObject {
 			return(false);
 		}
 
-		virtual void setSalvage (SalvageItemPtr newSalvage) {
-		}
-				
 		virtual SalvageItemPtr getSalvage (void) {
 			return(NULL);
 		}
@@ -1012,8 +927,6 @@ class GameObject {
 		}
 		
 		virtual long getCaptureBlocker (GameObjectPtr capturingMover, GameObjectPtr* blockerList = NULL);
-
-		virtual long kill (void);
 
 		virtual bool isMarine(void) {
 			return(false);
@@ -1031,18 +944,10 @@ class GameObject {
 			return(0.0);
 		}
 
-		virtual bool burnRecoverPoints(float pointsToBurn) {
-			return(false);
-		}
-
 		virtual long getCurCV (void) {
 			return(curCV);
 		}
 
-		virtual long getMaxCV (void) {
-			return(maxCV);
-		}
-		
 		virtual void setCurCV (long newCV) {
 			curCV = newCV;
 		}
@@ -1077,11 +982,6 @@ class GameObject {
 		virtual bool isEnemy (GameObjectPtr obj);
 
 		virtual bool isNeutral (GameObjectPtr obj);
-
-		virtual bool isLinked (void)
-		{
-			return false;
-		}
 
 		virtual GameObjectPtr getParent (void)
 		{

@@ -227,181 +227,6 @@ void WeaponFireChunk::operator delete (void* us) {
 
 //---------------------------------------------------------------------------
 
-void DebugWeaponFireChunk (WeaponFireChunkPtr chunk1, WeaponFireChunkPtr chunk2, GameObjectPtr attacker) {
-
-	ChunkDebugMsg[0] = '\0';
-
-	char outString[512];
-
-	if (attacker) {
-		if (attacker->isMover()) {
-			sprintf(outString, "attacker = %s (%ld)\n", attacker->getName(), attacker->getPartId());
-			strcat(ChunkDebugMsg, outString);
-			}
-		else {
-			sprintf(outString, "attacker = objClass %d (%ld)\n", attacker->getObjectClass(), attacker->getPartId());
-			strcat(ChunkDebugMsg, outString);
-		}
-		}
-	else
-		strcat(ChunkDebugMsg, "attacker = ???\n");
-
-	if (chunk1) {
-		strcat(ChunkDebugMsg, "\nCHUNK1\n");
-
-		GameObjectPtr target = NULL;
-		Stuff::Vector3D targetPoint;
-		targetPoint.Zero();
-		bool isTargetPoint = false;
-		if (chunk1->targetType == WEAPONFIRECHUNK_TARGET_MOVER)
-			target = (GameObjectPtr)MPlayer->moverRoster[chunk1->targetId];
-		else if (chunk1->targetType == WEAPONFIRECHUNK_TARGET_TERRAIN)
-			target = ObjectManager->findByPartId(chunk1->targetId);
-		else if (chunk1->targetType == WEAPONFIRECHUNK_TARGET_SPECIAL)
-			target = ObjectManager->findByPartId(chunk1->targetId);
-		else if (chunk1->targetType == WEAPONFIRECHUNK_TARGET_LOCATION) {
-			targetPoint.x = (float)chunk1->targetCell[1] * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
-			targetPoint.y = (Terrain::worldUnitsMapSide / 2) - ((float)chunk1->targetCell[0] * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
-			targetPoint.z = (float)land->getTerrainElevation(targetPoint);
-			isTargetPoint = true;
-		}
-
-		if (target) {
-			if (target->isMover()) {
-				sprintf(outString, "target = %s (%ld)\n", target->getName(), target->getPartId());
-				strcat(ChunkDebugMsg, outString);
-				}
-			else {
-				sprintf(outString, "target = objClass %d (%ld)\n", target->getObjectClass(), target->getPartId());
-				strcat(ChunkDebugMsg, outString);
-			}
-			}
-		else if (isTargetPoint) {
-			sprintf(outString, "target point = (%f, %f, %f)\n", targetPoint.x, targetPoint.y, targetPoint.z);
-			strcat(ChunkDebugMsg, outString);
-			}
-		else {
-			strcat(ChunkDebugMsg, "target = ???\n");
-		}
-
-		sprintf(outString, "targetType = %d\n", chunk1->targetType);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "targetId = %d\n", chunk1->targetId);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "specialType = %d\n", chunk1->specialType);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "specialId = %d\n", chunk1->specialId);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "targetCell = [%d, %d]\n", chunk1->targetCell[0], chunk1->targetCell[1]);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "weaponIndex = %d\n", chunk1->weaponIndex);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "hit = %c\n", chunk1->hit ? 'T' : 'N');
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "entryAngle = %d\n", chunk1->entryAngle);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "numMissiles = %d\n", chunk1->numMissiles);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "hitLocation = %d\n", chunk1->hitLocation);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "data = %x\n", chunk1->data);
-		strcat(ChunkDebugMsg, outString);
-	}
-
-	if (chunk2) {
-		strcat(ChunkDebugMsg, "\nCHUNK2\n");
-
-		GameObjectPtr target = NULL;
-		Stuff::Vector3D targetPoint;
-		targetPoint.Zero();
-		bool isTargetPoint = false;
-		if (chunk2->targetType == WEAPONFIRECHUNK_TARGET_MOVER)
-			target = (GameObjectPtr)MPlayer->moverRoster[chunk2->targetId];
-		else if (chunk2->targetType == WEAPONFIRECHUNK_TARGET_TERRAIN)
-			target = ObjectManager->findByPartId(chunk2->targetId);
-		else if (chunk2->targetType == WEAPONFIRECHUNK_TARGET_SPECIAL)
-			target = ObjectManager->findByPartId(chunk2->targetId);
-		else if (chunk2->targetType == WEAPONFIRECHUNK_TARGET_LOCATION) {
-			targetPoint.x = (float)chunk2->targetCell[1] * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
-			targetPoint.y = (Terrain::worldUnitsMapSide / 2) - ((float)chunk2->targetCell[0] * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
-			targetPoint.z = (float)land->getTerrainElevation(targetPoint);
-			isTargetPoint = true;
-		}
-
-		if (target) {
-			if (target->isMover()) {
-				sprintf(outString, "target = %s (%ld)\n", target->getName(), target->getPartId());
-				strcat(ChunkDebugMsg, outString);
-				}
-			else {
-				sprintf(outString, "target = objClass %d (%ld)\n", target->getObjectClass(), target->getPartId());
-				strcat(ChunkDebugMsg, outString);
-			}
-			}
-		else if (isTargetPoint) {
-			sprintf(outString, "target point = (%f, %f, %f)\n", targetPoint.x, targetPoint.y, targetPoint.z);
-			strcat(ChunkDebugMsg, outString);
-			}
-		else {
-			strcat(ChunkDebugMsg, "target = ???\n");
-		}
-
-		sprintf(outString, "targetType = %d\n", chunk2->targetType);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "targetId = %d\n", chunk2->targetId);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "specialType = %d\n", chunk2->specialType);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "specialId = %d\n", chunk2->specialId);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "targetCell = [%d, %d]\n", chunk2->targetCell[0], chunk1->targetCell[1]);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "weaponIndex = %d\n", chunk2->weaponIndex);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "hit = %c\n", chunk2->hit ? 'T' : 'N');
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "entryAngle = %d\n", chunk2->entryAngle);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "numMissiles = %d\n", chunk2->numMissiles);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "hitLocation = %d\n", chunk2->hitLocation);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "data = %x\n", chunk2->data);
-		strcat(ChunkDebugMsg, outString);
-	}
-
-	File* debugFile = new File;
-	debugFile->create("wfchunk.dbg");
-	debugFile->writeString(ChunkDebugMsg);
-	debugFile->close();
-	delete debugFile;
-	debugFile = NULL;
-
-	ExceptionGameMsg = ChunkDebugMsg;
-}
-
-//---------------------------------------------------------------------------
-
 #ifdef _DEBUG
 #define	LOGWEAPONFIRECHUNKS
 #define	WEAPONFIRELOG_SIZE		256
@@ -456,8 +281,6 @@ void DumpWeaponFireLog (void) {
 //---------------------------------------------------------------------------
 
 #endif
-
-//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
@@ -655,33 +478,28 @@ void WeaponFireChunk::pack (GameObjectPtr attacker) {
 	//-------------------------
 	// Lots'a error checking...
 	if ((targetType < 0) || (targetType > 3)) {
-		DebugWeaponFireChunk(this, NULL, attacker);
 		char errMsg[1024];
-		sprintf(errMsg, " WeaponFireChunk.pack: bad targetType %d (save wfchunk.dbg file) ", targetType);
+		sprintf(errMsg, " WeaponFireChunk.pack: bad targetType %d ", targetType);
 		Assert(false, targetType, errMsg);
 	}
 	if ((weaponIndex < 0) || (weaponIndex > 31)) {
-		DebugWeaponFireChunk(this, NULL, attacker);
 		char errMsg[1024];
-		sprintf(errMsg, " WeaponFireChunk.pack: bad weaponIndex %d (save wfchunk.dbg file) ", weaponIndex);
+		sprintf(errMsg, " WeaponFireChunk.pack: bad weaponIndex %d ", weaponIndex);
 		Assert(false, weaponIndex, errMsg);
 	}
 	if ((hitLocation < -1) || (hitLocation >= 12)) {
-		DebugWeaponFireChunk(this, NULL, attacker);
 		char errMsg[1024];
-		sprintf(errMsg, " WeaponFireChunk.pack: bad hitLocation %d (save wfchunk.dbg file) ", hitLocation);
+		sprintf(errMsg, " WeaponFireChunk.pack: bad hitLocation %d ", hitLocation);
 		Assert(false, hitLocation, errMsg);
 	}
 	if ((entryAngle < 0) || (entryAngle > 3)) {
-		DebugWeaponFireChunk(this, NULL, attacker);
 		char errMsg[1024];
-		sprintf(errMsg, " WeaponFireChunk.pack: bad entryAngle %d (save wfchunk.dbg file) ", entryAngle);
+		sprintf(errMsg, " WeaponFireChunk.pack: bad entryAngle %d ", entryAngle);
 		Assert(false, entryAngle, errMsg);
 	}
 	if ((numMissiles < 0) || (numMissiles > 15)) {
-		DebugWeaponFireChunk(this, NULL, attacker);
 		char errMsg[1024];
-		sprintf(errMsg, " WeaponFireChunk.pack: bad numMissiles %d (save wfchunk.dbg file) ", numMissiles);
+		sprintf(errMsg, " WeaponFireChunk.pack: bad numMissiles %d ", numMissiles);
 		Assert(false, numMissiles, errMsg);
 	}
 #endif
@@ -786,33 +604,28 @@ void WeaponFireChunk::unpack (GameObjectPtr attacker) {
 	//-------------------------
 	// Lots'a error checking...
 	if ((targetType < 0) || (targetType > 3)) {
-		DebugWeaponFireChunk(this, NULL, attacker);
 		char errMsg[1024];
-		sprintf(errMsg, " WeaponFireChunk.unpack: bad targetType %d (save wfchunk.dbg file) ", targetType);
+		sprintf(errMsg, " WeaponFireChunk.unpack: bad targetType %d ", targetType);
 		Assert(false, targetType, errMsg);
 	}
 	if ((weaponIndex < 0) || (weaponIndex > 31)) {
-		DebugWeaponFireChunk(this, NULL, attacker);
 		char errMsg[1024];
-		sprintf(errMsg, " WeaponFireChunk.unpack: bad weaponIndex %d (save wfchunk.dbg file) ", weaponIndex);
+		sprintf(errMsg, " WeaponFireChunk.unpack: bad weaponIndex %d ", weaponIndex);
 		Assert(false, weaponIndex, errMsg);
 	}
 	if ((hitLocation < -1) || (hitLocation >= 12)) {
-		DebugWeaponFireChunk(this, NULL, attacker);
 		char errMsg[1024];
-		sprintf(errMsg, " WeaponFireChunk.unpack: bad hitLocation %d (save wfchunk.dbg file) ", hitLocation);
+		sprintf(errMsg, " WeaponFireChunk.unpack: bad hitLocation %d ", hitLocation);
 		Assert(false, hitLocation, errMsg);
 	}
 	if ((entryAngle < 0) || (entryAngle > 3)) {
-		DebugWeaponFireChunk(this, NULL, attacker);
 		char errMsg[1024];
-		sprintf(errMsg, " WeaponFireChunk.unpack: bad entryAngle %d (save wfchunk.dbg file) ", entryAngle);
+		sprintf(errMsg, " WeaponFireChunk.unpack: bad entryAngle %d ", entryAngle);
 		Assert(false, entryAngle, errMsg);
 	}
 	if ((numMissiles < 0) || (numMissiles > 15)) {
-		DebugWeaponFireChunk(this, NULL, attacker);
 		char errMsg[1024];
-		sprintf(errMsg, " WeaponFireChunk.unpack: bad numMissiles %d (save wfchunk.dbg file) ", numMissiles);
+		sprintf(errMsg, " WeaponFireChunk.unpack: bad numMissiles %d ", numMissiles);
 		Assert(false, numMissiles, errMsg);
 	}
 	if (!hit) {
@@ -827,8 +640,7 @@ void WeaponFireChunk::unpack (GameObjectPtr attacker) {
 			isStreakMissile = ((TurretPtr)attacker)->isWeaponStreak(weaponIndex);
 		}
 		if (isStreakMissile) {
-			DebugWeaponFireChunk(this, NULL, attacker);
-			Assert(false, 0, " WeaponFireChunk.unpack: streak missile missed (save wfchunk.dbg file) ");
+			Assert(false, 0, " WeaponFireChunk.unpack: streak missile missed ");
 		}
 	}
 	GameObjectPtr target = NULL;
@@ -836,20 +648,17 @@ void WeaponFireChunk::unpack (GameObjectPtr attacker) {
 		target = (GameObjectPtr)MPlayer->moverRoster[targetId];
 		//----------------------------------------------------------------------------
 		// Mover targets could be NULL now, since we free them when they're destroyed.
-		//	DebugWeaponFireChunk (this, NULL, attacker);
 		}
 	else if (targetType == 1 /*WEAPONFIRECHUNK_TARGET_TERRAIN*/) {
 		target = ObjectManager->findByPartId(targetId);
 		if (target == NULL) {
-			DebugWeaponFireChunk (this, NULL, attacker);
-			Assert(false, 0, " WeaponFireChunk.unpack: NULL Terrain Target (save wfchunk.dbg file) ");
+			Assert(false, 0, " WeaponFireChunk.unpack: NULL Terrain Target ");
 		}
 		}
 	else if (targetType == 2 /*WEAPONFIRECHUNK_TARGET_TRAIN*/) {
 		target = ObjectManager->findByPartId(targetId);
 		if (target == NULL) {
-			DebugWeaponFireChunk (this, NULL, attacker);
-			Assert(false, 0, " WeaponFireChunk.unpack: NULL Special Target (save wfchunk.dbg file) ");
+			Assert(false, 0, " WeaponFireChunk.unpack: NULL Special Target ");
 		}
 		}
 	else if (targetType == 3 /*WEAPONFIRECHUNK_TARGET_LOCATION*/) {
@@ -863,57 +672,46 @@ void WeaponFireChunk::unpack (GameObjectPtr attacker) {
 bool WeaponFireChunk::equalTo (WeaponFireChunkPtr chunk) {
 
 	if (targetType != chunk->targetType) {
-		DebugWeaponFireChunk(this, chunk, NULL);
 		return(false);
 	}
 
 	if (targetId != chunk->targetId) {
-		DebugWeaponFireChunk(this, chunk, NULL);
 		return(false);
 	}
 
 	if (targetCell[0] != chunk->targetCell[0]) {
-		DebugWeaponFireChunk(this, chunk, NULL);
 		return(false);
 	}
 
 	if (targetCell[1] != chunk->targetCell[1]) {
-		DebugWeaponFireChunk(this, chunk, NULL);
 		return(false);
 	}
 
 	if (specialType != chunk->specialType) {
-		DebugWeaponFireChunk(this, chunk, NULL);
 		return(false);
 	}
 
 	if (specialId != chunk->specialId) {
-		DebugWeaponFireChunk(this, chunk, NULL);
 		return(false);
 	}
 
 	if (weaponIndex != chunk->weaponIndex) {
-		DebugWeaponFireChunk(this, chunk, NULL);
 		return(false);
 	}
 
 	if (hit != chunk->hit) {
-		DebugWeaponFireChunk(this, chunk, NULL);
 		return(false);
 	}
 
 	if (entryAngle != chunk->entryAngle) {
-		DebugWeaponFireChunk(this, chunk, NULL);
 		return(false);
 	}
 
 	if (numMissiles != chunk->numMissiles) {
-		DebugWeaponFireChunk(this, chunk, NULL);
 		return(false);
 	}
 
 	if (hitLocation != chunk->hitLocation) {
-		DebugWeaponFireChunk(this, chunk, NULL);
 		return(false);
 	}
 
@@ -922,138 +720,6 @@ bool WeaponFireChunk::equalTo (WeaponFireChunkPtr chunk) {
 
 //***************************************************************************
 // WEAPONHITCHUNK class
-//***************************************************************************
-
-void DebugWeaponHitChunk (WeaponHitChunkPtr chunk1, WeaponHitChunkPtr chunk2) {
-
-	ChunkDebugMsg[0] = '\0';
-
-	char outString[512];
-
-	if (chunk1) {
-		strcat(ChunkDebugMsg, "\nCHUNK1\n");
-
-		GameObjectPtr target = NULL;
-		bool isTargetPoint = false;
-		if (chunk1->targetType == WEAPONHITCHUNK_TARGET_MOVER)
-			target = (GameObjectPtr)MPlayer->moverRoster[chunk1->targetId];
-		else if (chunk1->targetType == WEAPONHITCHUNK_TARGET_TERRAIN)
-			target = ObjectManager->findByPartId(chunk1->targetId);
-		else if (chunk1->targetType == WEAPONHITCHUNK_TARGET_SPECIAL)
-			target = ObjectManager->findByPartId(chunk1->targetId);
-		else if (chunk1->targetType == WEAPONHITCHUNK_TARGET_LOCATION)
-			isTargetPoint = true;
-
-		if (target) {
-			if (target->isMover()) {
-				sprintf(outString, "target = %s (%ld)\n", target->getName(), target->getPartId());
-				strcat(ChunkDebugMsg, outString);
-				}
-			else {
-				sprintf(outString, "target = objClass %d (%ld)\n", target->getObjectClass(), target->getPartId());
-				strcat(ChunkDebugMsg, outString);
-			}
-			}
-		else if (isTargetPoint)
-			strcat(ChunkDebugMsg, "target point\n");
-		else
-			strcat(ChunkDebugMsg, "target = ???\n");
-
-		sprintf(outString, "targetType = %d\n", chunk1->targetType);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "targetId = %ld\n", chunk1->targetId);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "specialType = %d\n", chunk1->specialType);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "specialId = %ld\n", chunk1->specialId);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "cause = %d\n", chunk1->cause);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "damage = %f\n", chunk1->damage);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "hitLocation = %d\n", chunk1->hitLocation);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "entryAngle = %d\n", chunk1->entryAngle);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "refit = %s\n", chunk1->refit ? "true" : "false");
-		strcat(ChunkDebugMsg, outString);
-	}
-
-	if (chunk2) {
-		strcat(ChunkDebugMsg, "\nCHUNK2\n");
-
-		GameObjectPtr target = NULL;
-		bool isTargetPoint = false;
-		if (chunk2->targetType == WEAPONHITCHUNK_TARGET_MOVER)
-			target = (GameObjectPtr)MPlayer->moverRoster[chunk2->targetId];
-		else if (chunk2->targetType == WEAPONHITCHUNK_TARGET_TERRAIN)
-			target = ObjectManager->findByPartId(chunk2->targetId);
-		else if (chunk2->targetType == WEAPONHITCHUNK_TARGET_SPECIAL)
-			target = ObjectManager->findByPartId(chunk2->targetId);
-		else if (chunk2->targetType == WEAPONHITCHUNK_TARGET_LOCATION)
-			isTargetPoint = true;
-
-		if (target) {
-			if (target->isMover()) {
-				sprintf(outString, "target = %s (%ld)\n", target->getName(), target->getPartId());
-				strcat(ChunkDebugMsg, outString);
-				}
-			else {
-				sprintf(outString, "target = objClass %d (%ld)\n", target->getObjectClass(), target->getPartId());
-				strcat(ChunkDebugMsg, outString);
-			}
-			}
-		else if (isTargetPoint)
-			strcat(ChunkDebugMsg, "target point");
-		else
-			strcat(ChunkDebugMsg, "target = ???\n");
-
-		sprintf(outString, "targetType = %d\n", chunk2->targetType);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "targetId = %ld\n", chunk2->targetId);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "specialType = %d\n", chunk2->specialType);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "specialId = %ld\n", chunk2->specialId);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "cause = %d\n", chunk2->cause);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "damage = %f\n", chunk2->damage);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "hitLocation = %d\n", chunk2->hitLocation);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "entryAngle = %d\n", chunk2->entryAngle);
-		strcat(ChunkDebugMsg, outString);
-
-		sprintf(outString, "refit = %s\n", chunk2->refit ? "true" : "false");
-		strcat(ChunkDebugMsg, outString);
-	}
-
-	File* debugFile = new File;
-	debugFile->create("whchunk.dbg");
-	debugFile->writeString(ChunkDebugMsg);
-	debugFile->close();
-	delete debugFile;
-	debugFile = NULL;
-
-	ExceptionGameMsg = ChunkDebugMsg;
-}
-
 //---------------------------------------------------------------------------
 
 void* WeaponHitChunk::operator new (size_t ourSize) {
@@ -1291,12 +957,9 @@ void WeaponHitChunk::unpack (void) {
 			entryAngle = (tempData & WEAPONHITCHUNK_ENTRYQUAD_MASK);
 			break;
 		default:
-			DebugWeaponHitChunk(this, NULL);
 			Fatal(0, " Bad WeaponHitChunk Target Type ");
 	}
 }
-
-//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
@@ -1307,7 +970,6 @@ bool WeaponHitChunk::valid (long from) {
 			Fatal(0, " Multiplayer.handleAppWeaponHitUpdate: bad targetType for refit ");
 		MoverPtr target = MPlayer->moverRoster[targetId];
 		if (!target) {
-			DebugWeaponHitChunk(this, NULL);
 			return(false);
 		}
 		}
@@ -1330,13 +992,11 @@ bool WeaponHitChunk::valid (long from) {
 					long r = (targetId - MIN_TERRAIN_PART_ID) / MAX_MAP_CELL_WIDTH;
 					long c = targetId - MIN_TERRAIN_PART_ID - (MAX_MAP_CELL_WIDTH * r);
 					sprintf(s, "WeaponHitChunk INVALID: NULL terrain target (%ld), rc = %ld,%ld, type = %d, damage = %.2f, data=%ld", targetId, r, c, targetType, damage, data);
-					DebugWeaponHitChunk(this, NULL);
 					return(false);
 				}
 				}
 				break;
 			default:
-				DebugWeaponHitChunk(this, NULL);
 				return(false);
 		}
 	}
@@ -1480,18 +1140,6 @@ void GameObject::getBlockAndVertexNumber (int &blockNum, int &vertexNum) {
 
 //---------------------------------------------------------------------------
 
-long GameObject::kill (void) 
-{
-	//------------------------------------------------------------
-	//Once new MC II ObjMgr is up and running, put this back in...
-	// DO NOT DO THIS ANYMORE. EACH OBJECT MUST HAVE ITS OWN DESTRUCTION NOW>
-	// GOSFX Change 12/15/99 -fs  Code Deleted
-
-	return(OBJECT_DEAD);
-}
-
-//---------------------------------------------------------------------------
-
 float GameObject::relFacingTo (Stuff::Vector3D goal, long bodyLocation) {
 
 	Stuff::Vector3D facingVec = getRotationVector();
@@ -1591,15 +1239,6 @@ long GameObject::cellDistanceFrom (GameObjectPtr obj) {
 	else
 		colDelta = obj->cellPositionCol - cellPositionCol;
 	return(rowDelta > colDelta ? rowDelta : colDelta);
-}
-
-//---------------------------------------------------------------------------
-
-long GameObject::getLineOfSightNodes (long eyeCellRow, long eyeCellCol, long* cells) {
-
-	cells[0] = cellPositionRow;
-	cells[1] = cellPositionCol;
-	return(1);
 }
 
 //---------------------------------------------------------------------------

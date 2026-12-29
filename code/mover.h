@@ -1012,9 +1012,6 @@ class Mover : public GameObject {
 		virtual void updateNetworkControl (void) {
 		}
 
-		virtual void updatePlayerControl (void) {
-		}
-
 		virtual void updateDynamics (void) {
 		}
 
@@ -1036,16 +1033,8 @@ class Mover : public GameObject {
 			return(moveType);
 		}
 
-		virtual void setMoveLevel (long level) {
-			moveLevel = level;
-		}
-
 		virtual long getMoveLevel (void) {
 			return(moveLevel);
-		}
-
-		virtual bool getFollowRoads (void) {
-			return(followRoads);
 		}
 
 		virtual void setFollowRoads (bool setting) {
@@ -1091,8 +1080,6 @@ class Mover : public GameObject {
 
 		virtual float getTerrainAngle (void);
 
-		virtual float getVelocityTilt (void);
-
 //		virtual void setFrame (frame_of_ref &newFrame)
 		
 		virtual Stuff::Vector3D relativePosition (float angle, float radius, unsigned long flags);
@@ -1108,8 +1095,6 @@ class Mover : public GameObject {
 			Rotate(rotationVec, -rotation);
 			return(rotationVec);
 		}
-
-		virtual bool hasActiveProbe (void);
 
 		virtual float getEcmRange (void);
 
@@ -1128,34 +1113,13 @@ class Mover : public GameObject {
 
 //		virtual float getAppearRadius (void)
 
-		virtual void reduceAntiMissileAmmo (long numAntiMissiles);
-
 		virtual void pilotingCheck (unsigned long situation = 0, float modifier = 0.0);
-
-		virtual void forcePilotingCheck (void) {
-			if (pilotCheckModifier < 0)
-				pilotCheckModifier = 0;
-		}
 
 		virtual bool canFireWeapons (void) {
 			return(true);
 		}
 
 		virtual void updateDamageTakenRate (void);
-
-		virtual long checkShortRangeCollision (void) {
-			return(NO_ACTION);
-		}
-
-		virtual void setOverlayWeightClass (long overlayClass) {
-			overlayWeightClass = overlayClass;
-		}
-
-		virtual long getOverlayWeightClass (void) {
-			return(overlayWeightClass);
-		}
-
-		virtual void getStopInfo (float &stopTime, float &stopDistance) {}
 
 		virtual bool getAdjacentCellPathLocked (long level, long cellRow, long cellCol, long dir);
 
@@ -1452,8 +1416,6 @@ class Mover : public GameObject {
 
 		virtual void startWeaponRecycle (long weaponIndex);
 
-		virtual long tallyAmmo (long ammoMasterId);
-
 		virtual long reduceAmmo (long ammoMasterId, long amount);
 
 		// New LAN modes (M2 S3): sets an ammo type's total, as the host has
@@ -1466,10 +1428,6 @@ class Mover : public GameObject {
 
 		bool hasNonAreaWeapon (void);
 	
-		virtual long getAmmoType (long ammoTypeIndex) {
-			return(ammoTypeTotal[ammoTypeIndex].masterId);
-		}
-
 		virtual long getAmmoTypeTotal (long ammoTypeIndex) {
 			//--------------------------------------------------
 			// This assumes 0 <= ammoTypeIndex < numAmmoTypes...
@@ -1489,10 +1447,6 @@ class Mover : public GameObject {
 		virtual long sortWeapons (int* weaponList, long* valueList, long listSize, long sortType, bool skillCheck);
 
 		virtual float calcAttackChance (GameObjectPtr target, long aimLocation, float targetTime, long weaponIndex, float modifiers, long* range, Stuff::Vector3D* targetPoint = NULL);
-
-		virtual float calcAttackModifier (GameObjectPtr target, long weaponIndex, bool skillCheck) {
-			return(0.0);
-		}
 
 		virtual bool hitInventoryItem (long itemIndex, bool setupOnly = FALSE) {
 			return(false);
@@ -1531,10 +1485,6 @@ class Mover : public GameObject {
 		virtual float relFacingDelta (Stuff::Vector3D goalPos, Stuff::Vector3D targetPos);
 
 		virtual float relFacingTo (Stuff::Vector3D goal, long bodyLocation = -1);
-
-		virtual float relViewFacingTo (Stuff::Vector3D goal) {
-			return(GameObject::relFacingTo(goal));
-		}
 
 		bool canMoveHere (Stuff::Vector3D worldPos);
 
@@ -1584,10 +1534,6 @@ class Mover : public GameObject {
 
 		virtual float getFireArc (void);
 
-		virtual float calcMaxSpeed (void) {
-			return(0.0);
-		}
-
 		// Speed this unit travels at under its current orders (meters/sec),
 		// 0 when it does not take part in group speeds (only 'mechs do)
 		virtual float groupTravelSpeed (void) {
@@ -1600,20 +1546,6 @@ class Mover : public GameObject {
 
 		static void updateGroupSpeedCaps (void);
 
-		virtual float calcSlowSpeed (void) {
-			return(0.0);
-		}
-
-		virtual float calcModerateSpeed (void) {
-			return(0.0);
-		}
-
-		virtual long calcSpriteSpeed (float speed, unsigned long flags, long& state, long& throttle) {
-			state = 0;
-			throttle = 100;
-			return(-1);
-		}
-
 		virtual Stuff::Vector3D getPositionFromHS (long weaponType) 
 		{
 			Stuff::Vector3D pos;
@@ -1621,17 +1553,9 @@ class Mover : public GameObject {
 			return(pos);
 		}
 
-		virtual float getGestureStopDistance (void) {
-			return 0.0;
-		}
-		
 		virtual bool handleEjection (void);
 
 		virtual bool isWithdrawing (void);
-		
-		virtual bool underPlayerControl (void) {
-			return (true);
-		}
 		
 		~Mover (void) {
 			destroy();
@@ -1665,11 +1589,6 @@ class Mover : public GameObject {
 		}
 		
 		virtual bool isMech (void)
-		{
-			return false;
-		}
-		
-		virtual bool isVehicle (void)
 		{
 			return false;
 		}
@@ -1728,8 +1647,6 @@ typedef struct _MoverInitData {
 	long            numComponents;
 	long            components[50];
 } MoverInitData;
-
-//---------------------------------------------------------------------------
 
 //******************************************************************************************
 

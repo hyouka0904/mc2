@@ -377,8 +377,6 @@ long Mission::update (void)
 			soundSystem->setIsPaused();
 		}
 
-		//--------------------------------------------------
-		
 		//------------------------------------------------------------------------
 		// There is a TINYYYYYYYYYY chance this will never go if timeGetTime()
 		// happens to return 0 (one millisecond every approx. 49 days). I can live
@@ -674,7 +672,6 @@ long Mission::render (void)
 {
 	if (active)
 	{
-		unsigned char tempAmbientLight[3];
 		eye->render();
 	
 		//-----------------------------------------------------
@@ -3202,10 +3199,6 @@ void Mission::destroy (bool initLogistics)
 
 	//Start finding the Leaks
 }
-
-//----------------------------------------------------------------------------------
-
-//----------------------------------------------------------------------------------
 
 //----------------------------------------------------------------------------------
 long Mission::setObjectiveStatus (long objectiveNum, ObjectiveStatus status)

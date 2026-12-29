@@ -132,7 +132,6 @@ extern bool aborted;
 
 //***************************************************************************
 
-bool MultiPlayer::launchedFromLobby = false;
 bool MultiPlayer::registerZone = false;
 
 long MultiPlayer::presetDropZones[MAX_MC_PLAYERS] = {-1, -1, -1, -1, -1, -1, -1, -1};
@@ -176,8 +175,6 @@ bool StartupNetworking (void) {
 
 	return true;
 }
-
-//-----------------------------------------------------------------------------
 
 //-----------------------------------------------------------------------------
 
@@ -859,8 +856,6 @@ bool MultiPlayer::hostSession (char* sessionName, char* playerName, long mxPlaye
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
 void MultiPlayer::setLocked (bool set) {
 
 	locked = set;
@@ -874,8 +869,6 @@ void MultiPlayer::setInProgress (bool set) {
 	inProgress = set;
 	missionSettings.inProgress = set;
 }
-
-//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
@@ -1032,8 +1025,6 @@ long MultiPlayer::closeSession (void) {
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
 long MultiPlayer::bootPlayer (NETPLAYER bootedPlayer) {
 
 	if (!iAmHost || !net)
@@ -1147,10 +1138,6 @@ bool MultiPlayer::waitTillMissionSetup (void) {
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
 bool MultiPlayer::launchBrowser (const char* link) {
 
 	return(false);
@@ -1164,8 +1151,6 @@ void MultiPlayer::initParametersScreen (void) {
 	if (info)
 		info->ready = false;
 }
-
-//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 // Colors: baseColor[BASECOLOR_PREFERENCE] is what the player picked,
@@ -1282,8 +1267,6 @@ const MC2Player* MultiPlayer::getPlayers (long& playerCount) {
 }
 
 //---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
 // player: 0 or MCGROUP_ALLPLAYERS = every other machine, MCGROUP_SERVER =
 // the host, otherwise one player's network id. A client always sends to the
 // host, which forwards what others need. Messages are never delivered to the
@@ -1372,10 +1355,6 @@ void MultiPlayer::sendMessage (NETPLAYER player,
 			noteTraffic(data, dataSize, 1);
 	}
 }
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 // Lobby state sync: the host owns every MC2Player and the mission settings
@@ -1694,8 +1673,6 @@ void MultiPlayer::handlePlayerLeftSession (NETPLAYER leftPlayer) {
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
 bool MultiPlayer::isServerMissing (void) {
 
 	return(!iAmHost && (hostLeft || !net || !net->connected(0)));
@@ -1867,8 +1844,6 @@ void MultiPlayer::handleChat (NETPLAYER sender, MCMSG_Chat* msg) {
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
 void MultiPlayer::sendPlayerUpdate (NETPLAYER receiver, long stage, long newCommanderID) {
 
 	long cid = (newCommanderID < 0) ? commanderID : newCommanderID;
@@ -1998,16 +1973,6 @@ void MultiPlayer::handleMissionSettingsUpdate (NETPLAYER sender, MCMSG_MissionSe
 }
 
 //---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
 // Insignia files ship with the game data, so only the file name (in
 // MC2Player) is synced.
 
@@ -2017,8 +1982,6 @@ void MultiPlayer::sendPlayerInsignia (char* insigniaFileName, unsigned char* ins
 	if (info && insigniaFileName)
 		CopyString(info->insigniaFile, insigniaFileName, MAXLEN_INSIGNIA_FILE);
 }
-
-//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 // Mission setup handshake (Logistics::beginMission)
@@ -2166,12 +2129,6 @@ void MultiPlayer::handleLeaveSession (NETPLAYER sender, MCMSG_LeaveSession* msg)
 	}
 	handlePlayerLeftSession(playerInfo[cid].player);
 }
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
@@ -2381,8 +2338,6 @@ void MultiPlayer::calcDropZones (char dropZonesCID[MAX_MC_PLAYERS], char hqs[MAX
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
 void MultiPlayer::resetForNewGame (void) {
 
 
@@ -2400,8 +2355,6 @@ void MultiPlayer::resetForNewGame (void) {
 		missionFullySetup[i] = false;
 	}
 }
-
-//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
@@ -2425,14 +2378,6 @@ bool MultiPlayer::allPlayersReady (void) {
 			return(false);
 	return(true);
 }
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 

@@ -475,39 +475,6 @@ Stuff::Vector3D GVAppearance::getWeaponNodePosition (long nodeId)
 }
 
 //-----------------------------------------------------------------------------
-Stuff::Vector3D GVAppearance::getSmokeNodePosition (long nodeId)
-{
-	Stuff::Vector3D result = position;
-	if ((nodeId < 0) || (nodeId >= appearType->numSmokeNodes))
-		return result;
-	
- 	if (!inView)
-		return result;
-
-	//-------------------------------------------
-   	// Create Matrix to conform to.
-   	Stuff::UnitQuaternion qRotation;
-   	float yaw = rotation * DEGREES_TO_RADS;
-   	qRotation = Stuff::EulerAngles(0.0f, yaw, 0.0f);
-   
-   	Stuff::Point3D xlatPosition;
-   	xlatPosition.x = -position.x;
-   	xlatPosition.y = position.z;
-   	xlatPosition.z = position.y;
-   
-   	Stuff::UnitQuaternion torsoRot;
-   	torsoRot = Stuff::EulerAngles(0.0f,(turretRotation * DEGREES_TO_RADS),0.0f);
-	if (rotationalNodeIndex == -1)
-	   	rotationalNodeIndex = gvShape->SetNodeRotation(appearType->rotationalNodeId,&torsoRot);
-
-	gvShape->SetNodeRotation(rotationalNodeIndex,&torsoRot);
-   
-	result = gvShape->GetTransformedNodePosition(&xlatPosition,&qRotation,appearType->nodeData[nodeId].nodeId);
-
-	return result;
-}
-
-//-----------------------------------------------------------------------------
 Stuff::Vector3D GVAppearance::getDustNodePosition (long nodeId)
 {
 	Stuff::Vector3D result = position;
@@ -683,7 +650,6 @@ void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 	homeTeamRelationship = 0;
 	actualRotation = rotation;
 	actualTurretRotation = turretRotation;
-	inDebugMoveMode = false;
 
 	sensorLevel = 0;
 	
@@ -1421,26 +1387,6 @@ void GVAppearance::setMoverParameters (float turretRot, float lArmRot, float rAr
 	pitch = lArmRot;
 	roll = rArmRot;
 	isInfantry = isAirborne;
-}	
-
-//-----------------------------------------------------------------------------
-bool GVAppearance::isMouseOver (float px, float py)
-{
-	if (inView)
-	{
-		if ((px <= lowerRight.x) && (py <= lowerRight.y) &&
-			(px >= upperLeft.x) &&
-			(py >= upperLeft.y))
-		{
-			return inView;
-		}
-		else
-		{
-			return FALSE;
-		}
-	}
-	
-	return(inView);
 }	
 
 //-----------------------------------------------------------------------------

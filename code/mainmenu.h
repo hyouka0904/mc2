@@ -67,7 +67,6 @@ class MainMenu: public LogisticsScreen
 		void showRejoinDialog( bool lost );
 
 		void setDrawBackground( bool bDrawBackground );
-		void skipIntro();
 
 		virtual int	handleMessage( unsigned long, unsigned long );
 		

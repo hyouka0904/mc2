@@ -53,7 +53,6 @@ class MissionBegin
 		// 'Mech Designs: the 'mech bay and 'mech lab on a copy of the data
 		void beginDesigns( bool fromTitle );
 		void endDesigns();
-		void beginZone();
 		void setToMissionBriefing();
 
 		long getCurrentScreenId();	//Returns screen ID as a function of curScreenX and curScreenY
@@ -66,7 +65,7 @@ class MissionBegin
 
 		void beginAtConnectionScreen();
 
-		void restartMPlayer( const char* playerName);
+		void restartMPlayer();
 
 	private:
 

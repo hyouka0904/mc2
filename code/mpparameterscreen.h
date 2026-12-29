@@ -143,7 +143,6 @@ public:
 	
 	static void			resetCheckBoxes();
 
-	void				setHostLeftDlg( const char* playerName);
 
 	static GUID			getGUIDFromFile( const char* fileName );
 
@@ -179,7 +178,6 @@ private:
 
 	float			delayTime;
 
-	bool			bHostLeftDlg;
 	bool			bWaitingToStart;
 
     aAnimButton prepareButton;

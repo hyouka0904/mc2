@@ -221,26 +221,6 @@ bool aObject::rectIntersect(const GUI_RECT& testRect) const
 }
 
 
-aObject* aObject::findObject(long xPos, long yPos)
-{
-	aObject* target;
-
-	if (showWindow)
-	{
-		for (long i = pNumberOfChildren; i > 0; i--)
-		{
-			target = pChildren[i-1]->findObject(xPos,yPos);
-			if (target)
-				return target;
-		}
-	}
-
-	if (showWindow && pointInside(xPos,yPos))
-		return (this);
-
-	return NULL;
-}
-
 
 void aObject::setParent(aObject* p)
 {

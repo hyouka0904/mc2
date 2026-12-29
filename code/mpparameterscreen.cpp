@@ -108,7 +108,6 @@ MPParameterScreen::MPParameterScreen()
 	bShowNoMapDlg = 0;
 	bBootDlg = 0;
 	bErrorDlg = 0;
-	bHostLeftDlg = 0;
 	bDisconnectDlg = 0;
 
 	chatToSend = IDS_MP_PARAMETER_NO_MAP_CHAT;
@@ -377,7 +376,6 @@ void MPParameterScreen::begin()
 	status = RUNNING;
 	setPresent( true );
 
-	bHostLeftDlg = 0;
 	bootPlayerID = -1;
 
 	for ( int i = 0; i < MAX_MC_PLAYERS; i++ )
@@ -400,7 +398,6 @@ void MPParameterScreen::end()
 	statics[15].setTexture( ( unsigned long)0 );
 
 	delayTime = 0.f;
-	bHostLeftDlg = 0; 
 }
 
 void MPParameterScreen::render(int xOffset, int yOffset )
@@ -488,11 +485,7 @@ void MPParameterScreen::render(int xOffset, int yOffset )
 		LogisticsOneButtonDialog::instance()->render();
 	}
 
-	if ( bHostLeftDlg )
-	{
-		LogisticsOneButtonDialog::instance()->render();
-	}
-	else if ( tutorial.active() && !xOffset && !yOffset )
+	if ( tutorial.active() && !xOffset && !yOffset )
 	{
 		tutorial.render();
 	}
@@ -1203,7 +1196,6 @@ void MPParameterScreen::update()
 			if ( LogisticsOneButtonDialog::instance()->isDone() )
 			{
 				LogisticsOneButtonDialog::instance()->end();
-				bHostLeftDlg = 0;
 				bErrorDlg = 0;
 
 				// might need to kill the game here
@@ -1333,15 +1325,12 @@ void MPParameterScreen::update()
 	// load up my own icon and send out to everyone else....
 
 
-	if ( MPlayer->launchedFromLobby )
-		getButton( MB_MSG_PREV )->disable( true );
-	else
-		getButton( MB_MSG_PREV )->disable( false );
+	getButton( MB_MSG_PREV )->disable( false );
 
 	// M2 S6: the new modes' tutorial; the original game never gets here.
 	// While it shows, the room keeps updating but gets no mouse or keys.
 	bool tutorialInput = false;
-	if ( coop::NewModeRoom() && !bMapInfoDlg && !bHostLeftDlg && !bErrorDlg
+	if ( coop::NewModeRoom() && !bMapInfoDlg && !bErrorDlg
 		&& !bShowNoMapDlg && !bBootDlg && !bDisconnectDlg && !bLoading )
 	{
 		const int mode = coop::TutorialKey( MPlayer->missionSettings.gameMode, MPlayer->missionSettings.map );
@@ -1372,13 +1361,12 @@ void MPParameterScreen::update()
 			bMapInfoDlg = 0;
 		}
 	}
-	else if ( bHostLeftDlg || bErrorDlg )
+	else if ( bErrorDlg )
 	{
 		LogisticsOneButtonDialog::instance()->update();
 		if ( LogisticsOneButtonDialog::instance()->isDone() )
 		{
 			LogisticsOneButtonDialog::instance()->end();
-			bHostLeftDlg = 0;
 			bErrorDlg = 0;
 		}
 	}
@@ -1925,25 +1913,6 @@ void MPParameterScreen::resetCheckBoxes()
             player.ready = false;
     }
 }
-
-void MPParameterScreen::setHostLeftDlg( const char* playerName )
-{
-	char leaveStr[256];
-	char formatStr[256];
-
-	cLoadString( IDS_PLAYER_LEFT, leaveStr, 255 );
-	sprintf( formatStr, leaveStr, playerName );
-
-	LogisticsOneButtonDialog::instance()->setText( IDS_PLAYER_LEFT,
-					IDS_DIALOG_OK, IDS_DIALOG_OK );
-	LogisticsOneButtonDialog::instance()->setText( formatStr );
-	LogisticsOneButtonDialog::instance()->begin();
-	bHostLeftDlg = true;
-
-}
-
-
-
 
 aPlayerParams::aPlayerParams()
 {

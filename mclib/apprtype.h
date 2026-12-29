@@ -89,11 +89,6 @@ class AppearanceType
 		
 		virtual void destroy (void);
 
-		bool typeBoundExists (void)
-		{
-			return true;		//Always exists now
-		}
-
 		bool getDesignerTypeBounds (void)
 		{
 			return designerTypeBounds;

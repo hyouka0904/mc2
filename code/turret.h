@@ -201,12 +201,6 @@ class Turret : public TerrainObject {
 			netRosterIndex = index;
 		}
 
-		virtual long kill (void) 
-		{
-			//Do nothing for now.  Later, Buildings may do something.
-			return NO_ERR;
-		}
-
 		virtual bool isBuilding(void) 
 		{
 			return (true);
@@ -257,8 +251,6 @@ class Turret : public TerrainObject {
 		{
 			return (((TurretTypePtr)getObjectType())->littleExtent);
 		}
-
-		virtual bool isLinked (void);
 
 		virtual GameObjectPtr getParent (void);
 

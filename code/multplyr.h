@@ -9,8 +9,6 @@
 #ifndef MULTPLYR_H
 #define MULTPLYR_H
 
-//***************************************************************************
-
 //--------------
 // Include Files
 
@@ -464,15 +462,6 @@ class WorldChunk {
 
 // The following messages are for multiplayer games and are sent when
 // the user deploys a unit or drags it back to MechBay.
-//------------------------------------------------------------------------------------------
-
-
-//---------------------------------------------------------------------------
-
-
-//---------------------------------------------------------------------------
-
-
 //---------------------------------------------------------------------------
 
 class MCMSG_Generic {
@@ -1404,7 +1393,6 @@ class MultiPlayer {
 		long				currentChatMessagePlayerIDs[MAX_STORED_CHATS];
 		long				chatCount;
 
-		static bool			launchedFromLobby;
 		static bool			registerZone;
 		static long			presetDropZones[MAX_MC_PLAYERS];
 

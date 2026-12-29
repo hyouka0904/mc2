@@ -150,10 +150,6 @@ public:
 	virtual objective_status_type Status() = 0;
 	virtual EString Description() = 0;
 	virtual void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*pMaster); }
-	virtual Stuff::Vector3D GetObjectivePosition()		//Used to draw on tacmap
-	{
-		return Stuff::Vector3D(-999999.0f,-999999.0f,-999999.0f);
-	}
 	// the unit or building the condition is about, 0 if none (bot interface)
 	virtual unsigned long TargetWatchID() const { return 0; }
 };
@@ -228,14 +224,6 @@ public:
 	virtual bool Save( FitIniFile* file );
 	virtual void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*(dynamic_cast<const CSpecificStructureObjectiveCondition *>(pMaster))); }
 	
-	virtual Stuff::Vector3D GetObjectivePosition()		//Used to draw on tacmap
-	{
-		Building *m_pBuilding = (Building *)ObjectManager->getByWatchID(m_pBuildingWID);
-		if (m_pBuilding)
-			return m_pBuilding->getPosition();
-			
-		return Stuff::Vector3D(-999999.0f,-999999.0f,-999999.0f);
-	}
 };
 
 class CDestroySpecificStructure: public CSpecificStructureObjectiveCondition {
@@ -389,10 +377,6 @@ public:
 	virtual bool Save( FitIniFile* file );
 	virtual void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*(dynamic_cast<const CAreaObjectiveCondition *>(pMaster))); }
 	
-	virtual Stuff::Vector3D GetObjectivePosition()		//Used to draw on tacmap
-	{
- 		return Stuff::Vector3D(m_targetCenterX,m_targetCenterY,0.0f);
-	}
 };
 
 class CMoveAnyUnitToArea: public CAreaObjectiveCondition {

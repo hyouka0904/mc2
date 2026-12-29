@@ -61,9 +61,7 @@
 //-----------------
 // Static Variables
 unsigned long File::lastError = NO_ERR;
-bool		  File::logFileTraffic = FALSE;
 
-FilePtr fileTrafficLog = NULL;
 char CDInstallPath[1024];
 void EnterWindowMode();
 void __stdcall ExitGameOS();
@@ -75,16 +73,6 @@ extern char MissingTitleString[];
 #undef INVALID_HANDLE_VALUE
 #define INVALID_HANDLE_VALUE	-1
 #define CLOSED_HANDLE_VALUE	-2
-//---------------------------------------------------------------------------
-void createTrafficLog (void)
-{
-	if (fileTrafficLog && fileTrafficLog->isOpen())
-		return;
-
-	fileTrafficLog = new File;
-	fileTrafficLog->create("filetraffic.log");
-}
-
 //---------------------------------------------------------------------------
 // Global Functions
 long fileExists (const char* fName, long destination_mask)
@@ -273,18 +261,6 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 				return 2;
 			}
 
-			if (logFileTraffic)
-			{
-				if (!fileTrafficLog)
-				{
-					createTrafficLog();
-				}
-	
-				char msg[300];
-				sprintf(msg,"FASTF     Length: %010ld    File: %s",fileSize(),fileName);
-				fileTrafficLog->writeLine(msg);
-			}
-
 			//---------------------------------------------------------------------
 			//-- FastFiles are all compressed.  Must read in entire chunk into RAM
 			//-- Then close fastfile!!!!!
@@ -306,18 +282,6 @@ long File::open (const char* fName, FileMode _mode, long numChild, bool doNotLow
 		}
 		else
 		{
-			if (logFileTraffic && (handle != INVALID_HANDLE_VALUE))
-			{
-				if (!fileTrafficLog)
-				{
-					createTrafficLog();
-				}
-	
-				char msg[300];
-				sprintf(msg,"CFHandle  Length: %010ld    File: %s",fileSize(),fileName);
-				fileTrafficLog->writeLine(msg);
-			}
-
 			setup();
 	
 			//------------------------------------------------------------
@@ -373,18 +337,6 @@ long File::open (FilePtr _parent, unsigned long fileSize, long numChild)
 		fileMode = parent->getFileMode();
 		
 		handle = parent->getFileHandle();
-		
-		if (logFileTraffic)
-		{
-			if (!fileTrafficLog)
-			{
-				createTrafficLog();
-			}
-		
-			char msg[300];
-			sprintf(msg,"CHILD     Length: %010ld    File: %s",fileSize,_parent->getFilename());
-			fileTrafficLog->writeLine(msg);
-		}
 
 		long result = parent->addChild(this);
 		if (result != NO_ERR)
@@ -1359,38 +1311,6 @@ long File::writeString (const char *buffer)
 
 			for(; *ch; ++ch)
 				writeByte((byte)* ch);
-			
-			return ch - buffer;
-		}
-		else
-		{
-			lastError = FILE_NOT_OPEN;
-		}
-	}
-	else
-	{
-		lastError = CANT_WRITE_TO_CHILD;
-	}
-	
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-long File::writeLine (char *buffer)
-{
-	long result = -1;
-	
-	if (parent == NULL)
-	{
-		if (isOpen())
-		{
-			char *ch = buffer;
-
-			for(; *ch; ++ch)
-				writeByte((byte)* ch);
-
-			writeByte('\r');
-			writeByte('\n');
 			
 			return ch - buffer;
 		}

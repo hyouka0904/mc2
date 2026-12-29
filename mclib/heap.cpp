@@ -250,29 +250,7 @@ long UserHeap::init (unsigned long memSize, const char *heapId, bool useGOS)
 }
 	
 #ifdef _DEBUG
-//---------------------------------------------------------------------------
-void UserHeap::startHeapMallocLog (void)
-{
-	if (!recordArray)
-	{
-		recordArray = new memRecord[NUMMEMRECORDS];
-		memset(recordArray, 0, sizeof(memRecord) * NUMMEMRECORDS);
-		recordCount = 0;
-	}
-	
-	logMallocs = TRUE;
-}	
 
-//---------------------------------------------------------------------------
-void UserHeap::stopHeapMallocLog (void)
-{
-	logMallocs = FALSE;
-}	
-
-//---------------------------------------------------------------------------
-void UserHeap::dumpRecordLog (void)
-{
-}	
 #endif
 	
 //---------------------------------------------------------------------------

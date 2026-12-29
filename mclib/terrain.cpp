@@ -182,8 +182,6 @@ void clearMoverList (void)
 }
 
 //---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
 // class Terrain
 void Terrain::init (void)
 {
@@ -719,7 +717,6 @@ void Terrain::render (void)
 	//-----------------------------------
 	// Draw resulting terrain quads
 	TerrainQuadPtr currentQuad = quadList;
-	DWORD fogColor = eye->fogColor;
 
 	for (long i=0;i<numberQuads;i++)
 	{

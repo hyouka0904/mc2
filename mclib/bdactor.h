@@ -247,11 +247,6 @@ class BldgAppearance : public ObjectAppearance
 
 		virtual void init (AppearanceTypePtr tree = NULL, GameObjectPtr obj = NULL);
 
-		virtual AppearanceTypePtr getAppearanceType (void)
-		{
-			return appearType;
-		}
-
 		BldgAppearance (void)
 		{
 			init();
@@ -293,8 +288,6 @@ class BldgAppearance : public ObjectAppearance
 			objectNameId = objId;
 		}
 
-		virtual bool isMouseOver (float px, float py);
-		
 		virtual void setObjectParameters (const Stuff::Vector3D &pos, float rot, long selected, long alignment, long homeRelations);
 		
 		virtual void setMoverParameters (float turretRot, float lArmRot = 0.0f, float rArmRot = 0.0f, bool isAirborne = false);
@@ -303,8 +296,6 @@ class BldgAppearance : public ObjectAppearance
 		
 		virtual long calcCellsCovered (Stuff::Vector3D& pos, short* cellList);
 
-		virtual void markTerrain(_ScenarioMapCellInfo* pInfo, int type, int counter);
-		
 		virtual long markMoveMap (bool passable, long* lineOfSightRect, bool useheight = false, short* cellList = NULL);
 
 		virtual void markLOS (bool clearIt = false);
@@ -352,11 +343,6 @@ class BldgAppearance : public ObjectAppearance
 			bldgShape->SetIsHudElement();
 		}
 		
-		virtual bool getIsLit (void)
-		{
-			return (appearType->terrainLightRGB != 0xffffffff);
-		}
-		
 		virtual void setLightsOut (bool lightFlag)
 		{
 			forceLightsOut = lightFlag;
@@ -389,8 +375,6 @@ class BldgAppearance : public ObjectAppearance
 
 		virtual Stuff::Vector3D getNodeIdPosition (long nodeId);
 };
-
-//***************************************************************************
 
 //***********************************************************************
 //
@@ -481,11 +465,6 @@ class TreeAppearance : public ObjectAppearance
 
 		virtual void init (AppearanceTypePtr tree = NULL, GameObjectPtr obj = NULL);
 
-		virtual AppearanceTypePtr getAppearanceType (void)
-		{
-			return appearType;
-		}
-
 		TreeAppearance (void)
 		{
 			init();
@@ -516,8 +495,6 @@ class TreeAppearance : public ObjectAppearance
 			objectNameId = objId;
 		}
 
-		virtual bool isMouseOver (float px, float py);
-		
 		virtual void setObjectParameters (const Stuff::Vector3D &pos, float rot, long selected, long alignment, long homeRelations);
 		
 		virtual void setMoverParameters (float pitchAngle, float lArmRot = 0.0f, float rArmRot = 0.0f, bool isAirborne = false);
@@ -544,8 +521,6 @@ class TreeAppearance : public ObjectAppearance
 			return appearType->isForestClump;
 		}
 		
-		virtual void markTerrain(_ScenarioMapCellInfo* pInfo, int type, int counter);
-
  		virtual Stuff::Point3D getRootNodeCenter (void)
 		{
 			Stuff::Point3D result = treeShape->GetRootNodeCenter();

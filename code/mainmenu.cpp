@@ -449,17 +449,6 @@ int	MainMenu::handleMessage( unsigned long what, unsigned long who )
 	return 0;
 }
 
-void MainMenu::skipIntro()
-{
-	if ( introMovie )
-	{
-		introMovie->stop();
-		delete introMovie;
-		introMovie = NULL;
-
-	}
-}
-
 void MainMenu::update()
 {
 

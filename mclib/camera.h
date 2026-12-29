@@ -606,11 +606,6 @@ class Camera
 		
 		
 
-		virtual void allTight (void)
-		{
-			ZoomTight();
-		}
-				
 		void zoomValue (float value);
   		void ZoomIn (float amount);
 		void ZoomOut (float amount);

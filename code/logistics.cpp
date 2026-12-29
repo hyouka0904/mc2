@@ -225,23 +225,6 @@ void Logistics::start (long startMode)
 		}
 		break;
 
-		case log_ZONE:
-		{
-			logisticsData.init();
-			if ( !missionBegin )
-			{
-				missionBegin = new MissionBegin;
-				missionBegin->init();
-			}
-
-			missionBegin->beginZone();
-			active = TRUE;
-			setLogisticsState( log_SPLASH );
-			userInput->mouseOn();
-			userInput->setMouseCursor( mState_NORMAL );
-
-		}
-		break;
 	}
 }	
 
@@ -385,7 +368,7 @@ long Logistics::update (void)
 					MPlayer->closeSession();
 				}
 				else
-					missionBegin->restartMPlayer(NULL);
+					missionBegin->restartMPlayer();
 
 
 				

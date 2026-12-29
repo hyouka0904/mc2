@@ -160,7 +160,6 @@ extern GlobalMapPtr GlobalMoveMap[3];
 extern bool CantTouchThis;
 
 extern WeaponFireChunk CurMoverWeaponFireChunk;
-extern void DebugWeaponFireChunk (WeaponFireChunkPtr chunk1, WeaponFireChunkPtr chunk2, GameObjectPtr attacker);
 
 extern long StatusChunkUnpackErr;
 extern float worldUnitsPerMeter;
@@ -899,8 +898,6 @@ bool BattleMechType::handleDestruction (GameObjectPtr collidee, GameObjectPtr co
 	// (or demo), fix this and seriously test it doesn't "break"
 	// anything!!!!!!!!!!! Should also be fixed for other objects'
 	// handleDestruction().
-	//-------------------------------------------------------------------
-
 	//-------------------------------------------------------
 	// For now, a BattleMech will play a default explosion
 	// and disappear after the explosion is half way through
@@ -3125,9 +3122,6 @@ long BattleMech::write (FilePtr mechFile) {
 	return(NO_ERR);
 }
 
-//---------------------------------------------------------------------------
-
-
 //------------------------------------------------------------------------------------------
 
 long BattleMech::calcCV (bool calcMax) {
@@ -3262,9 +3256,6 @@ bool BattleMech::canPowerUp (void)
 {
 	return(true);
 }
-
-//-------------------------------------------------------------------------------------------
-
 
 //-------------------------------------------------------------------------------------------
 
@@ -4761,12 +4752,6 @@ Stuff::Vector3D BattleMech::getPositionFromHS (long nodeId)
 #define JUMP_FX		454
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
 bool BattleMech::crashAvoidanceSystem (void) {
 
 	if (MPlayer && !MPlayer->isServer())
@@ -4893,117 +4878,6 @@ void BattleMech::updateNetworkControl (void) {
 			netUpdateMovement();
 		}
 	}
-}
-
-//---------------------------------------------------------------------------
-
-void BattleMech::updatePlayerControl (void) {
-
-	control.reset();
-		
-	//-----------------------------------------------------------------
-	// Poll the joystick and keyboards here so player can control mech.
-	if (userInput->getKeyDown(KEY_T))
-		control.settings.mech.rotate = tonnageTurnRate[long(tonnage)] / 4.0 * frameLength;
-
-	if (userInput->getKeyDown(KEY_Y))
-		control.settings.mech.rotate = -tonnageTurnRate[long(tonnage)] / 4.0 * frameLength;
-
-	if (userInput->getKeyDown(KEY_DIVIDE))
-		control.settings.mech.rotateTorso = dynamics.max.mech.torsoYawRate / 4.0 * frameLength;
-
-	if (userInput->getKeyDown(KEY_MULTIPLY))
-		control.settings.mech.rotateTorso = -dynamics.max.mech.torsoYawRate / 4.0 * frameLength;
-
-	if (userInput->getKeyDown(KEY_NEXT)) 
-	{
-		appearance->setNextFrame();
-	}
-		
-	if (userInput->getKeyDown(KEY_PRIOR)) 
-	{
-		appearance->setPrevFrame();
-	}
-
-	if (userInput->getKeyDown(KEY_END))		
-	{
-		appearance->setSingleStepMode();
-	}
-
-	if (userInput->getKeyDown(KEY_U))
-		control.settings.mech.rotateLeftArm = tonnageTurnRate[long(tonnage)] / 4.0 * frameLength;
-
-	if (userInput->getKeyDown(KEY_I))
-		control.settings.mech.rotateLeftArm = -tonnageTurnRate[long(tonnage)] / 4.0 * frameLength;
-
-	if (userInput->getKeyDown(KEY_O))
-		control.settings.mech.rotateRightArm = tonnageTurnRate[long(tonnage)] / 4.0 * frameLength;
-
-	if (userInput->getKeyDown(KEY_P))
-		control.settings.mech.rotateRightArm = -tonnageTurnRate[long(tonnage)] / 4.0 * frameLength;
-
-	if (userInput->getKeyDown(KEY_1))
-		appearance->setGestureGoal(0);
-
-	if (userInput->getKeyDown(KEY_2))
-		appearance->setGestureGoal(1);		//Stand
-
-	if (userInput->getKeyDown(KEY_3))
-		appearance->setGestureGoal(2);		//Walk
-
-	if (userInput->getKeyDown(KEY_4))
-		appearance->setGestureGoal(3);		//Run
-
-	if (userInput->getKeyDown(KEY_R))
-		appearance->setGestureGoal(4);		//Reverse
-
-	if (userInput->getKeyDown(KEY_5))	
-		appearance->setGestureGoal(5);		//Limp LEFT!
-			
-	if (userInput->getKeyDown(KEY_9))	
-		appearance->setGestureGoal(9);		//Limp RIGHT!
-
-	if (userInput->getKeyDown(KEY_6))
-		appearance->setGestureGoal(7);		//Fall Forward 
-		
-	if (userInput->getKeyDown(KEY_7))
-		appearance->setGestureGoal(8);		//Fall Backward 
-
-	if (userInput->getKeyDown(KEY_8))
-		appearance->hitFront();
-			
-	if (userInput->getKeyDown(KEY_B))
-		appearance->hitBack();
-		
-	if (userInput->getKeyDown(KEY_N))
-		appearance->hitRight();
- 
- 	if (userInput->getKeyDown(KEY_M))
-		appearance->hitLeft();
-		
- 	if (userInput->getKeyDown(KEY_Z))
-		ObjectManager->getObjectType(typeHandle)->handleDestruction(this, NULL);		//Blow self up!!
-
-	if (userInput->getKeyDown(KEY_X))
-		control.settings.mech.blowLeftArm = true;
-
-	if (userInput->getKeyDown(KEY_J)) 
-	{
-		Stuff::Vector3D jumpDest = getRotationVector();
-		jumpDest *= 150.0;
-		jumpDest += position;
-		appearance->setJumpParameters(jumpDest);
-		appearance->setGestureGoal(6);		//Jump
-	}
-		
-	if (userInput->getKeyDown(KEY_G))
-		appearance->setCombatMode(1);
-
-	if (userInput->getKeyDown(KEY_F))
-		appearance->setCombatMode(0);
-
-	if (userInput->getKeyDown(KEY_C))
-		control.settings.mech.blowRightArm = true;
 }
 
 //---------------------------------------------------------------------------
@@ -5573,9 +5447,6 @@ long BattleMech::update (void)
 	if (!mechRemoved && !isDestroyed())
 		appearance->setObjStatus(getStatus());
 
-	if (control.getType() == CONTROL_PLAYER)
-		appearance->setDebugMoveMode();
-
 	appearance->setVisibility(true,true);
 
 	//Start and stop the water wakes here.
@@ -6013,13 +5884,6 @@ float BattleMech::getJumpRange (long* numOffsets, long* jumpCost) {
 			*jumpCost = 0;
 	}
 	return((float)numJets * Terrain::worldUnitsPerVertex);
-}
-
-//---------------------------------------------------------------------------
-
-bool BattleMech::handleFall (bool forward) {
-
-	return(false);
 }
 
 //---------------------------------------------------------------------------
@@ -6467,7 +6331,7 @@ long BattleMech::buildStatusChunk (void) {
 	chunk2.data = statusChunk.data;
 	chunk2.unpack(this);
 	if (!statusChunk.equalTo(&chunk2))
-		Fatal(0, " BAD status chunk in mech: save stchunk.dbg file! ");
+		Fatal(0, " BAD status chunk in mech ");
 #endif
 
 	return(NO_ERR);
@@ -6556,7 +6420,7 @@ long BattleMech::buildMoveChunk (void) {
 		return(NO_ERR); //Assert(0, " BAD PACKET! ");
 	}
 	if (!moveChunk.equalTo(this, &chunk2))
-		Fatal(0, " Bad mech movechunk: save mvchunk.dbg file! ");
+		Fatal(0, " Bad mech movechunk ");
 #endif
 
 	return(NO_ERR);
@@ -6639,9 +6503,6 @@ float BattleMech::weaponLocked (long weaponIndex, Stuff::Vector3D targetPosition
 
 	return(relFacingTo(targetPosition, inventory[weaponIndex].bodyLocation));
 }
-
-//---------------------------------------------------------------------------
-
 
 //---------------------------------------------------------------------------
 
@@ -7335,7 +7196,7 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 				chunk2.data = chunk.data;
 				chunk2.unpack(this);
 				if (!chunk.equalTo(&chunk2))
-					Fatal(0, " Mech.fireWeapon: Bad WeaponFireChunk (save wfchunk.dbg file now) ");
+					Fatal(0, " Mech.fireWeapon: Bad WeaponFireChunk ");
 				addWeaponFireChunk(CHUNK_SEND, &chunk);
 				LogWeaponFireChunk(&chunk, this, target);
 			}
@@ -7417,7 +7278,7 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 				chunk2.data = chunk.data;
 				chunk2.unpack(this);
 				if (!chunk.equalTo(&chunk2))
-					Fatal(0, " Mech.fireWeapon: Bad WeaponFireChunk (save wfchunk.dbg file now) ");
+					Fatal(0, " Mech.fireWeapon: Bad WeaponFireChunk ");
 				addWeaponFireChunk(CHUNK_SEND, &chunk);
 				LogWeaponFireChunk(&chunk, this, target);
 			}
@@ -7560,7 +7421,7 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 							chunk2.data = chunk.data;
 							chunk2.unpack(this);
 							if (!chunk.equalTo(&chunk2))
-								Fatal(0, " Mech.fireWeapon: Bad WeaponFireChunk (save wfchunk.dbg file now) ");
+								Fatal(0, " Mech.fireWeapon: Bad WeaponFireChunk ");
 							addWeaponFireChunk(CHUNK_SEND, &chunk);
 							LogWeaponFireChunk(&chunk, this, target);
 						}
@@ -7670,7 +7531,7 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 					chunk2.data = chunk.data;
 					chunk2.unpack(this);
 					if (!chunk.equalTo(&chunk2))
-						Fatal(0, " Mech.fireWeapon: Bad WeaponFireChunk (save wfchunk.dbg file now) ");
+						Fatal(0, " Mech.fireWeapon: Bad WeaponFireChunk ");
 					addWeaponFireChunk(CHUNK_SEND, &chunk);
 					LogWeaponFireChunk(&chunk, this, target);
 				}
@@ -7877,8 +7738,7 @@ long BattleMech::handleWeaponFire (long weaponIndex,
 		Assert(targetPoint != NULL, 0, " Mech.handleWeaponFire: MUST have targetpoint with network miss! ");
 		if (isStreakMissile) {
 			CurMoverWeaponFireChunk.unpack(this);
-			DebugWeaponFireChunk(&CurMoverWeaponFireChunk, NULL, this);
-			Assert(false, 0, " Mech.handleWeaponFire: streaks shouldn't miss! (save wfchunk.dbg file) ");
+			Assert(false, 0, " Mech.handleWeaponFire: streaks shouldn't miss! ");
 		}
 
 		if (numShots != UNLIMITED_SHOTS) {
@@ -7979,19 +7839,6 @@ long BattleMech::handleWeaponFire (long weaponIndex,
 
 //---------------------------------------------------------------------------
 
-float BattleMech::calcMaxSpeed (void) {
-
-	if (canRun())
-		return(appearance->getVelocityOfGesture(GestureRun));
-	else if (canWalk())
-		return(appearance->getVelocityOfGesture(GestureWalk));
-	else if (canLimp())
-		return(appearance->getVelocityOfGesture(GestureLimpLeft));
-	return(0.0);
-}
-
-//---------------------------------------------------------------------------
-
 float BattleMech::groupTravelSpeed (void) {
 
 	if (!appearance || !pilot)
@@ -8011,74 +7858,6 @@ bool BattleMech::groupCapForcesWalk (void) {
 
 	return((groupSpeedCap > 0.0) && appearance &&
 		   (groupSpeedCap <= appearance->getVelocityOfGesture(GestureWalk)));
-}
-
-//---------------------------------------------------------------------------
-
-float BattleMech::calcSlowSpeed (void) {
-
-	if (canWalk())
-		return(maxMoveSpeed * 0.25);
-	else if (canLimp())
-		return(maxMoveSpeed * 0.2);
-	return(0.0);
-}
-
-//---------------------------------------------------------------------------
-
-float BattleMech::calcModerateSpeed (void) {
-
-	if (canWalk())
-		return(maxMoveSpeed * 0.4);
-	else if (canLimp())
-		return(maxMoveSpeed * 0.3);
-	return(0.0);
-}
-
-//---------------------------------------------------------------------------
-
-long BattleMech::calcSpriteSpeed (float speed, unsigned long flags, long& state, long& throttle) {
-
-	state = MECH_STATE_RUNNING;
-	throttle = 100;
-
-	//------------------------------------------------------------------------
-	// If the speed we want falls between the max walk speed and the run speed
-	// of the mech, we use the run speed (we'd rather have them stop and wait
-	// for others to catch up than always fall behind). If the speed is
-	// greater than the mech's fastest speed, we select the run state, but
-	// also return an error code...
-	long errCode = 0;
-	float maxWalkSpeed = appearance->getVelocityOfGesture(GestureWalk);
-	float minWalkSpeed = maxWalkSpeed / 2.0;
-	float runSpeed = appearance->getVelocityOfGesture(GestureRun);
-
-	if (speed == 0.0)
-		state = MECH_STATE_STANDING;
-	else if (speed < minWalkSpeed) {
-		state = MECH_STATE_WALKING;
-		throttle = 50;
-		errCode = 1;
-		}
-	else if (speed <= maxWalkSpeed) {
-		state = MECH_STATE_WALKING;
-		throttle = (long)(speed / maxWalkSpeed * 100.0);
-		}
-	else if (speed < runSpeed) {
-		if (flags & MECH_SPRITESPEED_FLAG_GO_SLOW) {
-			state = MECH_STATE_WALKING;
-			throttle = (long)(speed / maxWalkSpeed * 100.0);
-			}
-		else
-			state = MECH_STATE_RUNNING;
-		errCode = 2;
-		}
-	else if (speed > runSpeed) {
-		state = MECH_STATE_RUNNING;
-		errCode = 3;
-	}
-
-	return(errCode);
 }
 
 //---------------------------------------------------------------------------
@@ -8133,8 +7912,6 @@ float			damage = 0;
 	maxWeaponDamage = damage;
 	return damage;
 }
-
-//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 float BattleMech::getTotalEffectiveness(void)

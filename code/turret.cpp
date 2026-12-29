@@ -77,7 +77,6 @@ extern float MaxVisualRadius;
 //extern float				MetersPerCell;
 
 
-extern void DebugWeaponFireChunk (WeaponFireChunkPtr chunk1, WeaponFireChunkPtr chunk2, GameObjectPtr attacker);
 extern void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker, GameObjectPtr target);
 
 //long cLoadString (HINSTANCE hInstance,  UINT uID, LPTSTR lpBuffer, int nBufferMax );
@@ -1183,8 +1182,7 @@ long Turret::updateWeaponFireChunks (long which)
 			GameObjectPtr target = ObjectManager->findByPartId(chunk.targetId);
 			if (target == NULL) 
 			{
-				DebugWeaponFireChunk (&chunk, NULL, this);
-				Assert(FALSE, 0, " Turret.updateWeaponFireChunks: NULL Terrain Target (save wfchunk.dbg file) ");
+				Assert(FALSE, 0, " Turret.updateWeaponFireChunks: NULL Terrain Target ");
 			}
 			handleWeaponFire(chunk.weaponIndex,
 							 target,
@@ -1199,8 +1197,7 @@ long Turret::updateWeaponFireChunks (long which)
 			GameObjectPtr target = ObjectManager->findByPartId(chunk.targetId);
 			if (target == NULL) 
 			{
-				DebugWeaponFireChunk (&chunk, NULL, this);
-				Assert(FALSE, 0, " Turret.updateWeaponFireChunks: NULL Special Target (save wfchunk.dbg file) ");
+				Assert(FALSE, 0, " Turret.updateWeaponFireChunks: NULL Special Target ");
 			}
 			handleWeaponFire(chunk.weaponIndex,
 							 target,
@@ -1248,10 +1245,6 @@ Stuff::Vector3D Turret::getLOSPosition (void)
 	losPos.z = nodePos.z;
 	return(losPos);
 }
-
-//---------------------------------------------------------------------------
-
-//----------------------------------------------------------------------------
 
 //----------------------------------------------------------------------------
 
@@ -1430,7 +1423,7 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 						chunk2.data = chunk.data;
 						chunk2.unpack(this);
 						if (!chunk.equalTo(&chunk2))
-							Fatal(0, " Turret.fireWeapon: Bad WeaponFireChunk (save wfchunk.dbg file now) ");
+							Fatal(0, " Turret.fireWeapon: Bad WeaponFireChunk ");
 						addWeaponFireChunk(CHUNK_SEND, &chunk);
 						LogWeaponFireChunk(&chunk, this, target);
 					}
@@ -1488,7 +1481,7 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 					chunk2.data = chunk.data;
 					chunk2.unpack(this);
 					if (!chunk.equalTo(&chunk2))
-						Fatal(0, " Turret.fireWeapon: Bad WeaponFireChunk (save wfchunk.dbg file now) ");
+						Fatal(0, " Turret.fireWeapon: Bad WeaponFireChunk ");
 					addWeaponFireChunk(CHUNK_SEND, &chunk);
 					LogWeaponFireChunk(&chunk, this, target);
 				}
@@ -1620,7 +1613,7 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 						chunk2.data = chunk.data;
 						chunk2.unpack(this);
 						if (!chunk.equalTo(&chunk2))
-							Fatal(0, " Turret.fireWeapon: Bad WeaponFireChunk (save wfchunk.dbg file now) ");
+							Fatal(0, " Turret.fireWeapon: Bad WeaponFireChunk ");
 						addWeaponFireChunk(CHUNK_SEND, &chunk);
 						LogWeaponFireChunk(&chunk, this, target);
 					}
@@ -1709,7 +1702,7 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 					chunk2.data = chunk.data;
 					chunk2.unpack(this);
 					if (!chunk.equalTo(&chunk2))
-						Fatal(0, " Turret.fireWeapon: Bad WeaponFireChunk (save wfchunk.dbg file now) ");
+						Fatal(0, " Turret.fireWeapon: Bad WeaponFireChunk ");
 					addWeaponFireChunk(CHUNK_SEND, &chunk);
 					LogWeaponFireChunk(&chunk, this, target);
 				}
@@ -1926,8 +1919,6 @@ long Turret::handleWeaponFire (long weaponIndex,
 }
 
 //---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
 void Turret::renderShadows (void)
 {
 	if (appearance->hasAnimationData(0))
@@ -2142,13 +2133,6 @@ long Turret::calcFireRanges (void) {
 }
 
 //---------------------------------------------------------------------------
-
-bool Turret::isLinked (void)
-{
-	return (parent != 0);
-}
-
-//---------------------------------------------------------------------------
 GameObjectPtr Turret::getParent (void)
 {
 	return (ObjectManager->getByWatchID(parent));
@@ -2159,8 +2143,6 @@ void Turret::setParentId (DWORD pId)
 {
 	parentId = pId;
 }
-
-//---------------------------------------------------------------------------
 
 //***************************************************************************
 void Turret::Save (PacketFilePtr file, long packetNum)

@@ -201,26 +201,12 @@ class UserHeap : public HeapManager
 		bool pointerOnHeap (void *ptr);
 
 		#ifdef _DEBUG
-		void startHeapMallocLog (void);		//This function will start recoding each malloc and
 											//free to insure that there are no leaks.
 											
-		void stopHeapMallocLog (void);		//This can be used to suspend logging when mallocs
 											//that are not desired to be logged are called.
 											
-		void dumpRecordLog (void);
-											
 		#else
-		void startHeapMallocLog (void)		//DOES NOTHING IN RELEASE/PROFILE BUILDS!
-		{
-		}
 										
-		void stopHeapMallocLog (void)
-		{
-		}
-		
-		void dumpRecordLog (void)
-		{
-		}
 		#endif
 };
 

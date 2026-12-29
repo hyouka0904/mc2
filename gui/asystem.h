@@ -127,7 +127,6 @@ public:
 	long				globalRight() const;
 	long				globalBottom() const;
 	
-	virtual aObject*	findObject(long xPos, long yPos);
 	virtual int			handleMessage( unsigned long, unsigned long ){ return 0; }
 	virtual bool		pointInside(long xPos, long yPos) const;
 	bool				rectIntersect(const GUI_RECT& testRect) const;

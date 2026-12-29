@@ -337,8 +337,6 @@ void Mech3DAppearanceType::init (const char * fileName)
 		delete leftArm;
 		leftArm = NULL;
 	}
- 	//----------------------------------------------
-	
 	//-----------------------------------------------
 	// Load Damaged States
 	// They are named mechnamefallForward and mechnameFallBackward
@@ -1293,8 +1291,6 @@ void Mech3DAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
 		
  	forceStop = atTransitionToNextGesture = inReverse =	inJump = false;
 
-	inDebugMoveMode = singleStepMode = nextStep = prevStep = false;
-
 	currentStateGoal = -1;		//Always start ready to change gestures
 	currentGestureId = 2;		//Always start in Stand Mode
     inCombatMode = false;       // sebi: init, so will not contain garbage
@@ -1853,26 +1849,6 @@ void Mech3DAppearance::updateFootprints (void)
 {
 
 }
-
-//-----------------------------------------------------------------------------
-bool Mech3DAppearance::isMouseOver (float px, float py)
-{
-	if (inView)
-	{
-		if ((px <= lowerRight.x) && (py <= lowerRight.y) &&
-			(px >= upperLeft.x) &&
-			(py >= upperLeft.y))
-		{
-			return inView;
-		}
-		else
-		{
-			return FALSE;
-		}
-	}
-	
-	return(inView);
-}	
 
 //-----------------------------------------------------------------------------
 bool Mech3DAppearance::recalcBounds (void)
@@ -3351,10 +3327,6 @@ void Mech3DAppearance::updateGeometry (void)
 	 
 }	
 
-#ifdef _DEBUG
-FilePtr logFile = NULL;
-#endif
-
 //-----------------------------------------------------------------------------
 bool Mech3DAppearance::setJumpParameters (Stuff::Vector3D &end)
 {
@@ -3487,19 +3459,6 @@ bool Mech3DAppearance::rightArmRecalc (void)
 long Mech3DAppearance::update (bool animate) 
 {
 
-#ifdef _DEBUG
-	if (!logFile)
-	{
-		logFile = new File;
-		long result = logFile->create("gesture.log");
-		if (result != NO_ERR)
-		{
-			delete logFile;
-			logFile = NULL;
-		}
-	}
-#endif
-
 	//----------------------------------------
 	// Recycle the weapon Nodes
 	if (nodeRecycle)
@@ -3568,7 +3527,7 @@ long Mech3DAppearance::update (bool animate)
 	
 	//--------------------------------------------------------------
 	// Check to see if we need to stop NOW!!!!!!!!!
-	if (checkStop() && !inDebugMoveMode && !jumpSetup && (getVelocityMagnitude() != 0.0f) && (currentGestureId != GestureJump))
+	if (checkStop() && !jumpSetup && (getVelocityMagnitude() != 0.0f) && (currentGestureId != GestureJump))
 	{
 		//--------------------------------
 		// We are at the goal.  Store off
@@ -3746,21 +3705,9 @@ long Mech3DAppearance::update (bool animate)
 		fallDust = false;
 		if (animate)
 		{
-			float frameInc = 0.0f;
-			if (singleStepMode && nextStep)
-			{
-				frameInc = 1.0f;
-			}
-			else if (singleStepMode && prevStep)
-			{
-				frameInc = -1.0f;
-			}
-			else if (!singleStepMode)
-			{
-				//--------------------------------------------------------
-				// Make sure animation runs no faster than mechFrameRate fps.
-				frameInc = mechFrameRate * frameLength;
-			}
+			//--------------------------------------------------------
+			// Make sure animation runs no faster than mechFrameRate fps.
+			float frameInc = mechFrameRate * frameLength;
 			
 			//------------------------------------------
 			// Always ASSUME we cannot transition yet.
@@ -3769,7 +3716,7 @@ long Mech3DAppearance::update (bool animate)
 					
 			//---------------------------------------
 			// Increment Frames -- Everything else!
-			if ((frameInc != 0.0f) || (singleStepMode))
+			if (frameInc != 0.0f)
 			{
 				if (!setFirstFrame)		//DO NOT ANIMATE ON FIRST FRAME!  Wait a bit!
 				{
@@ -3839,15 +3786,6 @@ long Mech3DAppearance::update (bool animate)
 		currentFrame = 0.0f;
 //		STOP(("CurrentFrame is greater then numFrames.  Frame %f,  NumFrames %f, GestureId %d",currentFrame,mechType->getNumFrames(currentGestureId),currentGestureId)); 
 		
-#ifdef _DEBUG
-	if (logFile && (inDebugMoveMode))
-	{
-		char msg[1024];
-		sprintf(msg,"Gesture: %ld, Frame: %f, SGoal: %ld, OGoal: %ld, Rot: %f",currentGestureId,currentFrame,currentStateGoal,oldStateGoal,rotation);
-		logFile->writeLine(msg);
-	}
-#endif
-
 	if ((turn < 3) || inView || (currentGestureId == GestureJump))		//Gotta get the weapon nodes working!!
 		updateGeometry();
 
@@ -4036,8 +3974,6 @@ long Mech3DAppearance::update (bool animate)
 			}
 		}
 	}
-	
- 	nextStep = prevStep = false;
 	
 	return TRUE;
 }
@@ -4532,15 +4468,6 @@ void Mech3DAppearance::destroy (void)
 	if ( rightArm )
 		delete rightArm;
 	rightArm = NULL;
-
-#ifdef _DEBUG
-	if (logFile )
-	{
-		delete logFile;
-		logFile = NULL;
-	}
-
-#endif
 
 	for (long i=0;i<MAX_DUST_POOFS;i++)
 	{

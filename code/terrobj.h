@@ -90,14 +90,6 @@ class TerrainObjectType : public ObjectType {
 		
 		virtual GameObjectPtr createInstance (void);
 
-		virtual float getBurnDmg (void) {
-			return(0.0);
-		}
-
-		virtual float getBurnTime (void) {
-			return(0.0);
-		}
-		
 		virtual bool handleCollision (GameObjectPtr collidee, GameObjectPtr collider);
 
 		virtual bool handleDestruction (GameObjectPtr collidee, GameObjectPtr collider);
@@ -187,8 +179,6 @@ class TerrainObject : public GameObject {
 
 		virtual char* getName (void);
 
-		virtual void killFire (void);
-		
 		void lightOnFire (float timeToBurn);
 		
 		virtual void destroy (void);
@@ -230,14 +220,7 @@ class TerrainObject : public GameObject {
 			return(((TerrainObjectTypePtr)getObjectType())->subType);
 		}
 
-		virtual long kill (void) {
-			//Do nothing for now.  Later, Buildings may do something.
-			return NO_ERR;
-		}
-		
 
-		virtual long getLineOfSightNodes (long eyeCellRow, long eyeCellCol, long* cells);
-		
 		virtual bool isTerrainObject (void) {
 			return(true);
 		}

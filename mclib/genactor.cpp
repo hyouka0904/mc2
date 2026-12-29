@@ -546,26 +546,6 @@ void GenericAppearance::setSkyNumber (long skyNum)
 }
 
 //-----------------------------------------------------------------------------
-bool GenericAppearance::isMouseOver (float px, float py)
-{
-	if (inView)
-	{
-		if ((px <= lowerRight.x) && (py <= lowerRight.y) &&
-			(px >= upperLeft.x) &&
-			(py >= upperLeft.y))
-		{
-			return inView;
-		}
-		else
-		{
-			return FALSE;
-		}
-	}
-	
-	return(inView);
-}	
-
-//-----------------------------------------------------------------------------
 bool GenericAppearance::recalcBounds (void)
 {
 	Stuff::Vector4D tempPos;
@@ -1004,10 +984,6 @@ void GenericAppearance::destroy (void)
 }
 
 #define HEIGHT_THRESHOLD 10.0f
-//-----------------------------------------------------------------------------
-void GenericAppearance::markTerrain (_ScenarioMapCellInfo* pInfo, int type, int counter)
-{
-}
 
 //-----------------------------------------------------------------------------
 void GenericAppearance::markMoveMap (bool passable)
