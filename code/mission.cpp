@@ -14,21 +14,9 @@
 #ifndef MCLIB_H
 #include"mclib.h"
 #endif
-#include"coop/modifiers.h"
-#include "coop/run_game.h"
-#include"coop/coophooks.h"
-#include"coop/gamerules.h"
-#include"coop/coopmission.h"
+#include"coop/missionhooks.h"
 #include"replay.h"
-#include"coop/coopconfig.h"
-#include"coop/fog.h"
-#include"coop/coopgoals.h"
-#include "coop/versus_game.h"
-#include "coop/resupply_game.h"
-#include "coop/tutorial.h"
-#include "missiontutorial.h"
 #include"gen/genmap.h"
-#include<vector>
 
 #ifndef MISSION_H
 #include"mission.h"
@@ -432,14 +420,7 @@ long Mission::update (void)
 				Mover::updateGroupSpeedCaps();
 				ObjectManager->update(true, true, true);
 			}
-			coop::UpdateUnitEffects(frameLength);	// new LAN modes (M2 S4)
-			coop::UpdateCoopMission();				// co-op maps (M3)
-			gen::TrackUnits();						// test aid (M4)
-			coop::FogUpdate();						// fog of war (M4 G9)
-			coop::VersusUpdate();					// versus points and bars (M7)
-			coop::ResupplyUpdate();					// supply crates (M2 S3)
-			coop::UpdateGoals();					// escort, salvage, recon (M5)
-			coop::RunMissionUpdate();				// roguelike curses and blessings (M6)
+			coop::MissionStep(frameLength);	// new LAN modes
 		}
 
 		craterManager->update();
@@ -1768,36 +1749,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	if (result != NO_ERR)
 		STOP(("Unable to open Mission File %s",missionFileName));
 
-	//------------------------------------------------------------------
-	// M3: in a new-mode room, a map made for that mode brings its own
-	// enemy force (code/coop/coopmission.h). Every machine decides the
-	// same way: the room's mode, the map and the players being loaded.
-	bool coopEnemies = false;
-	int coopPlayers = 0;
-	if ((loadType == MISSION_LOAD_MP_LOGISTICS) && coop::MapBringsEnemies(missionFile)) {
-		coopEnemies = true;
-		for (long i = 0; i < MAX_MC_PLAYERS; i++)
-			if (commandersToLoad[i][0] > -1)
-				coopPlayers++;
-	}
-
-	coop::SetEnemyTeamActive(coopEnemies);
-	// M7: the versus sides that have a player (the rest get the map's AI lance)
-	bool sideHasPlayer[2] = {false, false};
-	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if ((commandersToLoad[i][0] > -1) && (commandersToLoad[i][1] >= 0) && (commandersToLoad[i][1] < 2))
-			sideHasPlayer[commandersToLoad[i][1]] = true;
-	coop::SetRivalSide(-1);
-	long rivalParts = 0;
-	{
-		long playersTeam = 0;
-		for (long i = 0; i < MAX_MC_PLAYERS; i++)
-			if (commandersToLoad[i][0] > -1) {
-				playersTeam = commandersToLoad[i][1];
-				break;
-			}
-		coop::SetPlayersTeam(playersTeam);
-	}
+	// In a new-mode room, a map made for that mode brings its own units.
+	coop::MapForce mapForce(missionFile, loadType == MISSION_LOAD_MP_LOGISTICS, commandersToLoad);
 
 	if (!dropZoneList) {
 		result = missionFile->seekBlock("Multiplayer");
@@ -1854,12 +1807,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 			if (MPlayer->playerInfo[i].commanderID > maxCommanderID)
 				maxCommanderID = MPlayer->playerInfo[i].commanderID;
 		}
-		if (coopEnemies) {
-			if (maxTeamID < coop::kEnemyTeam)
-				maxTeamID = coop::kEnemyTeam;
-			if (maxCommanderID < coop::kEnemyCommander)
-				maxCommanderID = coop::kEnemyCommander;
-		}
+		mapForce.reserveSides(maxTeamID, maxCommanderID);
 		}
 	else {
 		result = missionFile->seekBlock("Parts");
@@ -1922,10 +1870,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		for (long i = 0; i <= maxCommanderID; i++)
 			if (MPlayer->playerInfo[i].commanderID > -1)
 				Commander::commanders[MPlayer->playerInfo[i].commanderID]->setTeam(Team::teams[MPlayer->playerInfo[i].team]);
-		if (coopEnemies) {
-			Commander::commanders[coop::kEnemyCommander]->setTeam(Team::teams[coop::kEnemyTeam]);
-			Commander::commanders[coop::kAllyCommander]->setTeam(Team::teams[coop::PlayersTeam()]);
-		}
+		mapForce.setTeams();
 		}
 	else {
 		Team::home = Team::teams[0];
@@ -2002,8 +1947,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	ObjectManager = new GameObjectManager;
 	if (!ObjectManager)
 		Fatal(0, " Mission.init: unable to create ObjectManager ");
-	coop::ResetModifiers();	// new LAN modes (M2 S4): nothing carries over between missions
-	coop::RunMissionReset();
+	coop::MissionReset();	// new LAN modes
 	matchstats::Reset();	// hold-Tab stats (F12)
 	ObjectManager->init("object2", 716799, 3072000);
 	gosASSERT(result == NO_ERR);
@@ -2201,7 +2145,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 			long numErrors, numLinesProcessed;
 			FullPathFileName brainFileName;
 			// M3: a co-op map's enemy pilots keep their own brains.
-			if (MPlayer && !(coopEnemies && (S_stricmp(moduleName, "pbrain") != 0))) {
+			if (MPlayer && !(mapForce.active() && (S_stricmp(moduleName, "pbrain") != 0))) {
 				pilot->setBrainName("pbrain");
 				brainFileName.init(warriorPath, "pbrain", ".abl");
 				}
@@ -2257,8 +2201,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	loadProgress = 43.5f;
 
 	long numDropZonePositions = 0;
-	std::vector<unsigned char> coopEnemyPart(numParts + 1, 0);	// M3: parts loaded as the enemy force
-	long coopEnemyParts = 0;
 	if (numParts)
 	{
 		//-----------------------------------------------------
@@ -2460,59 +2402,20 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 				parts[i].commanderID = cmdId;
 			}
 
-			if (coopEnemies) {
-				bool playerPart = true;
-				if (missionFile->readIdBoolean("PlayerPart", playerPart) != NO_ERR)
-					playerPart = true;
-				long tier = 1;
-				if (missionFile->readIdLong("CoopTier", tier) != NO_ERR)
-					tier = 1;
-				long ally = 0;
-				if (missionFile->readIdLong("CoopAlly", ally) != NO_ERR)
-					ally = 0;
-				long rival = -1;
-				if (missionFile->readIdLong("VersusRival", rival) != NO_ERR)
-					rival = -1;
-				// a team holds at most MAX_MOVERS_PER_TEAM units (Team::roster)
-				if (!playerPart && (rival >= 0)) {
-					// M7: only for a side without a player
-					if ((rival < 2) && !sideHasPlayer[rival]) {
-						coopEnemyPart[i] = 1;
-						parts[i].commanderID = coop::kRivalCommander;
-						parts[i].teamId = rival;
-						coop::SetRivalSide((int)rival);
-						rivalParts++;
-						if (Commander::commanders[coop::kRivalCommander] && Team::teams[rival])
-							Commander::commanders[coop::kRivalCommander]->setTeam(Team::teams[rival]);
-					}
-				}
-				else if (!playerPart && ally && coop::EnemyPartLoads(tier, coopPlayers)) {
-					// M5: the players' side, run by the host (an escorted convoy)
-					coopEnemyPart[i] = 1;
-					parts[i].commanderID = coop::kAllyCommander;
-					parts[i].teamId = coop::PlayersTeam();
-				}
-				else if (!playerPart && coop::EnemyPartLoads(tier, coopPlayers)
-					&& (coopEnemyParts < MAX_MOVERS_PER_TEAM)) {
-					coopEnemyParts++;
-					coopEnemyPart[i] = 1;
-					parts[i].commanderID = coop::kEnemyCommander;
-					parts[i].teamId = coop::kEnemyTeam;
-				}
-			}
+			mapForce.readPart(missionFile, i, parts[i].commanderID, parts[i].teamId);
 
 			parts[i].gestureId = 2; // this has never changed
 	
 			result = missionFile->readIdULong("BaseColor",parts[i].baseColor);
-			if (result != NO_ERR || (MPlayer && !coopEnemyPart[i]) )
+			if (result != NO_ERR || (MPlayer && !mapForce.has(i)) )
 				parts[i].baseColor = paintColorFromArgb(prefs.baseColor);
 				
 			result = missionFile->readIdULong("HighlightColor1",parts[i].highlightColor1);
-			if (result != NO_ERR || (MPlayer && !coopEnemyPart[i]))
+			if (result != NO_ERR || (MPlayer && !mapForce.has(i)))
 				parts[i].highlightColor1 = paintColorFromArgb(prefs.highlightColor);
 				
 			result = missionFile->readIdULong("HighlightColor2",parts[i].highlightColor2);
-			if (result != NO_ERR || (MPlayer && !coopEnemyPart[i]) )
+			if (result != NO_ERR || (MPlayer && !mapForce.has(i)) )
 				parts[i].highlightColor2 = paintColorFromArgb(prefs.highlightColor);
 				
   			parts[i].velocity = 0;
@@ -2553,8 +2456,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	// the real things. First, count the number of objects we need...
 	long numMechs = 0;
 	long numVehicles = 0;
-	long coopMechs = 0;
-	long coopVehicles = 0;
 	for (int i = 1; i < (numParts + 1); i++) 
 	{
 		ObjectTypePtr objType = ObjectManager->loadObjectType(parts[i].objNumber);
@@ -2565,19 +2466,17 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 			{
 				case BATTLEMECH_TYPE:
 					numMechs++;
-					coopMechs += coopEnemyPart[i];
+					mapForce.countUnit(i, true);
 					break;
 				case VEHICLE_TYPE:
 					numVehicles++;
-					coopVehicles += coopEnemyPart[i];
+					mapForce.countUnit(i, false);
 					break;
 			}
 
 		float increment = 6.5f/(numParts + 1);
 		loadProgress += increment;
 	}
-	if (coop::RivalSide() >= 0)
-		fprintf(stderr, "[versus] AI lance plays side %d (%ld units)\n", coop::RivalSide(), rivalParts);
 
 	switch (loadType) 
 	{
@@ -2585,8 +2484,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		case MISSION_LOAD_SP_LOGISTICS:
 			break;
 		case MISSION_LOAD_MP_LOGISTICS:
-			numMechs = 64 + coopMechs;
-			numVehicles = 64 + coopVehicles;
+			numMechs = 64 + mapForce.mechs();
+			numVehicles = 64 + mapForce.vehicles();
 			break;
 	}
 
@@ -2606,7 +2505,7 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		{
 			bool loadEm = true;
 			if (loadType == MISSION_LOAD_MP_LOGISTICS)
-				loadEm = (coopEnemyPart[i] != 0);
+				loadEm = mapForce.has(i);
 			if (loadType == MISSION_LOAD_SP_LOGISTICS)
 				if (parts[i].commanderID == 0 && !parts[i].destroyed)
 					loadEm = false;
@@ -2646,28 +2545,12 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	numDropPositions = numDropZonePositions;
 
 
-	if (coopEnemies) {
-		fprintf(stderr, "[coop] enemy force: %ld mechs, %ld vehicles for %d players\n", coopMechs, coopVehicles, coopPlayers);
-		fflush(stderr);
-	}
+	mapForce.log();
 
 	loadProgress = 68.0f;
 
 	ObjectManager->loadTerrainObjects(&pakFile, loadProgress, 30);
-	if (coopEnemies) {
-		coop::MarkBuildingsImpassable();
-		coop::CoopMissionLoad(missionFile);
-		coop::VersusLoad(missionFile);	// versus maps (M7)
-	}
-	else {
-		coop::CoopMissionReset();
-		coop::VersusEnd();
-	}
-	coop::FogBeginMission(missionFile);
-	coop::ResupplyBegin();			// supply crates (M2 S3)
-	if (MPlayer && IsNewGameMode(MPlayer->missionSettings))
-		MissionTutorialBegin( coop::TutorialKey( MPlayer->missionSettings.gameMode, MPlayer->missionSettings.map ) );	// M2 S6
-	coop::GoalsLoad(missionFile);	// escort, salvage, recon (M5)
+	coop::MissionBegin(missionFile, mapForce);	// new LAN modes
 
 	loadProgress = 98.0f;
 
@@ -2710,10 +2593,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		char headingStr[128];
 		
 		long groupCommander = commandersToLoad[curCommanderId][0];
-		if (coopEnemies && ((curCommanderId == coop::kEnemyCommander) || (curCommanderId == coop::kAllyCommander)))
-			groupCommander = curCommanderId;	// M3/M5: the map's enemy and allied groups
-		if (coopEnemies && (curCommanderId == coop::kRivalCommander) && (coop::RivalSide() >= 0))
-			groupCommander = curCommanderId;	// M7: a versus side's AI lance
+		if (mapForce.leadsGroups(curCommanderId))
+			groupCommander = curCommanderId;
 		if (groupCommander == -1)
 			continue;
 
@@ -2727,12 +2608,8 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 			result = missionFile->readIdLongArray("Mates", groupMates, MAX_MOVERGROUP_COUNT_START);
 			Assert(result == NO_ERR, result, " could not find Mates in Group in Scenario File ");
 			for (long curMate = 0; curMate < MAX_MOVERGROUP_COUNT_START; curMate++) {
-				// a map unit that did not load (a co-op tier, the AI lance of a side a
-				// player has) may have its part taken by a player's 'Mech: skip it
-				const bool mapGroup = coopEnemies && ((groupCommander == coop::kEnemyCommander)
-					|| (groupCommander == coop::kAllyCommander) || (groupCommander == coop::kRivalCommander));
 				if ((groupMates[curMate] > 0) && parts[groupMates[curMate]].objectWID
-					&& (!mapGroup || coopEnemyPart[groupMates[curMate]])) {
+					&& mapForce.mayJoinGroup(groupCommander, groupMates[curMate])) {
 					ObjectManager->setPartId(ObjectManager->getByWatchID(parts[groupMates[curMate]].objectWID), groupCommander, numGroups, curMate);
 					Commander::commanders[groupCommander]->getGroup(numGroups)->add((MoverPtr)ObjectManager->getByWatchID(parts[groupMates[curMate]].objectWID));
 					if (!pointSet) {
@@ -2999,10 +2876,8 @@ void Mission::destroy (bool initLogistics)
 	//
 	if (ObjectManager)
 	{
-		coop::FogEndMission();
-		coop::GoalsReset();
+		coop::MissionEnd();	// new LAN modes
 		ObjectManager->destroy();
-		coop::ResetModifiers();
 		delete ObjectManager;
 		ObjectManager = NULL;
 	}

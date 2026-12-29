@@ -68,7 +68,8 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
   1. 下令（完成）：`code/unitorders.*` 是唯一決定「本機執行還是送給主機」的地方。改前改後 24 場 bot 戰鬥的狀態雜湊、21 條操作流程的命令都相同；ctest 45/45、e2e 54/54。
   2. LAN 測試情境（完成）：一個情境一個類別（`scripts/run_net_test.py`），啟動和讀記錄集中在 `scripts/lan_games.py`。23 個情境送進遊戲的腳本、參數、環境變數與改前相同；拿錄下的記錄做 2416 種比對（含故意弄壞的），判定只有 7 種不同，都是新版多抓到的錯誤。
   3. 武器結算（完成）：擲命中之後的部分集中在 `code/weaponfire.*`，機甲與載具共用的在 `code/mover.cpp`，約少 2000 行。24 場 bot 戰鬥的狀態雜湊相同；四場單人主機的 LAN 戰鬥，2236 發的射擊紀錄與彈道逐筆相同。砲擊擊毀時轉錯型別不會發生（砲擊一定有指揮官），共用後也不再轉型。
-  4. 新模式任務生命週期　5. 房間規則　6. 詢問玩家的對話框
+  4. 新模式任務生命週期（完成）：`code/mission.cpp` 只經由 `code/coop/missionhooks.*` 碰新模式（地圖自帶的敵軍、任務開始／每步／結束），原本散在 15 處。九種模式的單人主機場次，任務中的記錄逐行相同；24 場 bot 戰鬥雜湊相同。
+  5. 房間規則　6. 詢問玩家的對話框
 - 測試補齊、加速與清理舊碼（完成，尚未併入 dev）：
   - 清理：約 650 個檔案、8 萬行（沒人 include 的檔案、沒有建置會編的程式、原版除錯視窗／按鍵／紀錄檔、MSN Zone 大廳、鍵盤駕駛單位）。除錯鍵只剩 `keys.md` 列的幾組。
   - 新測試：流程 `script_functions`（每個任務腳本函式，含命令類）、`objective_types`、`mission_lost`、`campaign_variant`、`resolution_between`、`rejoin_failed`、`rejoin_declined`；聯機情境 `boot`；輸入腳本 `wheel`。
