@@ -53,6 +53,10 @@ export DISPLAY=$display SDL_AUDIODRIVER=dummy LIBGL_ALWAYS_SOFTWARE=1 MC2_PROFIL
 # (mixed case, like the real ~/.local/share/MechCommander2)
 export MC2_USER_DIR="$out_dir/UserDir"
 rm -rf "$MC2_USER_DIR"
+# the log of an earlier run would count as seconds played until the game
+# (started in the background) has emptied it
+rm -f "$log" "$shot"
+: > "$log"
 
 echo "Running mission $mission for ${seconds}s on $display"
 # shellcheck disable=SC2086 # word splitting of the extra arguments is intended
