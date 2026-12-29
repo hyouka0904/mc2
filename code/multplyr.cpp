@@ -207,6 +207,7 @@ void ShutdownNetworking (void) {
 #include <chrono>
 #include <random>
 #include "mprejoin.h"
+#include "roomrules.h"
 #include <cstddef>
 
 
@@ -1892,8 +1893,7 @@ void MultiPlayer::handlePlayerUpdate (NETPLAYER sender, MCMSG_PlayerUpdate* msg)
         info.loadoutCost = in.loadoutCost;
         info.away = in.away;
         const bool wasReady = info.ready;
-        info.ready = in.ready && in.preparedRevision == missionSettings.preparationRevision &&
-            in.loadoutCost >= 0 && in.loadoutCost <= info.cBills;
+        info.ready = in.ready && room::DropCounts(info, missionSettings);
         if (info.ready != wasReady)
             NETLOG(1, "commander %ld %s", cid, info.ready ? "ready" : "not ready");
 		if ((in.team >= 0) && (in.team < MAX_TEAMS) && (in.team != info.team))
@@ -2363,18 +2363,6 @@ bool MultiPlayer::gameModsMatch (void) {
 	for (long i = 0; i < MAX_MC_PLAYERS; i++)
 		if (IsPresentPlayer(playerInfo[i])
 			&& (playerInfo[i].modsHash != gos_ModsGameHash()))
-			return(false);
-	return(true);
-}
-
-//---------------------------------------------------------------------------
-
-bool MultiPlayer::allPlayersReady (void) {
-
-	for (long i = 0; i < MAX_MC_PLAYERS; i++)
-		if (IsPresentPlayer(playerInfo[i])
-            && (!playerInfo[i].ready || playerInfo[i].away || playerInfo[i].preparedRevision != missionSettings.preparationRevision
-                || playerInfo[i].loadoutCost < 0 || playerInfo[i].loadoutCost > playerInfo[i].cBills))
 			return(false);
 	return(true);
 }

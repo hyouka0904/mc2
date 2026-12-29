@@ -172,6 +172,7 @@ set(SOURCES
     "code/missiongui.cpp"
     "code/missionguikeys.cpp"
     "code/matchstats.cpp"
+    "code/roomrules.cpp"
     "code/statsoverlay.cpp"
     "code/statsicons.cpp"
     "code/coopresults.cpp"

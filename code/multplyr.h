@@ -1738,7 +1738,6 @@ class MultiPlayer {
 
 		long updateServer (void);
 
-		bool allPlayersReady (void);
 		// every player's mods change the game like the host's (their game part, F9)
 		bool gameModsMatch (void);
 

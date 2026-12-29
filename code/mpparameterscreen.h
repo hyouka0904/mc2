@@ -13,6 +13,7 @@ MPParameterScreen.h			: Interface for the MPParameterScreen component.
 #include"logisticsscreen.h"
 #endif
 
+#include"roomrules.h"
 #include"asystem.h"
 #include"alistbox.h"
 #include"attributemeter.h"
@@ -184,13 +185,8 @@ private:
     aFont lobbyActionFont;
     aFont hoverLabelFont;
     ModeTutorial tutorial;     // M2 S6: new modes only
-    bool hasPreparation = false;
+    room::Preparation preparation;
     unsigned long roomSerial = 0;  // MultiPlayer::instanceSerial of the room above
-    uint32_t preparationRevision = 0;
-    int preparationBudget = 0;
-    int preparationFaction = -1;
-    int preparationTeam = -1;
-    bool preparedOk = false;     // the last preparation passed the room rules
     aAnimButton awayButton;
     aButton fogButton;		// M4 G9: fog of war on an original map (the original game's rooms only)
     aText fogLabel;
@@ -238,15 +234,13 @@ private:
     GUI_RECT modMechRect[12] = {};
     int modChosen = -1;
     GUI_RECT rerollRect = {};       // R3: reroll my shop
-    std::string preparationShop;    // R3: the shop the preparation was made with
     bool prepareLoadout();
-    bool preparationValid();
-    bool preparationCurrent();
     // Ready shows only while the player is in the room, back from a valid
     // preparation and not away.
     void setPresent(bool present);
     void toggleAway();
     bool canStartGame();
+    void changeSetting(long button);	// a click on one of the host's settings
 
 	
 

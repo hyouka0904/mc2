@@ -35,6 +35,7 @@ extern bool quitGame;
 #include"coop/gamerules.h"
 #include"coop/run_game.h"
 #include"multplyr_wire.h"
+#include"roomrules.h"
 #include"gos_language.h"
 #include <cstdlib>
 
@@ -320,8 +321,7 @@ void MPParameterScreen::begin()
         (returningFromPreparation || status == MAINMENU || status == UP || status == DOWN);
     if (!returning)
     {
-        hasPreparation = false;
-        preparedOk = false;
+        preparation.forget();
         MPlayer->initParametersScreen();
         if (auto* me = MPlayer->getPlayerInfo(MPlayer->commanderID))
             me->away = false;
@@ -590,14 +590,9 @@ static bool canReadyForMap()
 // the difference; otherwise the player prepares again.
 void MPParameterScreen::followBudget()
 {
-    const auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID);
-    if (!player || !hasPreparation || preparationBudget == player->cBills)
-        return;
-    const int spent = preparationBudget - LogisticsData::instance->getCBills();
-    if (spent < 0 || spent > player->cBills)
-        return;
-    LogisticsData::instance->addCBills(player->cBills - preparationBudget);
-    preparationBudget = player->cBills;
+    if (const auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID))
+        if (const int change = preparation.followBudget(*player, LogisticsData::instance->getCBills()))
+            LogisticsData::instance->addCBills(change);
 }
 
 bool MPParameterScreen::prepareLoadout()
@@ -607,8 +602,6 @@ bool MPParameterScreen::prepareLoadout()
         return false;
     followBudget();
 
-    const int faction = player->faction >= 0 && player->faction < 4 ? player->faction : 0;
-    const auto revision = MPlayer->missionSettings.preparationRevision;
     // R3: in a roguelike run every player has their own shop
     std::string runShop;
     const int mode = MPlayer->missionSettings.gameMode;
@@ -618,8 +611,7 @@ bool MPParameterScreen::prepareLoadout()
         MPlayer->runPlayerName(MPlayer->commanderID, name, sizeof(name));
         runShop = coop::RunPlayerShop(*run, MPlayer->missionSettings.map, name);
     }
-    if (!hasPreparation || preparationRevision != revision ||
-        preparationBudget != player->cBills || preparationFaction != faction || preparationShop != runShop)
+    if (!preparation.current(MPlayer->missionSettings, *player, runShop))
     {
         // M3 C3: a new-mode map may bring its own shop instead of the faction's
         char mapShop[64];
@@ -633,14 +625,10 @@ bool MPParameterScreen::prepareLoadout()
             coop::MapPurchaseFile(MPlayer->missionSettings.map, mapShop, sizeof(mapShop)))
             LogisticsData::instance->setPurchaseFile(mapShop);
         else
-            LogisticsData::instance->setPurchaseFile(pPurchaseFiles[MPlayer->missionSettings.allTech ? 4 : faction]);
+            LogisticsData::instance->setPurchaseFile(pPurchaseFiles[MPlayer->missionSettings.allTech ? 4 : room::Faction(*player)]);
         if (LogisticsData::instance->setCurrentMission(MPlayer->missionSettings.map) != NO_ERR)
             return false;
-        preparationRevision = revision;
-        preparationBudget = player->cBills;
-        preparationFaction = faction;
-        preparationShop = runShop;
-        hasPreparation = true;
+        preparation.make(MPlayer->missionSettings, *player, runShop);
     }
     MPlayer->localPreparationCurrent = true;	// the logistics screens come next
     cancelPreparation();
@@ -649,23 +637,13 @@ bool MPParameterScreen::prepareLoadout()
 
 void MPParameterScreen::cancelPreparation()
 {
-    auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID);
-    preparedOk = false;
-    if (!player->ready && !player->loadoutCost && !player->preparedRevision)
-        return;
-
-    player->ready = false;
-    player->loadoutCost = 0;
-    player->preparedRevision = 0;
-    MPlayer->sendPlayerUpdate(0, 5, MPlayer->commanderID);
+    if (preparation.cancel(*MPlayer->getPlayerInfo(MPlayer->commanderID)))
+        MPlayer->sendPlayerUpdate(0, 5, MPlayer->commanderID);
 }
 
 void MPParameterScreen::completePreparation()
 {
-    auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID);
     followBudget();
-    const int remaining = LogisticsData::instance->getCBills();
-    const int faction = player->faction >= 0 && player->faction < 4 ? player->faction : 0;
     // At least one mech in the drop with a pilot in it
     bool piloted = false;
     EList<LogisticsMech*, LogisticsMech*> force;
@@ -673,35 +651,9 @@ void MPParameterScreen::completePreparation()
     for (auto iter = force.Begin(); !iter.IsDone(); iter++)
         if ((*iter)->getPilot())
             piloted = true;
-    preparedOk = hasPreparation && piloted
-        && preparationRevision == MPlayer->missionSettings.preparationRevision
-        && preparationBudget == player->cBills && preparationFaction == faction
-        && remaining >= 0 && remaining <= preparationBudget
-        && LogisticsData::instance->getCurrentDropWeight() <= MPlayer->missionSettings.dropWeight;
-    preparationTeam = player->team;
-    player->ready = preparedOk && !player->away;
-    player->preparedRevision = preparationRevision;
-    player->loadoutCost = preparedOk ? preparationBudget - remaining : 0;
+    preparation.finish(MPlayer->missionSettings, *MPlayer->getPlayerInfo(MPlayer->commanderID), piloted,
+        LogisticsData::instance->getCBills(), LogisticsData::instance->getCurrentDropWeight());
     MPlayer->sendPlayerUpdate(0, 5, MPlayer->commanderID);
-}
-
-// The logistics data holds a preparation for the current map revision,
-// budget and faction (the teammate panel reports it, multplyr_coop.cpp).
-bool MPParameterScreen::preparationCurrent()
-{
-    const auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID);
-    const int faction = player->faction >= 0 && player->faction < 4 ? player->faction : 0;
-    return hasPreparation
-        && preparationRevision == MPlayer->missionSettings.preparationRevision
-        && preparationBudget == player->cBills && preparationFaction == faction;
-}
-
-bool MPParameterScreen::preparationValid()
-{
-    const auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID);
-    return preparedOk && preparationCurrent()
-        && player->preparedRevision == MPlayer->missionSettings.preparationRevision
-        && preparationTeam == player->team;
 }
 
 void MPParameterScreen::setPresent(bool present)
@@ -709,7 +661,7 @@ void MPParameterScreen::setPresent(bool present)
     auto* player = MPlayer->getPlayerInfo(MPlayer->commanderID);
     if (!player)
         return;
-    const bool ready = present && !player->away && preparationValid();
+    const bool ready = present && preparation.ready(MPlayer->missionSettings, *player);
     awayButton.setText(player->away ? IDS_MP_BACK : IDS_MP_AWAY);
     if (player->ready == ready)
         return;
@@ -729,27 +681,59 @@ void MPParameterScreen::toggleAway()
 
 bool MPParameterScreen::canStartGame()
 {
-    if (!MPlayer->isHost() || !MPlayer->allPlayersReady() || !MPlayer->gameModsMatch() ||
-        !MPlayer->missionSettings.map[0] || MPlayer->missionSettings.dropWeight < 30)
+    const MissionSettings& settings = MPlayer->missionSettings;
+    if (!MPlayer->isHost() || !room::AllReady(MPlayer->playerInfo, settings) || !MPlayer->gameModsMatch())
         return false;
+    if (coop::IsRogueMode(settings.gameMode) && coop::HostRun(settings.gameMode).choosing)
+        return false;	// M6: the host picks the run's next curse first
+    // M2 S5: the new modes may start alone and need no opposing team
+    return room::CanPlay(settings, MPlayer->playerInfo,
+        coop::NewModeRoom() ? coop::Coop().modes[settings.gameMode].minPlayers : 0);
+}
 
-    long count = 0;
-    const auto* players = MPlayer->getPlayers(count);
-    if (coop::NewModeRoom())
-    {
-        // M2 S5: the new modes may start alone and need no opposing team
-        const coop::GameMode mode = (coop::GameMode)MPlayer->missionSettings.gameMode;
-        if (coop::IsRogueMode(mode) && coop::HostRun(mode).choosing)
-            return false;	// M6: the host picks the run's next curse first
-        return count >= coop::Coop().modes[mode].minPlayers &&
-               count <= MPlayer->missionSettings.maxPlayers;
-    }
-    if (count < 2 || count > MPlayer->missionSettings.maxPlayers)
-        return false;
-    for (long i = 1; i < count; ++i)
-        if (players[i].team != players[0].team)
-            return true;
-    return false;
+// The host's on/off settings and their check boxes.
+static const struct RoomOption { int button; bool MissionSettings::*value; } kRoomOptions[] = {
+    { MP_AIRSTRIKES, &MissionSettings::airStrike },
+    { MP_SENSOR_PROBE, &MissionSettings::sensorProbe },
+    { MP_MINELAYER, &MissionSettings::mineLayer },
+    { MP_REPAIR, &MissionSettings::repairVehicle },
+    { MP_SCOUTS, &MissionSettings::scoutCopter },
+    { MP_RECOVERY, &MissionSettings::recoveryTeam },
+    { MP_GUARDTOWER, &MissionSettings::guardTower },
+    { MP_RESOURCE_BLDG, &MissionSettings::resourceBuilding },
+    { MP_UNLIMITED_AMMO, &MissionSettings::unlimitedAmmo },
+    { MP_VARIANTS, &MissionSettings::variants },	// (the box says "no variants")
+    { MP_ALLTECH, &MissionSettings::allTech },
+    { MP_RP_FORMMECHS, &MissionSettings::resourceForMechs },
+};
+
+// ...and the numbers: the + button (the - button follows it) and the box.
+static const struct RoomNumber { int plusButton; room::Number number; } kRoomNumbers[] = {
+    { MP_INCREMENT_DROPWEIGHT, room::DROP_WEIGHT },
+    { MP_INCREMENT_CBILLS, room::CBILLS },
+    { MP_INCREMENT_TIME, room::TIME_LIMIT },
+    { MP_INCREMENT_RP, room::RESOURCE_POINTS },
+};
+
+void MPParameterScreen::changeSetting(long button)
+{
+    MissionSettings& settings = MPlayer->missionSettings;
+    for (const RoomNumber& n : kRoomNumbers)
+        if (button == n.plusButton || button == n.plusButton + 1)
+        {
+            room::Step(settings, n.number, button == n.plusButton ? 1 : -1);
+            if (n.number == room::CBILLS)
+                MPlayer->redistributeRP();
+            resetCheckBoxes();
+            return;
+        }
+    for (const RoomOption& o : kRoomOptions)
+        if (button == o.button)
+        {
+            settings.*o.value = !(settings.*o.value);
+            resetCheckBoxes();
+            return;
+        }
 }
 
 int	MPParameterScreen::handleMessage( unsigned long message, unsigned long who)
@@ -892,133 +876,8 @@ int	MPParameterScreen::handleMessage( unsigned long message, unsigned long who)
 
 			break;
 
-		case MP_INCREMENT_DROPWEIGHT:
-			MPlayer->missionSettings.dropWeight +=10;
-			MPParameterScreen::resetCheckBoxes();
-			if ( MPlayer->missionSettings.dropWeight > 1200 )
-				MPlayer->missionSettings.dropWeight = 1200;			
-			break;
-		case MP_DECREMENT_DROPWEIGHT:
-			MPlayer->missionSettings.dropWeight -=10;
-			MPParameterScreen::resetCheckBoxes();
-			if ( MPlayer->missionSettings.dropWeight < 30 )
-				MPlayer->missionSettings.dropWeight = 30;			
-
-			break;		
-		case MP_INCREMENT_CBILLS:
-			MPlayer->missionSettings.defaultCBills +=5000;
-			if ( MPlayer->missionSettings.defaultCBills < 50000 )
-				MPlayer->missionSettings.defaultCBills = 50000;
-			MPlayer->redistributeRP();
-
-			MPParameterScreen::resetCheckBoxes();
-			
-			
-			break;
-		case MP_DECREMENT_CBILLS:
-			MPlayer->missionSettings.defaultCBills -=5000;
-			if ( MPlayer->missionSettings.defaultCBills < 50000 )
-				MPlayer->missionSettings.defaultCBills = 50000;
-			MPlayer->redistributeRP();
-
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_INCREMENT_TIME:
-			if ( MPlayer->missionSettings.timeLimit < 0 )
-			{
-				MPlayer->missionSettings.timeLimit = 0;
-			}
-			MPlayer->missionSettings.timeLimit += 60;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_DECREMENT_TIME:
-			if ( MPlayer->missionSettings.timeLimit <= 300 )
-				MPlayer->missionSettings.timeLimit = -1;
-			else
-				MPlayer->missionSettings.timeLimit -= 60;
-
-			MPParameterScreen::resetCheckBoxes();
-			break;
-
-		case MP_INCREMENT_RP:
-			if ( MPlayer->missionSettings.resourcePoints < 0 )
-				MPlayer->missionSettings.resourcePoints = 0;
-
-			MPlayer->missionSettings.resourcePoints += 1000;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_DECREMENT_RP:
-			MPlayer->missionSettings.resourcePoints -= 1000;
-			if ( MPlayer->missionSettings.resourcePoints < 0 )
-				MPlayer->missionSettings.resourcePoints = 0;
-
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-
-		case MP_AIRSTRIKES:
-			MPlayer->missionSettings.airStrike ^= 1;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_SENSOR_PROBE:
-			MPlayer->missionSettings.sensorProbe ^= 1;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_MINELAYER:
-			MPlayer->missionSettings.mineLayer ^= 1;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_REPAIR:
-			MPlayer->missionSettings.repairVehicle ^= 1;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_SCOUTS:
-			MPlayer->missionSettings.scoutCopter ^= 1;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_RECOVERY:
-			MPlayer->missionSettings.recoveryTeam ^= 1;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_GUARDTOWER:
-			MPlayer->missionSettings.guardTower ^= 1;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_RESOURCE_BLDG:
-			MPlayer->missionSettings.resourceBuilding ^= 1;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_UNLIMITED_AMMO:
-			MPlayer->missionSettings.unlimitedAmmo ^= 1;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_VARIANTS:
-			MPlayer->missionSettings.variants ^= 1;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-		case MP_ALLTECH:
-			MPlayer->missionSettings.allTech ^= 1;
-			MPParameterScreen::resetCheckBoxes();
-			
-			break;
-
-		case MP_RP_FORMMECHS:
-			MPlayer->missionSettings.resourceForMechs ^= 1;
-			MPParameterScreen::resetCheckBoxes();
-			
+		default:
+			changeSetting( who );
 			break;
 
 		}
@@ -1182,7 +1041,7 @@ void MPParameterScreen::update()
 	if ( MPlayer->commanderID < 0 )  // don't do anything until we've been initalized
 		return;
 	followBudget();
-	MPlayer->localPreparationCurrent = preparationCurrent();
+	MPlayer->localPreparationCurrent = preparation.current(MPlayer->missionSettings, *MPlayer->getPlayerInfo(MPlayer->commanderID));
 
 	if ( VERSION_STATUS_UNKNOWN == MPlayer->getVersionStatus() )
 	{
@@ -1502,24 +1361,8 @@ void MPParameterScreen::update()
 		else
 		{
 
-			// make sure King of the hill missions have a time limit
-			if ( MPlayer->missionSettings.timeLimit  < 60 &&
-				(MPlayer->missionSettings.missionType == MISSION_TYPE_KING_OF_THE_HILL
-				|| MPlayer->missionSettings.missionType == MISSION_TYPE_LAST_MAN_ON_THE_HILL 
-				|| MPlayer->missionSettings.missionType == MISSION_TYPE_TERRITORIES) )
-			{
-				MPlayer->missionSettings.timeLimit = 300;
-			}
-			if ( MPlayer->missionSettings.dropWeight < 30 )
-			{
-				MPlayer->missionSettings.dropWeight = 30;
-			}
-			if ( MPlayer->missionSettings.defaultCBills < 50000 )
-			{
-				MPlayer->missionSettings.defaultCBills = 50000;
+			if ( room::Fix( MPlayer->missionSettings ) )
 				MPlayer->redistributeRP();
-
-			}
 			for ( int i = MP_INCREMENT_DROPWEIGHT; i < MP_RP_FORMMECHS+1; i++ )
 			{
 				aButton* pButton = getButton( i );
@@ -1556,26 +1399,11 @@ void MPParameterScreen::update()
 			getButton( 101/*load map button*/ )->showGUIWindow( true );
 
 			//now check for specifics...
-			bool bDisable = MPlayer->missionSettings.timeLimit <= 0;
-			getButton( MP_DECREMENT_TIME )->disable( bDisable );
-			bDisable = MPlayer->missionSettings.timeLimit >= 3600.f;
-			getButton( MP_INCREMENT_TIME )->disable( bDisable );
-
-			bDisable = MPlayer->missionSettings.resourcePoints <= 0;
-			getButton( MP_DECREMENT_RP )->disable( bDisable );
-			bDisable = MPlayer->missionSettings.resourcePoints >= 99900.f;
-			getButton( MP_INCREMENT_RP )->disable( bDisable );
-
-			
-			bDisable = MPlayer->missionSettings.defaultCBills <= 50000;
-			getButton( MP_DECREMENT_CBILLS )->disable( bDisable );
-			bDisable = MPlayer->missionSettings.defaultCBills >= 999000.f;
-			getButton( MP_INCREMENT_CBILLS )->disable( bDisable );
-
-			bDisable = MPlayer->missionSettings.dropWeight <= 30;
-			getButton( MP_DECREMENT_DROPWEIGHT )->disable( bDisable );
-			bDisable = MPlayer->missionSettings.dropWeight >= 1200.f;
-			getButton( MP_INCREMENT_DROPWEIGHT )->disable( bDisable );
+			for ( const RoomNumber& n : kRoomNumbers )
+			{
+				getButton( n.plusButton )->disable( !room::CanStep( MPlayer->missionSettings, n.number, 1 ) );
+				getButton( n.plusButton + 1 )->disable( !room::CanStep( MPlayer->missionSettings, n.number, -1 ) );
+			}
 
 			getButton( MP_LOCKGAME )->showGUIWindow( true );
 			getButton( MP_BOOTPLAYER )->showGUIWindow( true );
@@ -1620,27 +1448,13 @@ void MPParameterScreen::update()
 				EString text;
 				edits[oldEditFocus].getEntry( text );
 				long val = atoi( text );
-				switch (oldEditFocus)
+				if ( oldEditFocus < 4 )	// the boxes stand in the order of the numbers
 				{
-					case 0:
-						MPlayer->missionSettings.dropWeight = val;
-						MPParameterScreen::resetCheckBoxes();
-						break;
-					case 1:
-						MPlayer->missionSettings.defaultCBills = val * 1000;
-						if (MPlayer->isHost())
-							MPlayer->redistributeRP();
-						MPParameterScreen::resetCheckBoxes();
-						
-						break;
-					case 2:
-						MPlayer->missionSettings.timeLimit = val * 60;
-						MPParameterScreen::resetCheckBoxes();
-						break;
-					case 3:
-						MPlayer->missionSettings.resourcePoints = val;
-						MPParameterScreen::resetCheckBoxes();
-						break;
+					const room::Number number = kRoomNumbers[oldEditFocus].number;
+					room::Enter( MPlayer->missionSettings, number, val );
+					if ( number == room::CBILLS && MPlayer->isHost() )
+						MPlayer->redistributeRP();
+					resetCheckBoxes();
 				}
 			}
 		}
@@ -1703,44 +1517,9 @@ void MPParameterScreen::update()
 			}
 
 
-			bool bPress = MPlayer->missionSettings.airStrike;
-			getButton( MP_AIRSTRIKES )->press( bPress );
-
-			bPress = MPlayer->missionSettings.sensorProbe;
-			getButton( MP_SENSOR_PROBE )->press( bPress );
-
-			bPress = MPlayer->missionSettings.mineLayer;
-			getButton( MP_MINELAYER )->press( bPress );
-
-			bPress = MPlayer->missionSettings.repairVehicle;
-			getButton( MP_REPAIR )->press( bPress );
-
-			bPress = MPlayer->missionSettings.scoutCopter;
-			getButton( MP_SCOUTS )->press( bPress );
-
-			bPress = MPlayer->missionSettings.recoveryTeam;
-			getButton( MP_RECOVERY )->press( bPress );
-
-			bPress = MPlayer->missionSettings.guardTower;
-			getButton( MP_GUARDTOWER )->press( bPress );
-
-			bPress = MPlayer->missionSettings.resourceBuilding;
-			getButton( MP_RESOURCE_BLDG )->press( bPress );
-
-			bPress = MPlayer->missionSettings.unlimitedAmmo;
-			getButton( MP_UNLIMITED_AMMO )->press( bPress );
-
-			bPress = !MPlayer->missionSettings.variants;
-			getButton( MP_VARIANTS )->press( bPress );
-
-			bPress = MPlayer->missionSettings.allTech;
-			getButton( MP_ALLTECH )->press( bPress );
-
-			bPress = MPlayer->missionSettings.resourceForMechs;
-			getButton( MP_RP_FORMMECHS )->press( bPress );
-
-			bPress = MPlayer->missionSettings.locked;
-			getButton( MP_LOCKGAME )->press( bPress );
+			for ( const RoomOption& o : kRoomOptions )
+				getButton( o.button )->press( MPlayer->missionSettings.*o.value != (o.button == MP_VARIANTS) );
+			getButton( MP_LOCKGAME )->press( MPlayer->missionSettings.locked );
 
 			fogButton.press( MPlayer->missionSettings.fogOfWar );
 

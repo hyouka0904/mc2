@@ -32,6 +32,7 @@ ctest --test-dir build --output-on-failure -j 4
 | `unit_update` | Update check, see [Update check](updates-saves.md#update-check) |
 | `unit_savelayout` | Sizes of the structures the quick save stores, see [Save game compatibility](updates-saves.md#save-game-compatibility) |
 | `unit_netlayout` | Sizes of the LAN messages and wire structures match the protocol stamp |
+| `unit_roomrules` | The LAN room's rules: limits of the host's numbers, when a prepared drop counts, when the game may start |
 | `unit_foggrid` | Fog of war grid (M4 G9): sensor discs, row packing for `MCMSG_FOG`, explored permille |
 | `unit_versus` | Versus capture rules (M7): capture, contest, drain, victory bars and the winner, `[Capture]` of `data/coop/pvp.fit` |
 | `translations` | Every language pack `localization/<code>/`: `language.ini` names the folder's code; in `strings.txt` every name exists and has English text, no duplicates, same printf placeholders, and a text that names a file (a font such as `AgencyFB11.d3f`) stays an ASCII file name (`scripts/check_translations.py`) |
