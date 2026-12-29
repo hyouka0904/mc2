@@ -99,6 +99,8 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `group_speed_alone` | 同樣的跑步命令只選 Werewolf：沒有上限，比 `group_speed` 裡跑得快 |
 | `gamepad` | 只用手把（輸入腳本 `pad`、`padaxis`）：從主選單進入戰役第一關、選取部隊（RB）、移動、護衛（十字鍵上）、強制開火（十字鍵左）、捲動與縮放、暫停再繼續（Back）、開選單（Start）並中止任務；被追蹤的單位要移動並收到護衛和攻擊地點命令 |
 | `gamepad_options` | 選項 > 快捷鍵：關掉手把、游標速度調高一級，Accept；`options.cfg` 要存著 `UseGamepad = FALSE`、`GamepadCursorSpeed = 150` |
+| `options_default` | 選項：Default 按鈕還原改過的快捷鍵（快捷鍵頁），以及無限彈藥和難度（遊戲頁）；之後再選的 Veteran 要存進 `options.cfg` |
+| `mp_direct_ip_nobody` | 網際網路（直接 TCP/IP）連到沒有人的位址：找 20 秒後放棄並跳出對話框。接著 `mc2 -genmap` 要寫出地圖檔，並拒絕錯誤的種子 |
 | `hotkey_change` | 選項 > 快捷鍵：把 Control + Y 設給一個指令，再設給第二個（會詢問，按「是」後第一個回到預設），第三個設成 Y；`options.cfg` 要存著這三個鍵 |
 | `support_repair` | mc2_01：用除錯鍵 Alt+6 打傷游標下的一台己方機甲，支援面板叫維修車飛進場（log `[support] vehicle 182 called`／`arrived`），選取維修車後對那台機甲下修理命令（`[track]` 出現 `TACTICAL_ORDER_REFIT`） |
 | `support_recovery` | mc2_01：用 Alt+0 讓一台己方機甲失去行動能力，回收小隊的 Karnov 把它吊回來，由新駕駛員接手（log `[support] vehicle 147 called`、`[support] mech recovered`） |

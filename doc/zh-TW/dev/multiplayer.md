@@ -39,8 +39,8 @@
 - `scripts/run_net_test.py game --scenario abort`：開戰後房主從暫停選單結束任務（Abort → Yes），兩邊看到結算畫面後回到房間，客端不能再載入一次任務。
 - `scripts/run_net_test.py game --scenario reconnect`：在 `coop01` 上，房主衝鋒，開戰二十多秒後直接結束客端的遊戲，再用同一個使用者資料夾重開。主選單要問是否回去，載入任務、收到快照（兩邊都印 `back in command`），之後名單、被摧毀單位、位置和裝甲總和（狀態檔第 10 欄）都要和主機一致。
 - `scripts/run_net_test.py game --scenario kick`：同 battle，房主按 Esc、踢出玩家、移出（F15）。主機印 `[net] booted commander 1 from the mission`，之後照常進行、單位名單不變；客端顯示被踢對話框，不提供重連，也沒有 `rejoin.cfg`。
-- `scripts/run_net_test.py game --scenario chat`：在房間裡，客端把底色改成藍色（設定頁的預覽機甲要跟著變），對全體說一句、對主機密語一句；主機密語回覆、對全體說一句後離開房間。兩邊都要依序看到四則訊息（log 只記長度，不記內容），客端要跳出與房主斷線的對話框。
-- `scripts/run_net_test.py game --scenario support`：在 `coop01` 上兩人同隊。客端呼叫布雷車並沿路布雷，每顆雷都要傳到客端；主機的機甲倒下（除錯鍵）後，客端的回收隊要在兩邊都把它收編，並且能接受客端的移動命令。
+- `scripts/run_net_test.py game --scenario chat`：客端用位址加入（網際網路，直接 TCP/IP；位址要記住）；在房間裡把底色改成藍色（設定頁的預覽機甲要跟著變），對全體說一句、對主機密語一句；主機密語回覆、對全體說一句後離開房間。兩邊都要依序看到四則訊息（log 只記長度，不記內容），客端要跳出與房主斷線的對話框。
+- `scripts/run_net_test.py game --scenario support`：在 `coop01` 上兩人同隊。客端呼叫布雷車並沿路布雷，每顆雷都要傳到客端；主機的機甲倒下（除錯鍵）後，客端的回收隊要在兩邊都把它收編，並且能接受客端的移動命令和固守位置。
 - `scripts/run_net_test.py game --scenario hostlost`：開戰後直接結束房主的遊戲；客端要自己離開任務，回到主選單並提供重新連線（F14；房間和整備畫面仍跳出「與房主的連線已中斷」）。
 - `scripts/run_net_test.py game --scenario solo`：房主用 coop 模式開房（`MC2_GAME_MODE=coop`，新模式還沒有選單入口），一個人開始，任務不能自己結束，最後從暫停選單中止。開始前先看房間教學（按「是」，Enter 翻完 6 張），任務中要看到 3 張任務教學卡（`code/missiontutorial.h`）：一張時間到換下一張、一張按住 Tab 看數據後換、一張按 K 呼叫補給後換。原版房間只有一人時不能開始。新模式設定在 `data/coop/`（`code/coop/coopconfig.h`），原版不讀這裡。
 - `scripts/run_net_test.py game --scenario effects`：同 solo，但 `MC2_COOP_TEST_BURN=1` 在開局 20 秒後讓主機的單位著火（持續傷害狀態效果，`code/coop/modifiers.h`），單位要燒毀，任務自己以無人獲勝結束。

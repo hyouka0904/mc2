@@ -101,7 +101,7 @@ different speeds (an Atlas and a faster Bushwacker), selects both and orders
 a run (F11). The host must cap the Bushwacker at the Atlas's speed, send the
 cap to the client, and both mechs must move at the same speed on both
 machines ([track] lines, MC2_TRACK_UNITS).
---scenario chat: in the room the client takes another base color, says
+--scenario chat: the client joins by address; in the room it takes another base color, says
 something to all and whispers to the host; the host whispers back, says
 something to all and leaves the room.
 --scenario support: on coop01, both on one team, the client's minelayer lays
@@ -776,6 +776,7 @@ def check_kick(host_dir, client_dir, host_status, client_status):
 
 # Room: the chat line's recipient box (code/chatwindow.cpp audienceRect), and
 # in its open list the row above it: the last player
+INTERNET_ID, JOIN_ADDRESS_ID = 1000013, 1000300   # Direct TCP/IP: its panel, Join Game
 CHAT_TO = (520, 591)
 CHAT_TO_PLAYER = (520, 574)
 CHAT_TO_ALL = (520, 557)
@@ -815,6 +816,9 @@ def check_chat(host_dir, client_dir, host_status, client_status):
         problems.append("the client's color: asked for and given %s, 'Mech in Player prefs shown in %s" % (colors, shown))
     if "mp: host lost dialog" not in logs["client"]:
         problems.append("client: no dialog when the host left")
+    cfg = os.path.join(client_dir, "User Data", "MechCommander2", "options.cfg")
+    if '"127.0.0.1"' not in open(cfg, errors="replace").read():
+        problems.append("client: the address joined was not remembered")
     return problems
 
 
@@ -838,6 +842,9 @@ def check_support(host_dir, client_dir):
             problems.append("%s: the host's 'Mech did not change to commander 1" % name)
         elif math.dist([int(v) for v in track[0][:2]], [int(v) for v in track[-1][:2]]) < 100:
             problems.append("%s: the recovered 'Mech did not take the client's order" % name)
+        ranges = re.findall(r"\[track\] \d+ %d .* range (-?\d+)" % HOST_UNIT, logs[name])
+        if not ranges or ranges[0] == ranges[-1]:
+            problems.append("%s: Hold position (H) changed nothing (attack range %s)" % (name, ranges[-1:]))
     print("  support: %d mines laid, %d on the client" % (len(laid), len(got)))
     return problems
 
@@ -1584,7 +1591,10 @@ def main():
                                        captures="3500,3600,3900,4600,5000")
         elif args.scenario == "chat":
             # a new base color (blue), a message to all, a whisper to the host
-            script = (join_room_script() + button(1700, ROOM_PREFS_ID) + click(1800, 418, 315) +
+            # the room is joined by its address (Internet, Direct TCP/IP)
+            script = (button(600, MAIN_MENU_IDS["multiplayer"]) + button(800, INTERNET_ID) + click(900, 590, 351) +
+                      ["%d key %s" % (920 + 5 * i, k) for i, k in enumerate("127.0.0.1")] +
+                      button(1000, JOIN_ADDRESS_ID) + button(1700, ROOM_PREFS_ID) + click(1800, 418, 315) +
                       click(1900, 730, 566) + say(2100, "HELLO") + whisper(2200, "PSST") +
                       wait(2400, "mp: host lost dialog") + ["2500 quit"])
             client, client_dir = start("client", script, 12000, game_dir, out, args.renderer, display, {},
@@ -1672,7 +1682,7 @@ def main():
                     (1590, "button %d" % SUPPORT_TAB_ID), (1610, "button %d" % RECOVERY_ID),
                     (1630, "point unit %d" % HOST_UNIT), (1645, "click left"), (1670, "move 300 200"),
                     (2160, "point unit %d" % HOST_UNIT), (2175, "click left"),
-                    (2200, "move 300 200"), (2215, "click left")))
+                    (2200, "move 300 200"), (2215, "click left"), (2300, "key H")))
             else:
                 script += play_mission(3500, args.scenario)
             env = {"ammo": {"MC2_COOP_TEST_CALL_SUPPLY": str(TEST_CALL_S)},

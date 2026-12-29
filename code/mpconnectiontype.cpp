@@ -762,6 +762,7 @@ void aTcpipPanel::update()
 				{
 					retVal = MPLAYER_ERR_NO_CONNECTION;
 					connectingTime = 0.f;
+					fprintf( stderr, "mp: direct address: no game found\n" );
 				}
 			}
 

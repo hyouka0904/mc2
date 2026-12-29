@@ -225,6 +225,47 @@ FLOWS["hotkey_change"] = {
     "frames": 1500,
     "expect_cfg": {"Key1": "77", "Key2": str(0x10000000 | 89), "Key10": "89"},   # M, Control + Y, Y
 }
+# The Default button on the Hotkeys tab and on the Gameplay tab takes back
+# what was changed there; a change made after it stays
+OPTIONS_DEFAULT_ID = 309
+FLOWS["options_default"] = {
+    "args": [],
+    "script": menu(600, "options") + click(700, 510, 144) + click(760, 300, 220) + key(790, "Y", ["Left Ctrl"]) +
+              button(850, OPTIONS_DEFAULT_ID) + click(950, 390, 144) +
+              click(1000, 354, 176) + click(1050, 115, 257) +          # unlimited ammo off, Elite
+              button(1100, OPTIONS_DEFAULT_ID) + click(1200, 115, 237) +   # Veteran
+              button(1250, OPTIONS_ACCEPT_ID),
+    "frames": 1450,
+    "expect_cfg": {"Key1": "77", "UnlimitedAmmo": "TRUE", "Difficulty": "2"},
+}
+
+
+def genmap_command(exe, game_dir, env):
+    """mc2 -genmap writes a map's files, and refuses bad arguments."""
+    out_dir = env["MC2_REPORT_DIR"]
+    env = dict(env, MC2_USER_DIR=os.path.join(out_dir, "genmap_user"))
+    good, bad = [subprocess.run([exe, "-genmap", seed, "20", "assault", out_dir], cwd=game_dir, env=env,
+                                capture_output=True, text=True, timeout=60) for seed in ("7", "x")]
+    files = sorted(f for _, _, names in os.walk(out_dir) for f in names if f.startswith("gen1_a00000007_20."))
+    want = ["gen1_a00000007_20." + e for e in ("burnin.tga", "fit", "pak", "pass", "preview.tga")]
+    problems = [] if good.returncode == 0 and files == want else ["mc2 -genmap: exit %d, files %s" % (good.returncode, files)]
+    if bad.returncode != 2 or "usage: mc2 -genmap" not in bad.stderr:
+        problems.append("mc2 -genmap with a bad seed: exit %d" % bad.returncode)
+    return problems
+
+
+# Internet (Direct TCP/IP) with nobody at the address: the search gives up
+# after 20 seconds with a dialog, and the next address can be typed. Then
+# `mc2 -genmap` makes a map from the command line.
+FLOWS["mp_direct_ip_nobody"] = {
+    "args": [],
+    "env": {"MC2_NET_TEST_PORT": "0", "MC2_REPORT_DIR": "work"},
+    "script": menu(600, "multiplayer") + button(800, 1000013) + click(900, 590, 351) +
+              ["%d key %s" % (920 + 5 * i, k) for i, k in enumerate("127.0.0.1")] +
+              button(1000, 1000300) + wait(1020, "mp: direct address: no game found") + click(1080, 498, 398),
+    "frames": 1300,
+    "after": genmap_command,
+}
 # Options > Graphics > Make a bug report (T1): a zip with the run's log,
 # the settings and the system, named in the button. Then `mc2 -report`
 # makes another from the command line, with both runs' logs.
