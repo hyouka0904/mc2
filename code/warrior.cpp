@@ -4512,6 +4512,8 @@ long MechWarrior::mainDecisionTree (void) {
 
 long MechWarrior::setTargetPriority (long index, long type, long param1, long param2, long param3) {
 
+	if ((index < 0) || (index >= MAX_TARGET_PRIORITIES))
+		return(-1);
 	targetPriorityList.list[index].type = type;
 	targetPriorityList.list[index].params[0] = param1;
 	targetPriorityList.list[index].params[1] = param2;

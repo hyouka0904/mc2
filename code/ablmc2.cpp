@@ -1930,6 +1930,8 @@ void execDamageObject (void) {
 	long hitLocation = ABLi_popInteger();
 	(void)(ABLi_popReal());
 	float entryAngle = ABLi_peekReal();
+	if (weaponMasterId >= MasterComponent::numComponents)
+		weaponMasterId = -1;
 
 	GameObjectPtr attacker = getObject(attackerId);
 
@@ -5826,6 +5828,8 @@ void execRequestTarget (void) {
 		else
 			ABLi_pushInteger(0);
 	}
+	else
+		ABLi_pushInteger(0);
 }
 
 //*****************************************************************************

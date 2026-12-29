@@ -3210,9 +3210,7 @@ void Mission::destroy (bool initLogistics)
 //----------------------------------------------------------------------------------
 long Mission::setObjectiveStatus (long objectiveNum, ObjectiveStatus status)
 {
-	gosASSERT((objectiveNum >= 0) || objectiveNum < (long)numObjectives);
-	
-	if (objectives)
+	if (objectives && (objectiveNum >= 0) && (objectiveNum < (long)numObjectives))
 		objectives[objectiveNum].status = status;
 	
 	return(NO_ERR);
@@ -3276,9 +3274,7 @@ ObjectiveStatus Mission::checkObjectiveStatus (long objectiveNum)
 //----------------------------------------------------------------------------------
 void Mission::setObjectivePos (long objectiveNum, float realX, float realY, float realZ)
 {
-	gosASSERT((objectiveNum >= 0) || objectiveNum < (long)numObjectives);
-		
-	if (objectives)
+	if (objectives && (objectiveNum >= 0) && (objectiveNum < (long)numObjectives))
 	{
 		objectives[objectiveNum].position.x = realX;
 		objectives[objectiveNum].position.y = realY;

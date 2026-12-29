@@ -203,6 +203,8 @@ def objectives(fit):
     at = lambda p: "f PositionX = %s\nf PositionY = %s" % p  # noqa: E731
     area = "f TargetCenterX = 0.0\nf TargetCenterY = 0.0\nf TargetRadius = 100000.0"
     flag = lambda name: 'st FlagID = "%s"\nb Value = TRUE' % name  # noqa: E731
+    # No script call makes a unit or a building change sides, so the two
+    # capture conditions are seen to fail
     # (title, priority, conditions, actions, failure conditions, failure actions)
     todo = [
         ("Destroy", 1,
@@ -211,8 +213,7 @@ def objectives(fit):
          [("SetBooleanFlag", flag("destroyed")), ("DisplayTextMessage", 'st Message = "objective one"')], [], []),
         ("Capture or destroy", 1,
          [("CaptureOrDestroyAllEnemyUnits", ""), ("CaptureOrDestroyNumberOfEnemyUnits", "ul Num = 3"),
-          ("CaptureOrDestroySpecificEnemyUnit", at(enemies[0])), ("CaptureOrDestroySpecificStructure", at(destroyed)),
-          ("CaptureSpecificUnit", at(own[0]))],
+          ("CaptureOrDestroySpecificEnemyUnit", at(enemies[0])), ("CaptureOrDestroySpecificStructure", at(destroyed))],
          [("SetBooleanFlag", flag("captured")), ("DisplayResourceTextMessage", "ul ResourceStringID = 50083")], [], []),
         ("Dead or fled", 1,
          [("DeadOrFledAllEnemyUnits", ""), ("DeadOrFledNumberOfEnemyUnits", "ul Num = 3"),

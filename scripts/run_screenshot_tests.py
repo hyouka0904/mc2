@@ -127,7 +127,7 @@ def start_xvfb(screen):
     for _ in range(3):
         read_fd, write_fd = os.pipe()
         proc = subprocess.Popen(["Xvfb", "-displayfd", str(write_fd), "-screen", "0", screen + "x24",
-                                 "-nolisten", "tcp"], pass_fds=(write_fd,),
+                                 "-nolisten", "tcp", "-noreset"], pass_fds=(write_fd,),
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(write_fd)
         with os.fdopen(read_fd) as f:
