@@ -166,6 +166,7 @@ void PilotReviewScreen::init(FitIniFile* file)
 
 
 			DeadPilotListItem* pItem = new DeadPilotListItem( pPilots[i] );
+			fprintf( stderr, "[pilots] killed in action: %s\n", (const char*)pPilots[i]->getFileName() );
 			if ( !bFirst )
 			{
 				pItem->begin();

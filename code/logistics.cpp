@@ -323,7 +323,11 @@ long Logistics::update (void)
 
 	//Don't keep setting the mouse cursor to logistics cursor during mission!!
 	if (!mission->isActive())
+	{
 		userInput->setMouseCursor( mState_LOGISTICS );
+		if ( LogisticsData::instance )
+			LogisticsData::instance->logForces();
+	}
 	//Stop doing this every frame.  ONLY turn it on when we need to!!
 
 	if ( logisticsState == log_RESULTS )

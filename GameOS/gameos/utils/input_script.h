@@ -30,6 +30,9 @@
 //                                 GUI id is shown, then point at its middle
 //                                 and click it (press 10 frames later,
 //                                 release 2 after that)
+//   <frame> point unit <number>   hold the script until that unit ([track]
+//   <frame> point enemy           number) or an enemy unit is in view, then
+//                                 point at it (no click)
 //   <frame> quit                  end the run after this frame, as
 //                                 -exit-after does (tests: right after a
 //                                 wait, so a run takes no longer than it must)
@@ -54,7 +57,8 @@ struct Event {
     Type type = Type::Move;
     int x = 0, y = 0;   // Move
     int button = 0;     // 0 left, 1 middle, 2 right; gamepad::Button / Axis for pads;
-                        // the GUI id for PointAtButton; for Wait its number
+                        // the GUI id for PointAtButton (or a unit id,
+                        // gos_script.h); for Wait its number
                         // among the script's waits (from 0)
     float value = 0;    // PadAxis
     std::string key;    // KeyDown / KeyUp; the text for Text and Wait

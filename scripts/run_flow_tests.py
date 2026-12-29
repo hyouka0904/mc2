@@ -125,8 +125,8 @@ def combo(frame, key):
     return lines
 
 
-def click(frame, x, y):
-    return ["%d move %d %d" % (frame - 10, x, y), "%d click left" % frame]
+def click(frame, x, y, button="left"):
+    return ["%d move %d %d" % (frame - 10, x, y), "%d click %s" % (frame, button)]
 
 
 def button(frame, button_id):
@@ -575,10 +575,10 @@ def key(frame, name, mods=()):
     return lines + ["%d keyup %s" % (frame + 8, m) for m in reversed(mods)]
 
 
-def held_click(frame, name, x, y):
+def held_click(frame, name, x, y, button="left"):
     """Click at x, y with <name> held (the order modifiers G, J, Space...)."""
     return (["%d move %d %d" % (frame - 10, x, y), "%d keydown %s" % (frame - 4, name),
-             "%d click left" % frame, "%d keyup %s" % (frame + 6, name)])
+             "%d click %s" % (frame, button), "%d keyup %s" % (frame + 6, name)])
 
 
 def orders_seen(*codes):
@@ -591,6 +591,65 @@ def orders_seen(*codes):
                 seen.add(int(f[7]))
         return ["no player unit had order %d" % c for c in codes if c not in seen]
     return check
+
+
+def point_click(frame, what, button="left"):
+    """Click a unit wherever it stands: <what> is "unit <number>" ([track]
+    line) or "enemy". The script waits until it is in view."""
+    return ["%d point %s" % (frame, what), "%d click %s" % (frame + 10, button)]
+
+
+def drag(frame, x0, y0, x1, y1):
+    """Drag from x0, y0 to x1, y1. The first moves are small: a drag starts
+    after a few pixels, and the mouse must still be over the dragged thing."""
+    path = [(x0 - d, y0) for d in (5, 15, 20)]
+    path += [(x0 + (x1 - x0) * i // 5, y0 + (y1 - y0) * i // 5) for i in range(1, 6)]
+    return (["%d move %d %d" % (frame, x0, y0), "%d down left" % (frame + 10)] +
+            ["%d move %d %d" % (frame + 12 + 3 * i, x, y) for i, (x, y) in enumerate(path)] +
+            ["%d up left" % (frame + 42)])
+
+
+def tracks(text):
+    """{unit number: [{"time", "team", "x", "y", "order", "aim", ...}]} of the
+    [track] lines (MC2_TRACK_UNITS)."""
+    units = {}
+    for line in text.splitlines():
+        f = line.split()
+        if len(f) >= 28 and f[0] == "[track]":
+            row = {"time": float(f[1]), "team": int(f[3]), "x": float(f[4]), "y": float(f[5])}
+            row.update((f[i], float(f[i + 1])) for i in (6, 14, 16, 18, 20, 22, 24, 26))
+            units.setdefault(int(f[2]), []).append(row)
+    return units
+
+
+def ordered(unit, code):
+    """[track] lines: the unit had the tactical order code."""
+    def check(text):
+        got = sorted({int(r["order"]) for r in tracks(text).get(unit, [])})
+        return [] if code in got else ["unit %d never had order %d, only %s" % (unit, code, got)]
+    return check
+
+
+def armor_drops(unit, least):
+    """[track] lines: the unit lost at least that much armor (or is gone)."""
+    def check(text):
+        rows = tracks(text)
+        armor = [r["armor"] for r in rows.get(unit, [])]
+        if not armor:
+            return ["unit %d is not in the mission" % unit]
+        gone = rows[unit][-1]["time"] < max(r[-1]["time"] for r in rows.values())
+        lost = armor[0] - min(armor)
+        return [] if gone or lost >= least else ["unit %d lost %.0f armor (expected %d)" % (unit, lost, least)]
+    return check
+
+
+def all_of(*checks):
+    return lambda text: [p for check in checks for p in check(text)]
+
+
+# The mouse as new players have it: left button selects, right button orders
+# (the test user folder has the original's other scheme)
+RIGHT_BUTTON = {"useLeftRightMouseProfile": "TRUE"}
 
 
 # In a mission with the lance selected: the player hotkeys of the F1 list
@@ -738,6 +797,176 @@ FLOWS["support_units"] = {
     "frames": 2800,
     "expect": ["[support] vehicle %d %s" % (v, what) for v in (415, 393, 120) for what in ("called", "arrived")] +
               ["[artillery] large strike called\n", "[artillery] strike hit"],
+}
+
+# The minelayer lays mines on its way (V: it moves to the click laying mines);
+# a 'Mech sent across them sets one off and is damaged
+FLOWS["minelayer"] = {
+    "args": ["-mission", "mc2_01"],
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200"] + click(600, 78, 405) + click(660, 64, 510) + click(700, 250, 330) +
+              wait(720, "[support] vehicle 120 arrived") +
+              click(1160, 250, 330) + key(1200, "V") + click(1230, 200, 150) +
+              point_click(1500, "unit 1") + click(1560, 180, 260),
+    "frames": 2300,
+    "expect": ["[mine] laid at cell ", "[mine] unit of team 0 set one off"],
+    "check": armor_drops(1, 5),
+}
+
+# The artillery piece shells a point: V and a click. The target is the
+# player's own 'Mech, sent there first (no enemy comes this close)
+FLOWS["fixed_artillery"] = {
+    "args": ["-mission", "mc2_01"],
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200"] + click(600, 78, 405) + click(660, 64, 458) + click(700, 120, 360) +
+              point_click(730, "unit 0") + held_click(780, "Space", 560, 60) +
+              wait(800, "[support] vehicle 415 arrived") +
+              point_click(1200, "unit 157") + key(1230, "V") +
+              ["1260 point unit 0", "1270 move 540 80", "1280 click left"],
+    "frames": 2600,
+    "check": all_of(ordered(157, 17), armor_drops(0, 40)),   # TACTICAL_ORDER_ATTACK_POINT
+}
+
+# With the default mouse buttons: select with left, move with right, jump
+# (J), eject one pilot (End over the 'Mech), call both strikes by key
+FLOWS["right_button_orders"] = {
+    "args": ["-mission", "mc2_01"],
+    "prefs": RIGHT_BUTTON,
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200"] + point_click(600, "unit 0") +
+              held_click(660, "J", 400, 200, "right") + click(900, 330, 280, "right") +
+              ["1100 point unit 1", "1102 keydown End", "1114 click right", "1120 keyup End"] +
+              held_click(1200, "Keypad *", 300, 200, "right") + held_click(1300, "Keypad /", 200, 150, "right") +
+              click(1400, 60, 470, "right"),
+    "frames": 1700,
+    "check": all_of(ordered(0, 4), ordered(0, 2), ordered(1, 15)),   # _JUMPTO_POINT, _MOVETO_POINT, _EJECT
+    "expect": ["[artillery] large strike called\n", "[artillery] strike hit", "[artillery] sensor strike called"],
+}
+
+# Ctrl+F2..F5 save camera views, F2/F3 go back to them; arrows with and
+# without Shift
+FLOWS["camera_keys"] = {
+    "args": ["-mission", "mc2_01"],
+    "script": ["1 move 300 200"] +
+              key(620, "F3", ["Left Ctrl"]) + key(640, "F2", ["Left Ctrl"]) +
+              key(660, "F4", ["Left Ctrl"]) + key(680, "F5", ["Left Ctrl"]) +
+              ["700 keydown Down", "720 keyup Down", "730 keydown Right", "750 keyup Right",
+               "760 keydown Left Shift", "762 keydown Right", "790 keyup Right",
+               "800 keydown Down", "830 keyup Down", "832 keyup Left Shift"] +
+              key(900, "F3") + key(1000, "F2"),
+    "frames": 1200,
+}
+
+
+def called_shots_check(text):
+    """The lance aimed at the head (0), an arm (4) and a leg (6), at medium
+    (1) and short (0) range, saving ammo (type 3) and without pursuit."""
+    rows = [r for unit in tracks(text).values() for r in unit if r["team"] == 0 and r["order"] == 16]
+    problems = []
+    for name, values in (("aim", (0, 4, 6)), ("range", (0, 1)), ("type", (1, 3)), ("pursue", (0, 1))):
+        got = sorted({int(r[name]) for r in rows})
+        problems += ["no attack order with %s %d, only %s" % (name, v, got) for v in values if v not in got]
+    return problems
+
+
+# Enemies attack the lance: the attack keys, each with a click on an enemy
+FLOWS["called_shots"] = {
+    "args": ["-mission", "mc2_17"],
+    "prefs": RIGHT_BUTTON,
+    "env": {"MC2_TRACK_UNITS": "0.2"},
+    "script": ["1 move 300 200", "100 key Escape"] + key(400, "E") +
+              sum((["%d point enemy" % f, "%d keydown %s" % (f + 10, k), "%d point enemy" % (f + 22),
+                    "%d click right" % (f + 24), "%d keyup %s" % (f + 30, k)]
+                   for f, k in ((700, "Keypad 5"), (760, "Keypad 8"), (820, "Keypad 2"),
+                                (880, "M"), (940, "S"), (1000, "A"), (1060, "C"))), []),
+    "frames": 1300,
+    "check": called_shots_check,
+}
+
+# The lance captures a building (a primary objective of mc2_02)
+FLOWS["capture_building"] = {
+    "args": ["-mission", "mc2_02"],
+    "prefs": RIGHT_BUTTON,
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200"] + key(300, "E") + click(360, 620, 30, "right"),
+    "frames": 1300,
+    "check": orders_seen(21),   # TACTICAL_ORDER_CAPTURE
+}
+
+
+def repaired(text):
+    """Unit 0, damaged to 121 armor of 139, got the repair order and is whole again."""
+    rows = tracks(text).get(0, [])
+    after = [r["armor"] for r in rows if r["time"] > max([q["time"] for q in rows if q["order"] == 23] or [1e9])]
+    low = min([r["armor"] for r in rows] or [0])
+    return [] if after and after[-1] > low else ["not repaired: lowest armor %.0f, after the bay %s" % (low, after[-1:])]
+
+
+# A damaged 'Mech captures a repair bay, then is sent into it
+FLOWS["repair_bay"] = {
+    "args": ["-mission", "mc2_06"],
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200", "300 point unit 0"] + key(312, "6", ["Left Alt"]) + key(330, "6", ["Left Alt"]) +
+              ["360 click left"] + click(400, 71, 574) + click(460, 470, 290) + click(2600, 470, 290),
+    "frames": 3800,
+    "check": all_of(ordered(0, 21), ordered(0, 23), repaired),   # _CAPTURE, _GETFIXED
+}
+
+
+def logistics_steps(*want):
+    """The [logistics] lines (stored, deployed, with a pilot) in order."""
+    def check(text):
+        got = [tuple(int(n) for n in m) for m in
+               re.findall(r"'mechs: (\d+) stored, (\d+) deployed, (\d+) with a pilot", text)]
+        return [] if got == list(want) else ["'Mechs stored, deployed, piloted: %s (expected %s)" % (got, list(want))]
+    return check
+
+
+# Buying, selling, deploying and giving pilots, each by dragging and by the
+# buttons, and each taken back
+FLOWS["trade_and_drag"] = {
+    "args": [],
+    "seed_from": "campaign",
+    "script": menu(600, "solo") + click(710, 720, 560) + button(1010, NEXT_ID) + button(1200, 54) +
+              drag(1400, 600, 180, 160, 220) + drag(1480, 160, 105, 600, 240) +           # buy, sell
+              button(1560, 52) + click(1620, 160, 105) + button(1660, 53) +
+              button(1720, 52) + button(1780, NEXT_ID) +
+              drag(1960, 640, 105, 60, 115) + drag(2040, 60, 115, 640, 200) +             # deploy, take back
+              button(2120, 52) + button(2180, 53) + button(2240, 52) + button(2300, NEXT_ID) +
+              drag(2480, 640, 140, 70, 125) + drag(2560, 70, 125, 640, 260) +             # pilot in, pilot out
+              button(2640, 62) + button(2700, 63) + button(2760, 62) + button(2820, NEXT_ID),
+    "frames": 3000,
+    "check": logistics_steps((0, 0, 0), (0, 0, 0), (1, 0, 0), (0, 0, 0), (1, 0, 0), (0, 0, 0), (1, 0, 0),
+                             (0, 1, 0), (1, 0, 0), (0, 1, 0), (1, 0, 0), (0, 1, 0),
+                             (0, 1, 1), (0, 1, 0), (0, 1, 1), (0, 1, 0), (0, 1, 1)),
+}
+
+# Two enemy 'Mechs disabled (debug keys: the lance teleports next to them),
+# so the salvage list has both: take the first one, it costs C-Bills
+FLOWS["salvage_list"] = {
+    "args": [],
+    "seed_from": "campaign",
+    "script": menu(600, "load") + button(710, LOAD_ACCEPT_ID) + button(910, NEXT_ID) +
+              button(1110, NEXT_ID) + button(1310, NEXT_ID) + button(1510, NEXT_ID) +
+              key(1900, "E") + click(1940, 73, 527) + ["1980 move 400 100"] + key(1990, "T", ["Left Alt"]) +
+              ["2009 keydown Left Alt", "2010 point unit 1", "2012 keydown 0", "2015 keyup 0",
+               "2070 point unit 0", "2072 keydown 0", "2075 keyup 0", "2140 keyup Left Alt"] + combo(2200, "W") +
+              button(2600, 200) + click(2810, 690, 551),
+    "frames": 4300,
+    "expect": ["[logistics] 'mechs: 1 stored, 3 deployed, 3 with a pilot; 53040 C-Bills"],
+}
+
+# A pilot with five wounds (test mod) is ordered to eject and dies: the
+# review after the mission lists them
+FLOWS["pilot_killed"] = {
+    "args": ["-mods", os.path.join(REPO, "tests", "fixtures", "mods_pilot")],
+    "seed_from": "campaign",
+    "script": menu(600, "load") + button(710, LOAD_ACCEPT_ID) + button(910, NEXT_ID) +
+              button(1110, NEXT_ID) + button(1310, NEXT_ID) + button(1510, NEXT_ID) +
+              ["1900 point unit 11", "1902 keydown End", "1914 click left", "1918 keyup End"] +
+              combo(2100, "W") + click(2560, 690, 551),
+    "frames": 3000,
+    "expect": ["[pilots] killed in action: pmwlongshot"],
 }
 
 # The only campaign mission with weather (rain from the start), with a quick

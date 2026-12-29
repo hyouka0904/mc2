@@ -104,6 +104,7 @@
 #include "missiontutorial.h"
 
 #include"platform_windows.h"
+#include "gen/genmap.h"
 
 #include"gvehicl.h" // remove
 
@@ -1224,6 +1225,7 @@ void MissionInterfaceManager::updateTarget( bool bGui)
 	// Get Any object we are over.  Change cursor if appropriate.  Set selected if necessary.
 	// Clear the target pointer if we have done all we need to do here.  Otherwise, leave it
 	// set and issue an order below based on who is in the myForce pointers.
+	gen::FindScriptUnit();		// test aid
 	target = ObjectManager->findObjectByMouse(mouseX, mouseY);
 	if ( target )
 	{

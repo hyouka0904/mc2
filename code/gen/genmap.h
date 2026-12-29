@@ -23,7 +23,11 @@ bool IsGeneratedMap(FitIniFile* missionFile);
 void BuildMoveData(const char* missionName);
 
 // Test aid: MC2_TRACK_UNITS=<seconds> logs every mover's position
-// ("[track] <time> <index> <team> <x> <y>") every <seconds> of mission time.
+// ("[track] <time> <number> <team> <x> <y> order ...") every <seconds> of mission time.
 void TrackUnits();
+
+// Test aid: tells an input script where the unit it waits for is drawn
+// ('point unit', gos_script.h). Call where the mouse picks its target.
+void FindScriptUnit();
 
 } // namespace gen

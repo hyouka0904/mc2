@@ -3,6 +3,7 @@
 
 #include <cstdio>
 #include "gamepad_map.h"
+#include "gos_script.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -147,6 +148,14 @@ bool parse(const std::string& text, std::vector<Event>& out, std::string* error)
             if (tok.size() != 2)
                 return fail("expected 'buttons'");
             e.type = Type::ListButtons;
+            events.push_back(e);
+        } else if (action == "point") {
+            long unit = -1;
+            const bool enemy = tok.size() == 3 && tok[2] == "enemy";
+            if (!enemy && !(tok.size() == 4 && tok[2] == "unit" && to_int(tok[3], 0, 9999, unit)))
+                return fail("expected 'point enemy' or 'point unit <index>'");
+            e.type = Type::PointAtButton;
+            e.button = (int)(enemy ? kScriptEnemyId : kScriptUnitId + unit);
             events.push_back(e);
         } else if (action == "button" || action == "button?") {
             long id;

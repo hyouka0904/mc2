@@ -15,6 +15,14 @@ void gos_ScriptNoteButton(long id, float left, float top, float right, float bot
 // the last frame. False when no enabled button with that id is shown.
 bool gos_ScriptButtonCentre(long id, int* x, int* y);
 
+// Ids of units for 'point unit <index>' and 'point enemy'. While a script
+// holds for one, the game is asked for it every frame and answers with a
+// screen position on the unit once it is in view.
+const long kScriptUnitId = 2000000;
+const long kScriptEnemyId = 2010000;
+bool gos_ScriptWantsUnit(long* id);
+void gos_ScriptUnitIsAt(float x, float y);
+
 // Prints the buttons shown in the last frame: "[input] buttons id@x,y ..."
 void gos_ScriptListButtons();
 

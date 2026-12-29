@@ -128,6 +128,7 @@ public:
 	bool				designBlocked( LogisticsVariant* pVar, EString* reason );
 	int					purchaseMech( LogisticsVariant* pVar );
 	int					sellMech( LogisticsMech* pVar );
+	void				logForces();	// call every frame
 	int					getEncyclopediaMechs( const LogisticsVariant**, int& count );
 	int					getHelicopters( const LogisticsVariant**, int& count );
 	

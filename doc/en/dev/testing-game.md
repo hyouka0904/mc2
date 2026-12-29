@@ -71,6 +71,9 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `load_game` | Load Game must list the save from `campaign`; loading it enters the logistics screens |
 | `solo_mission` | Solo Mission must list completed missions; selecting one enters the briefing; buy a 'Mech, add it, give it a pilot, launch: the mission must hold exactly that one player unit (`[track]`) |
 | `salvage` | Load the `campaign` save, win mission 2 (the first with salvage): the salvage screen (take a 'mech), the debriefing, a pilot promotion and Pilot Review; `After_Mission_mc2_02.fit` must be written |
+| `salvage_list` | Mission 2 with two enemy 'Mechs disabled (debug keys): the salvage list has both; taking one costs its price and puts it in the storage (`[logistics]`) |
+| `trade_and_drag` | From the `campaign` save's solo mission: buy, sell, deploy, take back, give and take a pilot, each by dragging and by the buttons; the `[logistics]` lines (stored, deployed, with a pilot) must come in that order |
+| `pilot_killed` | A pilot with five wounds (test mod `tests/fixtures/mods_pilot`) is ordered to eject and dies; Pilot Review lists them (`[pilots] killed in action`) |
 | `match_stats` | mc2_01: holding Tab shows the match stats panel and releasing it hides it (F12); Q switches the control panel tab |
 | `debug_keys_off` | mc2_01: without `MC2_DEBUG_KEYS` (as players run the game) the in-mission save, load and win debug keys must do nothing |
 | `quick_save` | With hotkeys: Quick Load before any save exists (the mouse must not stay locked), then Quick Save and Quick Load; the log must contain `Saved game` / `Loaded game` |
@@ -97,6 +100,13 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `support_recovery` | mc2_01: a lance mech is disabled with Alt+0, the recovery team's Karnov picks it up and a new pilot takes it over (log `[support] vehicle 147 called`, `[support] mech recovered`) |
 | `airstrike` | mc2_01 support palette: an air strike and a sensor probe on terrain the lance cannot see yet (the air strike falls back to the small, scattered one); log `[artillery] ... called` and `[artillery] strike hit` |
 | `support_units` | mc2_01 support palette: fixed artillery, scout 'copter and minelayer flown in one after another (log `[support] vehicle 415 / 393 / 120 called`, `arrived`), then an air strike the lance can see (log `[artillery] large strike called`) |
+| `minelayer` | mc2_01: a minelayer lays mines on its way (V and a click; log `[mine] laid`), a 'Mech sent across them sets one off (`[mine] unit of team 0 set one off`) and loses armor (`[track]`) |
+| `fixed_artillery` | mc2_01: the artillery piece gets an attack point order (V and a click) and the 'Mech standing there loses armor |
+| `right_button_orders` | mc2_01 with the default mouse buttons (left selects, right orders; the test user folder has the other scheme): jump, move, eject a pilot, large strike and sensor probe by key, a right click on the minimap |
+| `called_shots` | mc2_17 with the default mouse buttons: attack orders at the arm, head and leg, at medium and short range, saving ammo, without pursuit; each must reach the units (`[track]` aim, range, type, pursue) |
+| `camera_keys` | mc2_01: save camera views (Ctrl+F2 to F5), go back to them, scroll and turn with the arrows |
+| `capture_building` | mc2_02: a right click on the resource building gives the capture order |
+| `repair_bay` | mc2_06: a damaged 'Mech captures a repair bay, is sent into it and has its armor back |
 | `memory_missions`, `memory_rooms` | Five campaign missions / six LAN rooms in a row, back to the main menu each time (`MC2_MEM_REPORT` prints the C allocator's live bytes there); after the first rounds the total must stay within 64 KB per round. GL renderer only: SDL's Vulkan backend grows its descriptor pools for a while |
 
 `load_game` and `solo_mission` use the save left by `campaign`, so run them together with it or after it.

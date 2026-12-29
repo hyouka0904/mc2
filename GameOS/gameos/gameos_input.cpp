@@ -474,8 +474,34 @@ void gos_ScriptNoteButton(long id, float left, float top, float right, float bot
                                                 (top + bottom) * 0.5f / Environment.screenHeight});
 }
 
+static long g_scriptWantedUnit = 0;   // 0 when no script holds for a unit
+static bool g_scriptUnitFound = false;
+static ScriptButton g_scriptUnitPos;
+
+bool gos_ScriptWantsUnit(long* id)
+{
+    *id = g_scriptWantedUnit;
+    return g_scriptWantedUnit != 0;
+}
+
+void gos_ScriptUnitIsAt(float x, float y)
+{
+    g_scriptUnitPos = ScriptButton{x / Environment.screenWidth, y / Environment.screenHeight};
+    g_scriptUnitFound = true;
+}
+
 bool gos_ScriptButtonCentre(long id, int* x, int* y)
 {
+    if (id >= kScriptUnitId) {
+        const bool found = g_scriptUnitFound && g_scriptWantedUnit == id;
+        if (found) {
+            *x = (int)(g_scriptUnitPos.fx * Environment.drawableWidth);
+            *y = (int)(g_scriptUnitPos.fy * Environment.drawableHeight);
+        }
+        g_scriptWantedUnit = found ? 0 : id;
+        g_scriptUnitFound = false;
+        return found;
+    }
     for (const auto& frame : g_scriptButtons) {
         auto it = frame.find(id);
         if (it != frame.end()) {

@@ -71,6 +71,9 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `load_game` | Load Game 要列出 `campaign` 留下的存檔，讀檔後進入後勤畫面 |
 | `solo_mission` | Solo Mission 要列出已完成的任務，選取後進入簡報；買一台機甲、加入部署、派駕駛員、出擊：任務裡玩家單位必須正好是那一台（`[track]`） |
 | `salvage` | 讀 `campaign` 留下的存檔，打贏第二關（第一個有戰利品的任務）：戰利品畫面（拿一台機甲）、任務報告、駕駛員升級、駕駛員檢視；必須寫出 `After_Mission_mc2_02.fit` |
+| `salvage_list` | 第二關先癱瘓兩台敵方機甲（除錯鍵）：戰利品清單要有兩台，拿一台會扣錢並放進倉庫（`[logistics]`） |
+| `trade_and_drag` | 用 `campaign` 存檔的單人任務：買、賣、部署、收回、派駕駛員、收回駕駛員，各用拖放和按鈕做一次；`[logistics]`（庫存、部署、有駕駛員）必須照這個順序出現 |
+| `pilot_killed` | 有五處傷的駕駛員（測試 Mod `tests/fixtures/mods_pilot`）被命令彈射而陣亡，駕駛員檢視要列出來（`[pilots] killed in action`） |
 | `match_stats` | mc2_01：按住 Tab 出現局內數據面板、放開消失（F12）；按 Q 切換控制面板分頁 |
 | `debug_keys_off` | mc2_01：不設 `MC2_DEBUG_KEYS`（玩家的情況）按任務中存檔、讀檔、直接獲勝的除錯鍵，都不能有反應 |
 | `quick_save` | 用快捷鍵：沒有存檔時先 Quick Load（滑鼠不能被鎖住），再 Quick Save、Quick Load；記錄檔要有 `Saved game` / `Loaded game` |
@@ -97,6 +100,13 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `support_recovery` | mc2_01：用 Alt+0 讓一台己方機甲失去行動能力，回收小隊的 Karnov 把它吊回來，由新駕駛員接手（log `[support] vehicle 147 called`、`[support] mech recovered`） |
 | `airstrike` | mc2_01 的支援面板：對部隊還看不到的地方叫空襲和感應探測（空襲改成較小、會散開的那種）；log `[artillery] ... called` 和 `[artillery] strike hit` |
 | `support_units` | mc2_01 的支援面板：依序叫固定火砲、偵察直升機、布雷車（log `[support] vehicle 415 / 393 / 120 called`、`arrived`），再對部隊看得到的地方叫空襲（log `[artillery] large strike called`） |
+| `minelayer` | mc2_01：布雷車沿路布雷（按 V 再點地面；log `[mine] laid`），派一台機甲走過去會踩到（`[mine] unit of team 0 set one off`）並損失裝甲（`[track]`） |
+| `fixed_artillery` | mc2_01：固定火砲收到攻擊地點命令（按 V 再點地面），站在那裡的機甲損失裝甲 |
+| `right_button_orders` | mc2_01 用預設滑鼠按鍵（左鍵選取、右鍵下令；測試用的使用者資料夾是另一種配置）：跳躍、移動、彈射駕駛員、用按鍵呼叫大型空襲和感測探測、右鍵點小地圖 |
+| `called_shots` | mc2_17 用預設滑鼠按鍵：瞄準手臂、頭、腿，中距離和短距離，省彈藥，不追擊；每個命令都要送到單位（`[track]` 的 aim、range、type、pursue） |
+| `camera_keys` | mc2_01：記住鏡頭位置（Ctrl+F2 到 F5）、跳回、用方向鍵捲動和旋轉 |
+| `capture_building` | mc2_02：右鍵點資源建築會下佔領命令 |
+| `repair_bay` | mc2_06：受損的機甲佔領維修站，再派進去，裝甲要修回來 |
 | `memory_missions`、`memory_rooms` | 連打 5 場戰役任務／連開 6 次聯機房間，每次回主選單（`MC2_MEM_REPORT` 在那裡印出 C 配置器的存活量）；前幾輪之後，每輪增加不能超過 64 KB。只用 GL 繪圖：SDL 的 Vulkan 後端會先逐漸加大描述子池 |
 
 `load_game` 和 `solo_mission` 會用到 `campaign` 留下的存檔，所以要和它一起跑，或排在它之後。

@@ -600,6 +600,27 @@ bool LogisticsData::designBlocked( LogisticsVariant* pVar, EString* reason )
 
 
 
+// One line in the log whenever the player's 'Mechs, pilots or money change
+void LogisticsData::logForces()
+{
+	int stored = 0, deployed = 0, piloted = 0;
+	for ( MECH_LIST::EIterator iter = inventory.Begin(); !iter.IsDone(); iter++ )
+	{
+		( (*iter)->getForceGroup() ? deployed : stored )++;
+		piloted += (*iter)->getPilot() ? 1 : 0;
+	}
+
+	static std::string shown;
+	char line[128];
+	snprintf( line, sizeof( line ), "[logistics] 'mechs: %d stored, %d deployed, %d with a pilot; %d C-Bills\n",
+		stored, deployed, piloted, getCBills() );
+	if ( shown != line )
+	{
+		shown = line;
+		fputs( line, stderr );
+	}
+}
+
 int LogisticsData::sellMech( LogisticsMech* pVar )
 {
 	if ( !pVar )

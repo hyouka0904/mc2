@@ -3422,6 +3422,7 @@ long GroundVehicle::update (void)
 						// Always 1 and it always replaces current mine data.
 						// Everyone can see mines now!
 						GameMap->setMine(cellRowToMine, cellColToMine, 1);
+						fprintf(stderr, "[mine] laid at cell %ld %ld, %ld left\n", (long)cellRowToMine, (long)cellColToMine, (long)mineLayer - 1);
 						
 						if (MPlayer) {
 							MPlayer->addMineChunk(cellRowToMine,

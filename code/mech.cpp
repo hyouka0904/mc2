@@ -3669,6 +3669,7 @@ void BattleMech::mineCheck (void)
 			//---------------------------------------------------------
 			//  Mark this tile as empty.  (we just set the mine off!!)			
 			GameMap->setMine(cellPositionRow, cellPositionCol, 2);
+			fprintf(stderr, "[mine] unit of team %ld set one off at cell %ld %ld\n", getTeamId(), (long)cellPositionRow, (long)cellPositionCol);
 			if (MPlayer)
 				MPlayer->addMineChunk(cellPositionRow,
 									  cellPositionCol,

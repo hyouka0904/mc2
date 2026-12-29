@@ -33,4 +33,4 @@ Preconditions:
 - Vehicles need a place the lance sees. A script that leaves the pointer at the window's edge scrolls away from it: start with `1 move 300 200`.
 - Repair and recovery damage the 'Mech with a debug key first (Alt+6, Alt+0).
 - The bomber is light grey in every run; another color means its paint was not set.
-- Laying mines and firing the artillery piece are not driven yet.
+- Mines and the artillery piece: `$V flow minelayer fixed_artillery`. Both take their order with V and a click; the piece has a minimum range.

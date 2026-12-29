@@ -274,6 +274,12 @@ TEST(input_script_parses_wait_and_button)
     CHECK(ev[3].type == Type::ButtonUp && ev[3].frame == 32u);
     CHECK(!input_script::parse("10 wait\n", ev, nullptr));
     CHECK(!input_script::parse("10 button x\n", ev, nullptr));
+    REQUIRE(input_script::parse("10 point unit 3\n20 point enemy\n", ev, nullptr));
+    REQUIRE(ev.size() == (size_t)2);   // no click
+    CHECK(ev[0].type == Type::PointAtButton && ev[0].button == 2000003);
+    CHECK(ev[1].type == Type::PointAtButton && ev[1].button == 2010000);
+    CHECK(!input_script::parse("10 point 3\n", ev, nullptr));
+    CHECK(!input_script::parse("10 point unit\n", ev, nullptr));
 }
 
 TEST(input_script_numbers_the_waits_in_frame_order)

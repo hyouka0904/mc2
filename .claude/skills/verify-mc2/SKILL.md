@@ -37,7 +37,7 @@ $V run my.txt --name try1 --frames 900 --every 50
 $V run options-language-after                  # goes on from the user folder of options-language
 ```
 
-Look for a flow first: about 45 cover nearly every screen, and `flow` plays them unchanged with a picture every 100 frames. Write a recipe only for what no flow does. When a change needs a lasting check, add or extend a flow in `scripts/run_flow_tests.py` (and its row in `doc/<lang>/dev/testing-game.md`), not a recipe.
+Look for a flow first: about 55 cover nearly every screen, and `flow` plays them unchanged with a picture every 100 frames. Write a recipe only for what no flow does. When a change needs a lasting check, add or extend a flow in `scripts/run_flow_tests.py` (and its row in `doc/<lang>/dev/testing-game.md`), not a recipe.
 
 A recipe is an input script; lines starting `#:` are `run` options. Times are frames, 30 per second of game time. The full command list is in `GameOS/gameos/utils/input_script.h`; what you need most:
 
@@ -49,6 +49,8 @@ A recipe is an input script; lines starting `#:` are `run` options. Times are fr
 800 click left
 900 key Escape         SDL key names; keydown / keyup to hold
 1000 wait Saved game   hold until the log prints this text
+1100 point unit 1      pointer onto a unit once it is in view ([track] number, --env MC2_TRACK_UNITS=1)
+1110 point enemy       the same, any enemy; then click
 ```
 
 To write a script for a screen nobody mapped: get there, add `buttons`, run, `grep '\[input\] buttons' build/verify/NAME/game.log`. Prefer ids. Use coordinates (read them off a full size `capture_*.png`) for list rows, terrain, and buttons whose id the log calls `(id shared)`.
