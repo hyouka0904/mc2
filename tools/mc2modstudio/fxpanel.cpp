@@ -227,8 +227,10 @@ void FxPanel::checkFolder()
     std::string stamp;
     std::error_code ec;
     for (const fs::directory_entry& f : fs::directory_iterator(fs::u8path(folder_), ec))
-        stamp += f.path().filename().u8string() + std::to_string(f.last_write_time(ec).time_since_epoch().count()) +
-                 "/" + std::to_string(f.file_size(ec)) + ";";
+        // the cast: the count is a 128-bit integer in libc++ (macOS), which to_string does not take
+        stamp += f.path().filename().u8string() +
+                 std::to_string((long long)f.last_write_time(ec).time_since_epoch().count()) + "/" +
+                 std::to_string(f.file_size(ec)) + ";";
     if (stamp == folder_stamp_)
         return;
     folder_stamp_ = stamp;
