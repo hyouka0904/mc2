@@ -9,7 +9,7 @@
 
 ## 目前狀態
 
-- 正式版 v0.1.1（master `9c04233`，2026-12-01）。最新測試版 [v0.1.2-test.109](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.109)（dev `5d2e0d3`，F16 外部模型工具、F17 特效、Mod Studio 語言）。
+- 正式版 v0.1.1（master `9c04233`，2026-12-01）。最新測試版 [v0.1.2-test.111](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.111)（dev `afeebbe`，修正單人任務隊伍、轟炸機顏色、選項文字）。
 - 完成：
   - 移植與基礎：SDL3、GPU／GL 雙後端、三平台、影片、打包、存檔相容、自動更新（測試版頻道、區塊更新）、手把、繁中語言包、Mod 與 Mod Studio、機甲設計。
   - 聯機：M1 區網對戰；F14 斷線重連（不暫停世界、AI 代管）；F15 房主任務中踢人；聯機沒有暫停和快速存讀檔。
