@@ -225,13 +225,6 @@ void aButton::press(bool bPress)
 	
 }
 
-void aButton::makeAmbiguous( bool bAmbiguous )
-{
-	state = bAmbiguous ? AMBIGUOUS : ENABLED;
-	makeUVs( location, state, data );	
-
-}
-
 void aButton::disable( bool bDisable )
 {
 	if ( !bDisable )
@@ -243,13 +236,6 @@ void aButton::disable( bool bDisable )
 		state = DISABLED;
 
 	makeUVs( location, state, data );
-}
-
-void aButton::hide( bool bHide )
-{
-	state = bHide ? HIDDEN : ENABLED;
-	if ( state !=  HIDDEN )
-		aButton::makeUVs( location, state, data );
 }
 
 bool aButton::isEnabled()

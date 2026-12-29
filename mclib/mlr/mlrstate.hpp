@@ -46,12 +46,6 @@ namespace MidLevelRenderer {
 		MLRState(const MLRState&);
 		~MLRState() {};
 
-		static MLRState*
-			Make(
-				Stuff::MemoryStream *stream,
-				int version
-			);
-
 		void
 			Save(Stuff::MemoryStream *stream);
 		void
@@ -195,12 +189,6 @@ namespace MidLevelRenderer {
 		void
 			SetFilterMode(FilterMode filter)
 				{Check_Object(this); renderState &= ~FilterMask; renderState |= filter; renderDeltaMask |= FilterMask;}
-		FilterMode
-			GetFilterMode() const
-				{
-					Check_Object(this);
-					return static_cast<FilterMode>(renderState & FilterMask);
-				}
 
 		void
 			SetFogMode(int fog)
@@ -210,54 +198,16 @@ namespace MidLevelRenderer {
 				{Check_Object(this); return (renderState & FogMask)>>FogBit;}
 
 		void
-			SetSpecularOn()
-				{Check_Object(this); renderState |= SpecularOnMode; renderDeltaMask |= SpecularMask;}
-		void
-			SetSpecularOff()
-				{Check_Object(this); renderState &= ~SpecularOnMode; renderDeltaMask |= SpecularMask;}
-		SpecularMode
-			GetSpecularMode() const
-				{Check_Object(this); return static_cast<SpecularMode>(renderState & SpecularMask);}
-
-		void
 			SetTextureWrapMode(TextureWrapMode TextureWrap)
 				{Check_Object(this); renderState &= ~TextureWrapMask; renderState |= TextureWrap; renderDeltaMask |= TextureWrapMask;}
-		TextureWrapMode
-			GetTextureWrapMode() const
-				{
-					Check_Object(this);
-					return static_cast<TextureWrapMode>(renderState & TextureWrapMask);
-				}
 
 		void
 			SetDitherOn()
 				{Check_Object(this); renderState |= DitherOnMode; renderDeltaMask |= DitherMask;}
-		void
-			SetDitherOff()
-				{Check_Object(this); renderState &= ~DitherOnMode; renderDeltaMask |= DitherMask;}
-		DitherMode
-			GetDitherMode() const
-				{Check_Object(this); return static_cast<DitherMode>(renderState & DitherMask);}
 
 		void
 			SetTextureCorrectionOn()
 				{Check_Object(this); renderState |= TextureCorrectionOnMode; renderDeltaMask |= TextureCorrectionMask;}
-		void
-			SetTextureCorrectionOff()
-				{Check_Object(this); renderState &= ~TextureCorrectionOnMode; renderDeltaMask |= TextureCorrectionMask;}
-		TextureCorrectionMode
-			GetTextureCorrectionMode() const
-				{Check_Object(this); return static_cast<TextureCorrectionMode>(renderState & TextureCorrectionMask);}
-
-		void
-			SetWireFrameMode(WireFrameMode wire)
-				{Check_Object(this); renderState &= ~WireFrameMask; renderState |= wire; renderDeltaMask |= WireFrameMask;}
-		WireFrameMode
-			GetWireFrameMode() const
-				{
-					Check_Object(this);
-					return static_cast<WireFrameMode>(renderState & WireFrameMask);
-				}
 
 		void
 			SetZBufferWriteOn()
@@ -265,37 +215,14 @@ namespace MidLevelRenderer {
 		void
 			SetZBufferWriteOff()
 				{Check_Object(this); renderState &= ~ZBufferWriteOnMode; renderDeltaMask |= ZBufferWriteMask;}
-		ZBufferWriteMode
-			GetZBufferWriteMode() const
-				{Check_Object(this); return static_cast<ZBufferWriteMode>(renderState & ZBufferWriteMask);}
 
 		void
 			SetZBufferCompareOn()
 				{Check_Object(this); renderState |= ZBufferCompareOnMode; renderDeltaMask |= ZBufferCompareMask;}
-		void
-			SetZBufferCompareOff()
-				{Check_Object(this); renderState &= ~ZBufferCompareOnMode; renderDeltaMask |= ZBufferCompareMask;}
-		ZBufferCompareMode
-			GetZBufferCompareMode() const
-				{Check_Object(this); return static_cast<ZBufferCompareMode>(renderState & ZBufferCompareMask);}
-
-		void
-			SetFlatColoringOn()
-				{Check_Object(this); renderState |= FlatColoringOnMode; renderDeltaMask |= FlatColoringMask;}
-		void
-			SetFlatColoringOff()
-				{Check_Object(this); renderState &= ~FlatColoringOnMode; renderDeltaMask |= FlatColoringMask;}
-		FlatColoringMode
-			GetFlatColoringMode() const
-				{Check_Object(this); return static_cast<FlatColoringMode>(renderState & FlatColoringMask);}
 
 		void
 			SetRenderDeltaMask(int mask)
 				{ Check_Object(this); renderDeltaMask = mask; }
-
-		int
-			GetRenderDeltaMask() const
-				{ Check_Object(this); return renderDeltaMask; }
 
 		void
 			SetRenderPermissionMask(int mask)
@@ -304,10 +231,6 @@ namespace MidLevelRenderer {
 		int
 			GetRenderPermissionMask() const
 				{ Check_Object(this); return renderPermissionMask; }
-
-		int
-			GetRenderStateFlags() const
-				{Check_Object(this); return renderState;}
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Process state
@@ -376,9 +299,6 @@ namespace MidLevelRenderer {
 		void
 			SetBackFaceOn()
 				{Check_Object(this); processState |= BackFaceOnMode; processDeltaMask |= BackFaceMask;}
-		void
-			SetBackFaceOff()
-				{Check_Object(this); processState &= ~BackFaceOnMode; processDeltaMask |= BackFaceMask;}
 		BackFaceMode
 			GetBackFaceMode() const
 				{Check_Object(this); return static_cast<BackFaceMode>(processState & BackFaceOnMode);}
@@ -416,35 +336,9 @@ namespace MidLevelRenderer {
 					return static_cast<MultiTextureMode>(processState & MultitextureMask);
 				}
 
-		void
-			SetDrawNowOn()
-				{Check_Object(this); processState |= DrawNowOnMode; processDeltaMask |= DrawNowMask;}
-		void
-			SetDrawNowOff()
-				{Check_Object(this); processState &= ~DrawNowOnMode; processDeltaMask |= DrawNowMask;}
 		DrawNowMode
 			GetDrawNowMode() const
 				{Check_Object(this); return static_cast<DrawNowMode>(processState & DrawNowOnMode);}
-
-		void
-			SetProcessDeltaMask(int mask)
-				{ Check_Object(this); processDeltaMask = mask; }
-
-		int
-			GetProcessDeltaMask() const
-				{ Check_Object(this); return processDeltaMask; }
-
-		void
-			SetProcessPermissionMask(int mask)
-				{ Check_Object(this); processPermissionMask = mask; }
-
-		int
-			GetProcessPermissionMask() const
-				{ Check_Object(this); return processPermissionMask; }
-
-		int
-			GetProcessStateFlags() const
-				{Check_Object(this); return processState;}
 
 		void
 			SetRendererState(MLRTexturePool*);
@@ -477,16 +371,8 @@ namespace MidLevelRenderer {
 				{ if(b==true) systemFlags |= HasMaxUVs; else systemFlags &= ~HasMaxUVs; }
 
 		static bool
-			GetAGPAvailable()
-				{ return (systemFlags & HasAGPAvailable)>0; }
-
-		static bool
 			GetMultitextureLightMap()
 				{ return (systemFlags & CanMultitextureLightMap)>0; }
-
-		static bool
-			GetMultitextureSpecularMap()
-				{ return (systemFlags & CanMultitextureSpecularMap)>0; }
 
 		static bool
 			GetHasMaxUVs()

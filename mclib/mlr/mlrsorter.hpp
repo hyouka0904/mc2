@@ -120,10 +120,6 @@ namespace MidLevelRenderer {
 		virtual void
 			DrawPrimitive(MLRPrimitiveBase*, int=0);
 
-		void
-			SetTexturePool(MLRTexturePool *tp)
-				{ Check_Object(this); Check_Object(tp); texturePool = tp; }
-
 		bool
 			SetDifferences(const MLRState& original, const MLRState& newer);
 
@@ -164,15 +160,6 @@ namespace MidLevelRenderer {
 		void
 			SetFarClipReciprocal(Stuff::Scalar fcr)
 				{ Check_Object(this); farClipReciprocal = fcr*(1.0f-Stuff::SMALL); }
-
-		ToBeDrawnPrimitive*
-			GetCurrentTBDP()
-				{ Check_Object(this); return &drawData[lastUsedDraw]; }
-		ToBeDrawnPrimitive*
-			GetCurrentTBDP(int index)
-				{ Check_Object(this); Verify(index<lastUsedDraw); return &drawData[index]; }
-		void
-			IncreaseTBDPCounter();
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Testing

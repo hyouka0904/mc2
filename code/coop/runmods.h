@@ -50,7 +50,6 @@ int RunModNameString(int index);			// RunPlayer::unlocked has a bit each
 // A weapon mod's stats are for that class's weapons only (damage_taken stays
 // the whole 'Mech's).
 RunModTable ParseRunModsCsv(const char* text, size_t len);
-const char* RunModStatName(Stat s);
 
 // The level's three offers (different mods; more yellow and red later on).
 void RunModOffers(const RunModTable& table, uint32_t seed, int level, int out[3]);

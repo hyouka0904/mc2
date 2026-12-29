@@ -99,22 +99,6 @@ bool
 return		SpinningCloud__Specification::IsDataValid(fix_data);
 }
 
-//------------------------------------------------------------------------------
-//
-void
-	gosFX::ShardCloud__Specification::Copy(ShardCloud__Specification *spec)
-{
-	Check_Object(this);
-	Check_Object(spec);
-
-	SpinningCloud__Specification::Copy(spec);
-
-	gos_PushCurrentHeap(Heap);
-	m_size = spec->m_size;
-	m_angularity = spec->m_angularity;
-	gos_PopCurrentHeap();
-}
-
 //############################################################################
 //##############################  gosFX::ShardCloud  ################################
 //############################################################################

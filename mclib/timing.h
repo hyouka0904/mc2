@@ -73,10 +73,6 @@ class Timer
 			}
 		}
 		
-		bool isExpired (void)
-		{
-			return expired;
-		}
 		
 		void setTimer (float newTime)
 		{
@@ -85,10 +81,6 @@ class Timer
 			expired = (newTime > 0.0);
 		}
 		
-		void setUpdateWhilePaused (bool val)
-		{
-			updateWhilePaused = val;
-		}
 		
 		float getCurrentTime (void)
 		{
@@ -166,14 +158,7 @@ typedef struct _MC_SYSTEMTIME
 	DWORD dwSecond; 
 	DWORD dwMilliseconds;
 
-	void copyFromSystemTime (void *systemTime);
-
 } MC_SYSTEMTIME;
 
-DWORD MCTiming_GetTimeZoneInforation(void *timeData);
-
-DWORD MCTiming_GetTimeZoneInformationSize (void);
-
-void MCTiming_GetUTCSystemTimeFromInformation(DWORD daylightInfo, void *timeData, MC_SYSTEMTIME *systemTime);
 //----------------------------------------------------------------------------------
 #endif

@@ -104,40 +104,8 @@ MLRTexture::~MLRTexture()
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-MLRTexture*
-	MLRTexture::Make(MemoryStream *stream)
-{
-	Check_Object(stream);
-
-	gos_PushCurrentHeap(Heap);
-	MLRTexture *texture = new MLRTexture(stream);
-	gos_PopCurrentHeap();
-
-	return texture;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 void
 	MLRTexture::Save(MemoryStream *stream)
 {
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-int
-	MLRTexture::GetImageNumber()
-{
-	Check_Object(this);
-	return ((textureHandle-1) >> (thePool->GetInstanceDepth()));
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-int
-	MLRTexture::GetInstanceNumber()
-{
-	Check_Object(this);
-	return ((textureHandle-1) & ~((1<<thePool->GetInstanceDepth())-1));
 }
 

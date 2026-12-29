@@ -39,8 +39,6 @@ namespace gosFX
 				Stuff::MemoryStream *stream,
 				int gfx_version
 			);
-		void
-			Copy(ShardCloud__Specification *spec);
 
 		void
 			Save(Stuff::MemoryStream *stream);

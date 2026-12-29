@@ -68,13 +68,6 @@ class GameDebugWindow {
 			display = false;
 		}
 
-		void toggle (void) {
-			if (display)
-				close();
-			else
-				open();
-		}
-
 		~GameDebugWindow (void) {
 			destroy();
 		}

@@ -22,41 +22,6 @@ extern DynamicArrayOf<Scalar> *lightMapSqFalloffs;
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-void
-	MLR_Terrain2::InitializeClass()
-{
-	Verify(!DefaultData);
-	Verify(gos_GetCurrentHeap() == StaticHeap);
-	DefaultData =
-		new ClassData(
-			MLR_Terrain2ClassID,
-			"MidLevelRenderer::MLR_Terrain2",
-			MLR_I_DeT_TMesh::DefaultData,
-			(MLRPrimitiveBase::Factory)&Make
-		);
-	Register_Object(DefaultData);
-
-	detailTexCoords = new DynamicArrayOf<Vector2DScalar> (Limits::Max_Number_Vertices_Per_Mesh);
-	Register_Object(detailTexCoords);
-
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	MLR_Terrain2::TerminateClass()
-{
-	Unregister_Object(DefaultData);
-	delete DefaultData;
-	DefaultData = NULL;
-
-	Unregister_Object(detailTexCoords);
-	delete detailTexCoords;
-
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 MLR_Terrain2::MLR_Terrain2(
 	ClassData *class_data,
 	MemoryStream *stream,
@@ -228,24 +193,6 @@ MLR_Terrain2::~MLR_Terrain2()
 	Check_Object(this);
 }
 
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-MLR_Terrain2*
-	MLR_Terrain2::Make(
-		MemoryStream *stream,
-		int version
-	)
-{
-	Check_Object(stream);
-
-	gos_PushCurrentHeap(Heap);
-	MLR_Terrain2 *terrain = new MLR_Terrain2(DefaultData, stream, version);
-	gos_PopCurrentHeap();
-
-	return terrain;
-}
-
-
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
 void
@@ -313,21 +260,6 @@ void
 	CalculateUVs();
 	referenceState.SetTextureHandle(textures[currentDepth]);
 }
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	MLR_Terrain2::SetLevelTexture(int lev, int handle)
-{
-	Check_Object(this);
-	Verify(lev>=0 && lev<8);
-	textures[lev] = handle;
-
-	if(lev==currentDepth)
-	{
-		referenceState.SetTextureHandle(textures[currentDepth]);
-	}
- }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //

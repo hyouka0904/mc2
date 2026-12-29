@@ -423,15 +423,6 @@ void pushAddress (Address address) {
 
 //***************************************************************************
 
-void pushBoolean (bool value) {
-
-	StackItemPtr valuePtr = ++tos;
-
-	if (valuePtr >= &stack[MAXSIZE_STACK])
-		runtimeError(ABL_ERR_RUNTIME_STACK_OVERFLOW);
-	valuePtr->integer = (value ? 1 : 0);
-}
-
 //***************************************************************************
 void pushStackFrameHeader (long oldLevel, long newLevel) {
 

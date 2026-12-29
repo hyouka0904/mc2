@@ -2779,45 +2779,6 @@ void BldgAppearance::markLOS (bool clearIt)
 
 //-----------------------------------------------------------------------------
 
-void BldgAppearance::calcAdjCell (long& row, long& col)
-{
-	//MUST force building to HIGHEST LOD!!!  IMpassability data is only valid at this LOD!!
-	// Building will reset its LOD on next draw!!
-	if (currentLOD)
-	{
-		currentLOD = 0;
-	
-		bldgShape->ClearAnimation();
-		delete bldgShape;
-		bldgShape = NULL;
-	
-		bldgShape = appearType->bldgShape[currentLOD]->CreateFrom();
-		if (bdAnimationState != -1)
-			appearType->setAnimation(bldgShape,bdAnimationState);
-	}
-
-	//-------------------------------------------------------------
-	// New way.  For each vertex in each shape, translate to world
-	int numVert = 0;
-	for (int i=0;i<bldgShape->GetNumShapes();i++)
-	{
-		for (int j=0;j<bldgShape->GetNumVerticesInShape(i);j++)
-		{
-			Stuff::Vector3D vertexPos, worldPos;
-			vertexPos = bldgShape->GetShapeVertexInWorld(i,j,-rotation);
-			worldPos.Add(position,vertexPos);
-
-			{
-				numVert++;
-				int cellR, cellC;
-				land->worldToCell(worldPos,cellR,cellC);
-				
-				//MapCellPtr curCell = GameMap->getCell(cellR, cellC);
-			}
-		}
-	}
-}
-
 //-----------------------------------------------------------------------------
 // class TreeAppearanceType
 void TreeAppearanceType::init (const char * fileName)

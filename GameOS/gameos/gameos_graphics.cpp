@@ -150,21 +150,6 @@ class gosMaterialVariationHelper {
         std::vector<std::string> defines;
     public:
 
-        void addDefine(const char* define)
-        {
-            defines.push_back(std::string(define));
-        }
-
-        void addDefines(const char** define)
-        {
-            gosASSERT(define);
-            while(*define)
-            {
-                defines.push_back(std::string(*define));
-                define++;
-            }
-        }
-
         void addDefines(const std::vector<std::string>& define)
         {
             defines.insert(defines.end(), define.begin(), define.end());
@@ -314,8 +299,6 @@ class gosRenderMaterial {
             program_->apply();
         }
 
-        const char* getName() const { return name_; }
-
         gos_render::Shader* getShader() { return program_; }
 
 		void end() {
@@ -397,9 +380,7 @@ class gosMesh {
         int getIndexCapacity() const { return index_capacity_; }
         int getNumVertices() const { return num_vertices_; }
         int getNumIndices() const { return num_indices_; }
-        const gos_VERTEX* getVertices() const { return pvertex_data_; }
         gos_VERTEX* getMutableVertices() { return pvertex_data_; }
-        const WORD* getIndices() const { return pindex_data_; }
 
         int getIndexSizeBytes() const { return sizeof(INDEX_TYPE); }
 
@@ -615,7 +596,6 @@ class gosTexture {
             gos_render::device()->destroyTexture(&tex_);
         }
 
-        uint32_t getTextureId() const { return tex_.id; }
         const Texture& getTexture() const { return tex_; }
 
         // Lock/Unlock exchange BGRA pixels (D3D order); the backends store
@@ -956,7 +936,6 @@ class gosFont {
         int getMaxCharHeight() const { return gi_.font_line_skip_; }
         int getFontAscent() const { return gi_.font_ascent_; }
 
-        int getCharWidth(int c) const;
         int getCharAdvance(int c) const;
         const gosGlyphMetrics& getGlyphMetrics(int c) const;
 
@@ -965,10 +944,8 @@ class gosFont {
         // The twice-as-big copy a language pack can bring (<name>.x2), for
         // windows much bigger than 800x600; loaded the first time it is used
         const gosGlyphInfo* hiRes(DWORD* tex_id);
-        const char* getName() const { return font_name_; }
         const char* getId() const { return font_id_; }
 
-        uint32_t getRefCount() { return ref_count_; }
         uint32_t addRef() { return ++ref_count_; }
         uint32_t decRef() { gosASSERT(ref_count_>0); return --ref_count_; }
 
@@ -1177,10 +1154,6 @@ class gosRenderer {
             renderStates_[RenderState] = Value;
         }
 
-        int getRenderState(gos_RenderState RenderState) const {
-            return renderStates_[RenderState];
-        }
-
         // Screen coordinates to clip space; the frame fills the window
         void updateProjection() {
             projection_ = mat4(2.0f / (float)width_, 0, 0.0f, -1.0f,
@@ -1216,7 +1189,6 @@ class gosRenderer {
         void drawTris(gos_VERTEX* vertices, int count);
         void drawIndexedTris(gos_VERTEX* vertices, int num_vertices, WORD* indices, int num_indices);
 		void drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl, const float* mvp);
-		void drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl);
         void drawText(const char* text);
         // gos_RenderShape: a lit, static mesh with its own transforms
         void drawShape(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl, const float* world,
@@ -1227,7 +1199,6 @@ class gosRenderer {
 
         void init();
         void destroy();
-        void flush();
 
         // Draw batching: consecutive gos_DrawTriangles / Quads / Lines /
         // Points / indexed triangle calls with identical render states are
@@ -2140,24 +2111,6 @@ void gosRenderer::drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLAR
     afterDrawCall();
 }
 
-void gosRenderer::drawIndexedTris(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl)
-{
-    flushBatch();
-    gosASSERT(ib && vb);
-    gosASSERT((ib->count_ % 3) == 0);
-
-    if(beforeDrawCall()) return;
-
-    applyRenderStates();
-
-	// maybe getCurMaterial->set.... to not set it from outer code?
-	//vec4 vp = g_gos_renderer->getRenderViewport();
-
-	gosMesh::drawIndexed(ib, vb, vdecl);
-
-    afterDrawCall();
-}
-
 static int nextTextCodepoint(const char*& text, size_t& remaining)
 {
     const char* start = text;
@@ -2502,10 +2455,6 @@ void gosRenderer::drawText(const char* text) {
     afterDrawCall();
 }
 
-void gosRenderer::flush()
-{
-}
-
 bool gos_CreateRenderer(graphics::RenderContextHandle ctx_h, graphics::RenderWindowHandle win_h, int w, int h) {
 
     const bool gpu = gos_render::backend() == gos_render::Backend::GPU;
@@ -2837,12 +2786,6 @@ void __stdcall gos_RenderShape(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATI
     g_gos_renderer->drawShape(ib, vb, vdecl, world, wvp, light_index);
 }
 
-void __stdcall gos_RenderIndexedArray(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl)
-{
-    gosASSERT(g_gos_renderer);
-    g_gos_renderer->drawIndexedTris(ib, vb, vdecl);
-}
-
 void __stdcall gos_SetRenderState( gos_RenderState RenderState, int Value )
 {
     gosASSERT(g_gos_renderer);
@@ -2870,18 +2813,6 @@ void __stdcall gos_SetRenderViewport(float x, float y, float w, float h)
     gosASSERT(g_gos_renderer);
 	g_gos_renderer->setRenderViewport(vec4(x, y, w, h));
 }
-
-void __stdcall gos_GetRenderViewport(float* x, float* y, float* w, float* h)
-{
-    gosASSERT(x && y && w && h);
-    gosASSERT(g_gos_renderer);
-	vec4 vp = g_gos_renderer->getRenderViewport();
-	*x = vp.x;
-	*y = vp.y;
-	*w = vp.z;
-	*h = vp.w;
-}
-
 
 void __stdcall gos_TextDraw( const char *Message, ... )
 {
@@ -3215,13 +3146,6 @@ void __stdcall gos_DestroyVertexDeclaration(HGOSVERTEXDECLARATION vdecl)
 
 }
 
-HGOSRENDERMATERIAL __stdcall gos_getRenderMaterial(const char* material)
-{
-	gosASSERT(material);
-	gosASSERT(g_gos_renderer);
-	return g_gos_renderer->getRenderMaterial(material);
-}
-
 void __stdcall gos_ApplyRenderMaterial(HGOSRENDERMATERIAL material)
 {
 	gosASSERT(material);
@@ -3246,12 +3170,6 @@ void __stdcall gos_SetRenderMaterialParameterMat4(HGOSRENDERMATERIAL material, c
 	gosASSERT(material);
 	gosASSERT(m);
 	material->getShader()->setMat4(name, m);
-}
-
-void __stdcall gos_SetRenderMaterialUniformBlockBindingPoint(HGOSRENDERMATERIAL material, const char* name, uint32_t slot)
-{
-	gosASSERT(material && name);
-	material->setUniformBlock(name, slot);
 }
 
 void __stdcall gos_SetCommonMaterialParameters(HGOSRENDERMATERIAL material)

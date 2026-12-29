@@ -97,11 +97,6 @@ class GameCamera : public Camera
 			}
 		}
 
-		GameObject* getTarget()
-		{
-			return targetObject;
-		}
-		
 		virtual void allTight (void)
 		{
 			long i=0;

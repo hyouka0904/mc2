@@ -461,38 +461,9 @@ void DumpWeaponFireLog (void) {
 
 //---------------------------------------------------------------------------
 
-void CloseWeaponFireLog (void) {
-
-	if (WeaponFireLog) {
-		DumpWeaponFireLog();
-		char s[512];
-		sprintf(s, "\nNum Total WeaponFires = %ld\n", NumWeaponFiresInLog);
-		WeaponFireLog->writeString(s);
-		WeaponFireLog->close();
-		delete WeaponFireLog;
-		WeaponFireLog = NULL;
-		NumWeaponFiresInLog = 0;
-		NumWeaponFiresInLogQueue = 0;
-	}
-}
 #endif
 
 //---------------------------------------------------------------------------
-
-void OpenWeaponFireLog (void) {
-#ifdef LOGWEAPONFIRECHUNKS
-	if (WeaponFireLog)
-		CloseWeaponFireLog();
-
-	NumWeaponFiresInLog = 0;
-	NumWeaponFiresInLogQueue = 0;
-	WeaponFireLog = new File;
-	if (!WeaponFireLog)
-		Fatal(0, " unable to malloc WeaponFireLog ");
-	if (WeaponFireLog->create("wf.log") != NO_ERR)
-		Fatal(0, " unable to create WeaponFireLog ");
-#endif
-}
 
 //---------------------------------------------------------------------------
 
@@ -1332,56 +1303,6 @@ void WeaponHitChunk::unpack (void) {
 }
 
 //---------------------------------------------------------------------------
-
-bool WeaponHitChunk::equalTo (WeaponHitChunkPtr chunk) {
-
-	if (targetType != chunk->targetType) {
-		DebugWeaponHitChunk(this, chunk);
-		return(false);
-	}
-
-	if (targetId != chunk->targetId) {
-		DebugWeaponHitChunk(this, chunk);
-		return(false);
-	}
-
-	if (specialType != chunk->specialType) {
-		DebugWeaponHitChunk(this, chunk);
-		return(false);
-	}
-
-	if (specialId != chunk->specialId) {
-		DebugWeaponHitChunk(this, chunk);
-		return(false);
-	}
-
-	if (cause != chunk->cause) {
-		DebugWeaponHitChunk(this, chunk);
-		return(false);
-	}
-
-	if (damage != chunk->damage) {
-		DebugWeaponHitChunk(this, chunk);
-		return(false);
-	}
-
-	if (entryAngle != chunk->entryAngle) {
-		DebugWeaponHitChunk(this, chunk);
-		return(false);
-	}
-
-	if (refit != chunk->refit) {
-		DebugWeaponHitChunk(this, chunk);
-		return(false);
-	}
-
-	if (hitLocation != chunk->hitLocation) {
-		DebugWeaponHitChunk(this, chunk);
-		return(false);
-	}
-
-	return(true);
-}
 
 //---------------------------------------------------------------------------
 

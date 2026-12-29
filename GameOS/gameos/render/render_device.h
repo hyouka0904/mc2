@@ -129,7 +129,6 @@ void setDevice(Device* d);
 enum class Backend { GL, GPU };
 Backend backend();
 void setBackend(Backend b);
-const char* backendName(Backend b); // "gl", "gpu"
 bool parseBackend(const char* name, Backend* out);
 
 // Creates the device of a backend; nullptr if that backend is not linked

@@ -122,8 +122,6 @@ class Radio
 				
 		long playMessage (RadioMessageType msgId);
 
-		void cancelMessage (RadioMessageType msgId);
-		
 		void turnOn (void) {
 			enabled = TRUE;
 		}

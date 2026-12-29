@@ -78,12 +78,6 @@ void drawShadowText( long colorTop, long colorShadow, HGOSFONT3D font,
 
 long interpolateColor( long color1, long color2, float percent );
 
-inline long reverseRGB( long oldVal ) 
-{
-	return ( (oldVal & 0xff000000) | ((oldVal & 0xff0000) >> 16) | (oldVal & 0xff00) | ((oldVal & 0xff) << 16) );
-}
-
-
 //-------------------------------------------------------
 // Replaces the WINDOWS version because it is a lie!
 // There are cases where windows does NOT append a null.

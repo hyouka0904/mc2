@@ -560,20 +560,6 @@ class BattleMech : public Mover {
 		//-----------------------------------
 		// Additional Mech-specific functions
 
-		void createJumpFX (void);
-		
-		void endJumpFX (void);
-		
-		Stuff::Vector3D getJumpPosition (void);
-
-		long getActuatorMax (long actuatorId) {
-			return(MasterComponent::masterList[inventory[actuator[actuatorId]].masterID].getHealth());
-		}
-		
-		long getActuatorHealth (long actuatorId) {
-			return(inventory[actuator[actuatorId]].health);
-		}
-
 		long calcLegStatus (void);
 
 		long calcTorsoStatus (void);
@@ -584,53 +570,7 @@ class BattleMech : public Mover {
 
 		long transferHitLocation (long hitLocation);
 
-		bool inTransitionGestureState (void) {
-			return(appearance->getInTransition());
-		}
-
-		long setGestureStateGoal (long state) {
-			return(appearance->setGestureGoal(state));
-		}
-
-		long getGestureFramesLeft (void) 
-		{
-			return(appearance->getNumFramesInGesture(appearance->getCurrentGestureGoal()) - appearance->getFrameNumber());
-		}
-
-		bool isStanding (void) 
-		{
-			return(appearance->getOldGestureGoal() == MECH_STATE_STANDING);
-		}
-
-		bool isWalking (long* throttle = NULL) 
-		{
-			if (throttle)
-				*throttle = control.settings.mech.throttle;
-
-			return(appearance->getOldGestureGoal() == MECH_STATE_WALKING);
-		}
-
-		bool isRunning (void) 
-		{
-			return(appearance->getOldGestureGoal() == MECH_STATE_RUNNING);
-		}
-
 		virtual bool isJumping (Stuff::Vector3D* jumpGoal = NULL);
-
-		bool isReversing (void) 
-		{
-			return(appearance->getOldGestureGoal() == MECH_STATE_REVERSE);
-		}
-
-		bool isFallen (void) 
-		{
-			return((appearance->getOldGestureGoal() == MECH_STATE_FALLEN_BACKWARD) ||
-				   (appearance->getOldGestureGoal() == MECH_STATE_FALLEN_FORWARD));
-		}
-
-		bool canRotateTorso (void) {
-			return(body[MECH_BODY_LOCATION_CTORSO].damageState == IS_DAMAGE_NONE);
-		}
 
 		bool canRun (void) {
 			return(legStatus == LEG_STATUS_NORMAL);
@@ -673,10 +613,6 @@ class BattleMech : public Mover {
 
 		long calcSpriteSpeed (float speed, unsigned long flags, long& state, long& throttle);
 
-		void forceTorsoAlign (void) {
-			torsoRotation = rightArmRotation = leftArmRotation = 0.0;
-		}
-
 		~BattleMech (void) {
 			destroy();
 		}
@@ -686,10 +622,6 @@ class BattleMech : public Mover {
 		virtual void handleStaticCollision (void);
 
 		virtual float calcMaxTargetDamage(void);
-
-		bool isWeaponWorking (long weaponIndex);
-		
-		void damageLoadedComponents (void);
 
 		virtual const char* getIfaceName(void) {
 			return(longName);

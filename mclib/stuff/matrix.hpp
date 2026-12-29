@@ -62,10 +62,6 @@ namespace Stuff {
 			}
 		explicit Matrix4D(const AffineMatrix4D &m)
 			{*this = m;}
-		explicit Matrix4D(const Origin3D &p)
-			{*this = p;}
-		explicit Matrix4D(const EulerAngles &angles)
-			{*this = angles;}
 		explicit Matrix4D(const YawPitchRoll &angles)
 			{*this = angles;}
 		explicit Matrix4D(const UnitQuaternion &q)
@@ -86,10 +82,6 @@ namespace Stuff {
 		Matrix4D&
 			operator=(const AffineMatrix4D &m);
 		Matrix4D&
-			operator=(const Origin3D &p);
-		Matrix4D&
-			operator=(const EulerAngles &angles);
-		Matrix4D&
 			operator=(const YawPitchRoll &angles);
 		Matrix4D&
 			operator=(const UnitQuaternion &q);
@@ -97,11 +89,7 @@ namespace Stuff {
 			operator=(const Point3D &p);
 
 		Matrix4D&
-			BuildRotation(const EulerAngles &angles);
-		Matrix4D&
 			BuildRotation(const YawPitchRoll &angles);
-		Matrix4D&
-			BuildRotation(const UnitQuaternion &q);
 		Matrix4D&
 			BuildTranslation(const Point3D &p);
 
@@ -260,9 +248,6 @@ namespace Stuff {
 		//
 		Matrix4D&
 			Invert(const Matrix4D& Source);
-		Matrix4D&
-			Invert()
-				{Matrix4D src(*this); return Invert(src);}
 
 		//
 		// Viewpoint Calculation
@@ -274,50 +259,9 @@ namespace Stuff {
 					const Matrix4D &matrix
 				);
 		#endif
-		static bool
-			TestClass();
 		void
 			TestInstance() const
 				{}
-
-		//
-		// Creating perspective Matrix4D
-		//
-		void
-			SetPerspective(
-				Scalar near_clip,
-				Scalar far_clip,
-				Scalar left_clip,
-				Scalar right_clip,
-				Scalar top_clip,
-				Scalar bottom_clip
-			);
-
-		void
-			GetPerspective(
-				Scalar *near_clip,
-				Scalar *far_clip,
-				Scalar *left_clip,
-				Scalar *right_clip,
-				Scalar *top_clip,
-				Scalar *bottom_clip
-			) const;
-
-		void
-			SetPerspective(
-				Scalar near_clip,
-				Scalar far_clip,
-				const Radian &horizontal_fov,
-				Scalar height_to_width
-			);
-		void
-			GetPerspective(
-				Scalar *near_clip,
-				Scalar *far_clip,
-				Radian *horizontal_fov,
-				Scalar *height_to_width
-			) const;
-
 
 	};
 

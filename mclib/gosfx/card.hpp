@@ -52,9 +52,6 @@ namespace gosFX
 				int gfx_version
 			);
 
-		void
-			Copy(Card__Specification *spec);
-
 	//-------------------------------------------------------------------------
 	// FCurves
 	//

@@ -278,11 +278,6 @@ void MC2Movie::restart (void)
 	stillPlaying = true;
 }
 
-double MC2Movie::getTime (void) const
-{
-	return plm ? plm_get_time(plm) : 0.0;
-}
-
 //-----------------------------------------------------------------------
 // Draws the current frame as one textured quad.
 void MC2Movie::render (void)

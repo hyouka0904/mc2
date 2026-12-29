@@ -84,9 +84,6 @@ class MC2Movie
 			return m_MC2Name;
 		}
 
-		// Seconds of movie played so far
-		double getTime (void) const;
-
 	private:
 		MC2Movie (const MC2Movie&);
 		MC2Movie& operator= (const MC2Movie&);

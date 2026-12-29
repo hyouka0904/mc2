@@ -51,17 +51,6 @@ RegisteredClass::RegisteredClass(ClassData *class_data):
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-const char*
-	RegisteredClass::GetClassString() const
-{
-	Check_Object(this);
-	RegisteredClass__ClassData *data = GetClassData();
-	Check_Object(data);
-	return data->GetClassName();
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 void
 	RegisteredClass::TestInstance() const
 {
@@ -200,33 +189,6 @@ bool
 		class_data = class_data->parentClass;
 	}
 	return false;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-RegisteredClass__ClassData*
-	RegisteredClass__ClassData::FindClassData(const char* name)
-{
-	Check_Object(this);
-	if (!S_stricmp(className, name))
-	{
-		return this;
-	}
-
-	RegisteredClass__ClassData *class_data = firstChildClass;
-	RegisteredClass__ClassData *result = NULL;
-	while (class_data)
-	{
-		Check_Object(class_data);
-		result = class_data->FindClassData(name);
-		if (result)
-		{
-			Check_Object(result);
-			return result;
-		}
-		class_data = class_data->nextSiblingClass;
-	}
-	return result;
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -81,7 +81,6 @@ struct Part
 	DWORD				variantNum;			//Variant number of the Part.
 
 	void Save (FitIniFilePtr file, long partNum);
-	void Load (FitIniFilePtr file, long partNum);
 };
 
 typedef Part *PartPtr;
@@ -272,8 +271,6 @@ class Mission
 		
 		void start (void);
 
-		Stuff::Vector3D getDropZone( ) const { return dropZone; }
-		
 		long update (void);
 		long render (void);
 		
@@ -286,30 +283,6 @@ class Mission
 
 		long getStatus (void);
 
-		long getNumParts (void) 
-		{
-			return(numParts);
-		}
-
-		PartPtr getPart (long partNumber) 
-		{
-			return(&parts[partNumber]);
-		}
-
-		long getPartTeamId (long partNumber) 
-		{
-			return(parts[partNumber].teamId);
-		}
-
-		GameObjectPtr getPartObject (long partNumber)
-		{
-			if ((partNumber <= 0) || ((unsigned long)partNumber > numParts))
-				return NULL;
-			if (!ObjectManager)
-				return(NULL);
-			return ((GameObjectPtr) ObjectManager->getByWatchID(parts[partNumber].objectWID));
-		}
-
 		long addMover (MoverInitData* moveSpec);
 		long addMover (MoverInitData* moveSpec, LogisticsMech* mechData);
 		long addMover (MoverInitData* moveSpec, CompressedMech* mechData);
@@ -320,51 +293,19 @@ class Mission
 
 		void createPartObject (long objectId, MoverPtr mover);
 		
-		void createMissionObject (long partId);		//Moves object from holding area to real world.
 		
-		ABLModulePtr getBrain (void) 
-		{
-			return(missionBrain);
-		}
 
-		void handleMultiplayMessage (long code, long param1);
-
-		//-----------------------------------------------------
-		// Objective Routines
-		void startObjectiveTimers (void);
-		
-		long setObjectiveTimer (long objectiveNum, float timeLeft);
-		float checkObjectiveTimer (long objectiveNum);
-		
 		long setObjectiveStatus (long objectiveNum, ObjectiveStatus status);
 		ObjectiveStatus checkObjectiveStatus (long objectiveNum);
 		
-		long setObjectiveType (long objectiveNum, ObjectiveType type);
-		ObjectiveType checkObjectiveType (long objectiveNum);
 		
 		void setObjectivePos (long objectiveNum, float realX, float realY, float realZ);
 		
-		void setupBonus (void);
 		
 		//Checks if any objective has succeeded or failed since we last checked.
 		bool checkObjectiveSuccess (void);
 		bool checkObjectiveFailed (void);
 		//-----------------------------------------------------
-
-		long GetOperationID(void) 
-		{
-			return operationId;
-		}
-
-		long GetMissionID(void) 
-		{
-			return missionId;
-		}
-
-		char * getMissionName (void)
-		{
-			return missionScriptName;
-		}
 
 		long getMissionTuneId (void)
 		{

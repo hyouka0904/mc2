@@ -154,16 +154,6 @@ void handleMouseMotion(const SDL_Event* event) {
     mi->rel_y_ = (float)event->motion.yrel;
 }
 
-void handleMouseButton(const SDL_Event* event) {
-    assert(event);
-
-    MouseInfo* mi = &g_mouse_info;
-    int idx = sdl2idx(event->button.button);
-    if(idx != -1 && idx < MouseInfo::NUM_BUTTONS) {
-        mi->button_state_[idx] = event->type == SDL_EVENT_MOUSE_BUTTON_UP ? KS_PRESSED : KS_RELEASED;
-    }
-}
-
 void handleMouseWheel(const SDL_Event* event) {
     assert(event);
     

@@ -283,10 +283,6 @@ class GVAppearance : public ObjectAppearance
 		virtual void flashBuilding (float duration, float flashDuration, DWORD color);
 
 		
-		void setFadeTable (MemoryPtr fTable)
-		{
-			fadeTable = fTable;
-		}
 		
 		virtual void setObjectNameId (long objId)
 		{
@@ -298,8 +294,6 @@ class GVAppearance : public ObjectAppearance
 		virtual void setObjectParameters (const Stuff::Vector3D &pos, float rot, long selected, long team, long homeRelations);
 
 		virtual void setMoverParameters (float turretRot, float lArmRot = 0.0f, float rArmRot = 0.0f, bool isAirborne = false);
-
-		void debugUpdate (void);
 
 		virtual void setSensorLevel (long lvl)
 		{

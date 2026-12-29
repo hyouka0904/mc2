@@ -33,9 +33,6 @@ namespace gosFX
 		ParticleCloud__Specification(Stuff::RegisteredClass::ClassID class_id);
 
 		void
-			Copy(ParticleCloud__Specification *spec);
-
-		void
 			Save(Stuff::MemoryStream *stream);
 		
 		void 
@@ -192,11 +189,6 @@ namespace gosFX
 			);
 		virtual void
 			DestroyParticle(unsigned index);
-		void
-			ComputeNewLinearVelocity(
-				Particle *particle,
-				Stuff::Scalar time_slice
-			);
 
 	public:
 		void

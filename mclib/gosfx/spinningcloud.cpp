@@ -123,28 +123,6 @@ bool gosFX::SpinningCloud__Specification::IsDataValid(bool fix_data)
     return ParticleCloud__Specification::IsDataValid(fix_data);
 }
 
-//------------------------------------------------------------------------------
-//
-void
-	gosFX::SpinningCloud__Specification::Copy(SpinningCloud__Specification *spec)
-{
-	Check_Object(this);
-	Check_Object(spec);
-
-	ParticleCloud__Specification::Copy(spec);
-
-	gos_PushCurrentHeap(Heap);
-	m_pSpin = spec->m_pSpin;
-	m_pScale = spec->m_pScale;
-
-	m_randomStartingRotation = spec->m_randomStartingRotation;
-	m_alignZUsingX = spec->m_alignZUsingX;
-	m_alignZUsingY = spec->m_alignZUsingY;
-	m_alignYUsingVelocity = spec->m_alignYUsingVelocity;
-
-	gos_PopCurrentHeap();
-}
-
 //############################################################################
 //##############################  gosFX::SpinningCloud  ################################
 //############################################################################

@@ -89,15 +89,6 @@ namespace Stuff {
 					return *this;
 				}
 
-		OBB&
-			BuildSphere(const Sphere& sphere)
-				{
-					Check_Pointer(this); Check_Object(&sphere);
-					sphereRadius = sphere.radius;
-					localToParent.BuildTranslation(sphere.center);
-					return *this;
-				}
-
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Transforms
 	//
@@ -107,35 +98,6 @@ namespace Stuff {
 				const OBB& obb,
 				const LinearMatrix4D &matrix
 			);
-		inline OBB&
-			MultiplySphereOnly(
-				const OBB& obb,
-				const LinearMatrix4D &matrix
-			)
-			{
-				Check_Pointer(this);
-				Check_Object(&obb);
-				Check_Object(&matrix);
-
-				localToParent(3,0) =
-					obb.localToParent(3,0)*matrix(0,0)
-					 + obb.localToParent(3,1)*matrix(1,0)
-					 + obb.localToParent(3,2)*matrix(2,0)
-					 + matrix(3,0);
-				localToParent(3,1) =
-					obb.localToParent(3,0)*matrix(0,1)
-					 + obb.localToParent(3,1)*matrix(1,1)
-					 + obb.localToParent(3,2)*matrix(2,1)
-					 + matrix(3,1);
-				localToParent(3,2) =
-					obb.localToParent(3,0)*matrix(0,2)
-					 + obb.localToParent(3,1)*matrix(1,2)
-					 + obb.localToParent(3,2)*matrix(2,2)
-					 + matrix(3,2);
-
-				sphereRadius = obb.sphereRadius;
-				return *this;
-			}
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Intersection functions
@@ -160,15 +122,11 @@ namespace Stuff {
 			A2xB2
 		};
 
-		SeparatingAxis
-			FindSeparatingAxis(const OBB& box) const;
 		//
 		// Intersection functions
 		//
 		bool
 			Contains(const Point3D &point) const;
-		bool
-			Intersects(const Plane &plane) const;
 
 		void
 			Union(

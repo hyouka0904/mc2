@@ -31,8 +31,6 @@ class AttributeMeter
 
 	void setValue( float val ){ percent = val < 0 ? 0 : val; }
 	void setAddedValue( float val ){ addedPercent = val < 0 ? 0 : val; }
-	void setColorMin( long newColor ) { colorMin = newColor; }
-	void setColorMax( long newColor ){ colorMax = newColor; }
 	void setAddedColorMin( long newColor ){ addedColorMin = newColor; }
 	void setAddedColorMax( long newColor ){ addedColorMax = newColor; }
 	void showGUIWindow( bool show ){ bShow = show; }

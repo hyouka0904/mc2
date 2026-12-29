@@ -225,20 +225,6 @@ bool IniFile::parse(const std::string& text, IniFile* out, std::string* error)
     return true;
 }
 
-bool IniFile::load(const std::string& path, IniFile* out, std::string* error)
-{
-    std::string text;
-    if (!readFile(path, &text)) {
-        if (error) *error = "cannot read " + path;
-        return false;
-    }
-    if (!parse(text, out, error)) {
-        if (error) *error = path + ": " + *error;
-        return false;
-    }
-    return true;
-}
-
 const std::string* IniFile::get(const std::string& section, const std::string& key) const
 {
     auto s = sections.find(section);

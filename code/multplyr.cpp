@@ -174,10 +174,6 @@ extern char* startupPakFile;
 // It allows the user to choose the type of connection.
 //extern HRESULT ConnectUsingDialog(HINSTANCE );
 
-extern void SortMoverList (long numMovers, MoverPtr* moverList, Stuff::Vector3D dest);
-
-extern void killTheGame(void);
-
 extern DebuggerPtr debugger;
 
 //------------
@@ -198,10 +194,6 @@ bool StartupNetworking (void) {
 }
 
 //-----------------------------------------------------------------------------
-
-void ResetNetworking (void) {
-
-}
 
 //-----------------------------------------------------------------------------
 
@@ -883,11 +875,6 @@ bool MultiPlayer::hostSession (char* sessionName, char* playerName, long mxPlaye
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::updateSessionData (MC2SessionData* sessionData) {
-
-	refreshDiscoveryInfo();
-}
-
 //---------------------------------------------------------------------------
 
 void MultiPlayer::setLocked (bool set) {
@@ -905,11 +892,6 @@ void MultiPlayer::setInProgress (bool set) {
 }
 
 //---------------------------------------------------------------------------
-
-void MultiPlayer::setCancelled (bool set) {
-
-	cancelled = set;
-}
 
 //---------------------------------------------------------------------------
 
@@ -1066,11 +1048,6 @@ long MultiPlayer::closeSession (void) {
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::leaveSession (void) {
-
-	closeSession();
-}
-
 //---------------------------------------------------------------------------
 
 long MultiPlayer::bootPlayer (NETPLAYER bootedPlayer) {
@@ -1186,17 +1163,7 @@ bool MultiPlayer::waitTillMissionSetup (void) {
 
 //---------------------------------------------------------------------------
 
-bool MultiPlayer::waitForSessionEntry (void) {
-
-	return(inSession);
-}
-
 //---------------------------------------------------------------------------
-
-bool MultiPlayer::playersReadyToLoad (void) {
-
-		return(allMechDataReceived());
-}
 
 //---------------------------------------------------------------------------
 
@@ -1215,21 +1182,6 @@ void MultiPlayer::initParametersScreen (void) {
 }
 
 //---------------------------------------------------------------------------
-
-void MultiPlayer::setDefaultPlayerInfo (void) {
-
-	MC2Player* info = getPlayerInfo(commanderID);
-	if (!info)
-		return;
-	NETPLAYER player = info->player;
-	char cid = info->commanderID;
-	char team = info->team;
-	FillPlayerInfoFromPrefs(*info, playerName);
-	info->player = player;
-	info->commanderID = cid;
-	info->team = team;
-	info->cBills = missionSettings.defaultCBills;
-}
 
 //---------------------------------------------------------------------------
 // Colors: baseColor[BASECOLOR_PREFERENCE] is what the player picked,
@@ -1347,9 +1299,6 @@ const MC2Player* MultiPlayer::getPlayers (long& playerCount) {
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::logMessage (NETMESSAGE* message, bool sent) {
-}
-
 //---------------------------------------------------------------------------
 // player: 0 or MCGROUP_ALLPLAYERS = every other machine, MCGROUP_SERVER =
 // the host, otherwise one player's network id. A client always sends to the
@@ -1442,21 +1391,7 @@ void MultiPlayer::sendMessage (NETPLAYER player,
 
 //---------------------------------------------------------------------------
 
-bool MultiPlayer::hostGame (char* sessionName, char* playerName, long nPlayers) {
-
-	return(hostSession(sessionName, playerName, nPlayers));
-}
-
 //---------------------------------------------------------------------------
-
-long MultiPlayer::joinGame (char* ipAddress, char* sessionName, char* playerName) {
-
-	MC2Session session;
-	memset(&session, 0, sizeof(session));
-	CopyString(session.address, ipAddress, sizeof(session.address));
-	CopyString(session.name, sessionName, sizeof(session.name));
-	return(joinSession(&session, playerName));
-}
 
 //---------------------------------------------------------------------------
 // Lobby state sync: the host owns every MC2Player and the mission settings
@@ -1775,16 +1710,6 @@ void MultiPlayer::handlePlayerLeftSession (NETPLAYER leftPlayer) {
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::handleTerminateSession (void) {
-
-	if (!iAmHost && !hostLeft) {
-		long host = findPlayer(HOST_NETPLAYER);
-		CopyString(lostHostName, (host > -1) ? playerInfo[host].name : "Host", sizeof(lostHostName));
-	}
-	hostLeft = true;
-	inSession = false;
-}
-
 //---------------------------------------------------------------------------
 
 bool MultiPlayer::isServerMissing (void) {
@@ -1956,20 +1881,7 @@ void MultiPlayer::handleChat (NETPLAYER sender, MCMSG_Chat* msg) {
 //---------------------------------------------------------------------------
 // Player info, mission settings
 
-void MultiPlayer::sendPlayerInfo (NETPLAYER receiver) {
-
-	sendPlayerUpdate(receiver, 1, commanderID);
-}
-
 //---------------------------------------------------------------------------
-
-void MultiPlayer::sendPlayerCID (NETPLAYER receiver, unsigned char subType, char CID) {
-
-	MCMSG_PlayerCID msg;
-	msg.subType = subType;
-	msg.commanderID = CID;
-	sendMessage(receiver, &msg, sizeof(msg), true);
-}
 
 //---------------------------------------------------------------------------
 
@@ -2103,28 +2015,13 @@ void MultiPlayer::handleMissionSettingsUpdate (NETPLAYER sender, MCMSG_MissionSe
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::handlePlayerInfo (NETPLAYER sender, MCMSG_PlayerInfo* msg) {
-}
+//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::sendPlayerCheckIn (void) {
-}
-
 //---------------------------------------------------------------------------
 
-void MultiPlayer::handlePlayerCheckIn (NETPLAYER sender, MCMSG_PlayerCheckIn* msg) {
-}
-
 //---------------------------------------------------------------------------
-
-void MultiPlayer::sendPlayerSetup (void) {
-}
-
-//---------------------------------------------------------------------------
-
-void MultiPlayer::handlePlayerSetup (NETPLAYER sender, MCMSG_PlayerSetup* msg) {
-}
 
 //---------------------------------------------------------------------------
 // Insignia files ship with the game data, so only the file name (in
@@ -2138,9 +2035,6 @@ void MultiPlayer::sendPlayerInsignia (char* insigniaFileName, unsigned char* ins
 }
 
 //---------------------------------------------------------------------------
-
-void MultiPlayer::handlePlayerInsignia (NETPLAYER sender, MCMSG_PlayerInsignia* msg) {
-}
 
 //---------------------------------------------------------------------------
 // Mission setup handshake (Logistics::beginMission)
@@ -2291,29 +2185,9 @@ void MultiPlayer::handleLeaveSession (NETPLAYER sender, MCMSG_LeaveSession* msg)
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::sendLeaveSession (char subType, char commanderID) {
-
-	MCMSG_LeaveSession msg;
-	msg.subType = (unsigned char)subType;
-	msg.commanderID = commanderID;
-	sendMessage(iAmHost ? 0 : MCGROUP_SERVER, &msg, sizeof(msg), true);
-}
-
 //---------------------------------------------------------------------------
 
-void MultiPlayer::processMessages (void) {
-
-	pumpNetwork(0);
-}
-
 //---------------------------------------------------------------------------
-
-bool MultiPlayer::processGameMessage (NETMESSAGE* msg) {
-
-	if (msg && msg->m_pData && (msg->m_size > 0))
-		processNetMessage(msg->m_pPlayer, (const unsigned char*)msg->m_pData, msg->m_size);
-	return(true);
-}
 
 //---------------------------------------------------------------------------
 
@@ -2523,9 +2397,6 @@ void MultiPlayer::calcDropZones (char dropZonesCID[MAX_MC_PLAYERS], char hqs[MAX
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::initStartupParameters (bool fresh) {
-}
-
 //---------------------------------------------------------------------------
 
 void MultiPlayer::resetForNewGame (void) {
@@ -2547,11 +2418,6 @@ void MultiPlayer::resetForNewGame (void) {
 }
 
 //---------------------------------------------------------------------------
-
-bool MultiPlayer::allPlayersCheckedIn (void) {
-
-	return(true);
-}
 
 //---------------------------------------------------------------------------
 
@@ -2578,37 +2444,15 @@ bool MultiPlayer::allPlayersReady (void) {
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::switchServers (void) {
-}
+//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::setServer (NETPLAYER player, char playerIPAddress[16]) {
-
-	serverPlayer = player;
-	if (playerIPAddress)
-		CopyString(sessionIPAddress, playerIPAddress, sizeof(sessionIPAddress));
-}
+//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::sendNewServer (void) {
-}
-
-//---------------------------------------------------------------------------
-
-void MultiPlayer::handleNewServer (NETPLAYER sender, MCMSG_NewServer* msg) {
-}
-
-//---------------------------------------------------------------------------
-
-extern char* GetTime();
 extern const char *SpecialtySkillsTable[NUM_SPECIALTY_SKILLS];
-
-long MultiPlayer::saveTranscript (const char* fileName, bool debugging) {
-
-	return(MPLAYER_NO_ERR);
-}
 
 //---------------------------------------------------------------------------
 

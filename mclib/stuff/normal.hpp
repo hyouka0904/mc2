@@ -101,12 +101,6 @@ namespace Stuff {
 				const AffineMatrix4D &M
 			);
 
-		//
-		// Support functions
-		//
-		static bool
-			TestClass();
-
 	private:
 		static const Normal3D identity;
 		Normal3D& Negate(const Vector3D &V);

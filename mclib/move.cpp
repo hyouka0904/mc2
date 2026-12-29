@@ -937,33 +937,6 @@ long MissionMap::init (long cellHeight, long cellWidth, long curPlanet, MissionM
 
 //---------------------------------------------------------------------------
 
-void MissionMap::setPassable (long row, long col, char* footPrint, bool passable) {
-
-	/* FootPrint Data format:
-			r1, c1, l1, r2, c2, l2, r3, c3, l3, ...
-			where r1 and c1 are offsets from row,col and l1 is the runlength of
-			the passable/impassable block of cells. This function keeps reading in the
-			(r, c, l) sets of data until (-1, -1, -1) is read in. Obviously, the data
-			is a block of chars, so all values must be -127 < x < 127. This should
-			allow foot prints big enuff for all buildings we have.
-	*/
-
-	char* data = footPrint;
-	long r = row + *data++;
-	long c = col + *data++;
-	long len = *data++;
-	while (len != -1) {
-		MapCellPtr cell = &map[r * width + c];
-		for (long i = 0; i < len; i++) {
-			cell->setPassable(passable);
-			cell++;
-		}
-		r = row + *data++;
-		c = col + *data++;
-		len = *data++;
-	}
-}
-
 //---------------------------------------------------------------------------
 
 void MissionMap::spreadState (long cellRow, long cellCol, long radius) {
@@ -1005,48 +978,9 @@ long MissionMap::placeObject (Stuff::Vector3D position, float radius) {
 
 //---------------------------------------------------------------------------
 
-void MissionMap::placeTerrainObject(long objectClass,
-									 long objectTypeID,
-									 long cellRow,
-									 long cellCol,
-									 __int64 footPrint,
-									 bool blocksLineOfFire,
-									 long mineType) {
-
-}	
-
 //---------------------------------------------------------------------------
 
-long MissionMap::getOverlayWeight (long cellR, long cellC, long moverOverlayWeightClass, long moverRelation) {
-
-  return(0);
-}
-
 //---------------------------------------------------------------------------
-
-void MissionMap::print (char* fileName) {
-
-	File* debugFile = new File;
-	debugFile->create(fileName);
-	
-	for (long cellR = 0; cellR < height; cellR++) {
-		char outString[1024];
-		outString[0] = '\0';
-		for (long cellC = 0; cellC < width; cellC++) {
-			if (!map[cellR * width + cellC].getPassable())
-				strcat(outString, "X");
-			else
-				strcat(outString, ".");
-		}
-		strcat(outString, "\n");
-		debugFile->writeString(outString);
-	}
-	debugFile->writeString("\n");
-
-	debugFile->close();
-	delete debugFile;
-	debugFile = NULL;
-}
 
 //---------------------------------------------------------------------------
 
@@ -1204,33 +1138,9 @@ long MovePath::crossesBridge (long start, long range) {
 
 //---------------------------------------------------------------------------
 
-long MovePath::crossesCell (long start, long range, long cellR, long cellC) {
-
-	if (start == -1)
-		start = curStep;
-	long lastStep = start + range;
-	if (lastStep >= numStepsWhenNotPaused)
-		lastStep = numStepsWhenNotPaused;
-	for (long i = start; i < lastStep; i++) {
-		if ((cellR == stepList[i].cell[0]) && (cellC == stepList[i].cell[1]))
-			return(i);
-	}
-	return(-1);
-}
-
 //---------------------------------------------------------------------------
 
-long MovePath::crossesClosedClanGate (long start, long range) {
-
-	return(-1);
-}
-
 //---------------------------------------------------------------------------
-
-long MovePath::crossesClosedISGate (long start, long range) {
-
-	return(-1);
-}
 
 //---------------------------------------------------------------------------
 
@@ -1684,26 +1594,6 @@ void GlobalMap::calcSpecialAreas (MissionMapCellInfo* mapData) {
 }
 
 //------------------------------------------------------------------------------------------
-
-long GlobalMap::setTempArea (long tileR, long tileC, long cost) {
-
-	long numStartDoors = 0;
-	for (long dir = 0; dir < 4; dir++) {
-		long adjR = tileR + adjTile[dir][0];
-		long adjC = tileC + adjTile[dir][1];
-		long adjArea = calcArea(adjR, adjC);
-		if (adjArea > -1) {
-// SET TEMP DOORS HERE...
-		}
-	}
-	areas[numAreas].numDoors = numStartDoors;
-
-	//----------------------------
-	// Now, setup the temp area...
-	areas[numAreas].sectorR = tileR / SECTOR_DIM;
-	areas[numAreas].sectorC = tileC / SECTOR_DIM;
-	return(numAreas);
-}
 
 //------------------------------------------------------------------------------------------
 
@@ -2289,21 +2179,6 @@ long GlobalMap::calcLinkCost (long startDoor, long thruArea, long goalDoor) {
 
 //------------------------------------------------------------------------------------------
 
-void GlobalMap::changeAreaLinkCost (long area, long cost) {
-
-	GlobalMapAreaPtr thruArea = &areas[area];
-    DoorInfoPtr thruDoorInfo = areas_doors[area];
-	long numDoors = thruArea->numDoors;
-	for (long i = 0; i < numDoors; i++) {
-		//GlobalMapDoorPtr curDoor = &doors[thruArea->doors[i].doorIndex];
-		GlobalMapDoorPtr curDoor = &doors[thruDoorInfo[i].doorIndex];
-		DoorInfoLinksPtr& curDoor_links = doors_links[thruDoorInfo[i].doorIndex];
-		long doorSide = thruDoorInfo[i].doorSide;
-		for (long j = 0; j < curDoor->numLinks[doorSide]; j++)
-			curDoor_links[doorSide][j].cost = cost;
-	}
-}
-
 //------------------------------------------------------------------------------------------
 
 void GlobalMap::calcDoorLinks (void) {
@@ -2455,69 +2330,11 @@ unsigned char GlobalMap::getPathExists (long fromArea, long toArea) {
 
 //------------------------------------------------------------------------------------------
 
-long GlobalMap::exitDirection (long doorIndex, long fromArea) {
-
-	if (doors[doorIndex].area[0] == fromArea)
-		return(doors[doorIndex].direction[0]);
-	else if (doors[doorIndex].area[1] == fromArea)
-		return(doors[doorIndex].direction[1]);
-	return(-1);
-}
+//------------------------------------------------------------------------------------------
 
 //------------------------------------------------------------------------------------------
 
-void GlobalMap::getDoorTiles (long area, long door, GlobalMapDoorPtr areaDoor) {
-
-	
-	*areaDoor = doors[areas_doors[area][door].doorIndex];
-}
-
 //------------------------------------------------------------------------------------------
-
-bool GlobalMap::getAdjacentAreaCell (long area, long adjacentArea, long& cellRow, long& cellCol) {
-
-	for (long i = 0; i < areas[area].numDoors; i++) {
-		long doorIndex = areas_doors[area][i].doorIndex;
-		long doorSide = areas_doors[area][i].doorSide;
-		if (doors[doorIndex].area[doorSide % 1] == adjacentArea) {
-			if ((doors[doorIndex].area[0] != area) && (doors[doorIndex].area[1] != area))
-				STOP(("bad adjacent area door", 0));
-			long goalSide = (doors[doorIndex].area[1] == adjacentArea);
-			cellRow = doors[doorIndex].row;
-			cellCol = doors[doorIndex].col;
-			if (doors[doorIndex].direction[0] == 1) {
-				//-------------------------------------------------------------------
-				// Door goes from west to east. For now, use the midpoint of the door
-				// for purposes of calcing the cost between doors...
-				cellRow += (doors[doorIndex].length / 2);
-				cellCol += goalSide;
-				}
-			else {
-				//------------------------------
-				// Door goes from north to south
-				cellRow += goalSide;
-				cellCol += (doors[doorIndex].length / 2);
-			}
-			return(true);
-		}
-	}
-	return(false);
-}
-
-//------------------------------------------------------------------------------------------
-
-Stuff::Vector3D GlobalMap::getDoorWorldPos (long area, long door, long* prevGoalCell) {
-
-	long cellR, cellC;
-	cellR = prevGoalCell[0];// + adjTile[areas[area].doors[door].direction][0];
-	cellC = prevGoalCell[1];// += adjTile[areas[area].doors[door].direction][1];
-	Stuff::Vector3D pos;
-	pos.Zero();
-	pos.x = (float)cellC * Terrain::worldUnitsPerCell + Terrain::worldUnitsPerCell / 2 - Terrain::worldUnitsMapSide / 2;
-	pos.y = (Terrain::worldUnitsMapSide / 2) - ((float)cellR * Terrain::worldUnitsPerCell) - Terrain::worldUnitsPerCell / 2;
-	pos.z = (float)land->getTerrainElevation(pos); // How do we get the elevation for this point? Do we care?
-	return(pos);
-}
 
 //------------------------------------------------------------------------------------------
 
@@ -3164,18 +2981,6 @@ long GlobalMap::calcPath (long startArea,
 
 //------------------------------------------------------------------------------------------
 
-long GlobalMap::calcPath (Stuff::Vector3D start, Stuff::Vector3D goal, GlobalPathStepPtr path) {
-
-	int startR, startC;
-	land->worldToCell(start, startR, startC);
-
-	int goalR, goalC;
-	land->worldToCell(goal, goalR, goalC);
-
-	long numSteps = calcPath(calcArea(startR, startC), calcArea(goalR, goalC), path, startR, startC, goalR, goalC);
-	return(numSteps);
-}
-
 //---------------------------------------------------------------------------
 
 void GlobalMap::openDoor (long door) {
@@ -3245,38 +3050,6 @@ void GlobalMap::openArea (long area) {
 }
 
 //---------------------------------------------------------------------------
-
-void GlobalMap::print (char* fileName) {
-
-	if (areaMap)
-		return;
-
-	File* debugFile = new File;
-	debugFile->create(fileName);
-
-	char outString[500];
-	for (long row = 0; row < height; row++) {
-		outString[0] = '\0';
-		for (long col = 0; col < width; col++) {
-			if (areaMap[row * width + col] == -2)
-				strcat(outString, ">< ");
-			else if (areaMap[row * width + col] == -1)
-				strcat(outString, "** ");
-			else {
-				char chStr[8];
-				sprintf(chStr, "%02x ", areaMap[row * width + col]);
-				strcat(outString, chStr);
-			}
-		}
-		strcat(outString, "\n");
-		debugFile->writeString(outString);
-	}
-	debugFile->writeString("\n");
-
-	debugFile->close();
-	delete debugFile;
-	debugFile = NULL;
-}
 
 //---------------------------------------------------------------------------
 
@@ -3503,11 +3276,6 @@ void MoveMap::clear (void) {
 }
 
 //---------------------------------------------------------------------------
-
-void MoveMap::setTarget (Stuff::Vector3D targetPos) {
-
-	target = targetPos;
-}
 
 //---------------------------------------------------------------------------
 
@@ -4142,19 +3910,6 @@ long MoveMap::setUp (long level,
 }
 
 //---------------------------------------------------------------------------
-
-inline bool MoveMap::adjacentCellOpen (long mapCellIndex, long dir) {
-
-	long adjCellIndex = map[mapCellIndex].adjCells[dir];
-	if (adjCellIndex == -1)
-		return(false);
-
-	if (map[adjCellIndex].flags & MOVEFLAG_MOVER_HERE)
-		return(false);
-
-
-	return(map[adjCellIndex].cost < COST_BLOCKED);
-}
 
 //---------------------------------------------------------------------------
 

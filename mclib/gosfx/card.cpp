@@ -221,29 +221,6 @@ return		Singleton__Specification::IsDataValid(fix_data);
 //------------------------------------------------------------------------------
 //
 void
-	gosFX::Card__Specification::Copy(Card__Specification *spec)
-{
-	Check_Object(this);
-	Check_Object(spec);
-
-	Singleton__Specification::Copy(spec);
-
-	gos_PushCurrentHeap(Heap);
-	m_halfHeight = spec->m_halfHeight;
-	m_aspectRatio = spec->m_aspectRatio;
-	m_index = spec->m_index;
-	m_UOffset = spec->m_UOffset;
-	m_VOffset = spec->m_VOffset;
-	m_USize = spec->m_USize;
-	m_VSize = spec->m_VSize;
-	m_animated = spec->m_animated;
-	m_width = spec->m_width;
-	gos_PopCurrentHeap();
-}
-
-//------------------------------------------------------------------------------
-//
-void
 	gosFX::Card__Specification::SetWidth()
 {
 	// 1 at least (a frame wider than the texture): it divides later

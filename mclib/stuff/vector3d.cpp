@@ -149,32 +149,3 @@ Vector3D&
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~ Vector3D functions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-//
-//###########################################################################
-//###########################################################################
-//
-void
-	Stuff::Convert_From_Ascii(
-      const char *str,
-      Vector3D *vector_3D
-   )
-{
-	Check_Pointer(str);
-   Check_Object(vector_3D);
-
-   MString parse_string(str);
-
-	const char* token = parse_string.GetNthToken(0);
-   Check_Pointer(token);
-   vector_3D->x = AtoF(token);
-
-	token = parse_string.GetNthToken(1);
-   Check_Pointer(token);
-   vector_3D->y = AtoF(token);
-
-	token = parse_string.GetNthToken(2);
-   Check_Pointer(token);
-   vector_3D->z = AtoF(token);
-
-   Check_Object(vector_3D);
-}

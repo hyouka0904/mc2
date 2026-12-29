@@ -378,11 +378,6 @@ int	MPConnectionType::handleMessage( unsigned long message, unsigned long who)
 
 }
 
-bool MPConnectionType::isDone()
-{
-	return bDone;
-}
-
 void MPConnectionType::update()
 {
 	if ( bHosting )

@@ -261,18 +261,6 @@ void TacticalOrder::setWayPoint (long index, Stuff::Vector3D wayPoint) {
 
 //---------------------------------------------------------------------------
 
-void TacticalOrder::addWayPoint (Stuff::Vector3D wayPoint, long travelMode) {
-
-	if (moveParams.wayPath.numPoints == MAX_WAYPTS)
-		Fatal(MAX_WAYPTS, " tacticalOrder.addWayPoint: too many! ");
-
-	moveParams.wayPath.points[moveParams.wayPath.numPoints * 3] = wayPoint.x;
-	moveParams.wayPath.points[moveParams.wayPath.numPoints * 3 + 1] = wayPoint.y;
-	moveParams.wayPath.points[moveParams.wayPath.numPoints * 3 + 2] = wayPoint.z;
-	moveParams.wayPath.mode[moveParams.wayPath.numPoints] = (unsigned char)travelMode;
-	moveParams.wayPath.numPoints++;
-}
-
 //---------------------------------------------------------------------------
 
 GameObjectPtr TacticalOrder::getRamTarget (void) {
@@ -328,18 +316,6 @@ bool TacticalOrder::isJumpOrder (void) {
 }
 
 //---------------------------------------------------------------------------
-
-void TacticalOrder::setId (MechWarriorPtr pilot) {
-
-	Assert(id == 0, id, " TacticalOrder.setId: id != 0 ");
-
-	long nextId = pilot->getNextTacOrderId();
-	id = nextId;
-	if (nextId == 255)
-		pilot->setNextTacOrderId(1);
-	else
-		pilot->setNextTacOrderId(nextId + 1);
-}
 
 //---------------------------------------------------------------------------
 
@@ -716,36 +692,7 @@ long TacticalOrder::unpack (void) {
 
 //---------------------------------------------------------------------------
 
-void TacticalOrder::setGroupFlag (long localMoverId, bool set) {
-
-	unsigned long mask = (1 << localMoverId);
-	if (set)
-		groupFlags |= mask;
-	else
-		groupFlags &= (mask ^ 0xFFFFFFFF);
-}
-
 //---------------------------------------------------------------------------
-
-long TacticalOrder::getGroup (long commanderID, MoverPtr* moverList, MoverPtr* point, long sortType) {
-
-	if (!MPlayer)
-		return(0);
-
-	long numMovers = 0;
-	long gFlags = groupFlags;
-	for (long i = 0; i < MAX_LOCAL_MOVERS; i++) {
-		if (gFlags & 1)
-			moverList[numMovers++] = MPlayer->playerMoverRoster[commanderID][i];
-		gFlags >>= 1;
-	}
-
-	*point = NULL;
-	if (pointLocalMoverId != 0x0F)
-		*point = MPlayer->playerMoverRoster[commanderID][pointLocalMoverId];
-
-	return(numMovers);
-}
 
 //---------------------------------------------------------------------------
 

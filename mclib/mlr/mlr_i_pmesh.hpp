@@ -67,14 +67,6 @@ namespace MidLevelRenderer {
 
 		virtual int	FindBackFace(const Stuff::Point3D&);
 
-		const Stuff::Plane *GetPolygonPlane(int i)
-			{
-				Check_Object(this);
-				Verify(i<facePlanes.GetLength());
-
-				return &facePlanes[i];
-			}
-
 		virtual void	Lighting(MLRLight* const*, int nrLights);
 
 		virtual void LightMapLighting(MLRLight*);
@@ -144,24 +136,5 @@ namespace MidLevelRenderer {
 	extern unsigned int tindices [20][3];
 
 	extern long triDrawn;
-
-	void
-		subdivide (
-			Stuff::Point3D *coords,
-			Stuff::Point3D& v1,
-			Stuff::Point3D& v2,
-			Stuff::Point3D& v3,
-			long depth,
-			long tri2draw, 
-			float rad = 1.0f
-		);
-
-	MLR_I_PMesh*
-		CreateIndexedCube_NoColor_NoLit(Stuff::Scalar, MLRState*);
-	MLRShape*
-		CreateIndexedIcosahedron_NoColor_NoLit(
-			IcoInfo&,
-			MLRState*
-		);
 
 }

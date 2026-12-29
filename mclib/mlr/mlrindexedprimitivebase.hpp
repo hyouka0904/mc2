@@ -88,17 +88,6 @@ namespace MidLevelRenderer {
 		virtual void
 			TransformNoClip(Stuff::Matrix4D*, GOSVertexPool*,bool=false) = 0;
 
-		void
-			TheIndexer(int num)
-				{
-					Check_Object(this);
-					index.SetLength(num);
-					for(unsigned short i=0;i<num;i++)
-					{
-						index[i] = i;
-					}
-				}
-
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Testing
 	//
@@ -116,9 +105,6 @@ namespace MidLevelRenderer {
 
 			return ret;
 		}
-
-		bool
-			CheckIndicies();
 
 	protected:
 		bool visibleIndexedVerticesKey;

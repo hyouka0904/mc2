@@ -130,7 +130,6 @@ class Weather
 		void render (void);
 
 		void save (FitIniFile *file);
-		void load (FitIniFile *file);
 };
 
 //----------------------------------------------------------------------------------

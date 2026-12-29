@@ -3313,61 +3313,7 @@ void Mission::destroy (bool initLogistics)
 
 //----------------------------------------------------------------------------------
 
-void Mission::handleMultiplayMessage (long code, long param1) {
-
-	if (missionBrainCallback) {
-		CurMultiplayCode = code;
-		CurMultiplayParam = param1;
-		missionBrain->execute(NULL, missionBrainCallback);
-		CurMultiplayCode = 0;
-		CurMultiplayParam = 0;
-	}
-}
-
 //----------------------------------------------------------------------------------
-
-void Mission::startObjectiveTimers (void) {
-
-	for (long i=0;i<(long)numObjectives;i++)
-	{
-		if (objectives[i].timeLeft > 0.0)
-		{
-			setObjectiveTimer(i,objectives[i].timeLeft);
-		}
-	}
-}
-
-//----------------------------------------------------------------------------------
-long Mission::setObjectiveTimer (long objectiveNum, float timeLeft)
-{
-	gosASSERT((objectiveNum >= 0) && objectiveNum < (long)numObjectives);
-		
-	long timerNumber = OBJECTIVE_1_TIMER + objectiveNum;
-	
-	//------------
-	// Add Timer.
-	TimerPtr timer = timerManager->getTimer(timerNumber);
-	gosASSERT(timer != NULL);
-	timer->setTimer(timeLeft);
-
-	return(NO_ERR);
-}	
-
-//----------------------------------------------------------------------------------
-float Mission::checkObjectiveTimer (long objectiveNum)
-{
-	gosASSERT((objectiveNum >= 0) || objectiveNum < (long)numObjectives);
-
-	long timerNumber = OBJECTIVE_1_TIMER + objectiveNum;
-	unsigned long timeLeft = 0;
-
-	TimerPtr timer = timerManager->getTimer(timerNumber);
-	gosASSERT(timer != NULL);
-
-	timeLeft = timer->getCurrentTime();
-	
-	return(timeLeft);
-}	
 
 //----------------------------------------------------------------------------------
 long Mission::setObjectiveStatus (long objectiveNum, ObjectiveStatus status)
@@ -3433,30 +3379,6 @@ ObjectiveStatus Mission::checkObjectiveStatus (long objectiveNum)
 	}
 	
 	return OS_UNDETERMINED;
-}	
-
-//----------------------------------------------------------------------------------
-long Mission::setObjectiveType (long objectiveNum, ObjectiveType type)
-{
-	gosASSERT((objectiveNum >= 0) || objectiveNum < (long)numObjectives);
-
-	if (objectives)
-		objectives[objectiveNum].type = type;
-	
-	return(NO_ERR);
-}	
-
-//----------------------------------------------------------------------------------
-ObjectiveType Mission::checkObjectiveType (long objectiveNum)
-{
-	gosASSERT((objectiveNum >= 0) || objectiveNum < (long)numObjectives);
-		
-	ObjectiveType result = PrimaryGoal;
-	
-	if (objectives)
-		result = objectives[objectiveNum].type;
-	
-	return(result);
 }	
 
 //----------------------------------------------------------------------------------

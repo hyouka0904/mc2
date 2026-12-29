@@ -47,7 +47,6 @@ public:
 
 	void select(){ state = SELECTED; }
 	void disable(){ state = DISABLED; }
-	void highlite(){ state = HIGHLITE; }
 	void deselect(){ state = state == DISABLED ? DISABLED : ENABLED; }
 
 	virtual bool isChecked() { return false; }
@@ -160,12 +159,9 @@ public:
 	virtual long		AddItem(aListItem* itemString);
 	virtual long		InsertItem(aListItem* itemString, long where);
 	virtual long		RemoveItem( aListItem* itemString, bool bDelete );
-	long 				ChangeItemString(short itemNumber, char* newString);
 	long				GetSelectedItem(void) {return itemSelected;};
 	long				GetCheckedItem() const;
 	long				SelectItem(long itemNumber);
-	bool				IsScrollActive(void) {return scrollActive;};
-	long				ActivateScrollbar(void);
 
 
 	aListItem*			GetItem(long itemNumber);
@@ -175,8 +171,6 @@ public:
 
 	void				setSpaceBetweenItems( long newSpace ){ skipAmount = newSpace; }
 	long				getSpaceBetweenItems(){ return skipAmount; }
-
-	void				setSingleCheck(bool checkOnlyOne){ singleCheck = checkOnlyOne; }
 
 	virtual void		move( float offsetX, float offsetY );
 	void				setScrollPos( int pos );
@@ -246,7 +240,6 @@ public:
 		rects[0].showGUIWindow( !bDisable );  rects[1].showGUIWindow( !bDisable );
 	}
 
-	long				AddItem( unsigned long textID, unsigned long color );
 	long				AddItem( const char* text, unsigned long color );
 	long				GetSelectedItem() const { return selectionIndex; }
 
@@ -288,7 +281,6 @@ public:
 	long				SelectItem(long item);
 
 	void				setReadOnly( bool bReadOnly ){ entry.setReadOnly( bReadOnly ); }
-	long				AddItem( unsigned long textID, unsigned long color );
 	long				AddItem( const char* text, unsigned long color );
 	long				GetSelectedItem() const { return selectionIndex; }
 

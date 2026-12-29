@@ -97,8 +97,6 @@ namespace Stuff {
 		AffineMatrix4D&
 			BuildRotation(const UnitQuaternion &q);
 		AffineMatrix4D&
-			BuildRotation(const Vector3D &angles);
-		AffineMatrix4D&
 			BuildTranslation(const Point3D &p)
 				{
 					Check_Pointer(this); Check_Object(&p);
@@ -170,40 +168,6 @@ namespace Stuff {
 		}
 
 		void
-			GetLocalBackwardInWorld(Vector3D *v) const
-		{
-			Check_Object(this); Check_Pointer(v);
-			v->x = APPLY_BACKWARD_SIGN((*this)(BACKWARD_AXIS, X_Axis));
-			v->y = APPLY_BACKWARD_SIGN((*this)(BACKWARD_AXIS, Y_Axis));
-			v->z = APPLY_BACKWARD_SIGN((*this)(BACKWARD_AXIS, Z_Axis));
-		}
-		void
-			GetWorldBackwardInLocal(Vector3D *v) const
-		{
-			Check_Object(this); Check_Pointer(v);
-			v->x = APPLY_BACKWARD_SIGN((*this)(X_Axis, BACKWARD_AXIS));
-			v->y = APPLY_BACKWARD_SIGN((*this)(Y_Axis, BACKWARD_AXIS));
-			v->z = APPLY_BACKWARD_SIGN((*this)(Z_Axis, BACKWARD_AXIS));
-		}
-
-		void
-			GetLocalRightInWorld(Vector3D *v) const
-		{
-			Check_Object(this); Check_Pointer(v);
-			v->x = APPLY_RIGHT_SIGN((*this)(RIGHT_AXIS, X_Axis));
-			v->y = APPLY_RIGHT_SIGN((*this)(RIGHT_AXIS, Y_Axis));
-			v->z = APPLY_RIGHT_SIGN((*this)(RIGHT_AXIS, Z_Axis));
-		}
-		void
-			GetWorldRightInLocal(Vector3D *v) const
-		{
-			Check_Object(this); Check_Pointer(v);
-			v->x = APPLY_RIGHT_SIGN((*this)(X_Axis, RIGHT_AXIS));
-			v->y = APPLY_RIGHT_SIGN((*this)(Y_Axis, RIGHT_AXIS));
-			v->z = APPLY_RIGHT_SIGN((*this)(Z_Axis, RIGHT_AXIS));
-		}
-
-		void
 			GetLocalLeftInWorld(Vector3D *v) const
 		{
 			Check_Object(this); Check_Pointer(v);
@@ -235,23 +199,6 @@ namespace Stuff {
 			v->x = APPLY_UP_SIGN((*this)(X_Axis, UP_AXIS));
 			v->y = APPLY_UP_SIGN((*this)(Y_Axis, UP_AXIS));
 			v->z = APPLY_UP_SIGN((*this)(Z_Axis, UP_AXIS));
-		}
-
-		void
-			GetLocalDownInWorld(Vector3D *v) const
-		{
-			Check_Object(this); Check_Pointer(v);
-			v->x = APPLY_DOWN_SIGN((*this)(DOWN_AXIS, X_Axis));
-			v->y = APPLY_DOWN_SIGN((*this)(DOWN_AXIS, Y_Axis));
-			v->z = APPLY_DOWN_SIGN((*this)(DOWN_AXIS, Z_Axis));
-		}
-		void
-			GetWorldDownInLocal(Vector3D *v) const
-		{
-			Check_Object(this); Check_Pointer(v);
-			v->x = APPLY_DOWN_SIGN((*this)(X_Axis, DOWN_AXIS));
-			v->y = APPLY_DOWN_SIGN((*this)(Y_Axis, DOWN_AXIS));
-			v->z = APPLY_DOWN_SIGN((*this)(Z_Axis, DOWN_AXIS));
 		}
 
 		//
@@ -335,9 +282,6 @@ namespace Stuff {
 		//
 		AffineMatrix4D&
 			Invert(const AffineMatrix4D& Source);
-		AffineMatrix4D&
-			Invert()
-				{AffineMatrix4D src(*this); return Invert(src);}
 
 		//
 		// Scaling, Rotation and Translation
@@ -359,14 +303,6 @@ namespace Stuff {
 				{AffineMatrix4D m(*this); return Multiply(m,p);}
 
 		//
-		// Miscellaneous Functions
-		//
-		Scalar
-			Determinant() const;
-		AffineMatrix4D&
-			Solve();
-
-		//
 		// Support functions
 		//
 		#if !defined(Spew)
@@ -380,8 +316,6 @@ namespace Stuff {
 		void
 			TestInstance() const
 				{}
-		static bool
-			TestClass();
 	};
 
 	inline Point3D&

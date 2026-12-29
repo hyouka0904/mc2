@@ -112,9 +112,6 @@ namespace MidLevelRenderer {
 		void
 			GetSubprimitiveLengths(unsigned char **length_array, int*);
 
-		int
-			GetSubprimitiveLength(int i) const;
-
 	// ==============================================================
 
 		virtual void	SetReferenceState(const MLRState& _state, int=0)
@@ -208,46 +205,6 @@ namespace MidLevelRenderer {
 				{ Check_Object(this); }
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	// This functions using the static buffers
-	//
-		void
-			SetClipCoord(Stuff::Point3D &point, int index)
-				{
-					Check_Object(this); Verify(clipExtraCoords->GetLength() > index);
-					(*clipExtraCoords)[index].x = point.x;
-					(*clipExtraCoords)[index].y = point.y;
-					(*clipExtraCoords)[index].z = point.z;
-				}
-		void
-			FlashClipCoords(int num)
-				{
-					Check_Object(this); Verify(clipExtraCoords->GetLength() > num);
-					coords.SetLength(num);
-					for(int i=0;i<num;i++)
-					{
-						coords[i].x = (*clipExtraCoords)[i].x;
-						coords[i].y = (*clipExtraCoords)[i].y;
-						coords[i].z = (*clipExtraCoords)[i].z;
-					}
-				}
-		void
-			SetClipTexCoord(Vector2DScalar &uvs, int index)
-				{
-					Check_Object(this); Verify(clipExtraTexCoords->GetLength() > index);
-					Verify(	MLRState::GetHasMaxUVs() ? (uvs[0]>=-100.0 && uvs[0]<=100.0) : 1);
-					Verify( MLRState::GetHasMaxUVs() ? (uvs[1]>=-100.0 && uvs[1]<=100.0) : 1);
-
-					(*clipExtraTexCoords)[index] = uvs;
-				}
-		void
-			FlashClipTexCoords(int num)
-				{
-					Check_Object(this); Verify(clipExtraTexCoords->GetLength() > num);
-					texCoords.SetLength(num);
-					Mem_Copy(texCoords.GetData(), clipExtraTexCoords->GetData(), sizeof(Vector2DScalar)*num, sizeof(Vector2DScalar)*num);
-				}
-
-	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Reference counting
 	//
 	public:
@@ -264,10 +221,6 @@ namespace MidLevelRenderer {
 						delete this;
 					}
 				}
-
-		int
-			GetReferenceCount()
-				{return referenceCount;}
 
 	protected:
 		int
@@ -291,9 +244,6 @@ namespace MidLevelRenderer {
 
 			return (int)ret;
 		}
-
-		void
-			GetExtend(Stuff::ExtentBox *box);
 
 	protected:
 		virtual void
@@ -339,14 +289,7 @@ namespace MidLevelRenderer {
 		Stuff::Scalar radius;
 		Stuff::Scalar all;
 		bool onOff;
-		const char *GetTypeName();
 	};
-
-    MLRShape*
-		CreateIndexedIcosahedron(
-			IcoInfo&,
-			Stuff::DynamicArrayOf<MLRState>*
-	);
 
 	//##########################################################################
 	//###################    MLRPrimitiveBase__ClassData    ####################
@@ -408,45 +351,6 @@ namespace MidLevelRenderer {
 				return (v4d.w - v4d.z);
 		}
 		return 0.0f;
-	}
-
-	inline void
-		GetDoubleBC
-			(
-				int nr, 
-				Stuff::Scalar& result1,
-				Stuff::Scalar& result2,
-				const Stuff::Vector4D& v4d1, 
-				const Stuff::Vector4D& v4d2
-			)
-	{
-		switch(nr)
-		{
-			case 0:
-				result1 = (v4d1.w - v4d1.y);
-				result2 = (v4d2.w - v4d2.y);
-			break;
-			case 1:
-				result1 = v4d1.y;
-				result2 = v4d2.y;
-			break;
-			case 2:
-				result1 = (v4d1.w - v4d1.x);
-				result2 = (v4d2.w - v4d2.x);
-			break;
-			case 3:
-				result1 = v4d1.x;
-				result2 = v4d2.x;
-			break;
-			case 4:
-				result1 = v4d1.z;
-				result2 = v4d2.z;
-			break;
-			case 5:
-				result1 = (v4d1.w - v4d1.z);
-				result2 = (v4d2.w - v4d2.z);
-			break;
-		}
 	}
 
 	inline Stuff::Scalar

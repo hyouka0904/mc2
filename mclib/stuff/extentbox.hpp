@@ -58,32 +58,10 @@ namespace Stuff {
 				{Check_Object(this); return (&minX)[index];}
 
 		ExtentBox&
-			Intersect(
-				const ExtentBox &box_1,
-				const ExtentBox &box_2
-			);
-		ExtentBox&
 			Union(
 				const ExtentBox &box_1,
 				const ExtentBox &box_2
 			);
-		ExtentBox&
-			Union(
-				const ExtentBox &box_1,
-				const Vector3D &point
-			);
-		Vector3D*
-			Constrain(Vector3D *point) const;
-
-		bool
-			Contains(const Vector3D &point) const;
-		bool
-			Contains(const ExtentBox &box) const;
-		bool
-			Intersects(const ExtentBox &box) const;
-
-		void
-			GetCenterpoint(Point3D *point) const;
 
 		void
 			TestInstance() const;
@@ -99,27 +77,6 @@ namespace Stuff {
 	};
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~ ExtentBox functions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-	void
-   	Convert_From_Ascii(
-      	const char *str,
-         ExtentBox *extent_box
-		);
-
-	void
-		Use_Scalar_In_Sorted_Array(
-			DynamicArrayOf<Scalar> *values,
-			Scalar value,
-			unsigned *max_index,
-			unsigned block_size,
-			Scalar threshold = SMALL
-		);
-
-	void
-		Find_Planes_Of_Boxes(
-			DynamicArrayOf<Plane> *planes,
-			const DynamicArrayOf<ExtentBox> &boxes
-		);
 
 }
 

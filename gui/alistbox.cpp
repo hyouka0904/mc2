@@ -942,16 +942,6 @@ long				aDropList::AddItem( const char* text, unsigned long color )
 	return AddItem( pItem );
 }
 
-long aDropList::AddItem( unsigned long textID, unsigned long color )
-{
-		aAnimTextListItem* pItem = new aAnimTextListItem( 27333 );
-		*pItem = templateItem;
-		pItem->setText( textID );
-		pItem->growToText();
-		pItem->setColor( color );
-		return AddItem( pItem );
-}
-
 long	aDropList::SelectItem(long item)
  { 
 	listBox.showGUIWindow(false);
@@ -1238,16 +1228,6 @@ long aComboBox::AddItem(aListItem* itemString)
 	rects[2].resize(rects[2].width(), newHeight);
 	long retval = ListBox().AddItem(itemString);
 	return retval;
-}
-
-long aComboBox::AddItem( unsigned long textID, unsigned long color )
-{
-		aAnimTextListItem* pItem = new aAnimTextListItem( 27333 );
-		*pItem = templateItem;
-		pItem->setText( textID );
-		pItem->growToText();
-		pItem->setColor( color );
-		return AddItem( pItem );
 }
 
 long				aComboBox::AddItem( const char* text, unsigned long color )

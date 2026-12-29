@@ -455,19 +455,10 @@ class WorldChunk {
 		void buildPilotKillStat (long moverIndex,
 								 long vehicleClass);
 
-		void buildScore (long commanderID, long score);
-
-		void buildKillLoss (long killerCID, long loserCID);
-
-		void buildEndMission (void);
-
 		void buildCaptureBuilding (BuildingPtr building, long newCommanderID);
 
 		void pack (void);
 
-		void unpack (void);
-
-		bool equalTo (WorldChunkPtr chunk);
 };
 
 
@@ -1431,10 +1422,6 @@ class MultiPlayer {
 		// prefs.cfg file if the entries exist.  Otherwise, it uses defaults.
 		void initUpdateFrequencies (void);
 
-		// initStartupParameters is called by both init() and 
-		// leaveSession()
-		void initStartupParameters (bool fresh);
-
 		void resetForNewGame (void);
 
 
@@ -1452,8 +1439,6 @@ class MultiPlayer {
 		bool isServer (void) {
 				return(iAmHost && inSession);
 		}
-
-		void setServer (NETPLAYER player, char playerIPAddress[16]);
 
 		bool isHost (void) {
 			return(isServer());
@@ -1494,10 +1479,6 @@ class MultiPlayer {
 
 		long endSessionScan (void);
 
-		bool getSessionScanFailed (void) {
-			return(sessionScanningError);
-		}
-
 		MC2Session* getSessions (long& sessionCount);
 
 		// for read purposes
@@ -1528,32 +1509,14 @@ class MultiPlayer {
 
 		bool isServerMissing (void);
 
-		void updateSessionData (MC2SessionData* sessionData);
-
 		void setLocked (bool set);
 
-		void setCancelled (bool set);
-
 		void setInProgress (bool set);
-
-		bool getLocked (void) {
-			return(locked);
-		}
-
-		bool getLaunchedFromLobby (void) {
-			return(launchedFromLobby);
-		}
-
-		bool getInProgress (void) {
-			return(inProgress);
-		}
 
 		void addTeamScore (int teamID, int score);
 
 		long closeSession (void);
 
-		void logMessage (NETMESSAGE* message, bool sent);
-		
 		long bootPlayer (NETPLAYER bootedPlayer);
 
 		void sendMessage (NETPLAYER player,
@@ -1561,10 +1524,6 @@ class MultiPlayer {
 						  int dataSize,
 						  bool guaranteed,
 						  bool toSelf = true);
-
-		bool hostGame (char* sessionName, char* playerName, long nPlayers);
-
-		long joinGame (char* ipAddress, char* sessionName, char* playerName);
 
 		bool waitTillStartLoading (void);
 
@@ -1574,19 +1533,11 @@ class MultiPlayer {
 
 		bool waitTillMissionSetup (void);
 
-		bool waitForSessionEntry (void);
-
-		bool playersReadyToLoad (void);
-
 		void handlePlayerLeftSession (NETPLAYER leftPlayer);
-
-		void handleTerminateSession (void);
 
 		bool launchBrowser (const char* link);
 
 		void initParametersScreen (void);
-
-		void setDefaultPlayerInfo (void);
 
 		void initSpecialBuildings (char commandersToLoad[8][3]);
 
@@ -1600,14 +1551,6 @@ class MultiPlayer {
 
 		void addToMoverRoster (MoverPtr mover);
 
-		bool canAddToMoverRoster (void)
-		{
-			for (long i = 0; i < MAX_MULTIPLAYER_MOVERS; i++)
-				if (!moverRoster[i])
-					return true;
-			return false;
-		}
-
 		void removeFromMoverRoster (MoverPtr mover);
 
 		void addToTurretRoster (TurretPtr turret);
@@ -1615,14 +1558,6 @@ class MultiPlayer {
 		void addToPlayerMoverRoster (long playerCommanderID, MoverPtr mover);
 
 		void removeFromPlayerMoverRoster (MoverPtr mover);
-
-		long getNumWorldChunks (void) {
-			return(numWorldChunks);
-		}
-
-		void clearWorldChunks (void) {
-			numWorldChunks = 0;
-		}
 
 		long setClosestColor (long colorIndex, long commanderID);
 
@@ -1650,42 +1585,18 @@ class MultiPlayer {
 
 		long addPilotKillStat (MoverPtr mover, long vehicleClass);
 
-		long addScoreChunk (long commanderID, long score);
-
 		// where: the victim's position (a roguelike enemy may drop a supply crate)
 		long addKillLossChunk (long killerCID, long loserCID, bool mech = false, const Stuff::Vector3D* where = nullptr);
 
 		long addCaptureBuildingChunk (BuildingPtr building, long prevCommanderID, long newCommanderID);
 
-		long addEndMissionChunk (void);
-
-		long grabWorldChunks (unsigned long* packedChunkBuffer);
-
 		long updateWorldChunks (void);
-
-		long getNumWeaponHitChunks (void) {
-			return(numWeaponHitChunks);
-		}
-
-		void clearWeaponHitChunks (void) {
-			numWeaponHitChunks = 0;
-		}
 
 		long addWeaponHitChunk (WeaponHitChunkPtr chunk);
 
 		long addWeaponHitChunk (GameObjectPtr target, WeaponShotInfoPtr shotInfo, bool isRefit = false);
 
-		void grabWeaponHitChunks (unsigned long* packedChunkBuffer, long numChunks);
-
 		long updateWeaponHitChunks (void);
-
-		long getHomeTeamPlayers (DWORD* playerIdList);
-
-		long getEnemyTeamPlayers (DWORD* playerIdList);
-
-		bool processGameMessage (NETMESSAGE* msg);
-
-		void processMessages (void);
 
 		long findPlayer (NETPLAYER player) {
 			if (!player)
@@ -1778,27 +1689,13 @@ class MultiPlayer {
 
 		void handleMissionSettingsUpdate (NETPLAYER sender, MCMSG_MissionSettingsUpdate* msg);
 
-		void handlePlayerInfo (NETPLAYER sender, MCMSG_PlayerInfo* msg);
-
-		void handlePlayerCheckIn (NETPLAYER sender, MCMSG_PlayerCheckIn* msg);
-
-		void handlePlayerSetup (NETPLAYER sender, MCMSG_PlayerSetup* msg);
-
-		void handlePlayerInsignia (NETPLAYER sender, MCMSG_PlayerInsignia* msg);
-
 		void handleMissionSetup (NETPLAYER sender, MCMSG_MissionSetup* msg);
-
-		void handleStartPlanning (NETPLAYER sender);
-
-		void handleReadyForBattle (NETPLAYER sender, MCMSG_PlayerCheckIn* msg);
 
 		void handleStartMission (NETPLAYER sender);
 		
 		void handleEndMission (NETPLAYER sender, MCMSG_EndMission* msg);
 		
 		void handleReinforcement (NETPLAYER sender, MCMSG_Reinforcement* msg);
-
-		void handleNewServer (NETPLAYER sender, MCMSG_NewServer* msg);
 
 		void handleLeaveSession (NETPLAYER sender, MCMSG_LeaveSession* msg);
 
@@ -1827,33 +1724,17 @@ class MultiPlayer {
 		void sendChat (NETPLAYER receiver, char team, char* chatString);
 		void sendPlayerActionChat(NETPLAYER receiver, const char* playerName, unsigned long resID );
 
-		void sendPlayerCID (NETPLAYER receiver, unsigned char subType, char CID);
-
 		void sendPlayerUpdate (NETPLAYER receiver, long stage, long commanderID);
 
 		void sendMissionSettingsUpdate (NETPLAYER receiver);
-
-		void sendPlayerInfo (NETPLAYER receiver);
-
-		void sendPlayerCheckIn (void);
-
-		void sendPlayerSetup (void);
 
 		void sendPlayerInsignia (char* insigniaFileName, unsigned char* insigniaData, long insigniaDataSize);
 
 		void sendMissionSetup (NETPLAYER receiver, long stage, CompressedMech* mechData);
 
-		void sendStartPlanning (void);
-
-		void sendStartMission (void);
-
 		void sendEndMission (long result);
 
 		void sendReinforcement (long vehicleID, long rosterIndex, const char pilotName[16], long commanderID, Stuff::Vector3D pos, unsigned char stage);
-
-		void sendNewServer (void);
-
-		void sendLeaveSession (char subType, char commanderID);
 
 		void sendPlayerOrder (TacticalOrderPtr tacOrder,
 							  bool needsSelection,
@@ -1865,14 +1746,8 @@ class MultiPlayer {
 
 		void sendHoldPosition (void);
 
-		void sendPlayerMoverGroup (long groupId,
-								   long numMovers,
-								   MoverPtr* moverList,
-								   long point);
-
 		void sendPlayerArtillery (long strikeType, Stuff::Vector3D location, long seconds);
 			
-		long sendPing(void);
 
 		void sendMoverUpdate (void);
 
@@ -1882,44 +1757,15 @@ class MultiPlayer {
 
 		void sendTurretWeaponFireUpdate (void);
 
-		void sendMoverCriticalUpdate (void);
-
-		void sendWeaponHitUpdate (void);
-
-		void sendWorldUpdate (void);
-
-		void sendFile (char* path, char* fileName);
-
-		void sendReadyForBattle (void);
-
-		void sendPrepareMission (void);
-
-		void sendFileInquiry (char* filename);
-
 		long updateServer (void);
-
-		void buildMoverRosterRLE (void);
-
-		long updateClients (bool forceIt = false);
-
-		bool isMyTeammate (DWORD playerId);
-
-		bool allPlayersCheckedIn (void);
 
 		bool allPlayersReady (void);
 		// every player's mods change the game like the host's (their game part, F9)
 		bool gameModsMatch (void);
 
-		void switchServers (void);
-
 		void calcDropZones (char dropZonesCID[8], char hqs[MAX_TEAMS], const char* missionName = NULL);
 
-		long saveTranscript (const char* fileName, bool debugging = false);
-
 		void playerLeftGame (DWORD playerId);
-
-		// call this to exit the current session.
-		void leaveSession (void);
 
 		void getChatMessages( char** buffer, long* playerIDs, long& count );
 
@@ -1927,7 +1773,6 @@ class MultiPlayer {
 };
 
 bool StartupNetworking (void);
-void ResetNetworking (void);
 void ShutdownNetworking (void);
 
 extern MultiPlayer* MPlayer;

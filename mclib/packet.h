@@ -89,14 +89,8 @@ class PacketFile : public File
 		virtual long createWithCase(const char* fName ); // don't strlwr for me please!
 		virtual void close (void);
 
-		void forceUseCheckSum (void)
-		{
-			usesCheckSum = TRUE;
-		}
-
 		int readPacketOffset (int packet, int *lastType = 0);
 		int readPacket (int packet, unsigned char *buffer);
-		int readPackedPacket (int packet, unsigned char *buffer);
 
 		int seekPacket (int packet);
 
@@ -105,14 +99,12 @@ class PacketFile : public File
 		
 		int getNumPackets (void);
 		int getCurrentPacket (void);
-		int getPacketOffset(void);
 
 		int getPacketSize (void)
 		{
 			return packetUnpackedSize;
 		}
 
-		int getPackedPacketSize (void);
 		int getStorageType (void);
 
 		virtual FileClass getFileClass (void)
@@ -126,8 +118,6 @@ class PacketFile : public File
 		// Functions to Write Packet Files
 		void reserve (unsigned int count, bool withCheckSum = FALSE);
 		int writePacket (int packet, MemoryPtr buffer, unsigned int nbytes, unsigned char p_type = ANY_PACKET_TYPE);
-		int insertPacket (int packet, MemoryPtr buffer, unsigned int nbytes, unsigned char p_type = ANY_PACKET_TYPE);
-		int writePacket (int packet, MemoryPtr buffer);
 
         template<typename T>
 		int writePacket (int packet, T basic_type, unsigned char p_type = ANY_PACKET_TYPE) {

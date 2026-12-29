@@ -105,25 +105,6 @@ void
 //------------------------------------------------------------------------------
 //
 void
-	gosFX::ShapeCloud__Specification::Copy(ShapeCloud__Specification *spec)
-{
-	Check_Object(this);
-	Check_Object(spec);
-
-	SpinningCloud__Specification::Copy(spec);
-
-	gos_PushCurrentHeap(Heap);
-	m_radius = spec->m_radius;
-	m_shape = spec->m_shape;
-	gos_PopCurrentHeap();
-
-	Check_Object(m_shape);
-	m_shape->AttachReference();
-}
-
-//------------------------------------------------------------------------------
-//
-void
 	gosFX::ShapeCloud__Specification::SetShape(MidLevelRenderer::MLRShape *shape)
 {
 	Check_Object(this);

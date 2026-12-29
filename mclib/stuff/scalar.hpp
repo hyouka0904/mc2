@@ -45,14 +45,6 @@ namespace Stuff {
 		Close_Enough(int x,int y,Scalar e=SMALL)
 			{return Fabs(static_cast<Scalar>(x-y)) <= e;}
 
-	inline WORD
-		Round_Float_To_Word(float in)
-	{
-		Verify(in >= 0.0f && in < 65536.0f);
-		in += 12582912.0f;
-		return *Cast_Pointer(WORD*, &in);
-	}
-
 	inline BYTE
 		Round_Float_To_Byte(float in)
 	{
@@ -101,9 +93,6 @@ namespace Stuff {
 
 	
 
-	int
-		Round(Scalar value);
-
 	// mg: I made some statistic test and came up with an max error of 6%
 	static inline float
 		SqrtApproximate(float f)
@@ -120,15 +109,6 @@ namespace Stuff {
 
 				return 1.0f/f;
 			}
-
-	void
-		Find_Roots(
-			Scalar a,		// a*x*x + b*x + c = 0
-			Scalar b,
-			Scalar c,
-			Scalar *center,
-			Scalar *range
-		);
 
 	inline Scalar
 		Sqrt(Scalar value)
@@ -155,31 +135,6 @@ namespace Stuff {
 	}
 
 	inline Scalar
-		Arcsin(Scalar x)
-	{
-		Verify(x>=-1.0f && x<=1.0f);
-		return static_cast<Scalar>(asin(x));
-	}
-
-	inline Scalar
-		Power(
-			Scalar x,
-			Scalar y
-		)
-	{
-		Verify(x >= 0);
-		return static_cast<Scalar>(
-			pow(static_cast<double>(x), static_cast<double>(y))
-		);
-	}
-
-	inline Scalar
-		Exp(Scalar v)
-	{
-		return static_cast<Scalar>(exp(v));
-	}
-
-	inline Scalar
 		Sin(Scalar v)
 	{
 		return static_cast<Scalar>(sin(v));
@@ -189,12 +144,6 @@ namespace Stuff {
 		Cos(Scalar v)
 	{
 		return static_cast<Scalar>(cos(v));
-	}
-
-	inline Scalar
-		Tan(Scalar v)
-	{
-		return static_cast<Scalar>(tan(v));
 	}
 
 	inline Scalar

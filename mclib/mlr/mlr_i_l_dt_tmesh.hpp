@@ -114,12 +114,4 @@ namespace MidLevelRenderer {
 		Stuff::DynamicArrayOf<Stuff::RGBAColor> litColors;
 	};
 
-//	MLR_I_L_DT_TMesh*
-	MLRShape*
-		CreateIndexedTriIcosahedron_Color_Lit_2Tex(
-			IcoInfo&,
-			MLRState*,
-			MLRState*
-		);
-
 }

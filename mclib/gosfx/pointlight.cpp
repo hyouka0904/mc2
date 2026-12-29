@@ -142,26 +142,6 @@ bool
 return	Effect__Specification::IsDataValid(fix_data);
 }
 
-//------------------------------------------------------------------------------
-//
-void
-	gosFX::PointLight__Specification::Copy(PointLight__Specification *spec)
-{
-	Check_Object(this);
-	Check_Object(spec);
-
-	Effect__Specification::Copy(spec);
-
-	gos_PushCurrentHeap(Heap);
-	m_red = spec->m_red;
-	m_green = spec->m_green;
-	m_blue = spec->m_blue;
-	m_intensity = spec->m_intensity;
-	m_twoSided = spec->m_twoSided;
-	m_lightMap = spec->m_lightMap;
-	gos_PopCurrentHeap();
-}
-
 //############################################################################
 //##############################  gosFX::PointLight  ################################
 //############################################################################

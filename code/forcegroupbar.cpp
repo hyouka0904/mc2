@@ -28,7 +28,6 @@ StaticInfo*  ForceGroupBar::s_coverIcon = NULL;
 extern bool useLeftRightMouseProfile;
 extern char CDInstallPath[];
 void EnterWindowMode();
-void EnterFullScreenMode();
 void __stdcall ExitGameOS();
 
 #define BOTTOM_OFFSET	5 * Environment.screenHeight/640.f

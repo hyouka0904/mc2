@@ -65,35 +65,20 @@ namespace Stuff {
 	// Entry access
 	//
 	public:
-		bool
-			IsEmpty()
-				{Check_Object(this); return m_notes.IsEmpty();}
 
-		bool
-			DoesNoteExist(const char *entryname)
-				{Check_Object(this); return FindNote(entryname) != NULL;}
 		Note*
 			FindNote(const char *entryname);
-		Note*
-			GetNote(unsigned index);
 
 		typedef ChainIteratorOf<Note*> NoteIterator;
 		NoteIterator*
 			MakeNoteIterator()
 				{Check_Object(this); return new NoteIterator(&m_notes);}
 
-		ChainOf<Note*>*
-			MakeNoteChain(const char* prefix);
-
 		Note*
 			AddNote(const char* entryname);
-		Note*
-			SetNote(const char* entryname);
 
 		void
 			DeleteNote(const char *entryname);
-		void
-			DeleteAllNotes();
 
 	protected:
 		ChainOf<Note*>
@@ -135,11 +120,6 @@ namespace Stuff {
 				const char *entryname,
 				int value
 			);
-		void
-			AppendEntry(
-				const char *entryname,
-				int value
-			);
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// scalar access
@@ -153,11 +133,6 @@ namespace Stuff {
 			);
 		void
 			SetEntry(
-				const char *entryname,
-				Scalar value
-			);
-		void
-			AppendEntry(
 				const char *entryname,
 				Scalar value
 			);
@@ -198,11 +173,6 @@ namespace Stuff {
 				const char *entryname,
 				const Vector3D &value
 			);
-		void
-			AppendEntry(
-				const char *entryname,
-				const Vector3D &value
-			);
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// YawPitchRoll access
@@ -216,11 +186,6 @@ namespace Stuff {
 			);
 		void
 			SetEntry(
-				const char *entryname,
-				const YawPitchRoll &value
-			);
-		void
-			AppendEntry(
 				const char *entryname,
 				const YawPitchRoll &value
 			);
@@ -240,11 +205,6 @@ namespace Stuff {
 				const char *entryname,
 				const UnitQuaternion &value
 			);
-		void
-			AppendEntry(
-				const char *entryname,
-				const UnitQuaternion &value
-			);
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Motion3D access
@@ -258,11 +218,6 @@ namespace Stuff {
 			);
 		void
 			SetEntry(
-				const char *entryname,
-				const Motion3D &value
-			);
-		void
-			AppendEntry(
 				const char *entryname,
 				const Motion3D &value
 			);
@@ -282,11 +237,6 @@ namespace Stuff {
 				const char *entryname,
 				const RGBColor &value
 			);
-		void
-			AppendEntry(
-				const char *entryname,
-				const RGBColor &value
-			);
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// RGBAColor access
@@ -303,11 +253,6 @@ namespace Stuff {
 				const char *entryname,
 				const RGBAColor &value
 			);
-		void
-			AppendEntry(
-				const char *entryname,
-				const RGBAColor &value
-			);
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// NotationFile access
@@ -321,11 +266,6 @@ namespace Stuff {
 			);
 		void
 			SetEntry(
-				const char *entryname,
-				NotationFile *value
-			);
-		void
-			AppendEntry(
 				const char *entryname,
 				NotationFile *value
 			);

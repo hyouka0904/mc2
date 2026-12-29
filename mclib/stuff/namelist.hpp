@@ -79,38 +79,18 @@ namespace Stuff {
 				const char *name,
 				void *data
 			);
-		void*
-			FindObject(const char *name);
 		void
 			DeleteEntry(const char *name);	// ** DANGEROUS!! see notice above **
-		int
-			GetEntryCount() const;	// (implementation assumes infrequent use)
-		bool
-			IsEmpty() const
-				{ Check_Object(this); return firstEntry == NULL && lastEntry == NULL; }
 		Entry*
 			GetFirstEntry()
 				{ Check_Object(this); return firstEntry; }
 		const Entry*
 			GetFirstEntry() const
 				{ Check_Object(this); return firstEntry; }
-		Entry*
-			GetLastEntry()
-				{ Check_Object(this); return lastEntry; }
-		const Entry*
-			GetLastEntry() const
-				{ Check_Object(this); return lastEntry; }
-		int
-			BuildSubList(
-				const ObjectNameList &source_list,
-				const char *prefix
-			);
 
 		void
 			TestInstance() const
 				{}
-		static bool
-			TestClass();
 	};
 
 	//##########################################################################
@@ -146,44 +126,6 @@ namespace Stuff {
 						]
 					);
 				}
-		bool
-			IsName(const char *name) const;
-		void*
-			GetObject()
-				{ Check_Object(this); return dataReference; }
-		void*
-			GetData()
-				{ Check_Object(this); return dataReference; }
-		const void*
-			GetData() const
-				{ Check_Object(this); return dataReference; }
-		char*
-			GetChar()
-				{Check_Object(this); return Cast_Pointer(char *,dataReference);}
-		const char*
-			GetChar() const
-				{
-					Check_Object(this);
-					return Cast_Pointer(const char *,dataReference);
-				}
-		int
-			GetAtoi() const
-				{
-					Check_Object(this); Check_Pointer(dataReference);
-					return atoi(Cast_Pointer(const char *, dataReference));
-				}
-		long
-			GetAtol() const
-				{
-					Check_Object(this); Check_Pointer(dataReference);
-					return atol(Cast_Pointer(const char *, dataReference));
-				}
-		Scalar
-			GetAtof() const
-				{
-					Check_Object(this); Check_Pointer(dataReference);
-					return AtoF(Cast_Pointer(const char *, dataReference));
-				}
 		ObjectNameList::Entry*
 			GetNextEntry()
 				{ Check_Object(this); return nextEntry; }
@@ -206,21 +148,10 @@ namespace Stuff {
 		NameList();
 		~NameList();
 
-		void*
-			FindData(const char *name)
-				{ return FindObject(name); }
 		const char*
 			FindName(void *data);
-		Entry*
-			FindEntry(const char *name);
-		int
-			FindEntryIndex(const char *name);
-		Entry*
-			FindEntry(void *data);
 		void
 			DeleteEntry(const char *name);	// this one is searches for name
-		static bool
-			TestClass();
 
 		friend MemoryStream&
 			MemoryStreamIO::Read(
@@ -250,8 +181,6 @@ namespace Stuff {
 				const char *name,
 				void *data
 			);
-		static bool
-			TestClass();
 	};
 
 }

@@ -142,12 +142,4 @@ extern HGOSHEAP DefaultHeap;
 extern MEMORYPOOL* gMemoryPool[MemoryPools];
 
 
-void gos_ChangeHeapSize( HGOSHEAP Heap, int Change, bool SystemAllocation=0 );
-void MM_CheckRegistered();
-void MM_Shutdown();
-void MM_UpdateStatistics( HGOSHEAP Heap );
-void MM_Startup();
-void SetupVirtualMemory();
-void AnalyzeWS( char* Title );
-
 // sebi

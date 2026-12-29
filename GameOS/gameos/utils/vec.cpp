@@ -338,22 +338,6 @@ float dot(const vec4 &u, const vec4 &v){
 	return u.x * v.x + u.y * v.y + u.z * v.z + u.w * v.w;
 }
 
-float lerp(const float u, const float v, const float x){
-	return u * (1 - x) + v * x;
-}
-
-vec2 lerp(const vec2 &u, const vec2 &v, const float x){
-	return u * (1 - x) + v * x;
-}
-
-vec3 lerp(const vec3 &u, const vec3 &v, const float x){
-	return u * (1 - x) + v * x;
-}
-
-vec4 lerp(const vec4 &u, const vec4 &v, const float x){
-	return u * (1 - x) + v * x;
-}
-
 vec2 min(const vec2 u, const vec2 v){
 	return vec2((u.x < v.x)? u.x : v.x, (u.y < v.y)? u.y : v.y);
 }
@@ -378,54 +362,6 @@ vec4 max(const vec4 u, const vec4 v){
 	return vec4((u.x > v.x)? u.x : v.x, (u.y > v.y)? u.y : v.y, (u.z > v.z)? u.z : v.z, (u.w > v.w)? u.w : v.w);
 }
 
-int signP(const int x){
-	return 1 - 2 * (x < 0);
-}
-
-int signN(const int x){
-	return 2 * (x > 0) - 1;
-}
-
-int sign(const int x){
-	return (x > 0) - (x < 0);
-}
-
-float sign(const float x){
-	return (x < 0)? -1.0f : 1.0f;
-}
-
-vec2 sign(const vec2 &v){
-	return vec2((v.x < 0)? -1.0f : 1.0f, (v.y < 0)? -1.0f : 1.0f);
-}
-
-vec3 sign(const vec3 &v){
-	return vec3((v.x < 0)? -1.0f : 1.0f, (v.y < 0)? -1.0f : 1.0f, (v.z < 0)? -1.0f : 1.0f);
-}
-
-vec4 sign(const vec4 &v){
-	return vec4((v.x < 0)? -1.0f : 1.0f, (v.y < 0)? -1.0f : 1.0f, (v.z < 0)? -1.0f : 1.0f, (v.w < 0)? -1.0f : 1.0f);
-}
-
-float smoothstep(const float edge0, const float edge1, const float x){
-	float t = saturate((x - edge0) / (edge1 - edge0));
-	return t * t * (3 - 2 * t);
-}
-
-vec2 normalize(const vec2 &v){
-	float invLen = 1.0f / sqrtf(v.x * v.x + v.y * v.y);
-	return v * invLen;
-}
-
-vec3 normalize(const vec3 &v){
-	float invLen = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
-	return v * invLen;
-}
-
-vec4 normalize(const vec4 &v){
-	float invLen = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w);
-	return v * invLen;
-}
-
 float length(const vec2 &v){
 	return sqrtf(v.x * v.x + v.y * v.y);
 }
@@ -436,34 +372,6 @@ float length(const vec3 &v){
 
 float length(const vec4 &v){
 	return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w);
-}
-
-float lengthSqr(const vec2 &v){
-	return v.x * v.x + v.y * v.y;
-}
-float lengthSqr(const vec3 &v){
-	return v.x * v.x + v.y * v.y + v.z * v.z;
-}
-float lengthSqr(const vec4 &v){
-	return v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w;
-}
-
-vec3 cross(const vec3 &u, const vec3 &v){
-	return vec3(u.y * v.z - v.y * u.z, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x);
-}
-
-vec3 rgbeToRGB(unsigned char *rgbe){
-	if (rgbe[3]){
-		return vec3(rgbe[0], rgbe[1], rgbe[2]) * ldexpf(1.0f, rgbe[3] - (int) (128 + 8));
-	} else return vec3(0,0,0);
-}
-
-unsigned int toRGBA(const vec4 &u){
-	return (int(u.x * 255) | (int(u.y * 255) << 8) | (int(u.z * 255) << 16) | (int(u.w * 255) << 24));
-}
-
-unsigned int toBGRA(const vec4 &u){
-	return (int(u.z * 255) | (int(u.y * 255) << 8) | (int(u.x * 255) << 16) | (int(u.w * 255) << 24));
 }
 
 mat2 operator + (const mat2 &m, const mat2 &n){
@@ -500,13 +408,6 @@ mat2 operator * (const mat2 &m, const float x){
 	mat.elem[1][1] = m.elem[1][1] * x;
 	return mat;
 }
-
-mat2 transpose(const mat2 &m){
-	return mat2(
-		m.elem[0][0], m.elem[1][0],
-		m.elem[0][1], m.elem[1][1]);
-}
-
 
 mat3 operator + (const mat3 &m, const mat3 &n){
 	return mat3(
@@ -560,13 +461,6 @@ mat3 operator * (const mat3 &m, const float x){
 	return mat;
 }
 
-mat3 transpose(const mat3 &m){
-	return mat3(
-		m.elem[0][0], m.elem[1][0], m.elem[2][0],
-		m.elem[0][1], m.elem[1][1], m.elem[2][1],
-		m.elem[0][2], m.elem[1][2], m.elem[2][2]);
-}
-
 mat3 operator ! (const mat3 &m){
 	float p0 = m.elem[1][1] * m.elem[2][2] - m.elem[2][1] * m.elem[1][2];
 	float p1 = m.elem[1][2] * m.elem[2][0] - m.elem[1][0] * m.elem[2][2];
@@ -579,15 +473,6 @@ mat3 operator ! (const mat3 &m){
 		p1, m.elem[0][0] * m.elem[2][2] - m.elem[2][0] * m.elem[0][2], m.elem[1][0] * m.elem[0][2] - m.elem[0][0] * m.elem[1][2],
 		p2, m.elem[2][0] * m.elem[0][1] - m.elem[0][0] * m.elem[2][1], m.elem[0][0] * m.elem[1][1] - m.elem[0][1] * m.elem[1][0]) * invDet;
 }
-
-
-void mat4::translate(const vec3 &v){
-	elem[0][3] += (v.x * elem[0][0] + v.y * elem[0][1] + v.z * elem[0][2]);
-	elem[1][3] += (v.x * elem[1][0] + v.y * elem[1][1] + v.z * elem[1][2]);
-	elem[2][3] += (v.x * elem[2][0] + v.y * elem[2][1] + v.z * elem[2][2]);
-	elem[3][3] += (v.x * elem[3][0] + v.y * elem[3][1] + v.z * elem[3][2]);
-}
-
 
 
 mat4 operator + (const mat4 &m, const mat4 &n){
@@ -645,14 +530,6 @@ mat4 operator * (const mat4 &m, const float x){
 	return mat;
 }
 
-mat4 transpose(const mat4 &m){
-	return mat4(
-		m.elem[0][0], m.elem[1][0], m.elem[2][0], m.elem[3][0],
-		m.elem[0][1], m.elem[1][1], m.elem[2][1], m.elem[3][1],
-		m.elem[0][2], m.elem[1][2], m.elem[2][2], m.elem[3][2],
-		m.elem[0][3], m.elem[1][3], m.elem[2][3], m.elem[3][3]);
-}
-
 mat4 operator ! (const mat4 &m){
 	mat4 mat;
 
@@ -704,62 +581,6 @@ mat4 operator ! (const mat4 &m){
 }
 
 
-mat2 rotate2(const float angle){
-	float cosA = cosf(angle), sinA = sinf(angle);
-
-	return mat2(
-		cosA, -sinA,
-		sinA,  cosA);
-}
-
-mat3 rotateX3(const float angle){
-	float cosA = cosf(angle), sinA = sinf(angle);
-
-	return mat3(
-		1, 0,     0,
-		0, cosA, -sinA,
-		0, sinA,  cosA);
-}
-
-mat3 rotateY3(const float angle){
-	float cosA = cosf(angle), sinA = sinf(angle);
-
-	return mat3(
-		cosA, 0, -sinA,
-		0,    1,  0,
-		sinA, 0,  cosA);
-}
-
-mat3 rotateZ3(const float angle){
-	float cosA = cosf(angle), sinA = sinf(angle);
-
-	return mat3(
-		cosA, -sinA, 0,
-		sinA,  cosA, 0,
-		0,     0,    1);
-}
-
-mat3 rotateXY3(const float angleX, const float angleY){
-	float cosX = cosf(angleX), sinX = sinf(angleX), 
-		cosY = cosf(angleY), sinY = sinf(angleY);
-
-	return mat3(
-		cosY,        0,    -sinY,
-		-sinX * sinY, cosX, -sinX * cosY,
-		cosX * sinY, sinX,  cosX * cosY);
-}
-
-mat3 rotateZXY3(const float angleX, const float angleY, const float angleZ){
-	float cosX = cosf(angleX), sinX = sinf(angleX), 
-		cosY = cosf(angleY), sinY = sinf(angleY),
-		cosZ = cosf(angleZ), sinZ = sinf(angleZ);
-
-	return mat3(
-		cosY * cosZ + sinX * sinY * sinZ,   -cosX * sinZ,    sinX * cosY * sinZ - sinY * cosZ,
-		cosY * sinZ - sinX * sinY * cosZ,    cosX * cosZ,   -sinY * sinZ - sinX * cosY * cosZ,
-		cosX * sinY,                         sinX,           cosX * cosY);
-}
-
 mat4 rotateX4(const float angle){
 	float cosA = cosf(angle), sinA = sinf(angle);
 
@@ -780,302 +601,8 @@ mat4 rotateY4(const float angle){
 		0,    0,  0,    1);
 }
 
-mat4 rotateZ4(const float angle){
-	float cosA = cosf(angle), sinA = sinf(angle);
-
-	return mat4(
-		cosA, -sinA, 0, 0,
-		sinA,  cosA, 0, 0,
-		0,     0,    1, 0,
-		0,     0,    0, 1);
-}
-
-mat4 rotateXY4(const float angleX, const float angleY){
-	float cosX = cosf(angleX), sinX = sinf(angleX), 
-		cosY = cosf(angleY), sinY = sinf(angleY);
-
-	return mat4(
-		cosY,        0,    -sinY,        0,
-		-sinX * sinY, cosX, -sinX * cosY, 0,
-		cosX * sinY, sinX,  cosX * cosY, 0,
-		0,           0,     0,           1);
-}
-
-mat4 rotateZXY4(const float angleX, const float angleY, const float angleZ){
-	float cosX = cosf(angleX), sinX = sinf(angleX), 
-		cosY = cosf(angleY), sinY = sinf(angleY),
-		cosZ = cosf(angleZ), sinZ = sinf(angleZ);
-
-	return mat4(
-		cosY * cosZ + sinX * sinY * sinZ,   -cosX * sinZ,    sinX * cosY * sinZ - sinY * cosZ,  0,
-		cosY * sinZ - sinX * sinY * cosZ,    cosX * cosZ,   -sinY * sinZ - sinX * cosY * cosZ,  0,
-		cosX * sinY,                         sinX,           cosX * cosY,                       0,
-		0,                                   0,              0,                                 1);
-}
-
-mat4 translate(const float x, const float y, const float z){
-	return mat4(1,0,0,x, 0,1,0,y, 0,0,1,z, 0,0,0,1);
-}
-
-mat4 translate(const vec3 &v){
-	return mat4(1,0,0,v.x, 0,1,0,v.y, 0,0,1,v.z, 0,0,0,1);
-}
-
-mat4 orthoMatrix(const float left, const float right, const float top, const float bottom, const float zNear, const float zFar, const bool d3dStyle){
-	float rl = right - left;
-	float tb = top - bottom;
-	float fn = zFar - zNear;
-
-	mat4 mat(
-		2.0f / rl, 0,         0,         -(right + left) / rl,
-		0,         2.0f / tb, 0,         -(top + bottom) / tb,
-		0,         0,        -2.0f / fn, -(zFar + zNear) / fn,
-		0,         0,         0,         1);
-
-	if (d3dStyle){
-		mat.elem[2][2] = 0.5f * (mat.elem[2][2] + mat.elem[3][2]);
-		mat.elem[2][3] = 0.5f * (mat.elem[2][3] + mat.elem[3][3]);
-	}
-	return mat;
-}
-
-mat4 perspectiveMatrixX(const float fov, const int width, const int height, const float zNear, const float zFar, const bool d3dStyle){
-	float w = tanf(0.5f * fov);
-	float h = (w * height) / width;
-
-	mat4 mat(
-		1.0f / w, 0,        0, 0,
-		0,        1.0f / h, 0, 0,
-		0,        0,        (zFar + zNear) / (zFar - zNear), -(2 * zFar * zNear) / (zFar - zNear),
-		0,        0,        1, 0);
-
-	if (d3dStyle){
-		mat.elem[2][2] = 0.5f * (mat.elem[2][2] + mat.elem[3][2]);
-		mat.elem[2][3] = 0.5f * (mat.elem[2][3] + mat.elem[3][3]);
-	}
-	return mat;
-}
-
-mat4 perspectiveMatrixY(const float fov, const int width, const int height, const float zNear, const float zFar, const bool d3dStyle){
-	float h = tanf(0.5f * fov);
-	float w = (h * width) / height;
-
-	mat4 mat(
-		1.0f / w, 0,        0, 0,
-		0,        1.0f / h, 0, 0,
-		0,        0,        (zFar + zNear) / (zFar - zNear), -(2 * zFar * zNear) / (zFar - zNear),
-		0,        0,        1, 0);
-
-	if (d3dStyle){
-		mat.elem[2][2] = 0.5f * (mat.elem[2][2] + mat.elem[3][2]);
-		mat.elem[2][3] = 0.5f * (mat.elem[2][3] + mat.elem[3][3]);
-	}
-	return mat;
-}
-
-mat4 frustumProjMatrix(const float left, const float right, const float bottom, const float top, const float near, const float far)
-{
-	float x,y,a,b,c,d;
-	x = 2.0f*near / (right - left);
-	y = 2.0f*near / (top - bottom);
-	a = (right + left) / (right - left);
-	b = (top + bottom) / (top - bottom);
-	c = -(far + near) / (far - near);
-	d = -(2.0f*far*near) / (far - near);
-
-	mat4 mat(
-		x, 0, a, 0,
-		0, y, b, 0,
-		0, 0, c, d,
-		0, 0, -1, 0);
-
-	return mat;
-}
-
-mat4 shadowMatrix(const vec3 &planeNormal, const float planeOffset, const vec3 &lightPos){
-	float dist = dot(lightPos, planeNormal) + planeOffset;
-
-	return mat4(
-		dist - lightPos.x * planeNormal.x,
-		- lightPos.x * planeNormal.y,
-		- lightPos.x * planeNormal.z,
-		- lightPos.x * planeOffset,
-
-		- lightPos.y * planeNormal.x,
-		dist - lightPos.y * planeNormal.y,
-		- lightPos.y * planeNormal.z,
-		- lightPos.y * planeOffset,
-
-		- lightPos.z * planeNormal.x,
-		- lightPos.z * planeNormal.y,
-		dist - lightPos.z * planeNormal.z,
-		- lightPos.z * planeOffset,
-
-		- planeNormal.x,
-		- planeNormal.y,
-		- planeNormal.z,
-		dist - planeOffset);
-}
-
-mat4 mirrorMatrix(const vec3 &planeNormal, const float planeOffset){
-	return mat4(
-		1 - 2 * planeNormal.x * planeNormal.x,
-		- 2 * planeNormal.x * planeNormal.y,
-		- 2 * planeNormal.x * planeNormal.z,
-		- 2 * planeNormal.x * planeOffset,
-
-		- 2 * planeNormal.y * planeNormal.x,
-		1 - 2 * planeNormal.y * planeNormal.y,
-		- 2 * planeNormal.y * planeNormal.z,
-		- 2 * planeNormal.y * planeOffset,
-
-		- 2 * planeNormal.z * planeNormal.x,
-		- 2 * planeNormal.z * planeNormal.y,
-		1 - 2 * planeNormal.z * planeNormal.z,
-		- 2 * planeNormal.z * planeOffset,
-
-		0, 0, 0, 1);
-}
-
-mat4 cubemapModelviewMatrix(const unsigned int face){
-	switch (face){
-		case 0:
-			return mat4(
-				0, 0, -1, 0,
-				0, 1,  0, 0,
-				1, 0,  0, 0,
-				0, 0,  0, 1);
-		case 1:
-			return mat4(
-				0, 0, 1, 0,
-				0, 1, 0, 0,
-				-1, 0, 0, 0,
-				0, 0, 0, 1);
-		case 2:
-			return mat4(
-				1, 0,  0, 0,
-				0, 0, -1, 0,
-				0, 1,  0, 0,
-				0, 0,  0, 1);
-		case 3:
-			return mat4(
-				1,  0, 0, 0,
-				0,  0, 1, 0,
-				0, -1, 0, 0,
-				0,  0, 0, 1);
-		case 4:
-			return mat4(
-				1, 0, 0, 0,
-				0, 1, 0, 0,
-				0, 0, 1, 0,
-				0, 0, 0, 1);
-		default:
-			return mat4(
-				-1, 0,  0, 0,
-				0, 1,  0, 0,
-				0, 0, -1, 0,
-				0, 0,  0, 1);
-	}
-}
-
-mat4 cubemapProjectionMatrix(const float zNear, const float zFar, const bool d3dStyle){
-	mat4 mat(
-		1, 0, 0, 0,
-		0, 1, 0, 0,
-		0, 0, (zFar + zNear) / (zFar - zNear), -(2 * zFar * zNear) / (zFar - zNear),
-		0, 0, 1, 0);
-
-	if (d3dStyle){
-		mat.elem[2][2] = 0.5f * (mat.elem[2][2] + mat.elem[3][2]);
-		mat.elem[2][3] = 0.5f * (mat.elem[2][3] + mat.elem[3][3]);
-	} else {
-		mat.elem[1][1] = -1;
-	}
-
-	return mat;
-}
-
-mat4 lookAt(const vec3 &from, const vec3 &at){
-	vec3 z = normalize(at - from);
-	vec3 x = normalize(vec3(z.z, 0, -z.x));
-	vec3 y = normalize(cross(z, x));
-	mat4 mat(
-		x.x, x.y, x.z, 0,
-		y.x, y.y, y.z, 0,
-		z.x, z.y, z.z, 0,
-		0,   0,   0,   1);
-	mat.translate(-from);
-
-	return mat;
-}
-
-mat4 glToD3DProjectionMatrix(const mat4 &m){
-	mat4 mat = m;
-
-	mat.elem[2][0] = 0.5f * (mat.elem[2][0] + mat.elem[3][0]);
-	mat.elem[2][1] = 0.5f * (mat.elem[2][1] + mat.elem[3][1]);
-	mat.elem[2][2] = 0.5f * (mat.elem[2][2] + mat.elem[3][2]);
-	mat.elem[2][3] = 0.5f * (mat.elem[2][3] + mat.elem[3][3]);
-
-	return mat;
-}
-
-mat4 pegToFarPlane(const mat4 &m){
-	mat4 mat;
-
-	memcpy(mat.elem[0], m.elem[0], 8 * sizeof(float));
-	memcpy(mat.elem[2], m.elem[3], 4 * sizeof(float));
-	memcpy(mat.elem[3], m.elem[3], 4 * sizeof(float));
-
-	return mat;
-}
-
-mat2 identity2(){
-	return mat2(1,0, 0,1);
-}
-
-mat3 identity3(){
-	return mat3(1,0,0, 0,1,0, 0,0,1);
-}
-
 mat4 identity4(){
 	return mat4(1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1);
 }
 
-mat2 scale2(const float x, const float y){
-	return mat2(x,0, 0,y);
-}
-
-mat3 scale3(const float x, const float y, const float z){
-	return mat3(x,0,0, 0,y,0, 0,0,z);
-}
-
-mat4 scale4(const float x, const float y, const float z){
-	return mat4(x,0,0,0, 0,y,0,0, 0,0,z,0, 0,0,0,1);
-}
-
-mat4 mat4::scale(const vec3& v)
-{
-	return scale4(v.x, v.y, v.z);
-}
-mat4 mat4::translation(const vec3 &v) {
-	mat4 m = identity4();
-	m.translate(v);
-	return m;
-}
-
-mat4 mat4::rotationX(const float angle)
-{
-	return rotateX4(angle);
-}
-
-mat4 mat4::rotationY(const float angle)
-{
-	return rotateY4(angle);
-}
-
-mat4 mat4::rotationZ(const float angle)
-{
-	return rotateZ4(angle);
-}
 mat4 mat4::identity() { return identity4(); }

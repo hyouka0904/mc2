@@ -227,18 +227,3 @@ void
 	
 }
 
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-bool
-	MLRIndexedPrimitiveBase::CheckIndicies()
-{
-	for(int i=0;i<numGOSIndices;i++)
-	{
-		if(gos_indices[i] >= numGOSVertices)
-		{
-			STOP(("Invalid indicies detected !"));
-		}
-	}
-	return true;
-}
-

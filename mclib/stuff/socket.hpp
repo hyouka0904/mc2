@@ -45,14 +45,6 @@ namespace Stuff {
 	// Socket methods
 	//
 	public:
-		//
-		//-----------------------------------------------------------------------
-		// AddPlug - Add a plug to this socket, untyped access.
-		//-----------------------------------------------------------------------
-		//
-		void
-			AddPlug(Plug *plug)
-				{AddImplementation(plug);}
 
 		//
 		//-----------------------------------------------------------------------
@@ -157,23 +149,8 @@ namespace Stuff {
 			ReadAndNextPlug()
 				{return static_cast<Plug*>(ReadAndNextImplementation());}
 		Plug*
-			ReadAndPreviousPlug()
-				{return static_cast<Plug*>(ReadAndPreviousImplementation());}
-		Plug*
 			GetCurrentPlug()
 				{return static_cast<Plug*>(GetCurrentImplementation());}
-		Plug*
-			GetNthPlug(CollectionSize index)
-				{return static_cast<Plug*>(GetNthImplementation(index));}
-
-		//
-		//-----------------------------------------------------------------------
-		// InsertPlug - Inserts plug at current location, untyped access.
-		//-----------------------------------------------------------------------
-		//
-		void
-			InsertPlug(Plug *plug)
-				{InsertImplementation(plug);}
 
 		//
 		//-----------------------------------------------------------------------

@@ -29,18 +29,9 @@ namespace MidLevelRenderer {
 	public:
 		GOSImage*
 			GetImage(const char* imageName);
-		GOSImage*
-			GetImage(const char* imageName, gos_TextureFormat format, int size, gos_TextureHints hints);
 		virtual bool
 			LoadImage(GOSImage *image, int=0)=0;
-		void
-			RemoveImage(GOSImage *image);
 		
-		void UnLoadImages (void);
-
-		void
-			GetTexturePath(Stuff::MString* pName) const
-				{ Check_Object(this); *pName = texturePath; }
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Testing

@@ -103,13 +103,4 @@ namespace MidLevelRenderer {
 		Stuff::DynamicArrayOf<Stuff::RGBAColor> *actualColors;
 	};
 
-	MLR_I_C_DT_TMesh*
-		CreateIndexedTriCube_Color_NoLit_2Tex(Stuff::Scalar, MLRState*);
-	MLRShape*
-		CreateIndexedTriIcosahedron_Color_NoLit_2Tex(
-			IcoInfo&,
-			MLRState*,
-			MLRState*
-		);
-
 }

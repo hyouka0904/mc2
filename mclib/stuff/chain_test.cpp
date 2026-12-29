@@ -32,7 +32,6 @@ public:
 	ChainTestNode();
 	~ChainTestNode();
 
-	bool RunProfile();
 	bool RunTest();
 };
 
@@ -61,28 +60,6 @@ ChainTestNode::~ChainTestNode()
 //
 //###########################################################################
 // ProfileClass
-//###########################################################################
-//
-bool
-	Chain::ProfileClass()
-{
-	ChainTestNode testNode;
-	#if defined(_ARMOR)
-		Time startTicks = gos_GetHiResTime();
-	#endif
-
-	Test_Message("Chain::ProfileClass\n");
-
-	testNode.RunProfile();
-
-	SPEW((
-		GROUP_STUFF_TEST,
-		"Chain::ProfileClass elapsed = %f",
-		gos_GetHiResTime() - startTicks
-	));
-
-	return true;
-}
 
 //
 //###########################################################################
@@ -98,108 +75,6 @@ bool
 
 	testNode.RunTest();
 
-	return true;
-}
-
-//
-//###########################################################################
-// RunProfile
-//###########################################################################
-//
-bool
-	ChainTestNode::RunProfile()
-{
-	ChainTestPlug		*testPlug1;
-	CollectionSize 	i;
-	Time 			startTicks;
-
-	//
-	//--------------------------------------------------------------------
-	// Run timing tests
-	//--------------------------------------------------------------------
-	//
-
-	/*
-	 * Create plugs and add to both sockets
-	 */
-	startTicks = gos_GetHiResTime();
-	for (i = 0; i < TEST_COUNT; i++) 
-	{
-		testPlug1 = new ChainTestPlug(i);
-		Register_Object( testPlug1 );
-		chain1.Add(testPlug1);
-		chain2.Add(testPlug1);
-	}
-	SPEW((
-		GROUP_STUFF_TEST,
-		"ChainTestNode::RunTest Create = %f",
-		gos_GetHiResTime() - startTicks
-	));
-
-	/*
-	 * Iterate over both sockets
-	 */
-	startTicks = gos_GetHiResTime();
-	{
-		ChainIteratorOf<ChainTestPlug*> iterator1(&chain1);
-		ChainIteratorOf<ChainTestPlug*> iterator2(&chain2);
-
-		Test_Assumption( iterator1.GetSize() == TEST_COUNT );
-		Test_Assumption( iterator2.GetSize() == TEST_COUNT );
-
-		i = 0;
-		while ((testPlug1 = iterator1.ReadAndNext()) != NULL)
-		{
-			Test_Assumption( testPlug1->value == i );
-			i++;
-		}
-		Test_Assumption( i == TEST_COUNT );
-
-		i = 0;
-		while ((testPlug1 = iterator2.ReadAndNext()) != NULL)
-		{
-			Test_Assumption( testPlug1->value == i );
-			i++;
-		}
-		Test_Assumption( i == TEST_COUNT );
-	}
-	SPEW((
-		GROUP_STUFF_TEST,
-		"ChainTestNode::RunTest Iterate = %f",
-		gos_GetHiResTime() - startTicks
-	));
-
-	/*
-	 * Destroy from chain1, verify with chain2
-	 */
-	startTicks = gos_GetHiResTime();
-	{
-		ChainIteratorOf<ChainTestPlug*> iterator1(&chain1);
-		ChainIteratorOf<ChainTestPlug*> iterator2(&chain2);
-
-		Test_Assumption( iterator1.GetSize() == TEST_COUNT );
-		Test_Assumption( iterator2.GetSize() == TEST_COUNT );
-
-		#if defined(_ARMOR)
-			i = 0;
-		#endif
-		while ((testPlug1 = iterator1.ReadAndNext()) != NULL)
-		{
-			Test_Assumption( testPlug1->value == i++ );
-
-			Unregister_Object( testPlug1 );
-			delete(testPlug1);
-		}
-		Test_Assumption( i == TEST_COUNT );
-		
-		Test_Assumption( iterator1.GetSize() == 0 );
-		Test_Assumption( iterator2.GetSize() == 0 );
-	}
-	SPEW((
-		GROUP_STUFF_TEST,
-		"ChainTestNode::RunTest Destroy = %f",
-		gos_GetHiResTime() - startTicks
-	));
 	return true;
 }
 

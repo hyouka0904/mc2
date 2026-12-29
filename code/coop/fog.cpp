@@ -165,10 +165,6 @@ void FogEndMission (void) {
 	shade.clear();
 }
 
-bool FogEnabled (void) {
-	return enabled;
-}
-
 void FogUpdate (void) {
 
 	if (!enabled || (scenarioTime < nextMark))
@@ -206,14 +202,6 @@ int FogExploredPermille (long team) {
 	if (!enabled || (team < 0) || (team >= kTeams))
 		return -1;
 	return explored[team].permille();
-}
-
-bool FogExplored (long team, float x, float y) {
-
-	if (!enabled || (team < 0) || (team >= kTeams))
-		return true;
-	int vx, vy;
-	return ToVertex(x, y, vx, vy) && explored[team].get(vx, vy);
 }
 
 bool FogNextRows (NetFogRows& msg) {

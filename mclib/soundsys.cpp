@@ -1088,15 +1088,6 @@ long SoundSystem::getCurrentMusicId (void)
 }
 
 //---------------------------------------------------------------------------
-bool SoundSystem::isDigitalMusicPlaying (void)
-{
-	if (stream2Handle || stream1Handle)
-		return true;
-
-	return false;
-}
-
-//---------------------------------------------------------------------------
 long SoundSystem::findOpenChannel (long start, long end)
 {
 	long channel = start;
@@ -1169,20 +1160,6 @@ long SoundSystem::playDigitalSample (unsigned long sampleId, Stuff::Vector3D pos
 }
 
 //---------------------------------------------------------------------------
-void SoundSystem::stopDigitalSample (unsigned long sampleHandleNumber)
-{
-	if (useSound)
-	{
-		gosAudio_PlayMode
-			sampleStatus = gosAudio_GetChannelPlayMode(sampleHandleNumber);
-		if ( sampleStatus == gosAudio_PlayOnce || sampleStatus == gosAudio_Loop )
-		{
-			fadeDown[sampleHandleNumber] = TRUE;
-		}
-	}
-}
-
-//---------------------------------------------------------------------------
 void SoundSystem::stopDigitalMusic (void)
 {
 	scriptMusicId = -1;
@@ -1251,17 +1228,6 @@ void SoundSystem::setDigitalMasterVolume (byte volume)
 }
 
 //---------------------------------------------------------------------------
-long SoundSystem::getDigitalMasterVolume (void)
-{
-	if (useSound)
-	{
-		return DigitalMasterVolume;
-	}
-	
-	return(0);
-}	
-
-//---------------------------------------------------------------------------
 void SoundSystem::setSFXVolume(unsigned char volume)
 {
 	if (useSound)
@@ -1272,17 +1238,6 @@ void SoundSystem::setSFXVolume(unsigned char volume)
 }
 
 //---------------------------------------------------------------------------
-unsigned char SoundSystem::getSFXVolume(void)
-{
-	if (useSound)
-	{
-		return sfxVolume;
-	}
-	
-	return(0);
-}	
-
-//---------------------------------------------------------------------------
 void SoundSystem::setRadioVolume(unsigned char volume)
 {
 	if (useSound)
@@ -1291,17 +1246,6 @@ void SoundSystem::setRadioVolume(unsigned char volume)
 		radioVolume = float(RadioVolume) / 256.0f;
 	}
 }
-
-//---------------------------------------------------------------------------
-unsigned char SoundSystem::getRadioVolume(void)
-{
-	if (useSound)
-	{
-		return RadioVolume;
-	}
-	
-	return(0);
-}	
 
 //---------------------------------------------------------------------------
 void SoundSystem::setMusicVolume(unsigned char volume)
@@ -1325,17 +1269,6 @@ void SoundSystem::setMusicVolume(unsigned char volume)
 }
 
 //---------------------------------------------------------------------------
-unsigned char SoundSystem::getMusicVolume(void)
-{
-	if (useSound)
-	{
-		return MusicVolume;
-	}
-	
-	return(0);
-}	
-
-//---------------------------------------------------------------------------
 void SoundSystem::setBettyVolume(unsigned char volume)
 {
 	if (useSound)
@@ -1344,17 +1277,6 @@ void SoundSystem::setBettyVolume(unsigned char volume)
 		bettyVolume = float(BettyVolume) / 256.0f;
 	}
 }
-
-//---------------------------------------------------------------------------
-unsigned char SoundSystem::getBettyVolume(void)
-{
-	if (useSound)
-	{
-		return BettyVolume;
-	}
-	
-	return(0);
-}	
 
 //---------------------------------------------------------------------------
 void SoundSystem::stopABLMusic (void)

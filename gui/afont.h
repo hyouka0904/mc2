@@ -25,7 +25,6 @@ public:
 	void render( const char* text, int XPos, int YPos, int areaWidth, 
 		int areaHeight, DWORD color, bool bBold, int alignment );
 
-	long load( const char* fontName);
 	unsigned long height() const;
 	unsigned long width( const char* st) const;
 	unsigned long height( const char* st, int areaWidth ) const;

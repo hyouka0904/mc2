@@ -175,14 +175,8 @@ struct MC_TextureNode
 		hardwareVertexData3 = NULL;
 	}
 
-	DWORD findFirstAvailableBlock (void);
-
 	void destroy (void);							//Frees all blocks, free GOS_TextureHandle, blank all data.
 
-	void removeBlock (DWORD blockNum);				//Just free one block.  DO NOT FREE GOS_TextureHandle.
-
-	void markBlock (DWORD blockNum);
-	
 	DWORD get_gosTextureHandle (void);				//If texture is not in VidRAM, cache a texture out and cache this one in.
 
 };
@@ -442,8 +436,6 @@ class MC_TextureManager
 		// an already existing instance of the texture, the handle of the existing instance will
 		// be returned. Used for Mech Coloration possibly, damage states, etc.
 		DWORD loadTexture (const char *textureFullPathName, gos_TextureFormat key, DWORD hints, DWORD uniqueInstance = 0x0, DWORD nFlush = 0x0);
-
-		long saveTexture (DWORD textureIndex, const char *textureFullPathName);
 
 		//-----------------------------------------------------------------------------
 		// Returns the TextureNode Id based on what you asked for.
@@ -1009,14 +1001,6 @@ class MC_TextureManager
 		//Sends down the triangle lists
 		void renderLists (void);
 
-		DWORD getWidth( DWORD nodeId )
-		{
-			if (nodeId != 0xffffffff)
-				return masterTextureNodes[nodeId].width;
-			else
-				return nodeId;
-		}
-		
 		//----------------------------------------------------------------------------
 		// FlushCache copies a single flushable texture from VidRAM to system Memory
 		// No real logic yet, just find the first unused texture and swap it.
@@ -1030,15 +1014,6 @@ class MC_TextureManager
 		// more accurately with time.
 		DWORD update (void);
 		
-		bool checkCacheHeap (void)
-		{
-			if (textureCacheHeap->totalCoreLeft() <= (TEXTURE_CACHE_SIZE - MAX_CACHE_SIZE))
-			{
-				return false;
-			}
-			
-			return true;
-		}
 		
 };
 

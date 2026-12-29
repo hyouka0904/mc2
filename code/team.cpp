@@ -199,11 +199,6 @@ long Team::getContacts (GameObjectPtr looker, int* contactList, int contactCrite
 
 //---------------------------------------------------------------------------
 
-bool Team::hasSensorContact (long teamID) {
-
-	return(SensorManager->getTeamSensor(id)->hasSensorContact(teamID));
-}
-
 //---------------------------------------------------------------------------
 
 long Team::getRoster (GameObjectPtr* objList, bool existsOnly) {
@@ -230,71 +225,9 @@ long Team::getRoster (GameObjectPtr* objList, bool existsOnly) {
 
 //---------------------------------------------------------------------------
 
-void Team::disableTargets (void) {
-
-	for (long i = 0; i < rosterSize; i++) {
-		GameObjectPtr object = ObjectManager->getByWatchID(roster[i]);
-		if (object) {
-			GameObjectPtr target = NULL;
-			if (object->isMover())
-				target = ((MoverPtr)object)->getPilot()->getCurrentTarget();
-			if (target && target->isMover())
-				((MoverPtr)target)->disable(66);
-		}
-	}
-}
-
 //---------------------------------------------------------------------------
 
-void Team::eject (void) {
-
-	for (long i = 0; i < rosterSize; i++) {
-		MoverPtr mover = (MoverPtr)ObjectManager->getByWatchID(roster[i]);
-		if (mover) {
-			if (mover->getObjectClass() == BATTLEMECH)
-				mover->getPilot()->orderEject(false, true, ORDER_ORIGIN_COMMANDER);
-			else {
-				WeaponShotInfo shot;
-				shot.init(0, -3, 254.0, 0, 0);
-				mover->handleWeaponHit(&shot, (MPlayer != NULL));
-			}
-		}
-	}
-}
-
 //---------------------------------------------------------------------------
-
-void Team::destroyTargets (void) {
-
-	for (long i = 0; i < rosterSize; i++) {
-		GameObjectPtr object = ObjectManager->getByWatchID(roster[i]);
-		if (object) {
-			GameObjectPtr target = NULL;
-			if (object->isMover())
-				target = ((MoverPtr)object)->getPilot()->getCurrentTarget();
-			if (target && target->isMover()) 
-			{
-				//-----------------------------------------
-				//-- Need to pound these guys to death.
-				WeaponShotInfo shot;
-				shot.init(0, -3, 5, 0, 0);
-
-				for (long i=0;i<100;i++)
-				{
-					if (RollDice(30))
-						shot.hitLocation = target->calcHitLocation(NULL,-1,ATTACKSOURCE_DFA,0);
-					else
-						shot.hitLocation = target->calcHitLocation(NULL,-1,ATTACKSOURCE_ARTILLERY,0);
-					if (MPlayer) {
-						target->handleWeaponHit(&shot, true);
-						}
-					else
-						target->handleWeaponHit(&shot);
-				}
-			}
-		}
-	}
-}
 
 //---------------------------------------------------------------------------
 
@@ -329,71 +262,9 @@ bool Team::isTargeting (GameObjectWatchID targetWID, GameObjectWatchID exceptWID
 
 //---------------------------------------------------------------------------
 
-bool Team::isCapturing (GameObjectWatchID targetWID, GameObjectWatchID exceptWID) {
-
-	if (exceptWID)
-		for (long i = 0; i < rosterSize; i++) {
-			if (roster[i] == exceptWID)
-				continue;
-			MoverPtr mover = dynamic_cast<MoverPtr>(ObjectManager->getByWatchID(roster[i]));
-			Assert(mover != NULL, roster[i], " Team.isTargeting: NULL mover ");
-			MechWarriorPtr pilot = mover->getPilot();
-			if (pilot && (pilot->getCurTacOrder()->code == TACTICAL_ORDER_CAPTURE)) {
-				GameObjectPtr target = pilot->getCurTacOrder()->getTarget();
-				if (target && (target->getWatchID() == targetWID))
-					return(true);
-			}
-		}
-	else
-		for (long i = 0; i < rosterSize; i++) {
-			MoverPtr mover = dynamic_cast<MoverPtr>(ObjectManager->getByWatchID(roster[i]));
-			Assert(mover != NULL, roster[i], " Team.isTargeting: NULL mover ");
-			MechWarriorPtr pilot = mover->getPilot();
-			if (pilot && (pilot->getCurTacOrder()->code == TACTICAL_ORDER_CAPTURE)) {
-				GameObjectPtr target = pilot->getCurTacOrder()->getTarget();
-				if (target && (target->getWatchID() == targetWID))
-					return(true);
-			}
-		}
-	return(false);
-}
-
 //---------------------------------------------------------------------------
 
-void Team::markRadiusSeen (Stuff::Vector3D& location, float radius) {
-
-	//---------------------------------------------------------------
-	// Once we get visibits in for all 8 teams, we should change this
-	// appropriately...
-	land->markRadiusSeen(location, radius, id);
-}
-
 //---------------------------------------------------------------------------
-
-void Team::markRadiusSeenToTeams (Stuff::Vector3D& location, float radius, bool shrinkForNight) {
-
-	if (radius < 0.0)
-		radius = fireVisualRange;
-		
-	if (shrinkForNight)
-		radius -= (radius * 0.25f);
-
-	bool didTeam[MAX_TEAMS] = {false, false, false, false, false, false, false, false};
-	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
-		MoverPtr mover = ObjectManager->getMover(i);
-		if (mover->getTeam() && !didTeam[mover->getTeamId()] && !isFriendly(mover->getTeam())) {
-			Stuff::Vector3D result;
-			result.x = location.x - mover->getPosition().x;
-			result.y = location.y - mover->getPosition().y;
-			result.z = 0.0;
-			float dist = result.GetLength() * metersPerWorldUnit;
-			if (dist < maxVisualRange) {
-				markRadiusSeen(location, radius);
-				didTeam[mover->getTeamId()] = true;
-			}
-		}
-	}
-}
 
 //---------------------------------------------------------------------------
 
@@ -409,54 +280,6 @@ void Team::markSeen (Stuff::Vector3D& location, float specialUnitExpand) {
 
 
 //---------------------------------------------------------------------------
-
-Stuff::Vector3D Team::calcEscapeVector (MoverPtr mover, float threatRange) {
-
-	static float distance[100];
-	static Stuff::Vector3D delta[100];
-
-	Stuff::Vector3D escapeVector;
-	escapeVector.Zero();
-
-	//------------------------------
-	// Get the initial delta info...
-	long shortest = 0;
-	long longest = 0;
-	for (long i = 0; i < rosterSize; i++) {
-		GameObjectPtr obj = ObjectManager->getByWatchID(roster[i]);
-		if (obj) {
-			float distanceToObj = mover->distanceFrom(obj->getPosition());
-			if (distanceToObj <= threatRange) {
-				delta[i].Subtract(mover->getPosition(), obj->getPosition());
-				distance[i] = distanceToObj;
-				if (distance[i] > longest)
-					longest = i;
-				if (distance[i] < shortest)
-					shortest = i;
-				}
-			else
-				distance[i] = -999.0;
-			}
-		else
-			distance[i] = -999.0;
-	}
-
-	//-----------------------------------------------------------------
-	// Now, find the furthest enemy and scale the deltas accordingly...
-	for (int i = 0; i < rosterSize; i++)
-		if (distance[i] >= 0.0) {
-			float scale = distance[longest] / distance[i];
-			delta[i] *= scale;
-			escapeVector += delta[i];
-		}
-
-	//--------------------------------------------------------------------------------
-	// We don't care about the length, just the direction (we assume you want to go as
-	// FAR as necessary)...
-	escapeVector.Normalize(escapeVector);
-
-	return(escapeVector);
-}
 
 //---------------------------------------------------------------------------
 
@@ -743,17 +566,7 @@ bool Team::lineOfSight (Stuff::Vector3D position, Stuff::Vector3D targetPosition
 
 //***************************************************************************
 
-void disableHomeTeamTargets (void) {
-
-	Team::home->disableTargets();
-}
-
 //---------------------------------------------------------------------------
-
-void killHomeTeamTargets (void) {
-
-	Team::home->destroyTargets();
-}
 
 //---------------------------------------------------------------------------
 long Team::Save (PacketFilePtr file, long packetNum)

@@ -276,11 +276,6 @@ class BldgAppearance : public ObjectAppearance
 			return (canTransition == false);
 		}
 
-		void setFadeTable (MemoryPtr fTable)
-		{
-			fadeTable = fTable;
-		}
-
 		virtual void setGesture (unsigned long gestureId);
 		
 		virtual long getCurrentGestureId (void)
@@ -314,7 +309,6 @@ class BldgAppearance : public ObjectAppearance
 
 		virtual void markLOS (bool clearIt = false);
 		
- 		void calcAdjCell (long& row, long& col);
 
 		virtual void scale (float scaleFactor)
 		{
@@ -516,10 +510,6 @@ class TreeAppearance : public ObjectAppearance
 
 		virtual bool recalcBounds (void);
 		
-		void setFadeTable (MemoryPtr fTable)
-		{
-			fadeTable = fTable;
-		}
 		
 		virtual void setObjectNameId (long objId)
 		{

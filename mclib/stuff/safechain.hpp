@@ -87,8 +87,6 @@ namespace Stuff {
 			TestInstance();
 		static void
 			TestClass();
-		static void
-			ProfileClass();
 
 		//
 		//-----------------------------------------------------------------------

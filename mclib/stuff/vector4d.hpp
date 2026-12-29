@@ -425,10 +425,6 @@ namespace Stuff {
 			GetLength() const
 				{return Sqrt(GetLengthSquared());}
 
-		Scalar
-			GetApproximateLength() const
-				{return SqrtApproximate(GetLengthSquared());}
-
 		Vector4D&
 			Combine(
 				const Vector4D& v1,

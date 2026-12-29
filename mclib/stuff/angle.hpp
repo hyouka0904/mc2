@@ -118,15 +118,9 @@ namespace Stuff {
 				{Check_Pointer(this); angle = -r; return *this;}
 
 		Radian&
-			Add(Scalar r1,Scalar r2)
-				{Check_Pointer(this); angle = r1 + r2; return *this;}
-		Radian&
 			operator+=(Scalar r)
 				{Check_Object(this); angle += r; return *this;}
 
-		Radian&
-			Subtract(Scalar r1,Scalar r2)
-				{Check_Pointer(this); angle = r1 - r2; return *this;}
 		Radian&
 			operator-=(Scalar r)
 				{Check_Object(this); angle -= r; return *this;}
@@ -139,32 +133,14 @@ namespace Stuff {
 				{Check_Object(this); angle *= r; return *this;}
 
 		Radian&
-			Divide(Scalar r1,Scalar r2)
-				{
-					Check_Pointer(this); Verify(!Small_Enough(r2));
-					angle = r1 / r2; return *this;
-				}
-		Radian&
 			operator/=(Scalar r)
 				{Check_Object(this); Verify(!Small_Enough(r)); angle /= r; return *this;}
-
-		//
-		// Template support
-		//
-		Radian&
-			Lerp(
-				const Radian &a,
-				const Radian &b,
-				Scalar t
-			);
 
 		//
 		// Support functions
 		//
 		static Scalar
 			Normalize(Scalar Value);
-		Radian&
-			Normalize();
 
 		#if !defined(Spew)
 			friend void

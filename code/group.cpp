@@ -225,13 +225,6 @@ long MoverGroup::getMovers (MoverPtr* moverList) {
 
 //---------------------------------------------------------------------------
 
-MechWarriorPtr MoverGroup::getPointPilot (void) {
-
-	if (pointWID)
-		return(ObjectManager->getByWatchID(pointWID)->getPilot());
-	return(NULL);
-}
-
 //---------------------------------------------------------------------------
 
 void MoverGroup::statusCount (int* statusTally) {
@@ -251,10 +244,6 @@ void MoverGroup::statusCount (int* statusTally) {
 }
 
 //---------------------------------------------------------------------------
-
-void MoverGroup::addToGUI (bool visible) {
-
-}
 
 //---------------------------------------------------------------------------
 
@@ -355,29 +344,6 @@ char CellSpiralIncrement[JUMPMAP_CELL_DIM * JUMPMAP_CELL_DIM * 2] = {
 };
 
 //---------------------------------------------------------------------------
-
-void MoverGroup::sortMovers (long numMoversInGroup, MoverPtr* moverList, Stuff::Vector3D destination) {
-
-	Mover::sortList->clear();
-	for (long i = 0; i < numMoversInGroup; i++) {
-		long index = -1;
-		float dist = (float)3.48E+37;
-		if (moverList[i]) {
-			index = i;
-			Stuff::Vector3D resultVector;
-			resultVector.Subtract(moverList[i]->getPosition(), destination);
-			dist = resultVector.GetLength();
-		}
-		Mover::sortList->setId(i, index);
-		Mover::sortList->setValue(i, dist);
-	}
-	Mover::sortList->sort(false);
-	for (int i = 0; i < numMoversInGroup; i++) {
-		long moverIndex = Mover::sortList->getId(i);
-		if (moverIndex != -1)
-			moverList[moverIndex]->selectionIndex = i;
-	}
-}
 
 //---------------------------------------------------------------------------
 
@@ -813,147 +779,21 @@ Fatal(0, "Need to support jumpGoalList (and goalList) for MOVETO as well in mc2 
 // TAC ORDERS
 //---------------------------------------------------------------------------
 
-long MoverGroup::orderMoveToPoint (bool setTacOrder, long origin, Stuff::Vector3D location, unsigned long params) {
-
-	long result = TACORDER_FAILURE;
-
-	for (long i = 0; i < numMovers; i++) {
-		Assert(getMover(i) != NULL, 0, " MoverGroup.orderMoveToPoint: NULL mover ");
-		MechWarriorPtr pilot = getMover(i)->getPilot();
-		if (pilot)
-			result = pilot->orderMoveToPoint(true, setTacOrder, origin, location, -1, params);
-	}
-
-	return(result);
-}
+//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
-long MoverGroup::orderMoveToObject (bool setTacOrder, long origin, GameObjectPtr target, long fromArea, unsigned long params) {
-
-	long result = TACORDER_FAILURE;
-
-	for (long i = 0; i < numMovers; i++) {
-		Assert(getMover(i) != NULL, 0, " MoverGroup.orderMoveToObject: NULL mover ");
-		MechWarriorPtr pilot = getMover(i)->getPilot();
-		if (pilot)
-			result = pilot->orderMoveToObject(true, setTacOrder, origin, target, fromArea, -1, params);
-	}
-
-	return(result);
-}
+//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
-long MoverGroup::orderTraversePath (long origin, WayPathPtr wayPath, unsigned long params) {
-
-	long result = TACORDER_FAILURE;
-
-	for (long i = 0; i < numMovers; i++) {
-		Assert(getMover(i) != NULL, 0, " MoverGroup.orderTraversePath: NULL mover ");
-		MechWarriorPtr pilot = getMover(i)->getPilot();
-		if (pilot)
-			result = pilot->orderTraversePath(true, true, origin, wayPath, params);
-	}
-
-	return(result);
-}
+//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
-long MoverGroup::orderPatrolPath (long origin, WayPathPtr wayPath) {
-
-	long result = TACORDER_FAILURE;
-
-	for (long i = 0; i < numMovers; i++) {
-		Assert(getMover(i) != NULL, 0, " MoverGroup.orderPatrolPath: NULL mover ");
-		MechWarriorPtr pilot = getMover(i)->getPilot();
-		if (pilot)
-			result = pilot->orderPatrolPath(true, true, origin, wayPath);
-	}
-
-	return(result);
-}
-
 //---------------------------------------------------------------------------
 
-long MoverGroup::orderPowerDown (long origin) {
-
-	long result = TACORDER_FAILURE;
-
-	for (long i = 0; i < numMovers; i++) {
-		Assert(getMover(i) != NULL, 0, " MoverGroup.orderPowerDown: NULL mover ");
-		MechWarriorPtr pilot = getMover(i)->getPilot();
-		if (pilot)
-			result = pilot->orderPowerDown(true, origin);
-	}
-
-	return(result);
-}
-
 //---------------------------------------------------------------------------
-
-long MoverGroup::orderPowerUp (long origin) {
-
-	long result = TACORDER_FAILURE;
-
-	for (long i = 0; i < numMovers; i++) {
-		Assert(getMover(i) != NULL, 0, " MoverGroup.orderPowerUp: NULL mover ");
-		MechWarriorPtr pilot = getMover(i)->getPilot();
-		if (pilot)
-			result = pilot->orderPowerUp(true, origin);
-	}
-
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-long MoverGroup::orderAttackObject (long origin, GameObjectPtr target, long attackType, long attackMethod, long attackRange, long aimLocation, long fromArea, unsigned long params) {
-
-	long result = TACORDER_FAILURE;
-
-	for (long i = 0; i < numMovers; i++) {
-		Assert(getMover(i) != NULL, 0, " MoverGroup.orderAttackObject: NULL mover ");
-		MechWarriorPtr pilot = getMover(i)->getPilot();
-		if (pilot)
-			result = pilot->orderAttackObject(true, origin, target, attackType, attackMethod, attackRange, aimLocation, fromArea, params);
-	}
-
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-long MoverGroup::orderWithdraw (long origin, Stuff::Vector3D location) {
-
-	long result = TACORDER_FAILURE;
-
-	for (long i = 0; i < numMovers; i++) {
-		Assert(getMover(i) != NULL, 0, " MoverGroup.orderWithdraw: NULL mover ");
-		MechWarriorPtr pilot = getMover(i)->getPilot();
-		if (pilot)
-			result = pilot->orderWithdraw(true, origin, location);
-	}
-
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-
-long MoverGroup::orderEject (long origin) {
-
-	long result = TACORDER_FAILURE;
-
-	for (long i = 0; i < numMovers; i++) {
-		Assert(getMover(i) != NULL, 0, " MoverGroup.orderEject: NULL mover ");
-		MechWarriorPtr pilot = getMover(i)->getPilot();
-		if (pilot)
-			result = pilot->orderEject(true, true, origin);
-	}
-
-	return(result);
-}
 
 //---------------------------------------------------------------------------
 // COMBAT EVENTS
@@ -970,18 +810,7 @@ void MoverGroup::triggerAlarm (long alarmCode, unsigned long triggerId) {
 
 //---------------------------------------------------------------------------
 
-long MoverGroup::handleMateCrippled (unsigned long mateWID) {
-
-	triggerAlarm(PILOT_ALARM_FRIENDLY_VEHICLE_CRIPPLED, mateWID);
-	return(NO_ERR);
-}
-
 //---------------------------------------------------------------------------
-
-long MoverGroup::handleMateDisabled (unsigned long mateWID) {
-
-	return(NO_ERR);
-}
 
 //---------------------------------------------------------------------------
 

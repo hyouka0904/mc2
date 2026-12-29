@@ -1042,11 +1042,6 @@ int	MPParameterScreen::handleMessage( unsigned long message, unsigned long who)
 
 }
 
-void MPParameterScreen::initializeMap ( const char* fileName )
-{
-	s_instance->setMission(fileName, true);
-}
-
 void MPParameterScreen::setMission( const char* fileName, bool resetData )
 {
 	FullPathFileName path;
@@ -2726,17 +2721,6 @@ void CFocusManager::clear()
 	listOfDropListPointers.Clear();
 }
 
-void *CFocusManager::registerDropList(aDropList &DropList)
-{
-	listOfDropListPointers.Append(&DropList);
-	return ((void *)&DropList);
-}
-
-void CFocusManager::unregisterDropList(aDropList &DropList)
-{
-	listOfDropListPointers.Delete(listOfDropListPointers.Find(&DropList));
-}
-
 void CFocusManager::update()
 {
 	if (userInput->isLeftClick())
@@ -2790,18 +2774,6 @@ void CFocusManager::update()
 			}
 			DropListIter++;
 		}
-	}
-}
-
-bool CFocusManager::somebodyHasTheFocus()
-{
-	if (CS_NONE == speciesOfTheControlWhichHasTheFocus)
-	{
-		return false;
-	}
-	else
-	{
-		return true;
 	}
 }
 

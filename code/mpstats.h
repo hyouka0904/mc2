@@ -32,10 +32,6 @@ class MPStatsEntry : public LogisticsScreen
 		void setData( const _MC2Player*, bool bShowScore );
 		virtual void render( int x, int y );
 
-		long	getPlayerHeadingX();
-		long	getRankingX();
-		long	getKillsX();
-		long	getLossesX();
 		long	overlayColor;
 
 		
@@ -74,8 +70,6 @@ class MPStats: public LogisticsScreen
 		virtual int handleMessage( unsigned long what, unsigned long who );
 
 		int init();
-
-		void		setHostLeftDlg( const char* hostName );
 
 	private:
 

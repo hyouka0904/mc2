@@ -73,16 +73,6 @@ namespace Stuff {
 				{return !Close_Enough(*this,a,SMALL);}
 
 		//
-		// Origin3D motion
-		//
-		Motion3D&
-			AddScaled(
-				const Motion3D& source,
-				const Motion3D& delta,
-				Scalar t
-			);
-
-		//
 		// Support functions
 		//
 		#if !defined(Spew)

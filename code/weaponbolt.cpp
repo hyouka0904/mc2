@@ -419,19 +419,6 @@ TG_LightPtr WeaponBoltType::getLight (void)
 
 //---------------------------------------------------------------------------
 // class WeaponBolt
-//---------------------------------------------------------------------------
-bool WeaponBolt::isVisible (void)
-{
-	//----------------------------------------------------------------------
-	// This function checks to see if this weaponBolt is visible on screen
-	bool isVisible = true;
-	if (isVisible)
-	{
-		windowsVisible = turn;
-	}
-		
-	return(true);
-}
 
 //---------------------------------------------------------------------------
 long WeaponBolt::update (void)
@@ -2537,24 +2524,6 @@ void WeaponBolt::init (bool create, ObjectTypePtr _type)
 		gosTextureHandle = 0xffffffff;
 	}
 }	
-
-//---------------------------------------------------------------------------
-void WeaponBolt::setOwner (GameObjectPtr who)
-{
-	if (who)
-		ownerWID = who->getWatchID();
-	else
-		ownerWID = 0;
-}
-
-//---------------------------------------------------------------------------
-void WeaponBolt::setTarget (GameObjectPtr who)
-{
-	if (who)
-		targetWID = who->getWatchID();
-	else
-		targetWID = 0;
-}
 
 //---------------------------------------------------------------------------
 void WeaponBolt::setTargetPosition (Stuff::Vector3D pos)

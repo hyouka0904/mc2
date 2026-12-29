@@ -22,7 +22,6 @@ namespace coop {
 
 void ResupplyBegin(void);				// a mission loads
 void ResupplyUpdate(void);				// host: each game logic step
-const ResupplyState& ResupplyNow(void);
 
 // host
 void ResupplyAirdrop(float x, float y, int team);

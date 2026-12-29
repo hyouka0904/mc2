@@ -49,9 +49,6 @@ namespace gosFX
 			);
 
 		void
-			Copy(DebrisCloud__Specification *spec);
-
-		void
 			Load(Stuff::MemoryStream *stream);
 
 		void
@@ -204,11 +201,6 @@ namespace gosFX
 			);
 		virtual void
 			DestroyParticle(unsigned index);
-		void
-			ComputeNewLinearVelocity(
-				Particle *particle,
-				Stuff::Scalar time_slice
-			);
 
 	public:
 		void

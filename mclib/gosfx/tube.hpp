@@ -40,9 +40,6 @@ namespace gosFX
 			);
 
 		void
-			Copy(Tube__Specification *spec);
-
-		void
 			Save(Stuff::MemoryStream *stream);
 		
 		void 
@@ -242,11 +239,6 @@ namespace gosFX
 			);
 		void
 			DestroyProfile(unsigned index);
-		void
-			ComputeNewLinearVelocity(
-				Profile *particle,
-				Stuff::Scalar time_slice
-			);
 
 	public:
 		void

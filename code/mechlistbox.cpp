@@ -46,10 +46,6 @@ void	MechListBox::setScrollBarOrange()
 {
 	scrollBar->setOrange();
 }
-void	MechListBox::setScrollBarGreen()
-{
-	scrollBar->setGreen();
-}
 
 void	MechListBox::drawCBills( bool bDraw )
 {

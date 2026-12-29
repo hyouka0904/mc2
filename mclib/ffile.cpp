@@ -38,7 +38,6 @@ unsigned int	LZPacketBufferSize = 512000;
 
 extern char CDInstallPath[];
 void EnterWindowMode();
-void EnterFullScreenMode();
 void __stdcall ExitGameOS();
 
 char FileMissingString[512];
@@ -644,15 +643,6 @@ long FastFile::readFastRAW (DWORD fastFileHandle, void *bfr, DWORD size)
 	}
 
 	return FILE_NOT_OPEN;
-}
-
-//---------------------------------------------------------------------------
-long FastFile::tellFast (DWORD fastFileHandle)
-{
-	if ((fastFileHandle >= 0) && (fastFileHandle < numFiles) && files[fastFileHandle].inuse)
-		return files[fastFileHandle].pos;
-
-	return -1;
 }
 
 //---------------------------------------------------------------------------

@@ -114,27 +114,15 @@ class Team {
 		virtual long getRoster (GameObjectPtr* objList, bool existsOnly = false);
 
 
-		void disableTargets (void);
-
-		void destroyTargets (void);
-
 		bool isTargeting (GameObjectWatchID targetWID, GameObjectWatchID exceptWID);
-
-		bool isCapturing (GameObjectWatchID targetWID, GameObjectWatchID exceptWID);
 
 		bool isContact (GameObjectPtr looker, MoverPtr mover, long contactCriteria);
 
 		virtual long getContacts (GameObjectPtr looker, int* contactList, int contactCriteria, int sortType);
 
-		bool hasSensorContact (long teamID);
-
 		void addToGUI (void);
 
-		Stuff::Vector3D calcEscapeVector (MoverPtr mover, float threatRange);
-
 		void statusCount (int* statusTally);
-
-		void eject (void);
 
 		virtual long init (FitIniFile* unitFile) {
 			return(NO_ERR);
@@ -155,22 +143,7 @@ class Team {
 		// Used for cursors, artillery, indirect fire.
 		bool teamLineOfSight (Stuff::Vector3D tPos, float extRad);
 
-		void markRadiusSeen (Stuff::Vector3D& location, float radius);
-
-		void markRadiusSeenToTeams (Stuff::Vector3D& location, float radius = -1, bool shrinkForNight = false);
-
 		void markSeen (Stuff::Vector3D& location, float specialUnitExpand);
-
-		void setRelation (TeamPtr team, char relation) {
-			relations[id][team->getId()] = relation;
-			relations[team->getId()][id] = relation;
-		}
-
-		long getRelation (TeamPtr team) {
-			if ( !team )
-				return RELATION_NEUTRAL;
-			return(relations[id][team->getId()]);
-		}
 
 		static long getRelation (long teamID1, long teamID2) {
 			if (teamID1 == -1)

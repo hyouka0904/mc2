@@ -44,9 +44,6 @@ namespace MidLevelRenderer {
 			GetLightType() 
 				{ Check_Object(this); return PointLight; }
 
-		void
-			SetLightMap(MLRLightMap *light_map);
-
 		virtual MLRLightMap *
 			GetLightMap()
 				{Check_Object(this); return lightMap; }

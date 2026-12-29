@@ -21,13 +21,10 @@ namespace coop {
 
 void FogBeginMission (FitIniFile* missionFile);  // after the terrain objects are loaded
 void FogEndMission (void);
-bool FogEnabled (void);
 void FogUpdate (void);                           // each game logic step
 
 // explored share of a team's grid in thousandths; -1 without fog of war
 int FogExploredPermille (long team);
-// is the vertex under a world point explored by the team (always true without fog)
-bool FogExplored (long team, float x, float y);
 
 // host: the next message of rows to send; false when nothing is left this round
 bool FogNextRows (struct _NetFogRows& msg);

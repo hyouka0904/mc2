@@ -83,9 +83,3 @@ inline const char* gos_Env(GosEnv e)
 	return std::getenv(gos_EnvName(e));
 }
 
-// Set to something other than "" and "0".
-inline bool gos_EnvOn(GosEnv e)
-{
-	const char* v = gos_Env(e);
-	return v && v[0] && !(v[0] == '0' && !v[1]);
-}

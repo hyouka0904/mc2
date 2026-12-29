@@ -62,13 +62,7 @@ namespace Stuff {
 				{Check_Object(this); return classData;}
 		bool
 			IsDerivedFrom(ClassData* parent) const;
-		bool
-			IsDerivedFrom(ClassID class_id) const;
-		bool
-			IsDerivedFrom(const char* parent) const;
 
-		static ClassData*
-			FindClassData(const char* name);
 		static ClassData*
 			FindClassData(ClassID class_id)
 				{
@@ -88,14 +82,6 @@ namespace Stuff {
 	public:
 		ClassID
 			GetClassID() const;
-		const char*
-			GetClassString() const;
-		static ClassID
-			AllocateTemporaryClassID()
-				{
-					Verify(FirstTemporaryClassID < ClassIDCount);
-					return FirstTemporaryClassID++;
-				}
 
 	private:
 		static ClassData*
@@ -144,19 +130,10 @@ namespace Stuff {
 		RegisteredClass::ClassID
 			GetClassID()
 				{Check_Object(this); return classID;}
-		const char*
-			GetClassName()
-				{Check_Object(this); return className;}
-		RegisteredClass__ClassData*
-			GetParentClass()
-				{Check_Object(this); return parentClass;}
 
 	protected:
 		void
 			DeriveClass(RegisteredClass__ClassData* child);
-
-		RegisteredClass__ClassData*
-			FindClassData(const char* name);
 
 		RegisteredClass::ClassID
 			classID;
@@ -188,26 +165,6 @@ namespace Stuff {
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	//
-	inline bool
-		RegisteredClass::IsDerivedFrom(ClassID class_id) const
-	{
-		Check_Object(this);
-		Check_Object(classData);
-		return classData->IsDerivedFrom(FindClassData(class_id));
-	}
-
-	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	//
-	inline bool
-		RegisteredClass::IsDerivedFrom(const char* parent) const
-	{
-		Check_Object(this);
-		Check_Object(classData);
-		return classData->IsDerivedFrom(FindClassData(parent));
-	}
-
-	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	//
 	inline RegisteredClass::ClassID
 		RegisteredClass::GetClassID() const
 	{
@@ -215,14 +172,6 @@ namespace Stuff {
 		RegisteredClass__ClassData *data = GetClassData();
 		Check_Object(data);
 		return data->GetClassID();
-	}
-
-	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	//
-	inline RegisteredClass::ClassData*
-		RegisteredClass::FindClassData(const char* name)
-	{
-		return DefaultData->FindClassData(name);
 	}
 
 }

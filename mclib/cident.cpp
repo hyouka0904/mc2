@@ -75,18 +75,6 @@ void FullPathFileName::init (const char * dir_path, const char * name, const cha
 	    CharLower(fullName);
 }
 
-void FullPathFileName::changeExt (const char *from, const char *to)
-{
-	if (strlen(from) != strlen(to))
-		return;
-
-	char *ext = strstr(fullName,from);
-	if (ext)
-	{
-		for (unsigned long i=0;i<strlen(to);i++)
-			ext[i] = to[i];
-	}
-}
 //---------------------------------------------------------------------------
 //
 // Edit Log

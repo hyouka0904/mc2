@@ -27,10 +27,6 @@ namespace MidLevelRenderer {
 	// Initialization
 	//
 	public:
-		static void
-			InitializeClass();
-		static void
-			TerminateClass();
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Constructors/Destructors
@@ -46,12 +42,6 @@ namespace MidLevelRenderer {
 	public:
 		MLR_Terrain2(ClassData *class_data=MLR_Terrain2::DefaultData);
 
-		static MLR_Terrain2*
-			Make(
-				Stuff::MemoryStream *stream,
-				int version
-			);
-
 		void
 			Save(Stuff::MemoryStream *stream);
 
@@ -65,39 +55,8 @@ namespace MidLevelRenderer {
 		void
 			SetCurrentDepth(unsigned char d);
 
-		unsigned char
-			GetCurrentDepth()
-				{ Check_Object(this); return currentDepth; }
-
-		void
-			SetDepthData(unsigned char md, unsigned char mad)
-				{ Check_Object(this); maxDepth = md; maxAllDepth = mad; }
-
-		void
-			SetTileData(unsigned char tx, unsigned char tz)
-				{ Check_Object(this); tileX = tx; tileZ = tz; }
-
-		void
-			SetFrame(int res, Scalar xMin, Scalar zMin, Scalar xMax, Scalar zMax)
-				{ Check_Object(this); frame[res][0] = xMin; frame[res][1] = zMin; frame[res][2] = xMax; frame[res][3] = zMax; }
-
-		Scalar
-			GetFrame(int res, int p)
-				{ Check_Object(this); return frame[res][p]; }
-
-		void
-			SetBorderPixel(Stuff::Scalar bp)
-				{ Check_Object(this); borderPixelFun = bp; }
-
 		void
 			CalculateUVs();
-
-		void
-			SetLevelTexture(int lev, int handle);
-
-		int
-			GetLevelTexture(int lev)
-				{ Check_Object(this); Verify(lev>=0 && lev<8); return textures[lev]; }
 
 		void
 			LightMapLighting(MLRLight*);

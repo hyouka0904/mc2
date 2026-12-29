@@ -122,14 +122,6 @@ class MoverGroup {
 
 		//void addToRoster (TeamPtr team, long* rosterIndex);
 
-		long getNumMovers (void) {
-			return(numMovers);
-		}
-
-		void setNumMovers (long num) {
-			numMovers = num;
-		}
-
 		virtual bool add (MoverPtr mover);
 
 		virtual bool remove (MoverPtr mover);
@@ -156,11 +148,7 @@ class MoverGroup {
 
 		virtual long getMovers (MoverPtr* moverList);
 
-		MechWarriorPtr getPointPilot (void);
-
 		void statusCount (int* statusTally);
-
-		void addToGUI (bool visible = true);
 
 		long calcMoveGoals (Stuff::Vector3D goal, Stuff::Vector3D* goalList);
 
@@ -171,39 +159,15 @@ class MoverGroup {
 
 		virtual long handleTacticalOrder (TacticalOrder tacOrder, long priority, Stuff::Vector3D* jumpGoalList = NULL, bool queueGroupOrder = false);
 
-		long orderMoveToPoint (bool setTacOrder, long origin, Stuff::Vector3D location, unsigned long params);
-
-		long orderMoveToObject (bool setTacOrder, long origin, GameObjectPtr target, long fromArea, unsigned long params);
-
-		long orderTraversePath (long origin, WayPathPtr wayPath, unsigned long params);
-
-		long orderPatrolPath (long origin, WayPathPtr wayPath);
-
-		long orderPowerDown (long origin);
-
-		long orderPowerUp (long origin);
-
-		long orderAttackObject (long origin, GameObjectPtr target, long attackType, long attackMethod, long attackRange, long aimLocation, long fromArea, unsigned long params);
-
-		long orderWithdraw (long origin, Stuff::Vector3D location);
-
-		long orderEject (long origin);
-
 		//--------------
 		// Combat Events
 		void triggerAlarm (long alarmCode, unsigned long triggerId);
-
-		long handleMateCrippled (unsigned long mateWID);
-
-		long handleMateDisabled (unsigned long mateWID);
 
 		long handleMateDestroyed (unsigned long mateWID);
 
 		long handleMateEjected (unsigned long mateWID);
 
 		void handleMateFiredWeapon (unsigned long mateWID);
-
-		static void sortMovers (long numMoversInGroup, MoverPtr* moverList, Stuff::Vector3D dest);
 
 		static long calcMoveGoals (Stuff::Vector3D goal, long numMovers, Stuff::Vector3D* goalList);
 

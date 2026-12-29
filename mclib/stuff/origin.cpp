@@ -61,27 +61,6 @@ bool
 
 
 //
-//#############################################################################
-//#############################################################################
-//
-Origin3D&
-	Origin3D::Lerp(
-		const Origin3D &start,
-		const Origin3D &end,
-		Scalar t
-	)
-{
-	Check_Pointer(this);
-	Check_Object(&start);
-	Check_Object(&end);
-
-	linearPosition.Lerp(start.linearPosition, end.linearPosition, t);
-	angularPosition.Lerp(start.angularPosition, end.angularPosition, t);
-	Check_Object(this);
-   return *this;
-}
-
-//
 //###########################################################################
 //###########################################################################
 //

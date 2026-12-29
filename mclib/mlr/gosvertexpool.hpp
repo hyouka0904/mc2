@@ -63,21 +63,6 @@ namespace MidLevelRenderer {
 						}
 					}
 
-//
-//------------------------------------------------------------------------------------------------------------
-//
-			int GetLength2UV () 
-				{ 
-					Check_Object(this); 
-					return (int)vertices2uv.GetLength()-1; 
-				}
-
-			unsigned GetLast2UV () 
-				{ 
-					Check_Object(this); 
-					return lastUsed2uv; 
-				}
-
 			int Increase2UV (int add=1)
 				{ 
 					Check_Object(this); 

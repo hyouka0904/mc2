@@ -203,28 +203,6 @@ bool
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-MString
-	MemoryStream::ReadString(
-		DWORD size_of_buffer,
-		char continuator
-	)
-{
-	Check_Object(this);
-	Verify(size_of_buffer > 0);
-
-	static char buffer[1024];
-	Verify(size_of_buffer < sizeof(buffer));
-
-	MString temp_string;
-	if (ReadLine(buffer, size_of_buffer, continuator))
-	{
-		temp_string = buffer;
-	}
-	return temp_string;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 MemoryStream&
 	MemoryStream::ReadSwappedBytes(
 		void *ptr,
@@ -246,18 +224,6 @@ MemoryStream&
 	Check_Pointer(buffer);
 	delete[] buffer;
 	return *this;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	MemoryStream::WriteLine(char *buffer)
-{
-	Check_Object(this);
-	Check_Pointer(buffer);
-
-	WriteBytes(buffer, strlen(buffer));
-	WriteBytes("\r\n", 2);
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

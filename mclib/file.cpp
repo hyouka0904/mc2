@@ -66,7 +66,6 @@ bool		  File::logFileTraffic = FALSE;
 FilePtr fileTrafficLog = NULL;
 char CDInstallPath[1024];
 void EnterWindowMode();
-void EnterFullScreenMode();
 void __stdcall ExitGameOS();
 
 extern char FileMissingString[];
@@ -604,16 +603,6 @@ void File::close (void)
 	}
 }
 
-//---------------------------------------------------------------------------
-void File::deleteFile (void)
-{
-	//--------------------------------------------------------------
-	// Must be the ultimate parent to delete this file.  Close will
-	// make sure all of the children close themselves.
-	if (isOpen() && (parent == NULL))
-		close();
-}
-
 long newPosition = 0;
 //---------------------------------------------------------------------------
 long File::seek (long pos, long from)
@@ -804,48 +793,6 @@ unsigned char File::readByte (void)
 	}
 
 	return value;
-}
-
-//---------------------------------------------------------------------------
-short File::readWord (void)
-{
-	short value = 0;
-	long result =0;
-
-	if (inRAM && fileImage)
-	{
-		char *readAddress = (char*)fileImage+logicalPosition;
-		memcpy((char *)(&value),readAddress,sizeof(value));
-		logicalPosition += sizeof(value);
-	}
-	else if (fastFile)
-	{
-		result = fastFile->readFast(fastFileHandle,(char *)&value,sizeof(value));
-		logicalPosition += sizeof(value);
-	}
-	else
-	{
-		if (isOpen())
-		{
-			result = _read(handle,(&value),sizeof(value));
-			logicalPosition += sizeof(value);
-			
-			if (result != sizeof(value))
-				lastError = errno;
-		}
-		else
-		{
-			lastError = FILE_NOT_OPEN;
-		}
-	}
-
-	return value;
-}
-
-//---------------------------------------------------------------------------
-short File::readShort (void)
-{
-	return (readWord());
 }
 
 //---------------------------------------------------------------------------
@@ -1271,55 +1218,6 @@ long File::writeByte (byte value)
 }
 
 //---------------------------------------------------------------------------
-long File::writeWord (short value)
-{
-	unsigned long result = 0;
-	
-	if (parent == NULL)
-	{
-		if (isOpen())
-		{
-			if ( inRAM )
-			{
-				if ( logicalPosition + sizeof( short ) > physicalLength )
-					return BAD_WRITE_ERR;
-				memcpy( fileImage + logicalPosition, &value, sizeof( short ) );
-				result = sizeof( value );				
-			}
-			else
-				result = _write(handle,(&value),sizeof(value));
-
-			if (result == sizeof(value))
-			{
-				logicalPosition += sizeof(value);
-				result = NO_ERR;
-			}
-			else
-			{
-				result = BAD_WRITE_ERR;
-			}
-		}
-		else
-		{
-			lastError = FILE_NOT_OPEN;
-		}
-	}
-	else
-	{
-		lastError = CANT_WRITE_TO_CHILD;
-	}
-
-	return(result);
-}
-
-//---------------------------------------------------------------------------
-long File::writeShort (short value)
-{
-	long result = writeWord(value);
-	return(result);
-}
-
-//---------------------------------------------------------------------------
 long File::writeLong (long value)
 {
     gosASSERT(0 && "writeLong: Most probably this function should not be called!!!");
@@ -1628,19 +1526,5 @@ unsigned long File::getNumLines (void)
 	return numLines;
 }
 
-//---------------------------------------------------------------------------
-void File::seekEnd (void)
-{
-	seek(0,SEEK_END);
-}
-
-//---------------------------------------------------------------------------
-void File::skip (long bytesToSkip)
-{
-	if (bytesToSkip)
-	{
-		seek(logicalPosition+bytesToSkip);
-	}
-}
 //---------------------------------------------------------------------------
 

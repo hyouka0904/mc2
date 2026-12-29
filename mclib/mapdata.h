@@ -124,13 +124,8 @@ class MapData : public HeapManager
 		long update (void);
 		void makeLists (VertexPtr vertexList, long &numVerts, TerrainQuadPtr quadList, long &numTiles);
 		
-		Stuff::Vector2DOf<float> getTopLeftVertex (void) 
-		{
-			return topLeftVertex;
-		}
 
 		void calcLight (void);
-		void clearShadows();
 		
 		float terrainElevation (const Stuff::Vector3D &position);
 		float terrainElevation ( long tileR, long tileC );
@@ -141,41 +136,23 @@ class MapData : public HeapManager
 		
 		float getTopLeftElevation (void);
 		
-		// old overlay stuff
-		void setOverlayTile (long block, long vertex, long offset);
-		long getOverlayTile (long block, long vertex);
 
 		// new overlay stuff
 		void setOverlay( long tileR, long tileC, Overlays type, DWORD Offset );
 		void getOverlay( long tileR, long tileC, Overlays& type, DWORD& Offset );
 		void setTerrain( long tileR, long tileC, int terrainType );
-		long getTerrain( long tileR, long tileC );
-
-		void  setVertexHeight( int vertexIndex, float value ); 
-		float getVertexHeight( int vertexIndex );
 
 		PostcompVertexPtr getData (void)
 		{
 			return blocks;
 		}
 
-		unsigned long getTexture( long tileR, long tileC );
-
 		long save( PacketFile* file, int whichPacket);
 
-		void calcWater (float waterDepth, float waterShallowDepth, float waterAlphaDepth);
 		void recalcWater (void);									//Uses above values already passed in to just recalc the water
 		
-		float waterElevation () { return waterDepth; }
 
 		void markSeen (const Stuff::Vector2DOf<float> &topLeftPosition, VertexPtr vertexList, const Stuff::Vector3D &looker, const Stuff::Vector3D &lookVector, float cone, float dist, byte who);
-
-		void unselectAll();
-		void unhighlightAll();
-		void highlightAllTransitionsOver2 (void);
-		void selectVertex( unsigned long tileRow, unsigned long tileCol, bool bSelect, bool bToggle );
-		bool selection(){ return hasSelection ? true : false; }
-		bool isVertexSelected( unsigned long tileRow, unsigned long tileCol );
 
 		void calcTransitions();
 };

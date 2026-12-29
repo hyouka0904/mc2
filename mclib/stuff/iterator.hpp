@@ -72,32 +72,12 @@ namespace Stuff {
 
 		//
 		//--------------------------------------------------------------------
-		// ReadAndNextItem		- Returns current item and moves to next item
-		// ReadAndPreviousItem	- Returns current item and moves to prev item
-		// GetCurrentItem			- Returns current item
-		//--------------------------------------------------------------------
-		//
-		void*
-			ReadAndNextItem()
-				{return ReadAndNextImplementation();}
-		void*
-			ReadAndPreviousItem()
-				{return ReadAndPreviousImplementation();}
-		void*
-			GetCurrentItem()
-				{return GetCurrentImplementation();}
-
-		//
-		//--------------------------------------------------------------------
 		// GetSize					- Returns number of items
 		// GetNthItem				- Returns nth item
 		//--------------------------------------------------------------------
 		//
 		virtual CollectionSize
 			GetSize();
-		void*
-			GetNthItem(CollectionSize index)
-				{return GetNthImplementation(index);}
 
 		//
 		//--------------------------------------------------------------------

@@ -93,21 +93,6 @@ class VFXShapeElement : public Element
 
 	void init (MemoryPtr _shape, long _x, long _y, long frame, bool rev, unsigned long *fTable = NULL, float _z = 0.0, float tZ = 0.0);
 
-	long getTextureHandle (long height = -1);					//Return the block of memory so I store it for this mech/vehicle,etc.
-	void setTextureHandle (DWORD handle, long height = -1);
-
-	void setLight (DWORD light)
-	{
-		lightRGB = light;
-	}
-
-	void setFog (DWORD fog)
-	{
-		fogRGB = fog;
-	}
-
-	void drawShape (void);
-		
 	virtual void draw (void);
 };
 
@@ -135,16 +120,6 @@ class TextureElement : public Element
 		lightRGB = 0xffffffff;
 	}
 
-	void setLight (DWORD light)
-	{
-		lightRGB = light;
-	}
-
-	void setFog (DWORD fog)
-	{
-		fogRGB = fog;
-	}
-		
 	void init (DWORD textureHandle, long _x, long _y, long hsx, long hsy, float tWidth, float _z, float tZ);
 	virtual void draw (void);
 };

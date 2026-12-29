@@ -8,19 +8,8 @@ struct camera
 {
     camera();
 
-	void set_projection(const mat4& proj);
-	void get_projection(mat4* proj) const { *proj = proj_; }
 	void update(float dt);
-	void get_pos(float (*p)[4] ) const; 
-	void set_pos(const vec3& world_pos);
-	void get_view_proj_inv(mat4* vpi) const { *vpi = view_proj_inv_; }
-	void get_view(mat4* view) const { *view = view_; }
 	
-	void set_view(const mat4& view_mat);
-
-	static void compose_view_matrix(mat4* view, const vec3& right, vec3& up, vec3& front, vec3 world_pos);
-	static void compose_view_matrix(mat4* view, const float (& mat)[3*4]);
-	static void view_get_world_pos(const mat4& view, vec3* world_pos);
 
 //private:
 

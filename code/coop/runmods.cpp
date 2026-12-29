@@ -63,11 +63,6 @@ int RunModNameString(int index)
 	return index < 11 ? kFirst + index : kSecond + index - 11;
 }
 
-const char* RunModStatName(Stat s)
-{
-	return s >= 0 && s < STAT_COUNT ? kStatNames[s] : "";
-}
-
 RunModTable ParseRunModsCsv(const char* text, size_t len)
 {
 	RunModTable table;

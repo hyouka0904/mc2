@@ -103,12 +103,4 @@ namespace MidLevelRenderer {
 		Stuff::DynamicArrayOf<Stuff::RGBAColor> colors;	// Base address of color list 
 	};
 
-	MLR_I_C_DT_PMesh*
-		CreateIndexedCube_Color_NoLit_2Tex(Stuff::Scalar, Stuff::RGBAColor*, MLRState*, MLRState*);
-	MLRShape*
-		CreateIndexedIcosahedron_Color_NoLit_2Tex(
-			IcoInfo&,
-			MLRState*,
-			MLRState*
-		);
 }

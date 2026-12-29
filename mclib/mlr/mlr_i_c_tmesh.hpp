@@ -77,24 +77,6 @@ namespace MidLevelRenderer {
 		void
 			HurtMe(const Stuff::LinearMatrix4D& pain, Stuff::Scalar radius);
 
-	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	// This functions using the static buffers
-	//
-		void
-			SetClipColor(Stuff::RGBAColor &color, int index)
-				{
-					Check_Object(this); Verify(clipExtraColors->GetLength() > index);
-					(*clipExtraColors)[index] = color;
-				}
-
-		void
-			FlashClipColors(int num)
-				{
-					Check_Object(this); Verify(clipExtraTexCoords->GetLength() > num);
-					colors.SetLength(num);
-					visibleIndexedVertices.SetLength(num);
-					Mem_Copy(colors.GetData(), clipExtraColors->GetData(), sizeof(Stuff::RGBAColor)*num, sizeof(Stuff::RGBAColor)*num);
-				}
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Class Data Support
 	//
@@ -123,13 +105,5 @@ namespace MidLevelRenderer {
 		Stuff::DynamicArrayOf<Stuff::RGBAColor> colors;	// Base address of color list 
 		Stuff::DynamicArrayOf<Stuff::RGBAColor> *actualColors;
 	};
-
-	MLR_I_C_TMesh*
-		CreateIndexedTriCube_Color_NoLit(Stuff::Scalar, MLRState*);
-	MLRShape*
-		CreateIndexedTriIcosahedron_Color_NoLit(
-			IcoInfo&,
-			MLRState*
-		);
 
 }

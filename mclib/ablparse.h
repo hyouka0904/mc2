@@ -58,8 +58,6 @@ void typeDefinitions (void);
 TypePtr doType (void);
 TypePtr identifierType (SymTableNodePtr idPtr);
 TypePtr enumerationType (void);
-TypePtr subrangeType (void);
-TypePtr arrayType (void);
 long arraySize (TypePtr typePtr);
 TypePtr makeStringType (long length);
 
@@ -74,8 +72,6 @@ TypePtr declaredRoutineCall (SymTableNodePtr routineIdPtr, long paramCheckFlag);
 void actualParamList (SymTableNodePtr routineIdPtr, long paramCheckFlag);
 void block (SymTableNodePtr routineIdPtr);
 
-// STATEMNT routines
-void compoundStatement (void);
 void assignmentStatement (SymTableNodePtr varIdPtr);
 void repeatStatement (void);
 void whileStatement (void);
@@ -87,11 +83,6 @@ void statement (void);
 
 // STANDARD routines
 void stdPrint (void);
-TypePtr stdAbs (void);
-TypePtr stdRound (void);
-TypePtr stdTrunc (void);
-TypePtr stdSqrt (void);
-TypePtr stdRandom (void);
 TypePtr standardRoutineCall (SymTableNodePtr routineIdPtr);
 
 // FILE routines

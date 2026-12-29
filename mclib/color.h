@@ -20,6 +20,5 @@ void initColorTables (void);
 
 void destroyColorTables (void);
 
-DWORD *getColorTable (long tableNum);
 //----------------------------------------------------------------------------------
 #endif

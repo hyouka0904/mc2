@@ -49,9 +49,6 @@ namespace gosFX
 			);
 
 		void
-			Copy(Shape__Specification *spec);
-
-		void
 			SetShape(MidLevelRenderer::MLRShape *shape);
 
 	protected:

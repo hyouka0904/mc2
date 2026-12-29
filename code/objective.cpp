@@ -1414,16 +1414,6 @@ CObjectiveCondition *CObjective::new_CObjectiveCondition(condition_species_type 
 	return retval;
 }
 
-EString CObjective::DescriptionOfConditionSpecies(condition_species_type conditionSpecies) {
-	EString retval = "<unimplemented condition>" /* needs to be put somewhere localizable */;
-	CObjectiveCondition *tmpCondition = new_CObjectiveCondition(conditionSpecies, 0/*dummy alignment*/);
-	if (0 != tmpCondition) {
-		retval = tmpCondition->Description();
-	}
-	delete tmpCondition;
-	return retval;
-}
-
 CObjectiveAction *CObjective::new_CObjectiveAction(action_species_type actionSpecies, int alignment) {
 	CObjectiveAction *retval = 0;
 	switch (actionSpecies) {
@@ -1441,16 +1431,6 @@ CObjectiveAction *CObjective::new_CObjectiveAction(action_species_type actionSpe
 		retval = 0;
 		break;
 	}
-	return retval;
-}
-
-EString CObjective::DescriptionOfActionSpecies(action_species_type actionSpecies) {
-	EString retval = "<unimplemented action>" /* needs to be put somewhere localizable */;
-	CObjectiveAction *tmpAction = new_CObjectiveAction(actionSpecies, 0/*dummy alignment*/);
-	if (0 != tmpAction) {
-		retval = tmpAction->Description();
-	}
-	delete tmpAction;
 	return retval;
 }
 
@@ -2050,18 +2030,6 @@ bool CObjective::StatusChangedFailed (void)
 	}
 	
 	return false;
-}
-
-EString CObjective::LocalizedTitle() const {
-	EString retval;
-	if (TitleUseResourceString()) {
-		EString EStr;
-		ESLoadString(TitleResourceStringID(), EStr);
-		retval = EStr.Data();
-	} else {
-		retval = Title();
-	}
-	return retval;
 }
 
 EString CObjective::LocalizedDescription() const {

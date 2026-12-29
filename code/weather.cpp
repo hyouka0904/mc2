@@ -50,54 +50,6 @@ void Weather::save (FitIniFile *missionFile)
 }
 
 //----------------------------------------------------------------------------------
-void Weather::load (FitIniFile *missionFile)
-{
-	long result = missionFile->seekBlock("Weather");
-	if (result == NO_ERR)
-	{
-		weatherActive = true;
-		result = missionFile->readIdULong("MaxRainDrops",totalRainDrops);
-		if (result != NO_ERR)
-			totalRainDrops = 500;
-			
-		if (totalRainDrops > 500)
-			totalRainDrops = 500;
-			
-		result = missionFile->readIdFloat("StartingRainLevel",rainLevel);
-		if (result != NO_ERR)
-			rainLevel = 0.0f;
-			
-		if (rainLevel < 0.0f)
-			rainLevel = 0.0f;
-			
-		if (rainLevel > 4.0f)
-			rainLevel = 4.0f;
-			
-		result = missionFile->readIdLong("ChanceOfRain",baseRainChance);
-		if (result != NO_ERR)
-			baseRainChance = 0;
-			
-		if (baseRainChance < 0)
-			baseRainChance = 0;
-			
-		if (baseRainChance > 100)
-			baseRainChance = 100;
-			
-		result = missionFile->readIdFloat("BaseLighteningChance",baseLighteningChance);
-		if (result != NO_ERR)
-			baseLighteningChance = BASE_LIGHTENING_CHANCE;
-			
-		if (baseLighteningChance < 0.0f)
-			baseLighteningChance = 0.0f;
-			
-		if (baseLighteningChance > 0.1f)
-			baseLighteningChance = 0.1f;
-			
-		init(totalRainDrops,rainLevel,baseRainChance,baseLighteningChance);
-	}
-}
-
-//----------------------------------------------------------------------------------
 void Weather::init (FitIniFilePtr missionFile)
 {
 	long result = missionFile->seekBlock("Weather");

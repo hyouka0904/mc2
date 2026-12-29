@@ -62,14 +62,6 @@ namespace MidLevelRenderer {
 				Stuff::Scalar& f
 			);
 
-		inline Stuff::Scalar
-			GetFalloffNear()
-				{ Check_Object(this); return innerRadius; }
-
-		inline Stuff::Scalar
-			GetFalloffFar()
-				{ Check_Object(this); return outerRadius; }
-
 		bool
 			GetFalloff(const Stuff::Scalar& length, Stuff::Scalar& falloff)
 		{

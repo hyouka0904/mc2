@@ -29,16 +29,13 @@ class LogisticsComponent
 
 		inline int getID() const { return ID; }
 		inline int getType() const { return Type; }
-		inline int getRange() const{ return range; }
 		inline float getDamage() const { return damage; }
 		inline float getRecycleTime() const { return recycleTime; }
 		inline int getAmmo() const { return Ammo; }
 		void		setAmmo(int newAmmo) { Ammo = newAmmo; }
-		inline float getWeight() const { return weight; }
 		inline int getCost() const { return cost; }
 		inline float getHeat() const { return heat; }
 		inline const char* getName() const { return name; }
-		inline const char* getFlavorText() const { return flavorText; }
 		inline int	getHelpID() const { return helpStringID; }
 		inline const char* getIconFileName() const { return iconFileName; }
 		inline const char* getPictureFileName() const { return pictureFileName; }

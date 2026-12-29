@@ -258,10 +258,6 @@ namespace gosFX
 				unsigned flags
 			);
 
-		Specification*
-			GetSpecification()
-				{Check_Object(this); return m_specification;}
-
 	protected:
 		Specification
 			*m_specification;
@@ -329,28 +325,9 @@ namespace gosFX
 			IsLooped()
 				{Check_Object(this); return (m_flags&LoopFlag) != 0;}
 
-		void
-			UseLocalSpaceSimulation()
-				{Check_Object(this); m_flags &= ~SimulationModeMask;}
-		void
-			UseStaticWorldSpaceSimulation()
-				{
-					Check_Object(this); m_flags &= ~SimulationModeMask;
-					m_flags |= StaticWorldSpaceSimulationMode;
-				}
-		void
-			UseDynamicWorldSpaceSimulation()
-				{
-					Check_Object(this); m_flags &= ~SimulationModeMask;
-					m_flags |= DynamicWorldSpaceSimulationMode;
-				}
 		int
 			GetSimulationMode()
 				{Check_Object(this); return m_flags & SimulationModeMask;}
-
-		int
-			GetSimulationFlags()
-				{Check_Object(this); return m_flags;}
 
 		Stuff::LinearMatrix4D
 			m_localToWorld;

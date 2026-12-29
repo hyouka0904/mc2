@@ -101,7 +101,6 @@ public:
 
 	
 	void	setScrollBarOrange();
-	void	setScrollBarGreen();
 
 	virtual ~MechListBox();
 	

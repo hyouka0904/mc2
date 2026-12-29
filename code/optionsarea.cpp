@@ -2361,20 +2361,6 @@ void ScrollX::SetScrollPos(float newPos)
 	
 }
 
-void ScrollX::SetScroll( long newScrollPos )
-{
-	if ( newScrollPos < 0 )
-		newScrollPos = 0;
-
-	if ( newScrollPos > scrollMax )
-		newScrollPos = scrollMax;
-
-	if ( getParent() )
-		getParent()->handleMessage( aMSG_SCROLLTO, newScrollPos );
-	
-	SetScrollPos( newScrollPos );
-
-}
 void ScrollX::update()
 {
 	long mouseX = userInput->getMouseX();
@@ -2487,14 +2473,6 @@ void ScrollX::ResizeAreas(void)
 	buttons[2]->moveTo( globalX() + position + buttons[0]->width() + 2, globalY() + 1);
 
 }
-
-void ScrollX::Enable( bool enable )
-{
-	buttons[2]->disable( !enable );
-	buttons[0]->disable( !enable );
-	buttons[1]->disable( !enable );
-}
-
 
 void HotKeyListItem::init()
 {

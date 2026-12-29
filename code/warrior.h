@@ -977,11 +977,6 @@ class MechWarrior {
 			return(name);
 		}
 
-		// string id of the name (its English text names the pilot's files)
-		int32_t getNameStringID (void) {
-			return(descID);
-		}
-
 		// the English name: pilot videos and pictures are named after it,
 		// and the shown name can be translated
 		const char* getFileName (void);
@@ -990,26 +985,8 @@ class MechWarrior {
 			return(photoIndex);
 		}
 
-		char* getCallsign (void) {
-			return(callsign);
-		}
-
-		void setIndex (long i) {
-			index = i;
-		}
-
 		long getIndex (void) {
 			return(index);
-		}
-
-		long getPaintScheme (void)
-		{
-			return paintScheme;
-		}
-
-		void setPaintScheme (long newPaintScheme)
-		{
-			paintScheme = newPaintScheme;
 		}
 
 		RadioPtr getRadio (void) {
@@ -1018,8 +995,6 @@ class MechWarrior {
 
 		void radioMessage (long message, bool propogateIfMultiplayer = false);
 
-		void cancelRadioMessage (long message, bool propogateIfMultiplayer = false);
-		
 		DWORD getLastMessage(void)
 		{
 			return radioLog.lastMessage;
@@ -1033,58 +1008,12 @@ class MechWarrior {
 			return(skills[skillId]);
 		}
 
-		void setSkill (long skillId, long skillValue)
-		{
-			if (skillId > 0 && skillId < NUM_SKILLS)
-				skills[skillId] = skillValue;
-		}
-
-		long checkSkill (long skillId, float factor = 1.0);
-
-		long getNumSkillUse (long skillStat, long skillId) {
-			return(numSkillUses[skillId][skillStat]);
-		}
-
-		long getNumSkillSuccesses (long skillStat, long skillId) {
-			return(numSkillSuccesses[skillId][skillStat]);
-		}
-
 		void incNumSkillUses (long skillStat, long skillId) {
 			numSkillUses[skillId][skillStat]++;
 		}
 
 		void incNumSkillSuccesses (long skillStat, long skillId) {
 			numSkillSuccesses[skillId][skillStat]++;
-		}
-
-		long getProfessionalism (void) {
-			return(professionalism);
-		}
-
-		long getProfessionalismModifier (void) {
-			return(professionalismModifier);
-		}
-
-		long getDecorum (void) {
-			return(decorum);
-		}
-
-		long getDecorumModifier (void) {
-			return(decorumModifier);
-		}
-
-		long getAggressiveness (bool current = true);
-
-		long getCourage (void) {
-			return(courage);
-		}
-
-		void setCourage (unsigned char _courage) {
-			courage = _courage;
-		}
-
-		long getTeamworkModifier (void) {
-			return(professionalismModifier + decorumModifier);
 		}
 
 		float getWounds (void) {
@@ -1125,18 +1054,6 @@ class MechWarrior {
 
 		bool getKeepMoving (void) {
 			return(keepMoving);
-		}
-
-		bool getNotMineYet (void) {
-			return notMineYet;
-		}
-		
-		void setNotMineYet (bool result) {
-			notMineYet = result;
-		}
-
-		bool getSpecialtySkill (long whichSkill) {
-			return(specialtySkills[whichSkill]);
 		}
 
 		//---------------------------------
@@ -1313,38 +1230,6 @@ class MechWarrior {
 			return(tacOrderQueueLooping);
 		}
 
-		void lockTacOrderQueue (void);
-
-		void unlockTacOrderQueue (void);
-
-		bool getTacOrderQueueLocked (void) {
-			return(tacOrderQueueLocked);
-		}
-
-		long getTacOrderQueue (QueuedTacOrderPtr list);
-
-		bool getCurPlayerOrderFromQueue (void) {
-			return(curPlayerOrderFromQueue);
-		}
-
-		long getNextTacOrderId (void) {
-			return(nextTacOrderId);
-		}
-
-		void setNextTacOrderId (long newId) {
-			nextTacOrderId = newId;
-		}
-
-		long getLastTacOrderId (void) {
-			return(lastTacOrderId);
-		}
-
-		void setLastTacOrderId (long newId) {
-			lastTacOrderId = newId;
-		}
-
-		void updateClientOrderQueue (long curTacOrderId);
-
 		//------------------
 		// Group routines...
 
@@ -1356,25 +1241,11 @@ class MechWarrior {
 
 		CommanderPtr getCommander (void);
 
-		char *getAudioString (void)
-		{
-			return audioStr;
-		}
-		
-		char *getVideoString (void)
-		{
-			return videoStr;
-		}
-		
 		char *getBrainString (void)
 		{
 			return brainStr;
 		}
 		
-		int32_t getPilotPhoto (void)
-		{
-			return photoIndex;
-		}
 		
 		bool onHomeTeam (void);
 
@@ -1451,8 +1322,6 @@ class MechWarrior {
 
 		long getAttackers (unsigned int* attackerList, float seconds);
 
-		long scanOwnVehicle (void);
-
 		void lobotomy (void);		//Whacks the ABL brain and just blindly follows last order.
 
 		//-----------
@@ -1466,14 +1335,6 @@ class MechWarrior {
 			return(&lastTacOrder);
 		}
 
-		TacticalOrderPtr getTacOrder (long _orderState) {
-			return(&tacOrder[_orderState]);
-		}
-
-		long getOrderState (void) {
-			return(orderState);
-		}
-
 		void setOrderState (long state) {
 			orderState = state;
 		}
@@ -1483,34 +1344,6 @@ class MechWarrior {
 
 		MoveOrders* getMoveOrders (void) {
 			return(&moveOrders);
-		}
-
-		void setMoveOrigin (long origin) {
-			moveOrders.origin = origin;
-		}
-
-		long getMoveOrigin (void) {
-			return(moveOrders.origin);
-		}
-
-		void setMoveSpeedType (long type);
-
-		long getMoveSpeedType (void) {
-			return(moveOrders.speedType);
-		}
-
-		void setMoveSpeedVelocity (float speed);
-
-		float getMoveSpeedVelocity (void) {
-			return(moveOrders.speedVelocity);
-		}
-
-		long getMoveSpeedState (void) {
-			return(moveOrders.speedState);
-		}
-
-		long getMoveSpeedThrottle (void) {
-			return(moveOrders.speedThrottle);
 		}
 
 		long setMoveGoal (unsigned long type, Stuff::Vector3D* location, GameObjectPtr obj = NULL);
@@ -1547,23 +1380,11 @@ class MechWarrior {
 			return(moveOrders.newGoal);
 		}
 
-		void setMoveNewGoal (bool state) {
-			moveOrders.newGoal = state;
-		}
-		
 		MovePathPtr getMovePath (long which) {
 			return(moveOrders.path[which]);
 		}
 
 		MovePathPtr getMovePath (void);
-
-		void setMoveGoalObjectPos (Stuff::Vector3D pos) {
-			moveOrders.goalObjectPosition = pos;
-		}
-
-		Stuff::Vector3D getMoveGoalObjectPos (void) {
-			return(moveOrders.goalObjectPosition);
-		}
 
 		void setMoveRun (bool run) {
 			moveOrders.run = run;
@@ -1606,10 +1427,6 @@ class MechWarrior {
 			moveOrders.timeOfLastStep = t;
 		}
 
-		long getMoveTimeOfLastStep (void) {
-			return(moveOrders.timeOfLastStep);
-		}
-
 		void setMoveStateGoal (long state) {
 			moveOrders.moveStateGoal = state;
 		}
@@ -1636,10 +1453,6 @@ class MechWarrior {
 
 		float getMoveYieldTime (void) {
 			return(moveOrders.yieldTime);
-		}
-
-		long getMoveYieldState (void) {
-			return(moveOrders.yieldState);
 		}
 
 		bool isYielding (void) {
@@ -1676,8 +1489,6 @@ class MechWarrior {
 
 		void setMoveWayPath (WayPathPtr wayPath, bool patrol = false);
 
-		void addMoveWayPoint (Stuff::Vector3D wayPt, bool patrol = false);
-
 		void setMoveGlobalPath (GlobalPathStepPtr path, long numSteps);
 
 		long getMoveNumGlobalSteps (void) {
@@ -1696,12 +1507,6 @@ class MechWarrior {
 
 		long calcMovePath (long selectionIndex, unsigned long moveParams = MOVEPARAM_NONE);
 
-		long calcMoveSpeedState (void) {
-			//-------------------------------------------------
-			// Assumes we want to go as fast as orders allow...
-			return(moveOrders.speedState);
-		}
-
 		long calcMoveSpeedThrottle (long speedState, long speedThrottle) {
 			//----------------------------------------------------------
 			// Always Assume 100 percent in MC2 for now  --fs
@@ -1713,23 +1518,9 @@ class MechWarrior {
 		//--------------
 		// Attack Orders
 
-		void setAttackOrigin (long origin) {
-			attackOrders.origin = origin;
-		}
-
-		long getAttackOrigin (void) {
-			return(attackOrders.origin);
-		}
-
 		void setAttackType (long type) {
 			attackOrders.type = type;
 		}
-
-		long getAttackType (void) {
-			return(attackOrders.type);
-		}
-
-		void changeAttackRange( long newRange );
 
 		long setAttackTarget (GameObjectPtr object);
 
@@ -1740,8 +1531,6 @@ class MechWarrior {
 		float getLastTargetTime (void) {
 			return(lastTargetTime);
 		}
-
-		GameObjectPtr getAttackTarget (void);
 
 		GameObjectPtr getCurrentTarget (void) {
 			return(getLastTarget());
@@ -1761,10 +1550,6 @@ class MechWarrior {
 			attackOrders.aimLocation = location;
 		}
 
-		long getAttackAimLocation (void) {
-			return(attackOrders.aimLocation);
-		}
-
 		void setAttackTargetPoint (Stuff::Vector3D location) {
 			attackOrders.targetPoint = location;
 		}
@@ -1773,46 +1558,12 @@ class MechWarrior {
 			return(attackOrders.targetPoint);
 		}
 
-		float getAttackTargetTime (void) {
-			return(attackOrders.targetTime);
-		}
-
-		GameObjectPtr getAttackTargetPosition (Stuff::Vector3D& pos);
-
 		void clearAttackOrders (void);
 
 		void clearMoveOrders (void);
 
 		//-----------------
 		// Situation Orders
-
-		long getSituationMode (void) {
-			return(situationOrders.mode);
-		}
-
-		void setSituationMode (long mode) {
-			situationOrders.mode = mode;
-		}
-
-		float getSituationDefFormation (void) {
-			return(situationOrders.defFormation);
-		}
-
-		void setSituationDefFormation (float distance) {
-			situationOrders.defFormation = distance;
-		}
-
-		float getSituationCurFormation (void) {
-			return(situationOrders.curFormation);
-		}
-
-		void setSituationCurFormation (float distance) {
-			situationOrders.curFormation = distance;
-		}
-
-		bool getSituationOpenFire (void) {
-			return(situationOrders.openFire);
-		}
 
 		void setSituationOpenFire (bool openFire) {
 			situationOrders.openFire = openFire;
@@ -1826,20 +1577,6 @@ class MechWarrior {
 			situationOrders.fireRange = range;
 		}
 
-		float getSituationFireOdds (void) {
-			return(situationOrders.fireOdds);
-		}
-
-		void setSituationFireOdds (float odds) {
-			situationOrders.fireOdds = odds;
-		}
-
-		GameObjectPtr getSituationGuardObject (void);
-
-		void setSituationGuardObject (GameObjectWatchID objWID);
-
-		unsigned long getSituationGuardObjectPartId (void);
-		
 		void setMessagePlaying()
 		{
 			isPlayingMsg = true;
@@ -1856,10 +1593,6 @@ class MechWarrior {
 		}
 
 
-		//--------------------
-		// Command/Observation
-		long executeTacticalOrder (TacticalOrderPtr order = NULL);
-
 		long calcWeaponsStatus (GameObjectPtr target, int* weaponList, Stuff::Vector3D* targetPoint = NULL);
 
 		void printWeaponsStatus (char* s);
@@ -1872,15 +1605,9 @@ class MechWarrior {
 
 		bool movementDecisionTree (void);
 
-		void collisionAlert (GameObjectPtr obstacle, float distance, float timeToImpact);
-
 		long triggerAlarm (long alarmCode, unsigned long triggerId = 0);
 
 		long handleAlarm (long alarmCode, unsigned long triggerId = 0);
-
-		int32_t getAlarmTriggers (int32_t alarmCode, int32_t* triggerList);
-
-		int32_t getAlarmTriggersHistory (int32_t alarmCode, int32_t* triggerList);
 
 		void clearAlarm (long alarmCode);
 
@@ -1900,31 +1627,15 @@ class MechWarrior {
 
 		void setAlarmTacOrder (TacticalOrder tacOrder, long priority);
 
-		long checkCommandDecision (void);
-
 		long checkAlarms (void);
 
 		void updateActions (void);
 
 		long mainDecisionTree (void);
 
-		void setDebugFlags (unsigned long flags) {
-			debugFlags = flags;
-		}
-
-		void setDebugFlag (unsigned long flag, bool on);
-
-		bool getDebugFlag (unsigned long flag);
-
 		void debugPrint (char* s, bool debugMode = false);
 
-		void debugOrders (void);
-
-		void initTargetPriorities (void);
-
 		long setTargetPriority (long index, long type, long param1, long param2, long param3);
-
-		long insertTargetPriority (long index, long type, long param1, long param2, long param3);
 
 		long setBrainState (long newState);
 
@@ -1959,8 +1670,6 @@ class MechWarrior {
 
 		//long coreWithdraw (Stuff::Vector3D location, unsigned long params);
 
-		long coreSetState (long stateID, bool thinkAgain);
-
 		//----------------
 		// Core Tac Orders
 
@@ -1970,31 +1679,15 @@ class MechWarrior {
 
 		long orderMoveToPoint (bool unitOrder, bool setTacOrder, long origin, Stuff::Vector3D location, long selectionIndex = -1, unsigned long params = TACORDER_PARAM_NONE);
 
-		long orderFormation (bool unitOrder, bool setTacOrder, long origin);
-
 		long orderMoveToObject (bool unitOrder, bool setTacOrder, long origin, GameObjectPtr target, long fromArea, long selectionIndex = -1, unsigned long params = TACORDER_PARAM_FACE_OBJECT);
 
 		long orderJumpToPoint (bool unitOrder, bool setTacOrder, long origin, Stuff::Vector3D location, long selectionIndex = -1);
 
 		long orderJumpToObject (bool unitOrder, bool setTacOrder, long origin, GameObjectPtr target, long selectionIndex = -1);
 
-		long orderTraversePath (bool unitOrder, bool setTacOrder, long origin, WayPathPtr wayPath, unsigned long params = TACORDER_PARAM_NONE);
-		
-		long orderPatrolPath (bool unitOrder, bool setTacOrder, long origin, WayPathPtr wayPath);
-
 		long orderPowerUp (bool unitOrder, long origin);
 
 		long orderPowerDown (bool unitOrder, long origin);
-
-		long orderUseSpeed (float speed);
-
-		long orderUsePattern (long pattern);
-
-		long orderOrbitPoint (Stuff::Vector3D location);
-
-		long orderOrbitObject (GameObjectPtr target);
-
-		long orderUseOrbitRange (long type, float range);
 
 		long orderAttackObject (bool unitOrder, long origin, GameObjectPtr target, long type, long method, long range, long aimLocation = -1, long fromArea = -1, unsigned long params = TACORDER_PARAM_NONE);
 
@@ -2008,13 +1701,7 @@ class MechWarrior {
 
 		long orderRefit (long origin, GameObjectPtr target, unsigned long params = TACORDER_PARAM_NONE);
 
-		long orderRecover (long origin, GameObjectPtr target, unsigned long params = TACORDER_PARAM_NONE);
-
 		long orderGetFixed (long origin, GameObjectPtr target, unsigned long params = TACORDER_PARAM_NONE);
-
-		long orderLoadIntoCarrier (long origin, GameObjectPtr target, unsigned long params = TACORDER_PARAM_NONE);
-
-		long orderDeployElementals (long origin, unsigned long params = TACORDER_PARAM_NONE);
 
 		long orderCapture (long origin, GameObjectPtr target, long fromArea = -1, unsigned long params = TACORDER_PARAM_NONE);
 
@@ -2039,8 +1726,6 @@ class MechWarrior {
 
 		long handleAttackOrder (void);
 
-		long handleCollisionAlert (void);
-
 		long handleCollision (void);
 
 		long handleKilledTarget (void);
@@ -2059,17 +1744,7 @@ class MechWarrior {
 
 		long handleNewMover (void);
 
-		//---------------
-		// Status Windows
-		long openStatusWindow (long x, long y, long w, long h);
-
-		long closeStatusWindow (void);
-
-		long missionLog (FilePtr file, long unitLevel);
-
 		void calcRank (void);
-
-		bool isCloseToFirstTacOrder( Stuff::Vector3D& pos );
 
 		BldgAppearance* getWayPointMarker( const Stuff::Vector3D& pos, const char* name );
 
@@ -2121,10 +1796,8 @@ class MechWarrior {
 
 extern MovePathManagerPtr	PathManager;
 
-void SeedRandomNumbers (void);
 long RandomNumber (long range);
 bool RollDice (long percent);
-long SignedRandomNumber (long range);
 long GetMissionTurn (void);
 
 //***************************************************************************

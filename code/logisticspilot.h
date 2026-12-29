@@ -56,32 +56,20 @@ class LogisticsPilot
 		const EString&  getName() const { return name; }
 		// the English name: the big portrait is named after it
 		const EString&  getPortraitName() const { return portraitName; }
-		const EString&	 getAudio() const { return audio; }
-		const EString& getVideo() const { return video; }
 		int			getRank() const { return rank; }
-		const EString& getIconFile() const { return iconFile; }
 		float			getGunnery() const { return gunnery; }
 		float			getPiloting() const { return piloting; }
 		int			getMechKills() const { return mechKills; }
 		int			getVehicleKills() const { return vehicleKills; }
 		int			getInfantryKills() const { return infantryKills; }
 		int			getID() const { return id; }
-		int			getFlavorTextID() const { return flavorTextID; }
 		int			getNumberMissions() const;
-		bool		getMissionPlayed (long missionNum)
-		{
-			if ((missionNum >= 0) && (missionNum < MAX_MISSIONS))
-				return (missionsPlayed[missionNum] == 1);
-
-			return false;
-		}
 
 		bool		isUsed() const{ return bIsUsed; }
 		void		setUsed( bool bUsed ){ bIsUsed = bUsed; }
 		int			getNewGunnery() const { return newGunnery; }
 		int			getNewPiloting() const { return newPiloting; }
 		
-		void		setDead();
 		bool		isAvailable(){ return (bAvailable&&!bDead); } // depends on purchasing file .... maybe should put dead checks and stuff
 		void		setAvailable( bool available ) { bAvailable = available; }
 		bool		isDead() const { return bDead; }
@@ -94,7 +82,6 @@ class LogisticsPilot
 
 
 
-		static		const char* getSkillText( int skillID );
 		const EString&	getFileName(){ return fileName; }
 
 		long		save( FitIniFile& file, long count );

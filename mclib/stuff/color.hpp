@@ -123,37 +123,6 @@ namespace Stuff {
 			TestInstance() const
 				{}
 
-		Scalar
-			Infrared() const
-				{Check_Object(this); return 0.3f*red + 0.5f*green + 0.2f*blue;}
-
-		RGBColor&
-			Combine(
-				const RGBColor& c1,
-				Scalar t1,
-				const RGBColor& c2,
-				Scalar t2
-			)
-				{
-					Check_Pointer(this); Check_Object(&c1); Check_Object(&c2);
-					red = c1.red*t1 + c2.red*t2; green = c1.green*t1 + c2.green*t2;
-					blue = c1.blue*t1 + c2.blue*t2; return *this;
-				}
-
-		RGBColor&
-			Lerp(
-				const RGBColor& c1,
-				const RGBColor& c2,
-				Scalar t
-			)
-				{
-					Check_Pointer(this); Check_Object(&c1); Check_Object(&c2);
-					red = c1.red + t*(c2.red-c1.red);
-					green = c1.green + t*(c2.green-c1.green);
-					blue = c1.blue + t*(c2.blue-c1.blue);
-					return *this;
-				}
-
 	//
 	// Support functions
 	//
@@ -167,12 +136,6 @@ namespace Stuff {
 	};
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~ RGBColor functions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-   void
-   	Convert_From_Ascii(
-			const char *str,
-			RGBColor *color
-      );
 
 	//##########################################################################
 	//##############    RGBAColor    ###########################################
@@ -226,20 +189,6 @@ namespace Stuff {
 			operator=(const HSVAColor &color);
 
 		RGBAColor&
-			Combine(
-				const RGBAColor& c1,
-				Scalar t1,
-				const RGBAColor& c2,
-				Scalar t2
-			)
-				{
-					Check_Pointer(this); Check_Object(&c1); Check_Object(&c2);
-					red = c1.red*t1 + c2.red*t2; green = c1.green*t1 + c2.green*t2;
-					blue = c1.blue*t1 + c2.blue*t2;
-					alpha = c1.alpha*t1 + c2.alpha*t2; return *this;
-				}
-
-		RGBAColor&
 			Lerp(
 				const RGBAColor& c1,
 				const RGBAColor& c2,
@@ -267,12 +216,6 @@ namespace Stuff {
 	};
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~ RGBAColor functions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-	void
-		Convert_From_Ascii(
-			const char *str,
-		  RGBAColor *color
-		);
 
 	//##########################################################################
 	//##############    HSVColor    ############################################
@@ -328,35 +271,6 @@ namespace Stuff {
 			TestInstance() const
 				{}
 
-		HSVColor&
-			Combine(
-				const HSVColor& c1,
-				Scalar t1,
-				const HSVColor& c2,
-				Scalar t2
-			)
-				{
-					Check_Pointer(this); Check_Object(&c1); Check_Object(&c2);
-					hue = c1.hue*t1 + c2.hue*t2;
-					saturation = c1.saturation*t1 + c2.saturation*t2;
-					value = c1.value*t1 + c2.value*t2;
-					return *this;
-				}
-
-		HSVColor&
-			Lerp(
-				const HSVColor& c1,
-				const HSVColor& c2,
-				Scalar t
-			)
-				{
-					Check_Pointer(this); Check_Object(&c1); Check_Object(&c2);
-					hue = c1.hue + t*(c2.hue-c1.hue);
-					saturation = c1.saturation + t*(c2.saturation-c1.saturation);
-					value = c1.value + t*(c2.value-c1.value);
-					return *this;
-				}
-
 	//
 	// Support functions
 	//
@@ -370,12 +284,6 @@ namespace Stuff {
 	};
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~ HSVColor functions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-   void
-   	Convert_From_Ascii(
-			const char *str,
-			HSVColor *color
-      );
 
 	//##########################################################################
 	//##############    HSVAColor    ###########################################
@@ -432,37 +340,6 @@ namespace Stuff {
 					value = color.value; alpha = color.alpha; return *this;
 				}
 
-		HSVAColor&
-			Combine(
-				const HSVAColor& c1,
-				Scalar t1,
-				const HSVAColor& c2,
-				Scalar t2
-			)
-				{
-					Check_Pointer(this); Check_Object(&c1); Check_Object(&c2);
-					hue = c1.hue*t1 + c2.hue*t2;
-					saturation = c1.saturation*t1 + c2.saturation*t2;
-					value = c1.value*t1 + c2.value*t2;
-					alpha = c1.alpha*t1 + c2.alpha*t2;
-					return *this;
-				}
-
-		HSVAColor&
-			Lerp(
-				const HSVAColor& c1,
-				const HSVAColor& c2,
-				Scalar t
-			)
-				{
-					Check_Pointer(this); Check_Object(&c1); Check_Object(&c2);
-					hue = c1.hue + t*(c2.hue-c1.hue);
-					saturation = c1.saturation + t*(c2.saturation-c1.saturation);
-					value = c1.value + t*(c2.value-c1.value);
-					alpha = c1.alpha + t*(c2.alpha-c1.alpha);
-					return *this;
-				}
-
 	//
 	// Support functions
 	//
@@ -476,12 +353,6 @@ namespace Stuff {
 	};
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~ HSVAColor functions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-	void
-		Convert_From_Ascii(
-			const char *str,
-		  HSVAColor *color
-		);
 
 	inline RGBAColor&
 		RGBAColor::operator=(const HSVAColor &color)

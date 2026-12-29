@@ -374,26 +374,6 @@ long TerrainTextures::init (const char *fileName, const char *baseName)
 	return(NO_ERR);
 }
 
-void TerrainTextures::initializeStatistics()
-{
-	
-	if (!terrainTexturesInstrumented)
-	{
-			StatisticFormat( "" );
-			StatisticFormat( "MechCommander 2 Terrain Texture" );
-			StatisticFormat( "===============================" );
-			StatisticFormat( "" );
-
-			AddStatistic("Total Textures","Textures",gos_DWORD, (void*)&(numTxms), Stat_Total);
-
-			AddStatistic("Textures Used ","Textures",gos_DWORD, (void*)&(nextAvailable), Stat_Total);
-
-			StatisticFormat( "" );
-			StatisticFormat( "" );
-
-			terrainTexturesInstrumented = true;
-	}
-}
 //---------------------------------------------------------------------------
 long TerrainTextures::textureFromMemoryAlpha (MemoryPtr ourRAM, long mipLevel)
 {
@@ -718,68 +698,6 @@ long TerrainTextures::initOverlay (long overlayNum, long txmNum, char *txmName)
 }	
 
 //---------------------------------------------------------------------------
-long TerrainTextures::setOverlay (DWORD overlayInfo)
-{
-	//-------------------------------------------------------------
-	// This still uses the old Overlay Indicies from MC1 and MCX!
-	long txmHandle = 0xffff0000;
-	for (long i=0;i<numOverlays;i++)
-	{
-		if ((overlayInfo >= overlays[i].oldOverlayId) && 
-			(overlayInfo <= (overlays[i].oldOverlayId+18)))
-		{
-			int index = (overlayInfo - overlays[i].oldOverlayId);
-			if ( overlays[i].numTextures> 9 ) // roads have new indices
-			{
-				switch( index )
-				{
-				case 0:
-				case 1:
-				case 2:
-					index = 0;
-					break;
-
-				case 3:
-				case 4:
-				case 5:
-					index = 1;
-					break;
-
-				case 6:
-				case 7:
-				case 8:
-				case 9:
-				case 10:
-				case 11:
-				case 12:
-				case 13:
-				case 14:
-					index = index - 4;
-					break;
-
-				case 15:
-					 index = 9;
-					 break;
-				case 17:
-					index = 7;
-					break;
-				case 18:
-				case 16:
-					index = index - 8;
-					break;
-
-				}
-			}
-			
-			txmHandle = overlays[i].baseTXMIndex + ( index * MC_MAX_MIP_LEVELS);
-			txmHandle <<= 16;
-		}
-	}
-
-	return(txmHandle);
-}
-
-//---------------------------------------------------------------------------
 // this doesn't use the old indices. Those shouldn't be necessary.
 long TerrainTextures::getOverlayHandle( Overlays id, int Offset )
 {
@@ -1047,18 +965,6 @@ void TerrainTextures::combineOverlayTxm (MemoryPtr dest, long type, long mipLeve
 		}
 	}
 }	
-
-//---------------------------------------------------------------------------
-void TerrainTextures::purgeTransitions (void)
-{
-	for (long i=0;i<nextTransition;i++)
-	{
-		mcTextureManager->removeTextureNode(textures[transitions[i].baseTXMIndex].mcTextureNodeIndex);
-	}
-	
-	nextTransition = 0;
-	nextAvailable = firstTransition;
-}
 
 //---------------------------------------------------------------------------
 inline bool isCementType (DWORD type)

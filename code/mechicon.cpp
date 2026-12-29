@@ -867,19 +867,6 @@ void MechIcon::doDraw( char* newDamage, char* oldDamage, unsigned long handle, u
 
 }
 
-bool IsDbcsString(const char* pszString)
-{
-	if (pszString) {
-		while (*pszString) {
-			if (IsDBCSLeadByte((BYTE)*pszString))
-				return true;
-			pszString++;
-		}
-	}
-	return false;
-}
-
-
 void ForceGroupIcon::render()
 {
 	// here I draw the text

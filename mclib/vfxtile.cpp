@@ -46,15 +46,6 @@ struct newShapeStruct
 
 #define BLACK				0x10101010
 
-//-----------------------------------------------------------
-// This one is called if the cameraScale is 100.  No drop
-// of any pixels.  Straight BLT to screen.
-long VFX_nTile_draw (PANE* pane, void *tile, LONG hotX, LONG hotY, MemoryPtr fadeTable)
-{
-
-	return(0x00);
-}
-
 //----------------------------------------------------------------------------
 //
 // long VFX_shape_origin(void *shape_table, LONG shape_number);
@@ -64,13 +55,6 @@ long VFX_nTile_draw (PANE* pane, void *tile, LONG hotX, LONG hotY, MemoryPtr fad
 //
 //----------------------------------------------------------------------------
 
-long VFX_shape_origin(void *shape_table, LONG shape_number)
-{
-	long result = -1;
-
-	return result;
-}
-
 //----------------------------------------------------------------------------
 //
 // long VFX_shape_resolution(void *shape_table, LONG shape_number);
@@ -79,13 +63,6 @@ long VFX_shape_origin(void *shape_table, LONG shape_number)
 //
 //----------------------------------------------------------------------------
 
-long VFX_shape_resolution(void *shape_table, LONG shape_number)
-{
-	long result = 0;
-
-	return result;
-}
-
 //----------------------------------------------------------------------------
 //
 // long VFX_shape_minxy(void *shape_table, LONG shape_number);
@@ -93,13 +70,6 @@ long VFX_shape_resolution(void *shape_table, LONG shape_number)
 // Returns min x,min y in pixels.  (E)AX=x E(AX)=y.
 //
 //---------------------------------------------------------------------------
-
-long VFX_shape_minxy(void *shape_table, LONG shape_number)
-{
-	long result = 0;
-
-	return result;
-}
 
 //;----------------------------------------------------------------------------
 //;
@@ -221,16 +191,6 @@ long VFX_shape_count (void *shape_table)
 //;
 //;----------------------------------------------------------------------------
 
-LONG VFX_line_draw (PANE *panep, LONG x0, LONG y0, 
-                                 LONG x1, LONG y1, LONG mode, void* parm)
-
-{
-
-	long	lineResult = 0;
-	assert(0 && "VFX_line_draw is not implemented");
-		return lineResult;
-}
-
 //----------------------------------------------------------------------------
 //
 // int cdecl VFX_pixel_write (PANE *panep, int x, int y, UBYTE color)
@@ -257,14 +217,6 @@ LONG VFX_line_draw (PANE *panep, LONG x0, LONG y0,
 //                                          
 //----------------------------------------------------------------------------
 
-LONG VFX_pixel_write (PANE *panep, LONG x, LONG y, ULONG color)
-{
-		int result = 0;
-	assert(0 && "VFX_pixel_write is not implemented");
-			return(result);
-}
-
-
 //----------------------------------------------------------------------------
 //
 // int cdecl VFX_pixel_read (PANE *panep, int x, int y)
@@ -290,9 +242,3 @@ LONG VFX_pixel_write (PANE *panep, LONG x, LONG y, ULONG color)
 //                                         
 //---------------------------------------------------------------------------
 
-LONG VFX_pixel_read (PANE *panep, LONG x, LONG y)
-{
-		int result = 0;
-	assert(0 && "VFX_line_draw is not implemented");
-	return(result);
-}

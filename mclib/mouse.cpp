@@ -88,19 +88,4 @@ void MouseTimerKill()
 {
 }
 
-//
-// Returns the number of bits in a given mask.  Used to determine if we are in 555 mode vs 565 mode.
-WORD GetNumberOfBits( DWORD dwMask )
-{
-    WORD wBits = 0;
-    while( dwMask )
-    {
-        dwMask = dwMask & ( dwMask - 1 );  
-        wBits++;
-    }
-    return wBits;
-}
- 
-
-
 //-------------------------------------------------------------------

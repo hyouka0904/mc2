@@ -70,17 +70,7 @@ void execStdRandom (void);
 // MISC. (initially were macros)
 //***************************************************************************
 
-void searchLocalSymTable (SymTableNodePtr& IdPtr) {
-
-	IdPtr = searchSymTable(wordString, SymTableDisplay[level]);
-}
-
 //***************************************************************************
-
-inline void searchThisSymTable (SymTableNodePtr& IdPtr, SymTableNodePtr thisTable) {
-
-	IdPtr = searchSymTable(wordString, thisTable);
-}
 
 //***************************************************************************
 
@@ -137,23 +127,6 @@ void searchAndEnterThisTable (SymTableNodePtr& IdPtr, SymTableNodePtr thisTable)
 
 //***************************************************************************
 
-inline SymTableNodePtr symTableSuccessor (SymTableNodePtr nodeX) {
-
-	if (nodeX->right) {
-		// return the treeMin...
-		while (nodeX->left)
-			nodeX = nodeX->left;
-		return(nodeX);
-	}
-	
-	SymTableNodePtr nodeY = nodeX->parent;
-	while (nodeY && (nodeX == nodeY->right)) {
-		nodeX = nodeY;
-		nodeY = nodeY->parent;
-	}
-	return(nodeY);
-}
-
 //***************************************************************************
 // TYPE management routines
 //***************************************************************************
@@ -182,17 +155,6 @@ TypePtr setType (TypePtr type) {
 }
 
 //---------------------------------------------------------------------------
-
-void clearType (TypePtr& type) {
-
-	if (type) {
-		type->numInstances--;
-		if (type->numInstances == 0) {
-			ABLSymbolFreeCallback(type);
-			type = NULL;
-		}
-	}
-}
 
 //***************************************************************************
 // SYMBOL TABLE routines
@@ -437,80 +399,7 @@ SymTableNodePtr enterSymTable (const char* name, SymTableNodePtr* ptrToNodePtr) 
 
 //***************************************************************************
 
-SymTableNodePtr insertSymTable (SymTableNodePtr* tableRoot, SymTableNodePtr newNode) {
-
-	newNode->left = NULL;
-	newNode->parent = NULL;
-	newNode->right = NULL;
-
-	//------------------------------------
-	// Find where to insert this symbol...
-	SymTableNodePtr curNode = *tableRoot;
-	SymTableNodePtr parentNode = NULL;
-	while (curNode) {
-		if (strcmp(newNode->name, curNode->name) < 0)
-			tableRoot = &(curNode->left);
-		else
-			tableRoot = &(curNode->right);
-		parentNode = curNode;
-		curNode = *tableRoot;
-	}
-	newNode->parent = parentNode;
-	*tableRoot = newNode;
-
-	return(newNode);
-}
-
 //***************************************************************************
-
-SymTableNodePtr extractSymTable (SymTableNodePtr* tableRoot, SymTableNodePtr nodeKill) {
-
-	//------------------------------------------------------------------------
-	// NOTE: While this routine extracts a node from the symbol table,
-	// it does not account for other nodes in the table that may be pointing
-	// to the now-extracted node. Currently, this is not a problem as this
-	// routine is really just used to extract the module's Identifier at level
-	// 0 in the SymTable Display. Do we want to eliminate the use of the
-	// parent pointer, and just hardcode something that may be more efficient
-	// for this level-0 special case?
-
-	SymTableNodePtr nodeX = NULL;
-	SymTableNodePtr nodeY = NULL;
-
-	if ((nodeKill->left == NULL) || (nodeKill->right == NULL))
-		nodeY = nodeKill;
-	else
-		nodeY = symTableSuccessor(nodeKill);
-	
-	if (nodeY->left)
-		nodeX = nodeY->left;
-	else
-		nodeX = nodeY->right;
-
-	if (nodeX)
-		nodeX->parent = nodeY->parent;
-
-	if (nodeY->parent == NULL)
-		*tableRoot = nodeX;
-	else if (nodeY == nodeY->parent->left)
-		nodeY->parent->left = nodeX;
-	else
-		nodeY->parent->right = nodeX;
-
-	if (nodeY != nodeKill) {
-		//--------------------------------------
-		// Copy y data to nodeKill's position...
-		nodeKill->next = nodeY->next;
-		nodeKill->name = nodeY->name;
-		nodeKill->info = nodeY->info;
-		memcpy(&nodeKill->defn, &nodeY->defn, sizeof(Definition));
-		nodeKill->typePtr = nodeY->typePtr;
-		nodeKill->level = nodeY->level;
-		nodeKill->labelIndex = nodeY->labelIndex;
-	}
-
-	return(nodeY);
-}
 
 //***************************************************************************
 

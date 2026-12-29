@@ -176,7 +176,6 @@ class Appearance
 
 		virtual void drawBars (void);
 
-		void drawTextHelp (char *text);
 		void drawTextHelp (char *text, unsigned long color);
 
 		void drawPilotName(char *text, unsigned long color ); // next line below drawTextHelp

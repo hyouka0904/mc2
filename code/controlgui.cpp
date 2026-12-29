@@ -3004,14 +3004,6 @@ void ControlGui::toggleChat(bool isTeamOnly)
 	chatIsTeamOnly = isTeamOnly;
 }
 
-void ControlGui::eatChatKey()
-{
-	if ( bChatting )
-		personalEdit.setFocus( true );
-	else
-		personalEdit.setFocus( false );
-}
-
 void ControlGui::setChatText( const char* playerName, const char* message, unsigned long color, unsigned long chatColor )
 {
     int i = 0;

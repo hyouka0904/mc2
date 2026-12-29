@@ -826,21 +826,6 @@ Page*
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
 Page*
-	NotationFile::GetPage(const char *pagename)
-{
-	Page *page = FindPage(pagename);
-	if (!page)
-		STOP((
-			"%s: [%s] is a required page!",
-			GetFileName(),
-			pagename
-		));
-	return page;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-Page*
 	NotationFile::SetPage(const char *pagename)
 {
 	Check_Object(this);
@@ -887,18 +872,3 @@ void
 	}
 }
 
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	NotationFile::DeleteAllPages()
-{
-	Check_Object(this);
-
-	PageIterator pages(&m_pages);
-	Page *page;
-	while ((page = pages.ReadAndNext()) != NULL)
-	{
-		Check_Object(page);
-		delete page;
-	}
-}

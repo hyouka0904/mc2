@@ -578,11 +578,6 @@ void RunSetView(const RunState& run)
 	g_haveView = true;
 }
 
-void RunClearView()
-{
-	g_haveView = false;
-}
-
 const RunState* RunView(int mode)
 {
 	if (!g_haveView || g_view.mode != mode)

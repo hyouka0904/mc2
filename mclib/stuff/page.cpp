@@ -73,39 +73,6 @@ Note*
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
 Note*
-	Page::GetNote(unsigned i)
-{
-	Check_Object(this);
-
-	NoteIterator notes(&m_notes);
-	return notes.GetNth(i);
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-ChainOf<Note*>*
-	Page::MakeNoteChain(const char *entryname)
-{
-	Check_Object(this);
-	Check_Pointer(entryname);
-
-	NoteIterator notes(&m_notes);
-	Note *note;
-	ChainOf<Note*>* chain = new ChainOf<Note*>(NULL);
-	Check_Object(chain);
-	int len = strlen(entryname);
-	while ((note = notes.ReadAndNext()) != NULL)
-	{
-		Check_Object(note);
-		if (!S_strnicmp(note->GetName(), entryname, len))
-			chain->Add(note);
-	}
-	return chain;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-Note*
 	Page::AddNote(const char *entryname)
 {
 	Check_Object(this);
@@ -134,22 +101,6 @@ void
 		Check_Object(note);
 		delete note;
 		SetDirty();
-	}
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	Page::DeleteAllNotes()
-{
-	Check_Object(this);
-
-	NoteIterator notes(&m_notes);
-	Note *note;
-	while ((note = notes.ReadAndNext()) != NULL)
-	{
-		Check_Object(note);
-		delete note;
 	}
 }
 
@@ -271,22 +222,6 @@ void
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-void
-	Page::AppendEntry(
-		const char *entryname,
-		int contents
-	)
-{
-	Check_Object(this);
-	Check_Pointer(entryname);
-
-	Note *note = AddNote(entryname);
-	Check_Object(note);
-	note->SetEntry(contents);
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 bool
 	Page::GetEntry(
 		const char *entryname,
@@ -330,22 +265,6 @@ void
 	Note *note = FindNote(entryname);
 	if (!note)
 		note = AddNote(entryname);
-	Check_Object(note);
-	note->SetEntry(value);
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	Page::AppendEntry(
-		const char *entryname,
-		Scalar value
-	)
-{
-	Check_Object(this);
-	Check_Pointer(entryname);
-
-	Note *note = AddNote(entryname);
 	Check_Object(note);
 	note->SetEntry(value);
 }
@@ -466,22 +385,6 @@ void
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-void
-	Page::AppendEntry(
-		const char *entryname,
-		const Vector3D &value
-	)
-{
-	Check_Object(this);
-	Check_Pointer(entryname);
-
-	Note *note = AddNote(entryname);
-	Check_Object(note);
-	note->SetEntry(value);
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 bool
 	Page::GetEntry(
 		const char *entryname,
@@ -525,22 +428,6 @@ void
 	Note *note = FindNote(entryname);
 	if (!note)
 		note = AddNote(entryname);
-	Check_Object(note);
-	note->SetEntry(value);
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	Page::AppendEntry(
-		const char *entryname,
-		const YawPitchRoll &value
-	)
-{
-	Check_Object(this);
-	Check_Pointer(entryname);
-
-	Note *note = AddNote(entryname);
 	Check_Object(note);
 	note->SetEntry(value);
 }
@@ -596,22 +483,6 @@ void
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-void
-	Page::AppendEntry(
-		const char *entryname,
-		const UnitQuaternion &value
-	)
-{
-	Check_Object(this);
-	Check_Pointer(entryname);
-
-	Note *note = AddNote(entryname);
-	Check_Object(note);
-	note->SetEntry(value);
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 bool
 	Page::GetEntry(
 		const char *entryname,
@@ -655,22 +526,6 @@ void
 	Note *note = FindNote(entryname);
 	if (!note)
 		note = AddNote(entryname);
-	Check_Object(note);
-	note->SetEntry(value);
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	Page::AppendEntry(
-		const char *entryname,
-		const Motion3D &value
-	)
-{
-	Check_Object(this);
-	Check_Pointer(entryname);
-
-	Note *note = AddNote(entryname);
 	Check_Object(note);
 	note->SetEntry(value);
 }
@@ -726,22 +581,6 @@ void
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-void
-	Page::AppendEntry(
-		const char *entryname,
-		const RGBColor &value
-	)
-{
-	Check_Object(this);
-	Check_Pointer(entryname);
-
-	Note *note = AddNote(entryname);
-	Check_Object(note);
-	note->SetEntry(value);
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 bool
 	Page::GetEntry(
 		const char *entryname,
@@ -791,22 +630,6 @@ void
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-void
-	Page::AppendEntry(
-		const char *entryname,
-		const RGBAColor &value
-	)
-{
-	Check_Object(this);
-	Check_Pointer(entryname);
-
-	Note *note = AddNote(entryname);
-	Check_Object(note);
-	note->SetEntry(value);
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 bool
 	Page::GetEntry(
 		const char *entryname,
@@ -850,22 +673,6 @@ void
 	Note *note = FindNote(entryname);
 	if (!note)
 		note = AddNote(entryname);
-	Check_Object(note);
-	note->SetEntry(value);
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	Page::AppendEntry(
-		const char *entryname,
-		NotationFile *value
-	)
-{
-	Check_Object(this);
-	Check_Pointer(entryname);
-
-	Note *note = AddNote(entryname);
 	Check_Object(note);
 	note->SetEntry(value);
 }

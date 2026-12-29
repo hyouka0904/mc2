@@ -315,11 +315,6 @@ void ABLi_setDebugPrintCallback (void (*debugPrintCallback) (const char* s)) {
 
 //---------------------------------------------------------------------------
 
-void ABLi_setGetTimeCallback (unsigned long (*getTimeCallback) (void)) {
-
-	ABLGetTimeCallback = getTimeCallback;
-}
-
 //---------------------------------------------------------------------------
 
 void ABLi_setEndlessStateCallback (void (*endlessStateCallback) (UserFile* log)) {
@@ -760,131 +755,7 @@ int32_t ABLi_preProcess (const char* sourceFileName, long* numErrors, long* numL
 
 //***************************************************************************
 
-long ABLi_execute (SymTableNodePtr moduleIdPtr, SymTableNodePtr functionIdPtr, ABLParamPtr paramList, StackItemPtr returnVal) {
-
-
-	//--------------------------
-	// Execute the ABL module...
-
-	//----------------------------------------------------------------------------------
-	// NOTE: Ultimately, we want the ABL virtual machine to be set up once, and then
-	// ABL modules/routines can be called multiple times from within a program. For now,
-	// to test, let's just assume every time we run a module, it is a self-contained
-	// ABL program.
-
-	//---------------------------------
-	// Init some important variables...
-	CurModuleIdPtr = NULL;
-	CurRoutineIdPtr = NULL;
-	errorCount = 0;
-	execStatementCount = 0;
-
-	NumExecutions++;
-
-	//------------------
-	// Init the stack...
-	stackFrameBasePtr = tos = (stack + eternalOffset);
-
-	//---------------------------------------
-	// Initialize the module's stack frame...
-	level = 1;
-	CallStackLevel = 0;
-	stackFrameBasePtr = tos + 1;
-	
-	//-------------------------
-	// Function return value...
-	pushInteger(0);
-	//---------------
-	// Static Link...
-	pushAddress(NULL);
-	//----------------
-	// Dynamic Link...
-	pushAddress(NULL);
-	//------------------
-	// Return Address...
-	pushAddress(NULL);
-
-
-	//----------
-	// Run it...
-
-	if (paramList) {
-		//------------------------------------------------------------------------------
-		// NOTE: Currently, parameter passing of arrays is not functioning. This MUST be
-		// done...
-		long curParam = 0;
-		for (SymTableNodePtr formalIdPtr = (SymTableNodePtr)(moduleIdPtr->defn.info.routine.params);
-			 formalIdPtr != NULL;
-			 formalIdPtr = formalIdPtr->next) {
-
-			TypePtr formalTypePtr = (TypePtr)(formalIdPtr->typePtr);
-
-			if (formalIdPtr->defn.key == DFN_VALPARAM) {
-
-				if (formalTypePtr == RealTypePtr) {
-					if (paramList[curParam].type == ABL_PARAM_INTEGER) {
-						//---------------------------------------------
-						// Real formal parameter, but integer actual...
-						pushReal((float)(paramList[curParam].integer));
-						}
-					else if (paramList[curParam].type == ABL_PARAM_REAL)
-						pushReal(paramList[curParam].real);
-					}
-				else if (formalTypePtr == IntegerTypePtr) {
-					if (paramList[curParam].type== ABL_PARAM_INTEGER)
-						pushInteger(paramList[curParam].integer);
-					else
-						return(0);
-				}
-
-				//----------------------------------------------------------
-				// Formal parameter is an array or record, so make a copy...
-				if (formalTypePtr->form == FRM_ARRAY/* || (formalTypePtr->form == FRM_RECORD)*/) {
-					//------------------------------------------------------------------------------
-					// The following is a little inefficient, but is kept this way to keep it clear.
-					// Once it's verified to work, optimize...
-					long size = formalTypePtr->size;
-					char* dest = (char*)ABLStackMallocCallback((size_t)size);
-					if (!dest)
-						ABL_Fatal(0, " ABL: Unable to AblStackHeap->malloc module formal array param ");
-					char* src = tos->address;
-					char* savePtr = dest;
-					memcpy(dest, src, size);
-					tos->address = savePtr;
-				}
-				}
-			else {
-				//-------------------------------
-				// pass by reference parameter...
-				if (formalTypePtr == RealTypePtr)
-					pushAddress((Address)&(paramList[curParam].real));
-				else if (formalTypePtr == IntegerTypePtr)
-					pushAddress((Address)&(paramList[curParam].integer));
-				else
-					return(0);
-				//SymTableNodePtr idPtr = getCodeSymTableNodePtr();
-			}
-			curParam++;
-		}
-	}
-
-	execute(moduleIdPtr);
-
-	if (returnVal)
-		memcpy(returnVal, &returnValue, sizeof(StackItem));
-
-
-	//-----------
-	// Summary...
-	return(execStatementCount);
-}
-
 //***************************************************************************
-
-long ABLi_deleteModule (SymTableNodePtr moduleIdPtr) {
-
-	return(ABL_NO_ERR);
-}
 
 //***************************************************************************
 
@@ -976,45 +847,11 @@ ABLModulePtr ABLi_loadLibrary (const char* sourceFileName, long* numErrors, long
 
 //***************************************************************************
 
-ABLParamPtr ABLi_createParamList (long numParameters) {
-
-	if (numParameters) {
-		ABLParamPtr paramList = (ABLParamPtr)ABLStackMallocCallback(sizeof(ABLParam) * (numParameters + 1));
-		if (!paramList)
-			ABL_Fatal(0, " ABL: Unable to AblStackHeap->malloc paramList ");
-		memset(paramList, 0, sizeof(ABLParam) * (numParameters + 1)); 
-		return(paramList);
-	}
-	return(NULL);
-}
+//***************************************************************************
 
 //***************************************************************************
 
-void ABLi_setIntegerParam (ABLParamPtr paramList, int index, int value) {
-
-	if (paramList) {
-		paramList[index].type = ABL_PARAM_INTEGER;
-		paramList[index].integer = value;
-	}
-}
-
 //***************************************************************************
-
-void ABLi_setRealParam (ABLParamPtr paramList, int index, float value) {
-
-	if (paramList) {
-		paramList[index].type = ABL_PARAM_REAL;
-		paramList[index].real = value;
-	}
-}
-
-//***************************************************************************
-
-void ABLi_deleteParamList (ABLParamPtr paramList) {
-
-	if (paramList)
-		ABLStackFreeCallback(paramList);
-}
 
 //***************************************************************************
 
@@ -1026,11 +863,6 @@ ABLModulePtr ABLi_getModule (long id) {
 }
 
 //***************************************************************************
-
-bool ABLi_enabled (void) {
-
-	return(ABLenabled);
-}
 
 //***************************************************************************
 
@@ -1045,47 +877,7 @@ void ABLi_addFunction (const char* name,
 
 //***************************************************************************
 
-int ABLi_registerInteger (char* name, int* address, int numElements) {
-
-	if (strlen(name) >= MAXLEN_TOKENSTRING)
-		ABL_Fatal(0, " ABLi_registerInteger: variable name too long ");
-
-	level = 0;
-	strcpy(wordString, name);
-	SymTableNodePtr idPtr = NULL;
-	searchAndEnterThisTable (idPtr, SymTableDisplay[0]);
-
-	if (numElements == 1) {
-		idPtr->library = NULL;
-		idPtr->defn.key = DFN_VAR;
-		idPtr->labelIndex = 0;
-		idPtr->typePtr = setType(IntegerTypePtr);
-		idPtr->defn.info.data.varType = VAR_TYPE_REGISTERED;
-		idPtr->defn.info.data.registeredData = address;
-	}
-	return(ABL_NO_ERR);
-}
-
 //***************************************************************************
-
-int ABLi_registerReal (char* name, float* address, int numElements) {
-
-	if (strlen(name) >= MAXLEN_TOKENSTRING)
-		ABL_Fatal(0, " ABLi_registerInteger: variable name too long ");
-
-	level = 0;
-	strcpy(wordString, name);
-	SymTableNodePtr idPtr = NULL;
-	searchAndEnterThisTable (idPtr, SymTableDisplay[0]);
-
-	idPtr->library = NULL;
-	idPtr->defn.key = DFN_VAR;
-	idPtr->labelIndex = 0;
-	idPtr->typePtr = setType(RealTypePtr);
-	idPtr->defn.info.data.varType = VAR_TYPE_REGISTERED;
-	idPtr->defn.info.data.registeredData = address;
-	return(ABL_NO_ERR);
-}
 
 //***************************************************************************
 

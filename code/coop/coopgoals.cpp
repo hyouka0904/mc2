@@ -696,17 +696,4 @@ bool GoalsFailed()
 	return escort.failed || recon.failed || protect.failed;
 }
 
-int GoalsWave()
-{
-	return waves.on ? waves.seenSent : -1;
-}
-
-int GoalsProtected()
-{
-	return protect.on ? protect.lastAlive : -1;
-}
-
-int GoalsSalvaged() { return salvage.count; }
-int GoalsConvoyAlive() { return escort.lastAlive; }
-
 } // namespace coop

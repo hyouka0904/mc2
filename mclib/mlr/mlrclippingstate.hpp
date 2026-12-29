@@ -62,69 +62,26 @@ namespace MidLevelRenderer {
 		void
 			SetFarClip()
 				{Check_Pointer(this); clippingState |= FarClipFlag;}
-		void
-			ClearFarClip()
-				{Check_Pointer(this); clippingState &= ~FarClipFlag;}
 
-		bool
-			IsNearClipped()
-				{Check_Pointer(this); return (clippingState&NearClipFlag) != 0;}
 		void
 			SetNearClip()
 				{Check_Pointer(this); clippingState |= NearClipFlag;}
-		void
-			ClearNearClip()
-				{Check_Pointer(this); clippingState &= ~NearClipFlag;}
 
-		bool
-			IsTopClipped()
-				{Check_Pointer(this); return clippingState&TopClipFlag;}
 		void
 			SetTopClip()
 				{Check_Pointer(this); clippingState |= TopClipFlag;}
-		void
-			ClearTopClip()
-				{Check_Pointer(this); clippingState &= ~TopClipFlag;}
 
-		bool
-			IsBottomClipped()
-				{Check_Pointer(this); return (clippingState&BottomClipFlag) != 0;}
 		void
 			SetBottomClip()
 				{Check_Pointer(this); clippingState |= BottomClipFlag;}
-		void
-			ClearBottomClip()
-				{Check_Pointer(this); clippingState &= ~BottomClipFlag;}
 
-		bool
-			IsLeftClipped()
-				{Check_Pointer(this); return (clippingState&LeftClipFlag) != 0;}
 		void
 			SetLeftClip()
 				{Check_Pointer(this); clippingState |= LeftClipFlag;}
-		void
-			ClearLeftClip()
-				{Check_Pointer(this); clippingState &= ~LeftClipFlag;}
 
-		bool
-			IsRightClipped()
-				{Check_Pointer(this); return (clippingState&RightClipFlag) != 0;}
 		void
 			SetRightClip()
 				{Check_Pointer(this); clippingState |= RightClipFlag;}
-		void
-			ClearRightClip()
-				{Check_Pointer(this); clippingState &= ~RightClipFlag;}
-
-		void
-			SetClip(int mask, int flag)
-		{
-			Check_Pointer(this); 
-			if(mask != 0)
-			{
-				clippingState |= flag;
-			}
-		}
 
 		bool
 			IsClipped(int mask)

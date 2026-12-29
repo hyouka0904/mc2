@@ -59,8 +59,6 @@ namespace Stuff {
 			TestInstance();
 		static bool
 			TestClass();
-		static bool
-			ProfileClass();
 
 		//
 		//-----------------------------------------------------------------------

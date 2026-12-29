@@ -68,7 +68,6 @@ public:
     }
     void set3D(int i) { is3d_[i] = true; }
     void setMasterVolume(float v) { MIX_SetMixerGain(mixer_, v * kGosMixHeadroom); }
-    bool is3D(int i) const { return is3d_[i]; }
     MIX_Track* track(int i) { return (i >= 0 && i < NUM_CHANNELS) ? tracks_[i] : nullptr; }
 
 private:

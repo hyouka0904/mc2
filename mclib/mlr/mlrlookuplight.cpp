@@ -201,33 +201,6 @@ void
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-void
-	MLRLookUpLight::SetMapSizeAndName(int x, int z, const char *name)
-{
-	Check_Object(this);
-
-	if(maps!=NULL)
-	{
-		for(int i=0;i<mapZoneCountX*mapZoneCountZ;i++)
-		{
-			Check_Pointer(maps[i]);
-			delete [] maps[i];
-			maps[i] = NULL;
-		}
-		Check_Pointer(maps);
-		delete [] maps;
-		maps = NULL;
-	}
-
-	mapZoneCountX = x;
-	mapZoneCountZ = z;
-	mapName = name;
-	
-	LoadMap();
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 bool
 	MLRLookUpLight::LoadMap()
 {

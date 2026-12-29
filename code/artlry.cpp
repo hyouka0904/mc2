@@ -251,22 +251,6 @@ void ArtilleryChunk::operator delete (void* us) {
 
 //---------------------------------------------------------------------------
 
-void ArtilleryChunk::build (long _commanderId,
-							long _strikeType,
-							Stuff::Vector3D location,
-							long _seconds) {
-
-	commanderId = _commanderId;
-
-	strikeType = _strikeType;
-
-	land->worldToCell(location, cellRC[0], cellRC[1]);
-
-	secondsToImpact = _seconds;
-
-	data = 0;
-}
-
 //---------------------------------------------------------------------------
 
 void ArtilleryChunk::pack (void) {
@@ -290,46 +274,8 @@ void ArtilleryChunk::pack (void) {
 
 //---------------------------------------------------------------------------
 		
-void ArtilleryChunk::unpack (void) {
-
-	unsigned long tempData = data;
-
-	commanderId = (tempData & ARTILLERYCHUNK_COMMANDERID_MASK);
-	tempData >>= ARTILLERYCHUNK_COMMANDERID_BITS;
-
-	strikeType = (tempData & ARTILLERYCHUNK_STRIKETYPE_MASK);
-	tempData >>= ARTILLERYCHUNK_STRIKETYPE_BITS;
-
-	cellRC[1] = (tempData & ARTILLERYCHUNK_CELLPOS_MASK);
-	tempData >>= ARTILLERYCHUNK_CELLPOS_BITS;
-
-	cellRC[0] = (tempData & ARTILLERYCHUNK_CELLPOS_MASK);
-	tempData >>= ARTILLERYCHUNK_CELLPOS_BITS;
-
-	secondsToImpact = (tempData & ARTILLERYCHUNK_SECONDS_MASK) - 1;
-}
 
 //---------------------------------------------------------------------------
-
-bool ArtilleryChunk::equalTo (ArtilleryChunkPtr chunk) {
-
-	if (commanderId != chunk->commanderId)
-		return(false);
-
-	if (strikeType != chunk->strikeType)
-		return(false);
-
-	if (cellRC[0] != chunk->cellRC[0])
-		return(false);
-
-	if (cellRC[1] != chunk->cellRC[1])
-		return(false);
-
-	if (secondsToImpact != chunk->secondsToImpact)
-		return(false);
-
-	return(true);
-}
 
 //***************************************************************************
 // class ArtilleryType
@@ -1315,11 +1261,6 @@ void Artillery::setSensorData (TeamPtr team, float sensorTime, float range)
 	sensor->setLOSCapability(false);
 }
 
-//---------------------------------------------------------------------------
-void Artillery::drawSelectBox (unsigned char color) 
-{
-}
-	
 //---------------------------------------------------------------------------
 void Artillery::render (void) 
 {

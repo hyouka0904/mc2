@@ -24,36 +24,7 @@ public:
 		*this = copy;
 	}
 
-	frameOfRef & set_i (Stuff::Vector3D &new_i)
-	{
-		i = new_i;
-		return *this;
-	}
-
-	frameOfRef & set_j (Stuff::Vector3D &new_j)
-	{
-		j = new_j;
-		return *this;
-	}
-
-	frameOfRef & set_k (Stuff::Vector3D &new_k)
-	{
-		k = new_k;
-		return *this;
-	}
-
 	frameOfRef & operator =(frameOfRef &fr);
-
-	frameOfRef & orthonormalize ()
-	{
-		return orthonormalize_on_yaxis();
-	}
-
-	frameOfRef & orthonormalize_on_xaxis ();
-
-	frameOfRef & orthonormalize_on_yaxis ();
-
-	frameOfRef & orthonormalize_on_zaxis ();
 
 	frameOfRef & reset_to_world_frame ();
 
@@ -61,18 +32,9 @@ public:
 	frameOfRef & rotate_about_j (float &angle);
 	frameOfRef & rotate_about_k (float &angle);
 
-	frameOfRef & rotate_about_i_orthonormal (float &angle);
-	frameOfRef & rotate_about_j_orthonormal (float &angle);
-	frameOfRef & rotate_about_k_orthonormal (float &angle);
-
-	frameOfRef & rotate(float &i_angle,
-						float &j_angle,
-						float &k_angle);
-
 	frameOfRef & rotate(Stuff::Vector3D &rotation_vector);
 
 	frameOfRef & trans_to_frame (frameOfRef &new_frame);
-	frameOfRef & trans_from_frame (frameOfRef &old_frame);
 	
 	void trans_to_frame (Stuff::Vector3D &vector)
 	{
@@ -86,8 +48,6 @@ public:
 	}	
 };
 
-void Rotate (Stuff::Vector2DOf<float> &vec, float angle);
-
 void Rotate (Stuff::Vector3D &vec, float angle);
 
 void RotateLight (Stuff::Vector3D &vec, float angle);
@@ -98,8 +58,6 @@ float distance_from (Stuff::Vector3D &v1, Stuff::Vector3D &v2);
 
 float my_acos (float val);
 
-float angle_from (Stuff::Vector2DOf<float>&v1, Stuff::Vector2DOf<float> &v2);
-
 float angle_from (Stuff::Vector3D &v1, Stuff::Vector3D &v2);
 
 float world_angle_between (Stuff::Vector3D &v1, Stuff::Vector3D &v2);
@@ -107,8 +65,6 @@ float world_angle_between (Stuff::Vector3D &v1, Stuff::Vector3D &v2);
 Stuff::Vector3D relativePositionToPoint (Stuff::Vector3D point, float angle, float distance, unsigned long flags);
 
 long RandomNumber (long range);
-
-long SignedRandomNumber (long range);
 
 bool RollDice (long percent);
 

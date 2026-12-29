@@ -4786,26 +4786,10 @@ Stuff::Vector3D BattleMech::getPositionFromHS (long nodeId)
 #define JUMP_FX		454
 //---------------------------------------------------------------------------
 
-void BattleMech::createJumpFX (void) {
-
-}	
+//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
-void BattleMech::endJumpFX (void) {
-
-}	
-
-//---------------------------------------------------------------------------
-
-Stuff::Vector3D BattleMech::getJumpPosition (void) 
-{
-	Stuff::Vector3D result;
-	result.x = result.y = result.z = 0.0f;
-
-	return result;
-}	
-		
 //---------------------------------------------------------------------------
 
 bool BattleMech::crashAvoidanceSystem (void) {
@@ -8241,17 +8225,6 @@ float			damage = 0;
 
 //---------------------------------------------------------------------------
 
-bool BattleMech::isWeaponWorking (long weaponIndex)
-{
-
-//	else if ((bodyLocation == MECH_BODY_LOCATION_RARM) && inventory[actuator[ACTUATOR_RSHOULDER]].disabled)
-	if (inventory[weaponIndex].disabled)
-		return(false);
-	else if (getWeaponShots(weaponIndex) == 0)
-		return (false);
-	return(true);
-}
-
 //---------------------------------------------------------------------------
 float BattleMech::getTotalEffectiveness(void)
 {
@@ -8331,21 +8304,6 @@ float curTorso, maxTorso, armorTorso, pilotEffect;
 	result = weaponEffect * armorEffect * pilotEffect;
 	return result;
 }
-
-//---------------------------------------------------------------------------
-void BattleMech::damageLoadedComponents (void)
-{
-	for (long curLocation = 0; curLocation < NUM_MECH_BODY_LOCATIONS; curLocation++) 
-	{
-		long numSpaces = NumLocationCriticalSpaces[curLocation];
-		
-		for (long curSpace = 0; curSpace < numSpaces; curSpace++)
-		{
-			if (body[curLocation].criticalSpaces[curSpace].hit)
-				hitInventoryItem(body[curLocation].criticalSpaces[curSpace].inventoryID, true);
-		}
-	}
-}	
 
 //***************************************************************************
 void BattleMech::Save (PacketFilePtr file, long packetNum)

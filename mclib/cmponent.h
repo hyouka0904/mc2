@@ -210,20 +210,10 @@ class MasterComponent {
 
 		long initEXCEL (char* dataLine, float baseSensorRange);
 
-		long saveEXCEL (FilePtr file, unsigned char masterId,float baseSensorRange);
-
 		char* getName (void) {
 			return(&name[0]);
 		}
 
-		long getMasterID (void) {
-			return(masterID);
-		}
-
-		long getResourcePoints (void) {
-			return(resourcePoints);
-		}
-		
 		ComponentFormType getForm (void) {
 			return(form);
 		}
@@ -232,31 +222,8 @@ class MasterComponent {
 			return(size);
 		}
 
-		void setSize (long sz)
-		{
-			size = sz;
-		}
-		
 		long getHealth (void) {
 			return(health);
-		}
-
-		char getCriticalSpacesReq (long location) 
-		{
-			// sebi: ORIG BUG FIX
-			if ((location < 0) || (location > NUM_BODY_LOCATIONS))
-				return -1;
-
-			return(criticalSpacesReq[location]);
-		}
-
-		void setCriticalSpacesReq (long location, char value) 
-		{
-			// sebi: ORIG BUG FIX
-			if ((location < 0) || (location > NUM_BODY_LOCATIONS))
-				return;
-
-			criticalSpacesReq[location] = value;
 		}
 
 		char getDisableLevel (void) {
@@ -267,201 +234,36 @@ class MasterComponent {
 			return(CV);
 		}
 
-		void setCV (float cv)
-		{
-			CV = cv;
-		}
-
-		float getTonnage (void) {
-			return(tonnage);
-		}
-		
-		void setTonnage (float tons)
-		{
-			tonnage = tons;
-		}
-
-		float getHeatDissipation (void)
-		{
-			return (stats.heatsink.dissipation);
-		}
-
-		void setHeatDissipation (float heatD)
-		{
-			stats.heatsink.dissipation = heatD;
-		}
-
 		float getWeaponHeat (void) {
 			return(stats.weapon.heat);
-		}
-
-		void setWeaponHeat (float weaponHeat)
-		{
-			stats.weapon.heat = weaponHeat;
 		}
 
 		float getWeaponDamage (void) {
 			return(stats.weapon.damage);
 		}
 
-		void setWeaponDamage (float weapDmg)
-		{
-			stats.weapon.damage = weapDmg;
-		}
-
 		float getWeaponRecycleTime (void) {
 			return(stats.weapon.recycleTime);
-		}
-
-		void setWeaponRecycleTime (float recycleTime)
-		{
-			stats.weapon.recycleTime = recycleTime;
 		}
 
 		long getWeaponAmmoAmount (void) {
 			return(stats.weapon.ammoAmount);
 		}
 
-		void setWeaponAmmoAmount (long weaponAmmo)
-		{
-			stats.weapon.ammoAmount = weaponAmmo;
-		}
-
 		unsigned long getWeaponAmmoType (void) {
 			return(stats.weapon.ammoType);
-		}
-
-		void setWeaponAmmoType (long ammoType)
-		{
-			stats.weapon.ammoType = ammoType;
 		}
 
 		unsigned long getWeaponAmmoMasterId (void) {
 			return(stats.weapon.ammoMasterId);
 		}
 
-		void setWeaponAmmoMasterId (long ammoId)
-		{
-			stats.weapon.ammoMasterId = ammoId;
-		}
-
 		long getWeaponRange (void) {
 			return(stats.weapon.range);
 		}
 
-		void setWeaponRange (long weaponRange) {
-			stats.weapon.range = weaponRange;
-		}
-
-		void clearWeaponFlags (void)
-		{
-			stats.weapon.flags = 0;
-		}
-
-		bool getWeaponInferno (void) {
-			return((stats.weapon.flags & WEAPON_FLAG_INFERNO) != 0);
-		}
-
-		void setWeaponInferno (void)
-		{
-			stats.weapon.flags |= WEAPON_FLAG_INFERNO;
-		}
-
 		bool getWeaponStreak (void) {
 			return((stats.weapon.flags & WEAPON_FLAG_STREAK) != 0);
-		}
-
-		void setWeaponStreak (void)
-		{
-			stats.weapon.flags |= WEAPON_FLAG_STREAK;
-		}
-
-		bool getWeaponLBX (void) {
-			return((stats.weapon.flags & WEAPON_FLAG_LBX) != 0);
-		}
-
-		void setWeaponLBX (void)
-		{
-			stats.weapon.flags |= WEAPON_FLAG_LBX;
-		}
-
-		bool getWeaponArtillery (void) {
-			return((stats.weapon.flags & WEAPON_FLAG_ARTILLERY) != 0);
-		}
-
-		void setWeaponArtillery (void)
-		{
-			stats.weapon.flags |= WEAPON_FLAG_ARTILLERY;
-		}
-
-		bool getCanClanUse (void)
-		{
-			return ((uses & COMPONENT_USE_CLAN) != 0);
-		}
-
-		bool getCanISUse (void)
-		{
-			return ((uses & COMPONENT_USE_INNERSPHERE) != 0);
-		}
-
-		bool getCanMechUse (void)
-		{
-			return ((uses & COMPONENT_USE_MECH) != 0);
-		}
-
-		bool getCanVehicleUse (void)
-		{
-			return ((uses & COMPONENT_USE_VEHICLE) != 0);
-		}
-
-		void clearUseFlags (void)
-		{
-			uses = 0;
-		}
-
-		void setCanClanUse (void)
-		{
-			uses |= COMPONENT_USE_CLAN;
-		}
-
-		void setCanISUse (void)
-		{
-			uses |= COMPONENT_USE_INNERSPHERE;
-		}
-
-		void setCanVehicleUse (void)
-		{
-			uses |= COMPONENT_USE_VEHICLE;
-		}
-
-		void setCanMechUse (void)
-		{
-			uses |= COMPONENT_USE_MECH;
-		}
-
-		bool getClanTechBase (void)
-		{
-			return ((techBase & TECH_BASE_CLAN) != 0);
-		}
-
-		bool getISTechBase (void)
-		{
-			return ((techBase & TECH_BASE_INNERSPHERE) != 0);
-		}
-
-		void setClanTechBase (void)
-		{
-			techBase = TECH_BASE_CLAN;
-		}
-
-		void setISTechBase (void)
-		{
-			techBase = TECH_BASE_INNERSPHERE;
-		}
-
-		void setBothTechBase (void)
-		{
-			techBase = TECH_BASE_INNERSPHERE + TECH_BASE_CLAN;
 		}
 
 //		long getWeaponType (void) {
@@ -474,95 +276,19 @@ class MasterComponent {
 			return(stats.ammo.ammoPerTon);
 		}
 
-		void setAmmoPerTon (long ammoPerTon)
-		{
-			stats.ammo.ammoPerTon = ammoPerTon;
-		}
-
-		float getJumpJetRangeMod (void)
-		{
-			return (stats.jumpjet.rangeMod);
-		}
-
-		void setJumpJetRangeMod (float rangeMod)
-		{
-			stats.jumpjet.rangeMod = rangeMod;
-		}
-
 		float getAmmoExplosiveDamage (void) {
 			return(stats.ammo.explosiveDamage);
 		}
 		
-		void setAmmoExplosiveDamage (float ammoDamage)
-		{
-			stats.ammo.explosiveDamage = ammoDamage;
-		}
 
 		float getSensorRange (void) {
 			return(stats.sensor.range);
 		}
 
-		unsigned char getTechBase (void) {
-			return(techBase);
-		}
-
-		void setResourcePoints (long points) {
-			resourcePoints = points;
-		}
-		
-		void setSensorRange (float range) 
-		{
-			stats.sensor.range = (short)range;
-		}
-
-		float getEcmRange (void) {
-			return(stats.ecm.range);
-		}
-
-		void setEcmRange (float range) {
-			stats.ecm.range = range;
-		}
-
-		float getEcmEffect (void) {
-			return(stats.ecm.effect);
-		}
-
-		void setEcmEffect (float effect) {
-			stats.ecm.effect = effect;
-		}
-
-		float getJammerEffect (void) {
-			return(stats.jammer.effect);
-		}
-
-		void setJammerEffect (float effect) {
-			stats.jammer.effect = effect;
-		}
-
-		float getProbeEffect (void) {
-			return(stats.probe.effect);
-		}
-
-		void setProbeEffect (float effect) {
-			stats.probe.effect = effect;
-		}
-
-		char *getAbbreviation (void) {
-			return (&abbreviation[0]);
-		}
-		
-		bool isOffensiveWeapon (void);
-
-		bool isDefensiveWeapon (void);
-
-		void multiplyWeaponRanges (float factor);
-
 		static long loadMasterList (const char* fileName, long numComponents, float baseSensorRange);
-		static long saveMasterList (const char* fileName, long numComponents,float baseSensorRange);
 
 		static long freeMasterList (void);
 
-		static long multiplyMasterListWeaponRanges (float factor);
 };
 
 #endif

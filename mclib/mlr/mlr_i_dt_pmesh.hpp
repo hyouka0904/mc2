@@ -147,14 +147,4 @@ namespace MidLevelRenderer {
 		static Stuff::DynamicArrayOf<Vector2DScalar> *clipExtraTexCoords2;	// Max_Number_Vertices_Per_Mesh
 	};
 
-	MLR_I_DT_PMesh*
-		CreateIndexedCube_NoColor_NoLit_2Tex(Stuff::Scalar, MLRState*, MLRState*);
-
-	MLRShape*
-		CreateIndexedIcosahedron_NoColor_NoLit_2Tex(
-			IcoInfo&,
-			MLRState*,
-			MLRState*
-		);
-
 }

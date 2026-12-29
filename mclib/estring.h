@@ -39,9 +39,6 @@ public:
 	operator ECHARPTR() const { return Data(); }
 	// MANIPULATORS
 
-	void		Replace( int Start_Index, const EString& String );
-	void		Replace( int Start_Index, const EChar* );
-
 	bool		Remove( int Start_Index, int End_Index );
 	bool Remove( const EString& Sub_String );
 
@@ -49,11 +46,9 @@ public:
 	inline void	Insert( int Start_Index, const EString& String );
 	void	Insert( int Start_Index, const EChar* String ); 
 
-	void		Swap( EString& );
 	inline void	Empty();
 	void		MakeUpper();
 	void 		MakeLower();
-	void 		Reverse();
 
 	// works like sprintf with the destination buffer being
 	// the this pointer
@@ -110,7 +105,6 @@ public:
 	inline bool operator>=( const EChar*) const;
 	inline friend bool operator>=( const EChar*, const EString&);
 	
-	int Size() const; 	// number of bytes
 	int Length() const;	// number of characters
 
 	// search functions
@@ -128,9 +122,6 @@ public:
 	inline EString Right( int Num_Chars) const;	
 
 	inline bool 		IsEmpty() const;
-
-	wchar_t*	CreateUNICODE() const;
-	char* 	CreateMBCS() const; 
 
 	inline	const EChar* Data() const;
 	void	SetBufferSize( int );
@@ -199,7 +190,6 @@ private:
 	void	Assign( const EChar* p_Str );
 
 
-	static  inline  wchar_t*	ToUnicode( wchar_t* Buffer, const unsigned char* p_Str, int Num_Chars  );
 	static	inline	int	StrSize( const EChar* p_Str );
 	
 	struct EBuffer

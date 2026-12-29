@@ -40,9 +40,7 @@ public:
 	//long			SetSrollInc( long newInc ){ scrollInc = newInc; } // amount you move for one arrow click
 	//long			SetScrollPage(long newInc){ pageInc = newInc;} // amount you move if you click on the bar itself
 	void			ScrollUp(void);
-	void			ScrollPageUp(void);
 	void			ScrollDown(void);
-	void			ScrollPageDown(void);
 	void			SetScroll( long newScrollPos );	
 	void			Enable( bool enable );
 

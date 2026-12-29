@@ -237,7 +237,6 @@ class TerrainObject : public GameObject {
 			return NO_ERR;
 		}
 		
-		bool isVisible (void);
 
 		virtual long getLineOfSightNodes (long eyeCellRow, long eyeCellCol, long* cells);
 		

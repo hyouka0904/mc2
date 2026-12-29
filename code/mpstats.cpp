@@ -296,22 +296,6 @@ void MPStats::update()
 
 }
 
-void MPStats::setHostLeftDlg( const char* hostName )
-{
-	char leaveStr[256];
-	char formatStr[256];
-
-	cLoadString( IDS_PLAYER_LEFT, leaveStr, 255 );
-	sprintf( formatStr, leaveStr, hostName );
-
-	LogisticsOneButtonDialog::instance()->setText( IDS_PLAYER_LEFT,
-					IDS_DIALOG_OK, IDS_DIALOG_OK );
-	LogisticsOneButtonDialog::instance()->setText( formatStr );
-
-	LogisticsOneButtonDialog::instance()->begin();
-	bHostLeftDlg = true;
-}
-
 //*************************************************************************************************
 MPStatsEntry::MPStatsEntry()
 {
@@ -419,24 +403,6 @@ void MPStatsEntry::setData(const MC2Player* data, bool bShowScore )
 
 
 }
-
-long MPStatsEntry::	getPlayerHeadingX()
-{
-	return location[0].x;
-}
-long MPStatsEntry::	getRankingX()
-{
-	return textObjects[0].globalX();
-}
-long MPStatsEntry::	getKillsX()
-{
-	return textObjects[1].globalX();
-}
-long MPStatsEntry::	getLossesX()
-{
-	return textObjects[2].globalX();
-}
-
 
 //*************************************************************************************************
 MPStatsResultsEntry::MPStatsResultsEntry()

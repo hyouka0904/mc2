@@ -177,15 +177,6 @@ class IDString
 			init(new_ids);
 		}
 
-		bool isNull (void)
-		{
-	      return (id[0] == 0);
-		}
-
-		void standardize (void)
-		{
-			S_strupr(id);
-		}
 };
 
 //--------------------------------------------------------------------------
@@ -235,8 +226,6 @@ class FullPathFileName
 		}
 
 		void destroy (void);
-
-		void changeExt (const char *from, const char *to);
 
 		~FullPathFileName (void);
 };

@@ -199,15 +199,9 @@ class Turret : public TerrainObject {
 
 		virtual long handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChunk = false);
 
-		long getNetRosterIndex (void) {
-			return(netRosterIndex);
-		}
-
 		void setNetRosterIndex (long index) {
 			netRosterIndex = index;
 		}
-
-		void lightOnFire (float timeToBurn);
 
 		virtual long kill (void) 
 		{
@@ -236,11 +230,6 @@ class Turret : public TerrainObject {
 		void recordWeaponFireTime (long weaponId);
 		
 		void startWeaponRecycle (long weaponId);
-
-		long getNumWeaponFireChunks (long which) 
-		{
-			return(numWeaponFireChunks[which]);
-		}
 
 		long clearWeaponFireChunks (long which);
 

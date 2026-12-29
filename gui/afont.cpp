@@ -237,13 +237,6 @@ unsigned long aFont::width( const char* st ) const
 	return width;
 }
 
-long aFont::load( const char* fontName )
-{
-	destroy();
-
-	return init( fontName );
-}
-
 void aFont::destroy()
 {
 	if ( gosFont )

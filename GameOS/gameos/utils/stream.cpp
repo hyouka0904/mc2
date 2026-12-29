@@ -58,11 +58,6 @@ stream* stream::makeFileStream()
 	return new file_stream();
 }
 
-void stream::releaseStream(stream* pstream)
-{
-	delete pstream;
-}
-
 file_stream::file_stream(void):_file(0), _path(0)
 {
 }

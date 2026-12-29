@@ -130,7 +130,6 @@ public:
 	virtual aObject*	findObject(long xPos, long yPos);
 	virtual int			handleMessage( unsigned long, unsigned long ){ return 0; }
 	virtual bool		pointInside(long xPos, long yPos) const;
-	bool				rectIntersect(long top, long left, long bottom, long right) const;
 	bool				rectIntersect(const GUI_RECT& testRect) const;
 	
 	aObject*	children();
@@ -147,8 +146,6 @@ public:
 	void		showGUIWindow(bool show) {showWindow = show;}
 	bool		isShowing(void) const {return showWindow;}
 
-	void				FillBox(short left, short top, short bottom, short right, char color);
-	void				SetBit(long xpos, long ypos, char value);
 	void				removeAllChildren( bool bDelete = 0);
 	virtual void		move( float offsetX, float offsetY );
 	virtual void		moveNoRecurse( float offsetX, float offsetY );

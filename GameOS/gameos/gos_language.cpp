@@ -226,11 +226,6 @@ bool gos_LanguageIsDefault()
     return current().info.code == GOS_DEFAULT_LANGUAGE;
 }
 
-const gos_LanguageInfo& gos_LanguageInfoCurrent()
-{
-    return current().info;
-}
-
 std::string gos_LanguageFile(const char* relative)
 {
     if (gos_LanguageIsDefault() || !relative)

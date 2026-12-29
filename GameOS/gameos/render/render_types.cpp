@@ -19,15 +19,6 @@ uint32_t getTexFormatPixelSize(TexFormat fmt)
     return (fmt >= 0 && fmt < TF_COUNT) ? bytes[fmt] : 0;
 }
 
-uint32_t vec4_to_uint32(const vec4& v)
-{
-    uint32_t x = (uint32_t)(clamp(v.x, 0.0f, 1.0f) * 255.0f);
-    uint32_t y = (uint32_t)(clamp(v.y, 0.0f, 1.0f) * 255.0f);
-    uint32_t z = (uint32_t)(clamp(v.z, 0.0f, 1.0f) * 255.0f);
-    uint32_t w = (uint32_t)(clamp(v.w, 0.0f, 1.0f) * 255.0f);
-    return x | (y << 8) | (z << 16) | (w << 24);
-}
-
 vec4 uint32_to_vec4(uint32_t v)
 {
     float x = v & 0xff;

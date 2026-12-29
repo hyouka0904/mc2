@@ -16,19 +16,6 @@ double __stdcall gos_GetHiResTime();
 
 
 
-//
-// Creates a 'worker thread' - this API returns a handle to the thread.
-//
-// You must pass the address of the worker thread routine to this function.
-//
-DWORD __stdcall gos_CreateThread( void (__stdcall *ThreadRoutine)(void*) );
-
-//
-// Waits until the thread is not executing anymore and then deletes the thread
-//
-void __stdcall gos_DeleteThread( DWORD ThreadHandle );
-
-
 enum gosThreadPriority
 { 
 	ThreadPri_Lowest=1,
@@ -37,61 +24,6 @@ enum gosThreadPriority
 	ThreadPri_AboveNormal=4,
 	ThreadPri_Highest=5
 };
-//
-// Set the thread priority
-//
-void __stdcall gos_SetThreadPriority( DWORD ThreadHandle, gosThreadPriority Priority );
-
-//
-// Starts the created thread executing
-//
-// 'ThreadFinished' will be set when the thread has finished executing
-// 'Context' will be passed to the thread function
-//
-void __stdcall gos_TriggerThread( DWORD ThreadHandle, bool* ThreadFinished, void* Context ); 
-
-
-
-//
-//
-// LZ Compression - returns length of compressed destination buffer
-//
-//
-DWORD __stdcall gos_LZCompress( BYTE* dest, BYTE* src, DWORD srcLen, DWORD destLen=0 );
-//
-//
-// LZ Decompression routine, returns length to decompressed output in dest buffer
-//
-//
-DWORD __stdcall gos_LZDecompress( BYTE* dest, BYTE* src, DWORD srcLen );
-
-
-
-//
-// Gets a pointer to text data in the windows clip board (NULL=No text)
-//
-DWORD __stdcall gos_GetClipboardText( char* Buffer, DWORD BufferSize );
-
-//
-// Sets the windows clipboard to the current text string
-//
-void __stdcall gos_SetClipboardText( char* Text );
-
-
-
-//
-// Gets a list of valid drives, returned as a list of strings, ending in 0,0
-//
-// eg:  "a:\","c:\","d:\","",""
-//
-// Returns the length of the string
-//
-DWORD __stdcall gos_GetValidDrives( char* Buffer, DWORD buf_len );
-
-//
-// Returns the drive label for a root directory specified. eg:  "c:\" might return "DriveC"
-//
-bool __stdcall gos_GetDriveLabel( const char* RootName, char* DriveLabel, DWORD DriveLabelBufferLen );
 
 //
 // Get the space available on the drive specified, either "x:" or "x:\"
@@ -150,18 +82,9 @@ char* __stdcall gos_FindDirectoriesNext();
 void __stdcall gos_FindDirectoriesClose();
 
 //
-// Return full path name of file - FullPath should point to a 256 byte buffer
-//
-void __stdcall gos_GetFullPathName( char* FullPath, const char* FileName );
-
-//
 // Get file size information (-1 if error)
 //
 DWORD __stdcall gos_FileSize( const char* FileName );
-//
-// Get file date/time information (-1 if error) - this can be compared directly, and decoded using gos_FileTimeString
-//
-__int64 __stdcall gos_FileTimeStamp( const char* FileName );
 //
 // Get current date/time information (only updates one per game logic)
 //
@@ -172,17 +95,9 @@ __int64 __stdcall gos_GetTimeDate();
 char* __stdcall gos_FileTimeString( __int64 Time );
 
 //
-// Get file read only attribute information
-//
-bool __stdcall gos_FileReadOnly( const char* FileName );
-//
 // Set file to read/write
 //
 void __stdcall gos_FileSetReadWrite( const char* FileName );
-//
-// Set file to read only
-//
-void __stdcall gos_FileSetReadOnly( const char* FileName );
 
 //
 // sebi: checks if file exists
@@ -236,12 +151,4 @@ DWORD __stdcall gos_ReadFile( HGOSFILE hfile, void* buf, DWORD size );
 // Write <size> bytes to the file specified by handle <hfile> from the buffer
 // pointed to by <buf>.
 DWORD __stdcall gos_WriteFile( HGOSFILE hfile, const void* buf, DWORD size );
-
-//////////////////////////////////////////////////////////////////////////////////
-// Move the current file position in filestream <hfile> to offset <offset> using
-// the seek type specified by <type>.
-DWORD __stdcall gos_SeekFile( HGOSFILE hfile, gosEnum_FileSeekType type, int offset );
-
-
-
 

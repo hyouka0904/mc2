@@ -87,7 +87,6 @@ public:
 	void clear();
 
 	bool loadFromFile(const char *fileName);
-	void loadFromMemory(void *mem, const FORMAT fmt, const int w, const int h, const int d, const int mipMapCount, bool ownsMemory);
 
 	
 	bool loadTGA(const char *fileName);

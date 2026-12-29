@@ -117,68 +117,6 @@ MLRLight::~MLRLight()
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-MLRLight*
-	MLRLight::Make(
-		Stuff::MemoryStream *stream,
-		int version
-	)
-{
-	gos_PushCurrentHeap(Heap);
-	int type;
-	MLRLight *light = NULL;
-	*stream >> type;
-	switch (type)
-	{
-	case AmbientLight:
-		light = new MLRAmbientLight(stream, version);
-		break;
-	case InfiniteLight:
-		light = new MLRInfiniteLight(MLRInfiniteLight::DefaultData, stream, version);
-		break;
-	case PointLight:
-		light = new MLRPointLight(stream, version);
-		break;
-	case SpotLight:
-		light = new MLRSpotLight(stream, version);
-		break;
-	case LookUpLight:
-		light = new MLRLookUpLight(stream, version);
-		break;
-	default:
-		STOP(("Bad light type"));
-	}
-	gos_PopCurrentHeap();
-	return light;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-MLRLight*
-	MLRLight::Make(Stuff::Page *page)
-{
-	gos_PushCurrentHeap(Heap);
-	const char* type;
-	
-	page->GetEntry("LightType", &type, true);
-	MLRLight *light = NULL;
-	if (!S_stricmp(type, "Ambient"))
-		light = new MLRAmbientLight(page);
-	else if (!S_stricmp(type, "Infinite"))
-		light = new MLRInfiniteLight(MLRInfiniteLight::DefaultData, page);
-	else if (!S_stricmp(type, "Point"))
-		light = new MLRPointLight(page);
-	else if (!S_stricmp(type, "Spot"))
-		light = new MLRSpotLight(page);
-	else if (!S_stricmp(type, "LookUp"))
-		light = new MLRLookUpLight(page);
-	else
-		STOP(("Bad light type"));
-	gos_PopCurrentHeap();
-	return light;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 void
 	MLRLight::Save(Stuff::MemoryStream *stream)
 {
@@ -260,14 +198,6 @@ void
 	Check_Object(this);
 
 	lightToWorld = matrix;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	MLRLight::SetColor (Scalar r, Scalar g, Scalar b)
-{
-	SetColor(RGBColor(r, b, b));
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

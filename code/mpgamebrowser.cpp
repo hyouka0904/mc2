@@ -407,11 +407,6 @@ bool MPGameBrowser::showIncompatibleSession( const MC2Session* session, bool aft
 	return true;
 }
 
-bool MPGameBrowser::isDone()
-{
-	return status != RUNNING;
-}
-
 void MPGameBrowser::update()
 {
 	if ( bHosting )

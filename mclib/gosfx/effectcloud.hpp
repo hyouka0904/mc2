@@ -38,9 +38,6 @@ namespace gosFX
 			);
 
 		void
-			Copy(EffectCloud__Specification *spec);
-
-		void
 			Save(Stuff::MemoryStream *stream);
 
 		unsigned

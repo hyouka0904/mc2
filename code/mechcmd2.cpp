@@ -423,16 +423,6 @@ void endDialogs()
 
 //---------------------------------------------------------------------------
 
-void DEBUGWINS_toggle (bool* windowsOpen) {
-
-	for (long i = 0; i < NUM_DEBUG_WINDOWS; i++)
-		if (windowsOpen[i])
-			DebugWindow[i]->toggle();
-	DebugHelpOpen = windowsOpen[NUM_DEBUG_WINDOWS];
-	DebugStatusBarOpen = windowsOpen[NUM_DEBUG_WINDOWS + 1];
-	DebugScoreBoardOpen = windowsOpen[NUM_DEBUG_WINDOWS + 2];
-}
-
 //---------------------------------------------------------------------------
 
 void DEBUGWINS_display (bool* windowsOpen) {

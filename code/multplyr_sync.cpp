@@ -215,22 +215,6 @@ void WorldChunk::buildPilotKillStat (long moverIndex, long vehicleClass) {
 	param2 = vehicleClass;
 }
 
-void WorldChunk::buildScore (long commanderID, long score) {
-
-	init();
-	type = WORLDCHUNK_SCORE;
-	param1 = commanderID;
-	param2 = score;
-}
-
-void WorldChunk::buildKillLoss (long killerCID, long loserCID) {
-
-	init();
-	type = WORLDCHUNK_KILL_LOSS;
-	param1 = killerCID;
-	param2 = loserCID;
-}
-
 void WorldChunk::buildCaptureBuilding (BuildingPtr building, long newCommanderID) {
 
 	init();
@@ -239,22 +223,7 @@ void WorldChunk::buildCaptureBuilding (BuildingPtr building, long newCommanderID
 	param1 = newCommanderID;
 }
 
-void WorldChunk::buildEndMission (void) {
-
-	init();
-	type = WORLDCHUNK_END_MISSION;
-}
-
 void WorldChunk::pack (void) {
-}
-
-void WorldChunk::unpack (void) {
-}
-
-bool WorldChunk::equalTo (WorldChunkPtr chunk) {
-
-	return((type == chunk->type) && (tileRC[0] == chunk->tileRC[0]) && (tileRC[1] == chunk->tileRC[1])
-		&& (objectId == chunk->objectId) && (param1 == chunk->param1) && (param2 == chunk->param2));
 }
 
 //***************************************************************************
@@ -482,13 +451,6 @@ long MultiPlayer::addPilotKillStat (MoverPtr mover, long vehicleClass) {
 
 //---------------------------------------------------------------------------
 
-long MultiPlayer::addScoreChunk (long commanderID, long score) {
-
-	if ((commanderID >= 0) && (commanderID < MAX_MC_PLAYERS))
-		playerInfo[commanderID].score = score;
-	return(0); // scores travel in every mover update
-}
-
 //---------------------------------------------------------------------------
 
 long MultiPlayer::addKillLossChunk (long killerCID, long loserCID, bool mech, const Stuff::Vector3D* where) {
@@ -524,11 +486,6 @@ long MultiPlayer::addKillLossChunk (long killerCID, long loserCID, bool mech, co
 
 //---------------------------------------------------------------------------
 
-long MultiPlayer::addEndMissionChunk (void) {
-
-	return(0);
-}
-
 //---------------------------------------------------------------------------
 
 long MultiPlayer::addCaptureBuildingChunk (BuildingPtr building, long prevCommanderID, long newCommanderID) {
@@ -539,11 +496,6 @@ long MultiPlayer::addCaptureBuildingChunk (BuildingPtr building, long prevComman
 }
 
 //---------------------------------------------------------------------------
-
-long MultiPlayer::grabWorldChunks (unsigned long* packedChunkBuffer) {
-
-	return(0);
-}
 
 //---------------------------------------------------------------------------
 // Send the pending world events (host).
@@ -657,12 +609,6 @@ long MultiPlayer::addWeaponHitChunk (GameObjectPtr target, WeaponShotInfoPtr sho
 }
 
 //---------------------------------------------------------------------------
-
-void MultiPlayer::grabWeaponHitChunks (unsigned long* packedChunkBuffer, long numChunks) {
-
-	for (long i = 0; i < numChunks && i < numWeaponHitChunks; i++)
-		packedChunkBuffer[i] = weaponHitChunks[i];
-}
 
 //---------------------------------------------------------------------------
 
@@ -894,14 +840,6 @@ void MultiPlayer::handleHoldPosition (NETPLAYER sender, MCMSG_HoldPosition* msg)
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::sendPlayerMoverGroup (long groupId,
-										long numMovers,
-										MoverPtr* moverList,
-										long point) {
-	// Mover groups are a local selection convenience; orders are sent per
-	// mover, so nothing needs to travel here.
-}
-
 //---------------------------------------------------------------------------
 
 void MultiPlayer::handlePlayerMoverGroup (NETPLAYER sender, MCMSG_PlayerMoverGroup* msg) {
@@ -1037,12 +975,6 @@ void MultiPlayer::handleReinforcement (NETPLAYER sender, MCMSG_Reinforcement* ms
 //***************************************************************************
 // Mission start / end
 //***************************************************************************
-
-void MultiPlayer::sendStartMission (void) {
-
-	MCMSG_StartMission msg;
-	sendMessage(0, &msg, sizeof(msg), true);
-}
 
 //---------------------------------------------------------------------------
 
@@ -1259,9 +1191,6 @@ void MultiPlayer::abortMission (void) {
 //***************************************************************************
 // Host -> clients state updates
 //***************************************************************************
-
-void MultiPlayer::buildMoverRosterRLE (void) {
-}
 
 //---------------------------------------------------------------------------
 
@@ -1610,10 +1539,6 @@ void MultiPlayer::handleTurretWeaponFireUpdate (NETPLAYER sender, MCMSG_TurretWe
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::sendMoverCriticalUpdate (void) {
-	// sent together with the weapon fire (sendMoverWeaponFireUpdate)
-}
-
 //---------------------------------------------------------------------------
 
 void MultiPlayer::handleMoverCriticalUpdate (NETPLAYER sender, MCMSG_MoverCriticalUpdate* msg) {
@@ -1621,17 +1546,7 @@ void MultiPlayer::handleMoverCriticalUpdate (NETPLAYER sender, MCMSG_MoverCritic
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::sendWeaponHitUpdate (void) {
-
-	updateWeaponHitChunks();
-}
-
 //---------------------------------------------------------------------------
-
-void MultiPlayer::sendWorldUpdate (void) {
-
-	updateWorldChunks();
-}
 
 //---------------------------------------------------------------------------
 
@@ -1741,11 +1656,6 @@ long MultiPlayer::updateServer (void) {
 }
 
 //---------------------------------------------------------------------------
-
-long MultiPlayer::updateClients (bool forceIt) {
-
-	return(updateServer());
-}
 
 //---------------------------------------------------------------------------
 // A player dropped during the mission: the host's AI takes over their units

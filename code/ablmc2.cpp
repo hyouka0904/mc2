@@ -311,11 +311,6 @@ inline signed int double2long(double _in) {
 
 //-----------------------------------------------------------------------------
 
-inline bool isObjectId (long partId) {
-
-	return(partId > MAX_UNIT_PART_ID);
-}
-
 //---------------------------------------------------------------------------
 
 inline bool isUnitId (long partId) {
@@ -324,11 +319,6 @@ inline bool isUnitId (long partId) {
 }
 
 //---------------------------------------------------------------------------
-
-inline bool isTeamId (long partId) {
-
-	return((partId >= MIN_TEAM_PART_ID) && (partId <= MAX_TEAM_PART_ID));
-}
 
 //---------------------------------------------------------------------------
 
@@ -2474,34 +2464,7 @@ void execEndTimer (void) {
 	
 //*****************************************************************************
 
-void execSetObjectiveTimer (void) {
-
-	//Sets timer of objective passed in.
-	//
-	//		PARAMS:	integer, real
-	//
-	//		Returns: integer (result)
-	
-	long objectiveNum = ABLi_popInteger();
-	float duration = ABLi_popReal();
-
-	ABLi_pushInteger(mission->setObjectiveTimer(objectiveNum, duration));
-}
-
 //*****************************************************************************
-
-void execCheckObjectiveTimer (void) {
-
-	//Checks an objective timer passed in and returns time left
-	//
-	//		PARAMS:	integer
-	//
-	//		Returns: real (time left)
-	
-	long objectiveNum = ABLi_popInteger();
-	
-	ABLi_pushReal(mission->checkObjectiveTimer(objectiveNum));
-}
 
 //*****************************************************************************
 
@@ -2536,34 +2499,7 @@ void execCheckObjectiveStatus (void) {
 
 //*****************************************************************************
 
-void execSetObjectiveType (void) {
-
-	//Sets type of objective passed in.
-	//
-	//		PARAMS:	integer, integer
-	//
-	//		Returns: integer (result)
-
-	long objectiveNum = ABLi_popInteger();
-	long type = ABLi_popInteger();
-	
-	ABLi_pushInteger(mission->setObjectiveType(objectiveNum,type));
-}
-
 //*****************************************************************************
-
-void execCheckObjectiveType (void) {
-
-	//Checks an objective type passed in and returns it
-	//
-	//		PARAMS:	integer
-	//
-	//		Returns: integer (status)
-
-	long objectiveNum = ABLi_popInteger();
-	
-	ABLi_pushInteger(mission->checkObjectiveType(objectiveNum));
-}
 
 //*****************************************************************************
 
@@ -2851,27 +2787,6 @@ void execGetTerrainObjectPartID (void) {
 }	
 
 //*****************************************************************************
-
-void execGetWeaponAmmo (void) {
-
-	//Returns number of rounds left based on objectId and weaponId 
-	//
-	//		PARAMS:	integer, integer
-	//
-	//		Returns: integer (result)
-
-	long objectNum = ABLi_popInteger();
-	long weaponNum = ABLi_popInteger();
-
-	//------------------------------------------------
-	// Code to make this work goes here
-	GameObjectPtr object1 = getObject(objectNum);
-	
-	if (object1 && object1->isMover())
-		ABLi_pushInteger(((MoverPtr)object1)->getWeaponShots(weaponNum));
-	else
-		ABLi_pushInteger(-1);
-}	
 
 //*****************************************************************************
 

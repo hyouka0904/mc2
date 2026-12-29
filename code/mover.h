@@ -194,8 +194,6 @@ class MoveChunk {
 
 		void build (MoverPtr mover, MovePath* path1, MovePath* path2 = NULL);
 
-		void build (MoverPtr mover, Stuff::Vector3D jumpGoal);
-
 		void pack (MoverPtr mover);
 
 		void unpack (MoverPtr mover);
@@ -266,10 +264,6 @@ class MoverDynamics {
 													
 		void setType (DynamicsType newType) {
 			type = newType;
-		}
-
-		DynamicsType getType (void) {
-			return(type);
 		}
 
 		long brake (void);
@@ -367,10 +361,6 @@ class MoverControl {
 		void setDataType (ControlDataType newDataType) {
 			dataType = newDataType;
 			reset();
-		}
-
-		ControlDataType getDataType (void) {
-			return(dataType);
 		}
 
 		void reset (void);
@@ -1109,8 +1099,6 @@ class Mover : public GameObject {
 		
 		virtual Stuff::Vector3D relativePosition (float angle, float radius, unsigned long flags);
 
-		long calcLineOfSightView (long range);
-		
 		virtual void setSensorRange (float range);
 		
 		virtual Stuff::Vector3D getRotationVector (void) 
@@ -1185,14 +1173,6 @@ class Mover : public GameObject {
 			return(false);
 		}
 
-		void setLastHustleTime (float t) {
-			lastHustleTime = t;
-		}
-
-		float getLastHustleTime (void) {
-			return(lastHustleTime);
-		}
-
 		virtual void updateHustleTime (void);
 
 		virtual void mineCheck (void) {
@@ -1253,14 +1233,6 @@ class Mover : public GameObject {
 
 		MoverPtr getPoint (void);
 
-		void setTeamRosterIndex (long index) {
-			teamRosterIndex = index;
-		}
-
-		long getTeamRosterIndex (void) {
-			return(teamRosterIndex);
-		}
-
 		virtual long getContacts (int* contactList, int contactCriteria, int sortType);
 
 		long getContactStatus (long scanningTeamID, bool includingAllies);
@@ -1269,20 +1241,8 @@ class Mover : public GameObject {
 
 //		DWORD getNetPlayerId (void) {
 
-		void setNetPlayerName(const char *name) {
-            strncpy(netPlayerName,name,255);
-		}
-
-		const char* getNetPlayerName(void) {
-			return(netPlayerName);
-		}
-
 		void setLocalMoverId (long id) {
 			localMoverId = id;
-		}
-
-		long getLocalMoverId (void) {
-			return(localMoverId);
 		}
 
 		virtual long getCBills (void) {
@@ -1300,8 +1260,6 @@ class Mover : public GameObject {
 		long getNumWeaponFireChunks (long which) {
 			return(numWeaponFireChunks[which]);
 		}
-
-		long clearWeaponFireChunks (long which);
 
 		long addWeaponFireChunk (long which, WeaponFireChunkPtr chunk);
 
@@ -1371,14 +1329,6 @@ class Mover : public GameObject {
 			return(0);
 		}
 
-		void setFieldedCV (long CV) {
-			fieldedCV = CV;
-		}
-
-		unsigned long getFieldedCV (void) {
-			return(fieldedCV);
-		}
-
 		virtual void setThreatRating (short rating);
 
 		virtual long getThreatRating (void);
@@ -1386,8 +1336,6 @@ class Mover : public GameObject {
 //		virtual void getDamageClass (long& damageClass, bool& shutDown);
 
 		virtual bool refit (float pointsAvailable, float& pointsUsed, bool ammoOnly = false);
-
-		float calcRecoverPrice (void);
 
 		virtual bool recover (void);
 
@@ -1399,22 +1347,6 @@ class Mover : public GameObject {
 
 		virtual long getBodyState (void) {
 			return(-1);
-		}
-
-		long getSensorMax (void) {
-            gosASSERT(sensor < MAX_MOVER_INVENTORY_ITEMS);
-			if(sensor < MAX_MOVER_INVENTORY_ITEMS)
-		    	return(MasterComponent::masterList[inventory[sensor].masterID].getHealth());
-			else
-				return 0;
-		}
-
-		long getSensorHealth (void) {
-            gosASSERT(sensor < MAX_MOVER_INVENTORY_ITEMS);
-			if(sensor < MAX_MOVER_INVENTORY_ITEMS)
-            	return(inventory[sensor].health);
-			else
-				return 0;
 		}
 
 		float getVisualRange (void);
@@ -1439,10 +1371,6 @@ class Mover : public GameObject {
 		void setChallenger (GameObjectPtr challenger);
 		
 		GameObjectPtr getChallenger (void);
-
-		long scanContact (long contactType, unsigned long contactHandle);
-
-		long analyzeContact (long contactType, unsigned long contactHandle);
 
 		long scanBattlefield (long quadrant, long contactType, long potentialContactType);
 
@@ -1568,16 +1496,8 @@ class Mover : public GameObject {
 			return(0.0);
 		}
 
-		MasterComponentPtr getMasterComponent (long itemIndex) {
-			return(&MasterComponent::masterList[inventory[itemIndex].masterID]);
-		}
-
 		virtual bool hitInventoryItem (long itemIndex, bool setupOnly = FALSE) {
 			return(false);
-		}
-
-		bool isInventoryDisabled (long itemIndex) {
-			return(inventory[itemIndex].disabled);
 		}
 
 		virtual void disable (unsigned long cause);
@@ -1723,8 +1643,6 @@ class Mover : public GameObject {
 			destroy();
 		}
 
-		bool enemyRevealed (void);
-
 		virtual const char* getIfaceName(void) {
             STOP((""));
             return ("No Name");
@@ -1736,8 +1654,6 @@ class Mover : public GameObject {
 
 		
 		static long loadGameSystem (FitIniFilePtr mechFile, float visualRange);
-
-		bool isCloseToFirstTacOrder( Stuff::Vector3D& pos );
 
 		void removeFromUnitGroup( int id );
 		void addToUnitGroup( int id );
@@ -1820,8 +1736,6 @@ typedef struct _MoverInitData {
 } MoverInitData;
 
 //---------------------------------------------------------------------------
-
-extern MoverPtr getMoverFromHandle (long partId);
 
 //******************************************************************************************
 

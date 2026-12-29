@@ -76,42 +76,13 @@ bool
 //##############    ObjectNameList::TestClass    ##############################
 //#############################################################################
 
-bool
-	ObjectNameList::TestClass()
-{
-	SPEW((GROUP_STUFF_TEST, "Starting ObjectNameList test..."));
-
-	SPEW((GROUP_STUFF_TEST, "ObjectNameList test is stubbed out..."));
-
-//	Tell("  ObjectNameList::TestClass() is stubbed out!\n");
-	return true;
-}
-
 //#############################################################################
 //##############    NameList::TestClass    ####################################
 //#############################################################################
 
-bool
-	NameList::TestClass()
-{
-	SPEW((GROUP_STUFF_TEST, "Starting NameList test..."));
-
-	SPEW((GROUP_STUFF_TEST, "  NameList::TestClass() is stubbed out!"));
-	return false;
-}
-
 //#############################################################################
 //##############    AlphaNameList::TestClass    ###############################
 //#############################################################################
-
-bool
-	AlphaNameList::TestClass()
-{
-	SPEW((GROUP_STUFF_TEST, "Starting AlphaNameList test..."));
-
-	SPEW((GROUP_STUFF_TEST, "  AlphaNameList::TestClass() is stubbed out!\n"));
-	return false;
-}
 
 //#############################################################################
 //#############################################################################

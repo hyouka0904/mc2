@@ -1931,8 +1931,6 @@ bool Generate(const MapSpec& spec, GeneratedMap& out, std::string* error)
 	return false;
 }
 
-float CellX(const Point& p) { return (float)X3(p) / 3.0f; }
-float CellY(const Point& p) { return (float)Y3(p) / 3.0f; }
 float CellHeight(const GeneratedMap& map, const Point& p) { return (float)CellHeightH(map, p.r, p.c) / 16.0f; }
 
 uint32_t ContentHash(const GeneratedMap& m)

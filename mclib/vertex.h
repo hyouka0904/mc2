@@ -151,10 +151,6 @@ class Vertex
 			return (blockVertex>>16);
 		}
 		
-		long getVertexNumber (void)
-		{
-			return (blockVertex & 0x0000ffff);
-		}
 };
 
 //---------------------------------------------------------------------------

@@ -220,28 +220,6 @@ bool GateType::handleDestruction (GameObjectPtr collidee, GameObjectPtr collider
 
 //---------------------------------------------------------------------------
 // class Gate
-//---------------------------------------------------------------------------
-bool Gate::isVisible (CameraPtr camera)
-{
-	//----------------------------------------------------------------------
-	// This function is the meat and potatoes of the object cull system.
-	// Its job is to determine if the object is on screen or not.
-	// It does this by transforming the position for each active camera to
-	// its screen coords and saving them.  It then checks each set of coords
-	// to see if they are in the viewport of each camera.  Returned value
-	// is number of windows that object can be seen in.
-	bool isVisible = false; //land->getVertexScreenPos(blockNumber, vertexNumber, screenPos);
-	if (appearance)
-		isVisible = appearance->recalcBounds();
-
-	if (isVisible) 
-	{
-		windowsVisible = turn;
-		return(true);
-	}
-		
-	return(false);
-}
 
 //---------------------------------------------------------------------------
 long Gate::update (void)
@@ -577,12 +555,6 @@ long Gate::setTeamId (long _teamId, bool setup)
 	setSubAreasTeamId(_teamId);
  		
 	return(NO_ERR);
-}
-
-//---------------------------------------------------------------------------
-void Gate::lightOnFire (float timeToBurn)
-{
-	//Gates have never burned
 }
 
 //---------------------------------------------------------------------------

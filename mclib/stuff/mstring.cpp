@@ -412,36 +412,6 @@ MStringRepresentation
 //#############################################################################
 //#############################################################################
 //
-void
-	MStringRepresentation::ToUpper()
-{
-	Check_Object(this);
-	if (stringText != NULL)
-	{
-		for (int i = 0; i < stringLength; i++)
-		{
-			stringText[i] = (char)toupper(stringText[i]);
-		}
-	}
-}
-
-//
-//#############################################################################
-//#############################################################################
-//
-void MStringRepresentation::ToLower()
-{
-	Check_Object(this);
-	if (stringText != NULL)
-	{
-		CharLower(stringText);
-	}
-}
-
-//
-//#############################################################################
-//#############################################################################
-//
 MemoryStream&
 	MemoryStreamIO::Read(
 		MemoryStream *stream,
@@ -493,27 +463,6 @@ MemoryStream&
 	return *stream;
 }
 
-//
-//#############################################################################
-//#############################################################################
-//
-void
-	Stuff::Convert_From_Ascii(
-		const char *str,
-		MStringRepresentation *value
-	)
-{
-		if (str == NULL)
-		{
-			STOP(("Convert_From_Ascii - str == NULL"));
-		}
-		if (value == NULL)
-		{
-			STOP(("Convert_From_Ascii - value == NULL"));
-		}
-		*value = str;
-}
-
 //#############################################################################
 //##############################    MString    ################################
 //#############################################################################
@@ -557,44 +506,6 @@ MString&
 //#############################################################################
 //#############################################################################
 //
-void
-	MString::ToUpper()
-{
-	MStringRepresentation *old = representation;
-	Check_Object(old);
-
-	representation = new MStringRepresentation(*old);
-	Register_Object(representation);
-	representation->IncrementReferenceCount();
-
-	old->DecrementReferenceCount();
-
-	representation->ToUpper();
-}
-
-//
-//#############################################################################
-//#############################################################################
-//
-void
-	MString::ToLower()
-{
-	MStringRepresentation *old = representation;
-	Check_Object(old);
-
-	representation = new MStringRepresentation(*old);
-	Register_Object(representation);
-	representation->IncrementReferenceCount();
-
-	old->DecrementReferenceCount();
-
-	representation->ToLower();
-}
-
-//
-//#############################################################################
-//#############################################################################
-//
 MemoryStream&
 	MemoryStreamIO::Read(
 		MemoryStream *stream,
@@ -611,25 +522,6 @@ MemoryStream&
 	return Read(stream, str->representation);
 }
 
-//
-//#############################################################################
-//#############################################################################
-//
-void
-	Stuff::Convert_From_Ascii(
-		const char *str,
-		MString *value
-	)
-{
-	Check_Object(value);
-	Check_Object(value->representation);
-	value->representation->DecrementReferenceCount();
-	value->representation = new MStringRepresentation;
-	Register_Object(value->representation);
-	value->representation->IncrementReferenceCount();
-	Verify(value->representation->referenceCount == 1);
-	Convert_From_Ascii(str, value->representation);
-}
 //
 //#############################################################################
 //#############################################################################

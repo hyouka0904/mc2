@@ -452,11 +452,6 @@ class UserInput
 			return leftMouseButtonState;
 		}
 
-		long getMouseRightButtonState (void)
-		{
-			return rightMouseButtonState;
-		}
-
 		bool isLeftDrag (void)
 		{
 			return leftMouseDrag;
@@ -502,20 +497,11 @@ class UserInput
 			return leftDoubleClick;
 		}
 
-		bool isRightDoubleClick (void)
-		{
-			return rightDoubleClick;
-		}
-
 		bool isMiddleClick (void)
 		{
 			return middleClick;
 		}
 		
-		bool isMiddleDoubleClick (void)
-		{
-			return middleDoubleClick;
-		}
 		
 		void setMouseCursor (long state);
 
@@ -529,23 +515,10 @@ class UserInput
 			mouseFrame = frameNum;
 		}
 
-		long getMouseFrame (void)
-		{
-			return (mouseFrame);
-		}
-				
 		void mouseOn (void);				//Draw Mouse Cursor
 		void mouseOff (void);				//Don't Draw Mouse Cursor
 		
-		void pointerOn (void)
-		{
-			drawTerrainPointer = true;
-		}
 		
-		void pointerOff (void)
-		{
-			drawTerrainPointer = false;
-		}
 
 		bool leftMouseReleased()
 		{
@@ -593,11 +566,6 @@ class UserInput
 				result = gosJoystick_GetAxis(attilaIndex, JOY_RZAXIS);
 				
 			return result;			
-		}
-
-		float getMouseRightHeld() 
-		{
-			return mouseRightHeldTime;
 		}
 
 		float getMouseLeftHeld() 

@@ -144,27 +144,6 @@ bool
 	return false;
 }
 
-//
-//#############################################################################
-// GetSocketCount
-//#############################################################################
-//
-CollectionSize
-	Plug::GetSocketCount()
-{
-	Check_Object(this);
-
-	CollectionSize socket_count = 0;
-	Link *link;
-
-	for (link = linkHead; link != NULL; link = link->nextLink)
-	{
-		Check_Object(link);
-		socket_count++;
-	}
-	return socket_count;
-}
-
 //#############################################################################
 //###########################    PlugIterator    ##############################
 //#############################################################################
@@ -457,22 +436,3 @@ void
    return;
 }
 
-//
-//###########################################################################
-// Remove
-//###########################################################################
-//
-void
-	PlugIterator::Remove()
-{
-	Check_Object(this);
-	Link *old_link;
-
-	Check_Object(currentLink);
-
-	old_link = currentLink;
-	currentLink = currentLink->nextLink;
-
-	Unregister_Object(old_link);
-	delete old_link;
-}

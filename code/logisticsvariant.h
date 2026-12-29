@@ -37,16 +37,13 @@ public:
 	int				getNameID() const { return chassisNameID; }
 	int				getEncyclopediaID() const { return encyclopediaID; }
 	const EString& getFileName() const { return fileName; }
-	int				getHouseID() const{ return houseID; }
 	float			getMaxWeight() const{ return maxWeight; }
 	const EString&	getMechClass() const  { return mechClass; }
 	long			getArmor() const { return baseArmor; }
 	int				getArmorClass() const;
-	float			getSpeed() const { return speed; }
 	int				getDisplaySpeed() const;
 	void			setScale( float newScale ) { scale = newScale; }
 	float			getScale() const { return scale; }
-	long			getMaxArmor() const { return maxArmor; }
 	int				getSensorID() const;
 	int				getECM() const;
 	bool			jumpJetsAllowed() const { return canHaveJumpJets; }
@@ -122,22 +119,15 @@ protected:
 		
 		int init( CSVFile* fileName, LogisticsChassis*, int blockID );
 
-		int		compareWeight( LogisticsVariant* );
-		
 		inline bool			isAvailable() const { return (availableToUser && !bHidden); }
 		unsigned long	getID() const { return ID; }
 		float			getMaxWeight() const { return chassis->maxWeight; }
 		long			getChassisName() const { return chassis->chassisNameID; }
 		const EString&		getName() const { return variantName; }
 		long			getEncyclopediaID() const { return chassis->encyclopediaID; }
-		long			getHelpID() const { return chassis->helpID; }
-		long			getBaseCost() const { return chassis->baseCost; }
-		long			getComponentCount() const { return componentCount; }
 		int				canAddComponent( LogisticsComponent* pComponent, long& x, long& y ) const;
 		int				getCost() const;
-		int				getWeight() const;
 		const EString&		getMechClass() const;
-		int				getChassisID() const { return chassis->ID; }
 		int				getArmor() const;
 		int				getArmorClass() { return chassis->getArmorClass(); }
 		int				getJumpRange() const;
@@ -146,13 +136,9 @@ protected:
 		int				getDisplaySpeed() const;
 
 		int				getVariantID() const { return ID & 0x00ffffff; }
-		const EString&		getSmallIconFileName() const { return chassis->iconFileNames[0]; }
-		const EString&	getMediumIconFileName() const { return chassis->iconFileNames[1]; }
-		const EString&		getLargeIconFileName() const { return chassis->iconFileNames[2]; }
 		int				getComponentsWithLocation( long& count, long* IDArray, long* xLocationArray, long* yLocationArray );
 		int				removeComponent( long xCoord, long yCoord );
 		int				addComponent( LogisticsComponent*, long& xCoord, long& yCoord );
-		inline			bool canDelete( ) const { return !isDesignerMech(); }
 		inline			bool isDesignerMech() const { return bDesignerMech; }
 		int				getComponents( long& count, long* array );
 		int				getComponents( long& count, LogisticsComponent** array );
@@ -171,8 +157,6 @@ protected:
 		void			setName( const char* name ); // will allocate for you
 
 		void		setAvailable( bool available );
-
-		int			getIconIndex() const { return chassis->iconPictureIndex; }
 
 		int			getComponentAreaWidth() const{ return chassis->componentAreaWidth; } 
 		int			getComponentAreaHeight() const { return chassis->componentAreaHeight; } 

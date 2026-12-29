@@ -56,11 +56,6 @@ float WeaponRange(uint32_t unit, float range, long masterId)
 	return range * Scale(unit, STAT_RANGE, masterId);
 }
 
-float WeaponHeat(uint32_t unit, float heat, long masterId)
-{
-	return heat * Scale(unit, STAT_HEAT, masterId);
-}
-
 float HitChance(uint32_t unit, float chance, long masterId)
 {
 	return chance * Scale(unit, STAT_ACCURACY, masterId);

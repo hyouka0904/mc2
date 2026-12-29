@@ -17,10 +17,6 @@ namespace MidLevelRenderer {
 		public Stuff::RegisteredClass
 	{
 	public:
-		static void
-			InitializeClass();
-		static void
-			TerminateClass();
 
 		MLRLightMap(MLRTexture*);
 		~MLRLightMap();
@@ -46,12 +42,6 @@ namespace MidLevelRenderer {
 					MLRState&
 				);
 
-		static MLRShape*
-			CreateLightMapShape();
-
-		void
-			SetState(MLRState new_state)
-				{ Check_Object(this); state = new_state; }
 		MLRState
 			GetState()
 				{ Check_Object(this); return state; }
@@ -77,10 +67,6 @@ namespace MidLevelRenderer {
 				{ Check_Object(this); Check_Object(stream); *stream << u << v; }
 
 		inline void
-			AddInt(int i)
-				{ Check_Object(this); Check_Object(stream); *stream << i; }
-
-		inline void
 			AddUShort(unsigned short i)
 				{ Check_Object(this); Check_Object(stream); *stream << i; }
 
@@ -93,10 +79,6 @@ namespace MidLevelRenderer {
 					state.SetPriority(priority);
 					state.Save(stream);
 				}
-
-		const Vector2DScalar*
-			GetCurrentUVPointer()
-				{ Check_Object(this); Check_Object(stream); return Cast_Pointer(Vector2DScalar*, stream->GetPointer()); }
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Class Data Support

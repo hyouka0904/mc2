@@ -52,10 +52,6 @@ namespace Stuff {
 			m_text;
 
 		void
-			SetDirty()
-				{Check_Object(this); Check_Object(m_page); m_page->SetDirty();}
-
-		void
 			WriteNotation(MemoryStream *stream);
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

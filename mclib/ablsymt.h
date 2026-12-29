@@ -211,16 +211,12 @@ typedef struct _Type {
 
 //***************************************************************************
 
-void searchLocalSymTable (SymTableNodePtr& IdPtr);
-SymTableNodePtr searchLocalSymTableForFunction (const char* name);
-void searchThisSymTable (SymTableNodePtr& IdPtr, SymTableNodePtr thisTable);
 void searchAllSymTables (SymTableNodePtr& IdPtr);
 void enterLocalSymTable (SymTableNodePtr& IdPtr);
 void enterNameLocalSymTable (SymTableNodePtr& IdPtr, const char* name);
 void searchAndFindAllSymTables (SymTableNodePtr& IdPtr);
 void searchAndEnterLocalSymTable (SymTableNodePtr& IdPtr);
 /*inline*/ void searchAndEnterThisTable (SymTableNodePtr& IdPtr, SymTableNodePtr thisTable);
-inline SymTableNodePtr symTableSuccessor (SymTableNodePtr nodeX);
 
 SymTableNodePtr searchSymTable (const char* name, SymTableNodePtr nodePtr);
 SymTableNodePtr searchSymTableForFunction (const char* name, SymTableNodePtr nodePtr);
@@ -228,8 +224,6 @@ SymTableNodePtr searchSymTableForState (const char* name, SymTableNodePtr nodePt
 SymTableNodePtr searchSymTableForString (const char* name, SymTableNodePtr nodePtr);
 SymTableNodePtr searchSymTableDisplay (const char* name);
 SymTableNodePtr enterSymTable (const char* name, SymTableNodePtr* ptrToNodePtr);
-SymTableNodePtr insertSymTable (SymTableNodePtr* tableRoot, SymTableNodePtr newNode);
-SymTableNodePtr extractSymTable (SymTableNodePtr* tableRoot, SymTableNodePtr nodeKill);
 void enterStandardRoutine (const char* name, long routineKey, bool isOrder, const char* paramList, const char* returnType, void (*callback)(void));
 void enterScope (SymTableNodePtr symTableRoot);
 SymTableNodePtr exitScope (void);
@@ -237,7 +231,6 @@ void initSymTable (void);
 
 TypePtr createType (void);
 TypePtr setType (TypePtr type);
-void clearType (TypePtr& type);
 
 //***************************************************************************
 

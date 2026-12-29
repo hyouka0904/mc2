@@ -2,11 +2,9 @@
 
 extern char AlphaTable[256*256];
 //extern enum { CPU_UNKNOWN, CPU_PENTIUM, CPU_MMX } Processor;
-extern void memfill(void *Dest,int Length);
 extern void memclear(void *Dest,int Length);
 
 void CopySprite( PANE *pane, void *texture, int X, int Y, int Width, int Height, int Flip, int Shrink );
-void AG_shape_fill (PANE *pane, void *shape_table,LONG shape_number, LONG hotX, LONG hotY);
 void AG_shape_draw (PANE *pane, void *shape_table,LONG shape_number, LONG hotX, LONG hotY);
 void AG_shape_translate_fill (PANE *pane, void *shape_table,LONG shape_number, LONG hotX, LONG hotY);
 extern unsigned int lookaside;
@@ -184,10 +182,6 @@ void CopySprite( PANE *pane, void *texture, int X, int Y, int Width, int Height,
 ; drawn.  The shape's hot spot will end up at the specified location.
 ;
 */
-void AG_shape_fill (PANE *pane, void *shape_table,LONG shape_number, LONG hotX, LONG hotY)
-{
-
-}
 
 
 

@@ -295,49 +295,6 @@ bool gosFX::Tube__Specification::IsDataValid(bool fix_data)
 //------------------------------------------------------------------------------
 //
 void
-	gosFX::Tube__Specification::Copy(Tube__Specification *spec)
-{
-	Check_Object(this);
-	Check_Object(spec);
-	Verify(gos_GetCurrentHeap() == Heap);
-
-	Effect__Specification::Copy(spec);
-
-	//
-	//----------------
-	// Copy the curves
-	//----------------
-	//
-	gos_PushCurrentHeap(Heap);
-	m_profilesPerSecond = spec->m_profilesPerSecond;
-	m_pLifeSpan = spec->m_pLifeSpan;
-	m_emitterSizeX = spec->m_emitterSizeX;
-	m_emitterSizeY = spec->m_emitterSizeY;
-	m_emitterSizeZ = spec->m_emitterSizeZ;
-	m_minimumDeviation = spec->m_minimumDeviation;
-	m_maximumDeviation = spec->m_maximumDeviation;
-	m_pDisplacement = spec->m_pDisplacement;
-	m_pScale = spec->m_pScale;
-	m_pRed = spec->m_pRed;
-	m_pGreen = spec->m_pGreen;
-	m_pBlue = spec->m_pBlue;
-	m_pAlpha = spec->m_pAlpha;
-	m_pUOffset = spec->m_pUOffset;
-	m_pVOffset = spec->m_pVOffset;
-	m_pUSize = spec->m_pUSize;
-	m_pVSize = spec->m_pVSize;
-	m_maxProfileCount = spec->m_maxProfileCount;
-	m_profileType = spec->m_profileType;
-	m_vertices = spec->m_vertices;
-	m_uvs = spec->m_uvs;
-	m_insideOut = spec->m_insideOut;
-	m_UBias = spec->m_UBias;
-	gos_PopCurrentHeap();
-}
-
-//------------------------------------------------------------------------------
-//
-void
 	gosFX::Tube__Specification::BuildTemplate()
 {
 	Check_Object(this);

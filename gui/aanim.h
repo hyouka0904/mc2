@@ -25,7 +25,6 @@ public:
 	void	destroy();
 
 	void	begin();
-	void	reverseBegin();
 	void	end();
 
 	void	update();
@@ -42,9 +41,6 @@ public:
 	unsigned long getColor() const;
 	unsigned long getColor( float time ) const;
 
-	void setReferencePoints( float X, float Y );
-
-	float	getDirection(){ return direction; }
 	float	getCurrentTime() { return currentTime; }
 	float	getMaxTime();
 
@@ -108,7 +104,6 @@ public:
 	long getCurrentColor( STATE ) const;
 	long getXDelta( STATE ) const;
 	long getYDelta( STATE ) const;
-	float getCurrnetScale( STATE ) const;
 
 	void update();
 

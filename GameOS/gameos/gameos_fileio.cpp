@@ -80,28 +80,6 @@ gosFileStream::gosFileStream( const char *FileName, gosEnum_FileWriteStatus fwst
     }
 }
 
-DWORD gosFileStream::Seek( int where, gosEnum_FileSeekType seek_type)
-{
-    gosASSERT(m_hFile);
-    int whence = 0;
-    switch(seek_type) {
-        case FROMSTART:
-            whence = SEEK_SET;
-            break;
-        case FROMCURRENT:
-            whence = SEEK_CUR;
-            break;
-        case FROMEND:
-            whence = SEEK_END;
-            break;
-        default:
-            STOP(("Unknown seek_type"));
-            gosASSERT(0);
-    }
-
-    return fseek((FILE*)m_hFile, where, whence);
-}
-
 DWORD gosFileStream::Read( void *buffer, DWORD length )
 {
     gosASSERT(m_hFile);
@@ -149,10 +127,6 @@ DWORD __stdcall gos_FileSize(char const* FileName)
     _close(fd);
     
     return buf.st_size;
-}
-__int64 __stdcall gos_FileTimeStamp(char const* FileName)
-{
-    return 0;
 }
 // HGOSFILE = gosFileStream*
 void __stdcall gos_OpenFile(gosFileStream** out_fstream, char const* path, gosEnum_FileWriteStatus fwstatus)

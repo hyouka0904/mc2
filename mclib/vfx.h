@@ -263,133 +263,27 @@ VFX_RECT;
 // Device-independent VFX API functions (VFXC.C)
 //
 
-extern ULONG VFX_stencil_size(WINDOW *source, ULONG transparent_color);
-
-extern STENCIL *VFX_stencil_construct(WINDOW *source, void *dest, ULONG transparent_color);
-extern void VFX_stencil_destroy(STENCIL *stencil);
-
-extern WINDOW *VFX_window_construct(LONG width, LONG height);
-extern void VFX_window_destroy(WINDOW *window);
-
-extern PANE *VFX_pane_construct(WINDOW *window, LONG x0, LONG y0, LONG x1, LONG y1);
-extern void VFX_pane_destroy(PANE *pane);
-
-extern PANE_LIST *VFX_pane_list_construct(LONG n_entries);
-extern void VFX_pane_list_destroy(PANE_LIST *list);
-
-extern void VFX_pane_list_clear(PANE_LIST *list);
-
-extern LONG VFX_pane_list_add(PANE_LIST *list, PANE *target);
-extern LONG VFX_pane_list_add_area(PANE_LIST *list, WINDOW *window, LONG x0, LONG y0,
-       LONG x1, LONG y1);
-
-extern void VFX_pane_list_delete_entry(PANE_LIST *list, LONG entry_num);
-
-extern void VFX_pane_list_refresh(PANE_LIST *list);
-
 //
 // Device-independent VFX API functions (VFXA.ASM)
 //
 
-extern BYTE * VFX_driver_name(void *VFXScanDLL);
-
-extern LONG  VFX_register_driver(void *DLLbase);
-
-extern LONG  VFX_line_draw (PANE *pane, LONG x0, LONG y0, 
-                                 LONG x1, LONG y1, LONG mode, void* parm);
-
 extern long  VFX_shape_draw (PANE *pane, void *shape_table,
                                   LONG shape_number, LONG hotX, LONG hotY);
-
-extern long VFX_nTile_draw (PANE* pane, void *tile, LONG hotX, LONG hotY, unsigned char *fadeTable = 0);
-
-extern long VFX_newShape_count (void *shape);
 
 extern void  VFX_shape_lookaside (UBYTE *table);
 extern long  VFX_shape_translate_draw (PANE *pane, void *shape_table,
                                        LONG shape_number, 
                                        LONG hotX, LONG hotY);
 
-extern void  VFX_shape_remap_colors(void *shape_table,
-                                         ULONG shape_number);
-
 void  VFX_shape_visible_rectangle(void *shape_table,
                           LONG shape_number, LONG hotX, LONG hotY,
                           LONG mirror, LONG *rectangle);
 
-extern LONG  VFX_shape_scan (PANE *pane, ULONG transparentColor,
-                                  LONG hotX, LONG hotY, void *buffer);
-								  
-extern long VFX_newShape_scan (PANE *shapePane, UBYTE xparentColor, UBYTE Hsx, UBYTE Hsy, unsigned char* *shapeBuffer);
-extern long VFX_deltaShape_scan (PANE *shapePane, UBYTE xparentColor, UBYTE Hsx, UBYTE Hsy, unsigned char* *shapeBuffer);
-
-extern long VFX_tile_scan (PANE *shapePane, UBYTE xparentColor, UBYTE Hsx, UBYTE Hsy, unsigned char* *shapeBuffer);
-								  
 extern int VFX_shape_bounds(void *shape_table, LONG shape_num);
-extern LONG  VFX_shape_origin(void *shape_table, LONG shape_num);
-extern LONG  VFX_shape_resolution(void *shape_table, LONG shape_num);
-extern LONG  VFX_shape_minxy(void *shape_table, LONG shape_num);
-extern void  VFX_shape_palette(void *shape_table, LONG shape_num,
-                                    VFX_RGB *palette);
-extern LONG  VFX_shape_colors(void *shape_table, LONG shape_num,
-                                   VFX_CRGB *colors);
-extern LONG  VFX_shape_set_colors(void *shape_table, LONG shape_number,
-                                       VFX_CRGB *colors);
 extern LONG  VFX_shape_count(void *shape_table);
-extern LONG  VFX_shape_list(void *shape_table, ULONG *index_list);
-extern LONG  VFX_shape_palette_list(void *shape_table, ULONG *index_list);
-
-extern LONG  VFX_pixel_write (PANE *pane, LONG x, LONG y, ULONG color);
-extern LONG  VFX_pixel_read  (PANE *pane, LONG x, LONG y);
-
-extern LONG  VFX_rectangle_hash (PANE *pane, LONG x0, LONG y0,
-                                      LONG x1, LONG y1, ULONG color);
-
-extern LONG  VFX_pane_wipe (PANE *pane, LONG color);
-extern LONG  VFX_pane_copy (PANE *source, LONG sx, LONG sy,
-                                 PANE *target, LONG tx, LONG ty, LONG fill);
 
 extern LONG  VFX_pane_scroll (PANE *pane, LONG dx, LONG dy,
                                    LONG mode, LONG parm);
-
-extern void  VFX_ellipse_draw(PANE *pane, LONG xc, LONG yc, 
-   LONG width, LONG height, LONG color);
-extern void  VFX_ellipse_fill(PANE *pane, LONG xc, LONG yc, 
-   LONG width, LONG height, LONG color);
-
-extern void  VFX_point_transform(VFX_POINT *in, VFX_POINT *out, VFX_POINT *origin,
-   LONG rot, LONG x_scale, LONG y_scale);
-
-extern void  VFX_Cos_Sin(LONG Angle, FIXED16 *Cos, FIXED16 *Sin);
-extern void  VFX_fixed_mul(FIXED16 M1, FIXED16 M2,
-   FIXED16 *result);
-
-extern LONG  VFX_font_height(void *font);
-extern LONG  VFX_character_width(void *font, LONG character);
-extern LONG  VFX_character_draw(PANE *pane, LONG x, LONG y, void *font,
-   LONG character, UBYTE *color_translate);
-extern void  VFX_string_draw(PANE *pane, LONG x, LONG y, void *font,
-   char *string, UBYTE *color_translate);
-
-extern LONG  VFX_ILBM_draw(PANE *pane, UBYTE *ILBM_buffer);
-extern void  VFX_ILBM_palette(UBYTE *ILBM_buffer, VFX_RGB *palette);
-extern LONG  VFX_ILBM_resolution(UBYTE *ILBM_buffer);
-
-extern void  VFX_PCX_draw(PANE *pane, UBYTE *PCX_buffer);
-extern void  VFX_PCX_palette(UBYTE *PCX_buffer, LONG PCX_file_size,
-                                      VFX_RGB *palette);
-extern LONG  VFX_PCX_resolution(UBYTE *PCX_buffer);
-
-extern LONG  VFX_GIF_draw(PANE *pane, UBYTE *GIF_buffer,
-                               void *GIF_scratch);
-extern void  VFX_GIF_palette(UBYTE *GIF_buffer, VFX_RGB *palette);
-extern LONG  VFX_GIF_resolution(UBYTE *GIF_buffer);
-
-extern LONG  VFX_pixel_fade(PANE *source, PANE *destination,
-                                 LONG intervals, LONG rnd);
-
-extern void  VFX_window_fade(WINDOW *buffer, VFX_RGB *palette, LONG intervals);
-extern LONG  VFX_color_scan(PANE *pane, ULONG *colors);
 
 extern void  VFX_shape_transform(PANE *pane,
    void *shape_table, LONG shape_number, LONG hotX, LONG hotY,
@@ -399,24 +293,8 @@ extern void  VFX_shape_transform(PANE *pane,
 // VFX 3D polygon functions
 //
 
-extern void VFX_flat_polygon(PANE *pane, LONG vcnt, SCRNVERTEX *vlist);
-
-extern void VFX_Gouraud_polygon(PANE *pane, LONG vcnt, 
-   SCRNVERTEX *vlist);
-
-extern void VFX_dithered_Gouraud_polygon(PANE *pane, FIXED16
-   dither_amount, LONG vcnt, SCRNVERTEX *vlist);
-
-extern void VFX_map_lookaside(UBYTE *table);
-
 extern void VFX_map_polygon(PANE *pane, LONG vcnt, SCRNVERTEX *vlist,
    WINDOW *texture, ULONG flags);
-
-extern void VFX_translate_polygon(PANE *pane, LONG vcnt, SCRNVERTEX *vlist,
-   void *lookaside);
-
-extern void VFX_illuminate_polygon(PANE *pane, FIXED16 dither_amount, 
-   LONG vcnt, SCRNVERTEX *vlist);
 
 #ifdef __cplusplus
 }

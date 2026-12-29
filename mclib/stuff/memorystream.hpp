@@ -352,8 +352,6 @@ namespace Stuff {
 			GetPointer() const
 				{Check_Object(this); return currentPosition;}
 		
-		size_t GetIndex() const
-				{Check_Object(this); return currentPosition - streamStart;}
 		size_t
 			GetSize() const
 				{Check_Object(this); return streamSize;}
@@ -466,16 +464,6 @@ namespace Stuff {
 				char continuator = '\0'
 			);
 
-		MString
-			ReadString(
-				DWORD size_of_buffer = 512,
-				char continuator = '\0'
-			);
-
-		void
-			WriteLine(char *buffer);
-
-
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Bit operators  
 	//
@@ -500,30 +488,6 @@ namespace Stuff {
 			WriteBit(const bool &bit_value);
 
 		
-		MemoryStream&
-			ReadBits(int *ptr, DWORD number_of_bits)
-				{
-					Verify(number_of_bits <= 32);
-					Check_Object(this); Check_Pointer(ptr);
-					*ptr = 0; return ReadUnsafeBits(ptr, number_of_bits);
-				}
-
-		MemoryStream&
-			ReadBits(BYTE *ptr, DWORD number_of_bits)
-				{
-					Verify(number_of_bits <= 8);
-					Check_Object(this); Check_Pointer(ptr);
-					*ptr = 0; return ReadUnsafeBits(ptr, number_of_bits);
-				}
-
-
-		MemoryStream&
-			ReadBits(WORD *ptr, DWORD number_of_bits)
-				{
-					Verify(number_of_bits <= 16);
-					Check_Object(this); Check_Pointer(ptr);
-					*ptr = 0; return ReadUnsafeBits(ptr, number_of_bits);
-				}
 
 		MemoryStream&
 			ReadBits(DWORD *ptr, DWORD number_of_bits)
@@ -532,24 +496,6 @@ namespace Stuff {
 					Check_Object(this); Check_Pointer(ptr);
 					*ptr = 0; return ReadUnsafeBits(ptr, number_of_bits);
 				}
-
-		MemoryStream&
-			ReadBits(float *ptr, DWORD number_of_bits)
-				{
-					Verify(number_of_bits == 32);
-					Check_Object(this); Check_Pointer(ptr);
-					*ptr = 0.0; return ReadUnsafeBits(ptr, number_of_bits);
-				}
-
-
-		MemoryStream&
-			ReadBits(double *ptr, DWORD number_of_bits)
-				{
-					Verify(number_of_bits == 64);
-					Check_Object(this); Check_Pointer(ptr);
-					*ptr = 0.0; return ReadUnsafeBits(ptr, number_of_bits);
-				}
-
 
 		MemoryStream&
 			WriteBits(const void *ptr, DWORD number_of_bits);
@@ -664,20 +610,6 @@ namespace Stuff {
 	// Accessors
 	//
 	public:
-		DWORD
-			GetBufferSize()
-				{
-					Check_Object(this);
-					return bufferSize;
-				}
-
-		void
-			SetSize(DWORD stream_length)
-				{
-					Check_Object(this);
-					Verify(stream_length <= bufferSize);
-					streamSize = stream_length;
-				}
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Stream methods

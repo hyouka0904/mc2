@@ -168,9 +168,6 @@ struct GeneratedMap {
 // try passed.
 bool Generate(const MapSpec& spec, GeneratedMap& out, std::string* error = nullptr);
 
-// World position of a cell's centre (exact to 1/3 world unit, as text).
-float CellX(const Point& p);
-float CellY(const Point& p);
 // Height at a cell's centre in world units.
 float CellHeight(const GeneratedMap& map, const Point& p);
 

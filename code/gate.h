@@ -212,8 +212,6 @@ class Gate : public TerrainObject
 
 		TeamPtr getTeam (void); 
 
-		void lightOnFire (float timeToBurn);
-			
 		virtual float getDestructLevel (void)
 		{
 			return ((GateTypePtr)getObjectType())->getDamageLvl() - damage;
@@ -224,8 +222,6 @@ class Gate : public TerrainObject
 			//Do nothing for now.  Later, Buildings may do something.
 			return NO_ERR;
 		}
-
-		bool isVisible (CameraPtr camera);
 
 		void blowAnyOffendingObject (void);
 
@@ -242,22 +238,11 @@ class Gate : public TerrainObject
 		
 		void openGate (void);
 		
-		void setLockedOpen()
-		{
-			lockedOpen = TRUE;
-			lockedClose = FALSE;
-		}
 		
 		void setLockedClose()
 		{
 			lockedOpen = FALSE;
 			lockedClose = TRUE;
-		}
-
-		void releaseLocks()
-		{
-			lockedOpen = FALSE;
-			lockedClose = FALSE;
 		}
 
 		float getLittleExtent (void);

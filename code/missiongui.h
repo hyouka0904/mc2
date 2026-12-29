@@ -57,8 +57,6 @@ enum COMMAND_KEY_INDEX
 //--------------------------------------------------------------------------------------
 // Externs
 extern UserHeapPtr guiHeap;
-void *gMalloc (long size);
-void gFree (void *me);
 
 #define MAX_COMMAND 109
 //--------------------------------------------------------------------------------------
@@ -254,10 +252,6 @@ public:
 		bool	canRepair( GameObject* pMover );
 		bool	canRepairBay ( GameObject* bay );
 
-		void setMechRecovered (long teamID, bool set) {
-			mechRecovered[teamID] = set;
-		}
-
 		void updateOldStyle(bool shiftDn, bool altDn, bool ctrlDn, bool bGui, 
 			bool lineOfSight, bool passable, long moverCount, long nonMoverCount );
 		void updateAOEStyle(bool shiftDn, bool altDn, bool ctrlDn, bool bGui, 
@@ -270,13 +264,7 @@ public:
 		int getHotKey( int whichCommand, gosEnum_KeyIndex& newKey, bool& bShift, bool& bControl, bool& bAlt );
 		bool hotKeyIsPressed( int whichCommand );
 
-		int setWayPointKey( gosEnum_KeyIndex key );
-
-		void setAOEStyle();
-		void setMCStyle();
-
 		bool isAOEStyle();
-		bool isMCStyle();
 
 		bool	isPaused();
 		bool	isPausedWithoutMenu();
@@ -321,7 +309,6 @@ public:
 		int attackShort();
 		int attackMedium();
 		int attackLong();
-		int alphaStrike();
 		int defaultAttack();
 		int jump();
 		int stopJump();
@@ -385,7 +372,6 @@ public:
 		int infoButtonReleased();
 		int energyWeapons();
 		int sendAirstrike();
-		int sendLargeAirstrike();
 		int gotoNextNavMarker();
 		int sendSensorStrike();
 		
@@ -393,8 +379,6 @@ public:
 		int	handleTeamChatKey();
 
 
-		bool makePatrolPath();
-		
 		int bigAirStrike();
 		int smlAirStrike();
 		int snsAirStrike();
@@ -446,9 +430,6 @@ public:
 		int damageObject4 ();
 		int damageObject5 ();
 		int damageObject6 ();
-		int damageObject7 ();
-		int damageObject8 ();
-		int damageObject9 ();
 		int damageObject0 ();
 		int rotateObjectLeft ();
 		int rotateObjectRight ();
@@ -480,7 +461,6 @@ public:
 
 		bool	canSalvage( GameObject* pMover );
 		bool	selectionIsHelicopters( );
-		void	drawHotKey( const char* string, const char* descStr, long x, long y );
 		void	drawHotKeys();
 
 

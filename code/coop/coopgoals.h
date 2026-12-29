@@ -44,10 +44,4 @@ void GoalsReset();
 void UpdateGoals();							// every frame
 bool GoalsFailed();							// host: the mission is lost
 
-// for the bot observation and tests
-int GoalsSalvaged();
-int GoalsConvoyAlive();
-int GoalsWave();			// waves sent so far, -1 without waves
-int GoalsProtected();		// protected targets standing, -1 without
-
 } // namespace coop

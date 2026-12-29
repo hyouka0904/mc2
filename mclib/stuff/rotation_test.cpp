@@ -57,12 +57,4 @@ bool
 #include"random.hpp"
 
 class fstream;
-bool
-	UnitQuaternion::TestClass()
-{
-
-	SPEW((GROUP_STUFF_TEST, "Starting UnitQuaternion Test..."));
-
-	return false;
-}
 

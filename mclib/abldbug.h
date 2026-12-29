@@ -84,17 +84,6 @@ class WatchManager {
 
 		long remove (SymTableNodePtr idPtr);
 
-		long removeAll (void);
-		
-		long setStore (SymTableNodePtr idPtr, bool state, bool breakToDebug = false);
-		
-		long setFetch (SymTableNodePtr idPtr, bool state, bool breakToDebug = false);
-
-		bool getStore (SymTableNodePtr idPtr);
-
-		bool getFetch (SymTableNodePtr idPtr);
-
-		void print (void);
 };
 
 //---------------------------------------------------------------------------
@@ -135,11 +124,8 @@ class BreakPointManager {
 
 		long remove (long lineNumber);
 
-		long removeAll (void);
-
 		bool isBreakPoint (long lineNumber);
 
-		void print (void);
 };
 
 //---------------------------------------------------------------------------
@@ -205,39 +191,17 @@ class Debugger {
 			destroy();
 		}
 
-		void enable (void) {
-			enabled = true;
-		}
-
 		void disable (void) {
 			enabled = false;
-		}
-
-		bool isEnabled (void) {
-			return(enabled);
 		}
 
 		long print (const char* s);
 
 		void setModule (ABLModulePtr _module);
 
-		long setWatch (long states);
-
-		long addBreakPoint (void);
-
-		long removeBreakPoint (void);
-
 		void sprintStatement (char* dest);
 
-		void sprintLineNumber (char* dest);
-
 		void sprintDataValue (char* dest, StackItemPtr data, TypePtr dataType);
-
-		long sprintSimpleValue (char* dest, SymTableNodePtr symbol);
-
-		long sprintArrayValue (char* dest, SymTableNodePtr symbol, char* subscriptString);
-
-		long sprintValue (char* dest, char* exprString);
 
 		long traceStatementExecution (void);
 
@@ -249,19 +213,8 @@ class Debugger {
 
 		long traceDataFetch (SymTableNodePtr id, TypePtr idType, StackItemPtr data);
 
-		void showValue (void);
-
-		void assignVariable (void);
-
-		void displayModuleInstanceRegistry (void);
-
-		void processCommand (long commandId, char* strParam1, int numParam1, ABLModulePtr moduleParam1);
-
 		void debugMode (void);
 
-		ABLModulePtr getDebugModule (void) {
-			return(debugModule);
-		}
 };
 
 //***************************************************************************

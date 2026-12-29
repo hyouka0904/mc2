@@ -158,14 +158,4 @@ namespace MidLevelRenderer {
 		GOSVertex2UV *gos_vertices2uv;
 	};
 
-	MLR_I_DT_TMesh*
-		CreateIndexedTriCube_NoColor_NoLit_2Tex(Stuff::Scalar, MLRState*, MLRState*);
-
-	MLRShape*
-		CreateIndexedTriIcosahedron_NoColor_NoLit_2Tex(
-			IcoInfo&,
-			MLRState*,
-			MLRState*
-		);
-
 }

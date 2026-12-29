@@ -61,52 +61,6 @@ MLRTexturePool::MLRTexturePool(MemoryStream *stream):
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-void MLRTexturePool::Stop (void)
-{
-	Verify(gos_GetCurrentHeap() == Heap);
-
-	int i;
-
-	for(i=0;i<MLRState::TextureMask;i++)
-	{
-		if(textureArray[i] != NULL)
-		{
-			Unregister_Object(textureArray[i]);
-
-			delete textureArray[i];
-
-			textureArray[i] = NULL;
-		}
-	}
-
-	Unregister_Pointer(freeHandle);
-	delete [] freeHandle;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void MLRTexturePool::Restart (void)
-{
-	Verify(gos_GetCurrentHeap() == Heap);
-
-	freeHandle = new int [handleMax];
-	Register_Pointer(freeHandle);
-	lastHandle = 0;
-	firstFreeHandle = 0;
-	lastFreeHandle = 0;
-
-	storedTextures = 0;
-
-	for(int i=0;i<MLRState::TextureMask+1;i++)
-	{
-		textureArray[i] = NULL;
-	}
-
-	unLoadedImages = false;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 MLRTexturePool::MLRTexturePool(GOSImagePool *image_pool, int insDep):
 	RegisteredClass(DefaultData)
 {
@@ -159,20 +113,6 @@ MLRTexturePool::~MLRTexturePool()
 
 	Unregister_Pointer(freeHandle);
 	delete [] freeHandle;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-MLRTexturePool*
-	MLRTexturePool::Make(MemoryStream *stream)
-{
-	Check_Object(stream);
-
-	gos_PushCurrentHeap(Heap);
-	MLRTexturePool *pool = new MLRTexturePool(stream);
-	gos_PopCurrentHeap();
-
-	return pool;
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -289,107 +229,6 @@ MLRTexture*
 	unLoadedImages = true;
 
 	return textureArray[newHandle];
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-MLRTexture*
-	MLRTexturePool::Add(GOSImage *image)
-{
-	MString textureName;
-
-	textureName = image->GetName();
-
-	int i, j, textureNameHashValue = textureName.GetHashValue();
-
-	for(i=0;i<lastHandle;i++)
-	{
-		int first = i<<instanceDepth;
-
-		for(j=first;j<first+instanceMax;j++)
-		{
-			if(	textureArray[j] && 
-				textureArray[j]->textureNameHashValue == textureNameHashValue )
-			{
-				Verify(image == textureArray[j]->GetImage());
-				return textureArray[j];
-			}
-		}
-	}
-
-	int newHandle;
-
-	gos_PushCurrentHeap(Heap);
-	if(firstFreeHandle < lastFreeHandle)
-	{
-		newHandle = (freeHandle[firstFreeHandle&(handleMax-1)])<<instanceDepth;
-
-		textureArray[newHandle] = 
-			new MLRTexture(
-				this, 
-				image,
-				newHandle+1
-			);
-
-		storedTextures++;
-
-		firstFreeHandle++;
-	}
-	else
-	{
-		Verify( ((lastHandle<<instanceDepth)+1) < MLRState::TextureMask );
-
-		newHandle = lastHandle<<instanceDepth;
-
-		textureArray[newHandle] = 
-			new MLRTexture(
-				this, 
-				image,
-				newHandle+1
-			);
-	
-		storedTextures++;
-
-		lastHandle++;
-	}
-
-	Register_Object(textureArray[newHandle]);
-	gos_PopCurrentHeap();
-
-	return textureArray[newHandle];
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	MLRTexturePool::Remove(MLRTexture *tex)
-{
-	textureArray[tex->textureHandle-1] = NULL;
-	storedTextures--;
-
-	int i, first = (tex->textureHandle-1) & ~(instanceMax-1);
-
-	for(i=first;i<first+instanceMax;i++)
-	{
-		if(textureArray[i] != NULL)
-		{
-			break;
-		}
-	}
-
-	if(i >= first+instanceMax)
-	{
-		imagePool->RemoveImage(tex->image);
-
-		tex->image = NULL;
-
-		freeHandle[lastFreeHandle&(handleMax-1)] = (tex->textureHandle-1) >> instanceDepth;
-
-		lastFreeHandle++;
-	}
-
-	tex->textureHandle = 0;
-	unLoadedImages = true;
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

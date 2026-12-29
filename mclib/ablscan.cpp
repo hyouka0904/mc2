@@ -416,13 +416,6 @@ int32_t ABLFile::readInt (void) {
 
 //-----------------------------------------------------------------------------
 
-long ABLFile::readLong (void) {
-
-	if (file)
-		return(readLongCB(file));
-	return(-1);
-}
-
 //-----------------------------------------------------------------------------
 
 long ABLFile::readString (unsigned char* buffer) {
@@ -470,13 +463,6 @@ long ABLFile::writeInt (int32_t val) {
 
 //-----------------------------------------------------------------------------
 
-long ABLFile::writeLong (long val) {
-
-	if (file)
-		return(writeLongCB(file, val));
-	return(0);
-}
-
 //-----------------------------------------------------------------------------
 
 long ABLFile::writeString (const char* buffer) {
@@ -520,47 +506,7 @@ long isReservedWord (void)
 
 void getChar();
 
-void initScanner (char* fileName) {
-
-	//----------------------------------
-	// Initialize the character table...
-	for (long curCh = 0; curCh < 256; curCh++)
-		charTable[curCh] = CHR_SPECIAL;
-	for (long curCh = '0'; curCh <= '9'; curCh++)
-		charTable[curCh] = CHR_DIGIT;
-	for (long curCh = 'A'; curCh <= 'Z'; curCh++)
-		charTable[curCh] = CHR_LETTER;
-	for (long curCh = 'a'; curCh <= 'z'; curCh++)
-		charTable[curCh] = CHR_LETTER;
-	charTable['\"'] = CHR_DQUOTE;
-	charTable[CHAR_EOF] = CHR_EOF;
-
-	//---------------------------------------
-	// Now, let's open the ABL source file...
-	if (fileName) 
-	{
-		sourceFile = new ABLFile;
-		if (sourceFile->open(fileName) != ABL_NO_ERR) 
-		{
-			syntaxError(ABL_ERR_SYNTAX_SOURCE_FILE_OPEN);
-			curToken = TKN_ERROR;
-		}
-
-		sourceBuffer[0] = '\0';
-		bufferp = sourceBuffer;
-		getChar();
-	}
-}
-
 //***************************************************************************
-
-void quitScanner (void) {
-
-	sourceFile->close();
-
-	delete sourceFile;
-	sourceFile = NULL;
-}
 
 //***************************************************************************
 // CHARACTER routines
@@ -1345,19 +1291,6 @@ void printLine (char* line) {
 }
 
 //***************************************************************************
-
-void initPageHeader (char* fileName) {
-
-	//--------------------------
-	// Save the source file name
-	strncpy(sourceName, fileName, MAXLEN_FILENAME - 1);
-
-	//-------------------------------
-	// Save the current time and date
-	time_t timer;
-	time(&timer);
-	strcpy(date, asctime(localtime(&timer)));
-}
 
 //***************************************************************************
 

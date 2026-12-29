@@ -37,9 +37,6 @@ namespace gosFX
 		SpinningCloud__Specification(Stuff::RegisteredClass::ClassID class_id);
 
 		void
-			Copy(SpinningCloud__Specification *spec);
-
-		void
 			Save(Stuff::MemoryStream *stream);
 
 		void 

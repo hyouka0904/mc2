@@ -161,11 +161,8 @@ class File
 
 			virtual long open (File *_parent, unsigned long fileSize, long numChildren = 50);
 			
-			void deleteFile (void);
 
 			long seek (long pos, long from = SEEK_SET);
-			void seekEnd (void);
-			void skip (long bytesToSkip);
 
 			long read (unsigned long pos, MemoryPtr buffer, long length);
 			long read (MemoryPtr buffer, long length);
@@ -176,8 +173,6 @@ class File
 			long readRAW (DWORD* &buffer, UserHeapPtr heap);
 
 			unsigned char readByte (void);
-			short readWord (void);
-			short readShort (void);
 			long readLong (void);
 			float readFloat( void );
 			int readInt( void );
@@ -190,8 +185,6 @@ class File
 			long write (MemoryPtr buffer, size_t bytes);
 
 			long writeByte (unsigned char value);
-			long writeWord (short value);
-			long writeShort (short value);
 			long writeInt(int value);
 			long writeLong (long value);
 			long writeFloat (float value);
@@ -212,19 +205,11 @@ class File
 			unsigned long fileSize (void);
 			unsigned long getNumLines (void);
 
-			unsigned long getLastError (void) {
-				return(lastError);
-			}
-
 			unsigned long getLogicalPosition (void)
 			{
 				return logicalPosition;
 			}
 			
-			FilePtr getParent (void)
-			{
-				return parent;
-			}
 
 			FileMode getFileMode (void)
 			{

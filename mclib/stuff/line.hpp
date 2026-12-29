@@ -39,16 +39,6 @@ namespace Stuff {
 				{}
 
 		//
-		// Assignment operators
-		//
-		Line3D&
-			SetDirection(const Vector3D &vector);
-
-		void
-			FindEnd(Point3D *result)
-				{Check_Object(this); Check_Pointer(result); Ray3D::Project(length, result);}
-			
-		//
 		// Intersection functions
 		//
 		Scalar
@@ -57,18 +47,6 @@ namespace Stuff {
 				Scalar *product
 			) const
 				{Check_Object(this); return Ray3D::GetDistanceTo(plane, product);}
-		Scalar
-			GetDistanceTo(
-				const Sphere &sphere,
-				Scalar *penetration
-			) const;
-		Scalar
-			GetDistanceTo(const OBB& box);
-		Scalar
-			GetDistanceTo(
-				const OBB& box,
-				int *axis
-			);
 	};
 
 }

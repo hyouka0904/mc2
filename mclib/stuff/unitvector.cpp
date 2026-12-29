@@ -36,32 +36,6 @@ bool
 	UnitVector3D v(V1.x-V2.x,V1.y-V2.y,V1.z-V2.z);
 	return Small_Enough(v, e);
 }
-//
-//#############################################################################
-//#############################################################################
-//
-UnitVector3D&
-	UnitVector3D::Lerp(
-		const UnitVector3D& v1,
-		const UnitVector3D& v2,
-		Scalar t
-	)
-{
-	Check_Pointer(this);
-	Check_Object(&v1);
-	Check_Object(&v2);
-
-	//
-	//-------------------------------------------------------
-	// Lerp the normals as a regular vector (yeah, I know)...
-	//-------------------------------------------------------
-	//
-	Vector3D result;
-	result.Lerp(v1, v2, t);
-	Normalize(result);
-	Check_Object(this);
-	return *this;
-}
 
 //
 //#############################################################################

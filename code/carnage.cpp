@@ -500,12 +500,6 @@ void Carnage::init (CarnageEnumType _carnageType)
 }
 
 //---------------------------------------------------------------------------
-GameObjectPtr Carnage::getOwner (void) 
-{
-	return(ObjectManager->getByWatchID(ownerWID));
-}
-
-//---------------------------------------------------------------------------
 void Carnage::handleStaticCollision (void) 
 {
 	if (getTangible()) 
@@ -630,16 +624,6 @@ void Carnage::finishNow (void)
 	}
 }	
 		
-//---------------------------------------------------------------------------
-void Carnage::addTimeLeft (float timeLeft) 
-{
-	if (carnageType == CARNAGE_FIRE) 
-	{
-	}
-	else if (carnageType == CARNAGE_EXPLOSION) 
-	{
-	}
-}
 
 //---------------------------------------------------------------------------
 long Carnage::update (void) 

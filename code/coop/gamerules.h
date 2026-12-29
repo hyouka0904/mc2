@@ -23,7 +23,6 @@ long ShotAmmo(uint32_t unit, long amount, long masterId = -1);
 
 // A weapon's range, heat, the chance to hit, with the unit's modifiers.
 float WeaponRange(uint32_t unit, float range, long masterId = -1);
-float WeaponHeat(uint32_t unit, float heat, long masterId = -1);
 float HitChance(uint32_t unit, float chance, long masterId = -1);
 
 // Damage a shot does, with the attacker's modifier (host only).

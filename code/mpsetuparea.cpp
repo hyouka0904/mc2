@@ -363,11 +363,6 @@ int	MPSetupXScreen::handleMessage( unsigned long message, unsigned long who)
 
 }
 
-bool MPSetupXScreen::isDone()
-{
-	return bDone;
-}
-
 void MPSetupXScreen::update()
 {
 	LogisticsScreen::update();
@@ -402,12 +397,6 @@ void MPSetupXScreen::update()
 		}
 	}
 }
-
-void MPSetupXScreen::updateMPSetup()
-{
-}
-
-
 
 aColorPicker::aColorPicker()
 {

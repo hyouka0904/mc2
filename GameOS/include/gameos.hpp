@@ -409,33 +409,6 @@ void __stdcall GetGameOSEnvironment( const char* CommandLine );
 // Called by the Game to cause GameOS to quit and exit (at the end of the current frame - not immediatly)
 //
 void __stdcall gos_TerminateApplication();
-//
-// In the Environment.TerminateGameEngine routine this function will tell you if you can prompt the user or if you must just terminate (for exmaple on log file playback)
-//
-bool __stdcall gos_UserExit();
-//
-// While the application is inside the Environment.TerminateGameEngine routine it may execute this to make GameOS continue.
-//
-void __stdcall gos_AbortTermination();
-
-
-//
-// This API can be used to create 'modal' dialogs. It will run the GameOS main lopp (reading input devices, rendering etc...) WITHOUT running the gamelogic.
-// This allows you to call this function in a loop from within your GameLogic to wait for a key, do a modal dialog etc.. Then continue with your game logic.
-// This API returns true if the user closed the window or called gos_TerminateApplication. The application will exit when it finishs it's GameLogic loop
-// It is passed the function to call in place of the original gamelogic. If this is passed 0, no game logic is called. If the original gamelogic loop should be used, pass Environment.DoGameLogic
-// Returns true if the game was terminated
-//
-bool __stdcall gos_RunMainLoop( void(__stdcall *DoGameLogic)()=0 );
-
-
-
-
-
-
-
-
-
 
 
 //////////////////////////////////////////////////////////////////////////////////
@@ -491,16 +464,6 @@ typedef struct _gosVideo_Info
 	DWORD					dwHeight;		// read-only height of vidoe
 } gosVideo_ResourceInfo;
 
-//////////////////////////////////////////////////////////////////////////////////
-// Send a command to an existing video resource or create a new video resource.
-// Consult the structures/enums listed above for more information.
-//
-void __stdcall gosVideo_CreateResource( HGOSVIDEO* Handle, char* filename );
-void __stdcall gosVideo_CreateResourceAsTexture( HGOSVIDEO* Handle, DWORD* hTex, char* filename );
-void __stdcall gosVideo_DestroyResource( HGOSVIDEO* Handle );
-void __stdcall gosVideo_GetResourceInfo( HGOSVIDEO Handle, gosVideo_ResourceInfo* gvi );
-
-void __stdcall gosVideo_SetPlayMode( HGOSVIDEO Handle, enum gosVideo_PlayMode gvpm );
 void __stdcall gosVideo_Command( HGOSVIDEO Handle, enum gosVideo_Command vc, float x, float y = 0.0f );
 
 
@@ -705,11 +668,6 @@ void __stdcall gosAudio_SetChannelSlider( int Channel, enum gosAudio_Properties,
 void __stdcall gosAudio_GetChannelSlider( int Channel, enum gosAudio_Properties, float* value1, float* value2 = 0, float* value3 = 0 );
 
 //////////////////////////////////////////////////////////////////////////////////
-// Set the speaker configuration. See enum above.
-//
-void __stdcall gosAudio_SetSpeakerConfig( DWORD config );
-
-//////////////////////////////////////////////////////////////////////////////////
 // Play, Loop, Stop, Pause, or Continue a particular channel
 //
 void __stdcall gosAudio_SetChannelPlayMode( int Channel, enum gosAudio_PlayMode ga_pm );
@@ -732,39 +690,6 @@ void __stdcall gosAudio_QueuePCM( HGOSPCMSTREAM Stream, const float* Samples, in
 void __stdcall gosAudio_ClearPCM( HGOSPCMSTREAM Stream );
 void __stdcall gosAudio_PausePCMStream( HGOSPCMSTREAM Stream, bool Paused );
 void __stdcall gosAudio_SetPCMStreamVolume( HGOSPCMSTREAM Stream, float Volume );
-
-//////////////////////////////////////////////////////////////////////////////////
-// Get the filename, type, frequency and number of channels for a sound resource
-//
-void __stdcall gosAudio_GetResourceInfo( HGOSAUDIO hSound, gosAudio_ResourceInfo* sri );
-void __stdcall gosAudio_GetChannelInfo( int Channel, gosAudio_ChannelInfo* sri );
-
-//////////////////////////////////////////////////////////////////////////////////
-// Reset the sound system if you wanna change the original sound device,
-// or the KHz of the mixer....
-//
-void __stdcall gosAudio_Reset();
-
-//////////////////////////////////////////////////////////////////////////////////
-// Get a list of available sound devices. Returns <available> possibilities as strings in <name>
-//
-void __stdcall gosAudio_DeviceOptions( char names[8][128], int* available );
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
@@ -856,20 +781,6 @@ const char* __stdcall gos_GetEnglishResourceString(HSTRRES Handle, DWORD Id );
 bool gos_ShouldMarkString(const char* str);
 
 //
-// Returns a void* to block of memory stored in the resource .dll. Resources
-// that are stored in this fashion must be a "custom" resource and their resource type
-// string must match that of the 2nd parameter.
-//
-// If the resource cannot be found, a NULL is returned.
-//
-// If the resource is found, size is set to the size of resource in
-// bytes and the resource data is copied into a freshly allocated memory block from the
-// currently designated heap. It is the responsibility of the client application to
-// release this memory when it is no longer needed.
-//
-void* __stdcall gos_GetResourceData( DWORD Handle, const char* type, DWORD id, size_t * size );
-
-//
 // If the user's OS supports IME, this function will Enable/Disable the user's ability to interface with the IME for
 // in the GameOS application. If <enabledDisabled> is false, the user will be unable to bring up the input
 // method editor's interface via ALT-~.
@@ -928,24 +839,12 @@ const char* __stdcall gos_GetTextInput();
 void _stdcall gos_GetIMEAppearance( gosIME_Appearance* pia );
 
 //
-// Tell the IME whether or not the IME should process keystrokes in Overwrite mode
-// (bInsert = false) or in Insert mode (bInsert = true)
-//
-void _stdcall gos_SetIMEInsertMode(bool bInsert);
-
-//
 // Returns a localized string describing a date as either short form "02/03/2000" or Verbose form "Wednesday, May 3rd, 1999"
 //
 // If the Year, Month and Day are -1 the current time is used
 //
 // The caller frees the string with delete[].
 char* __stdcall gos_GetFormattedDate( bool Verbose, WORD Year=-1, WORD Month=-1, WORD Day=-1 );
-
-
-//
-// Returns the year month and day
-//
-void  __stdcall gos_GetUnformattedDate(  WORD *Year, WORD *Month, WORD *Day);
 
 
 //
@@ -1029,10 +928,6 @@ void __stdcall gos_TextSetAttributes( HGOSFONT3D FontHandle, DWORD Foreground, f
 //
 void __stdcall gos_TextSetPosition( int XPosition, int YPosition );
 //
-// Returns the current print position
-//
-void __stdcall gos_TextGetPrintPosition( int* XPosition, int* YPosition );
-//
 // Set the region that the cursor will be clipped to (in screen pixels)
 // The text will be clipped or wrap when the right edge is reached
 //
@@ -1071,10 +966,6 @@ DWORD __stdcall gos_TextWrappedHeight(const char* text, int regionWidth);
 //		//					/ character (/ not followed by a special code will be displayed as - // is only required to display strings like "//color"
 //
 void __stdcall gos_TextDraw( const char *Message, ... );
-//
-// Same as above, but an arglist can be passed
-//
-void __stdcall gos_TextDrawV( const char *Message, char* arglist );
 
 
 
@@ -1113,31 +1004,6 @@ void* __stdcall gos_OpenMemoryMappedFile( const char* FileName, BYTE** MemoryIma
 // Closes a memory mapped file
 //
 void __stdcall gos_CloseMemoryMappedFile( void* Handle );
-
-
-//
-// Opens and reads in the whole file in a background thread. The MemoryImage pointer will be NULL until the file is read in completly.
-//    When you are finished with the file, the Close function below must be called.
-//
-DWORD __stdcall gos_ReadFileInBackground( const char* FileName, BYTE** MemoryImage, DWORD* Size, DWORD Offset=0, DWORD MaxSize=0xffffffff );
-
-//
-// Closes and releases the memory used by a file read in the background.
-//
-void __stdcall gos_CloseBackgroundFile( DWORD Handle );
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 //////////////////////////////////////////////////////////////////////////////////
@@ -1582,59 +1448,6 @@ void __stdcall gosJoystick_SetPolling( DWORD index, bool yesNo, float howOften=0
 //
 float __stdcall gosJoystick_GetAxis( DWORD index, GOSJoystickAxis axis );
 
-//
-// Return a value (FALSE unpressed, TRUE pressed) for the button <button> on joystick <index>.
-//
-bool __stdcall gosJoystick_ButtonStatus( DWORD index, DWORD button );
-
-//
-// Play the precreated effect <ff>, iterating it <time> times.
-//
-void __stdcall gosJoystick_PlayEffect( HGOSFORCEEFFECT ff, DWORD times = 1 );
-
-//
-// Stop playing <ff>
-//
-void __stdcall gosJoystick_StopEffect( HGOSFORCEEFFECT ff );
-
-//
-// Create a force feedback effect <ff> on joystick <joy>, given the parameters specified in <fe>
-//
-void __stdcall gosJoystick_CreateEffect( HGOSFORCEEFFECT* ff, DWORD joystick, gosJoystick_ForceEffect* fe );
-
-//
-// Load a feedback effect from an FFE file onto joystick <joy>
-//
-void __stdcall gosJoystick_LoadEffect(HGOSFORCEEFFECT * ff, DWORD joystick, const char * file);
-
-//
-// Update the force feedback effect <ff>, given the parameters specified in <fe>
-//
-void __stdcall gosJoystick_UpdateEffect( HGOSFORCEEFFECT ff, gosJoystick_ForceEffect* fe );
-
-//
-// Deallocate and stop resources dedicated to representing effect <fe>
-//
-void __stdcall gosJoystick_DestroyEffect( HGOSFORCEEFFECT* fe );
-
-//
-// Determine whether a feedback effect is still playing
-//
-bool __stdcall gosJoystick_IsEffectPlaying(HGOSFORCEEFFECT fe);
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
 // ****************************	MOUSE FUNCTIONS	******************************* //
@@ -1739,14 +1552,6 @@ void __stdcall gos_LoadDataFromRegistry( const char* keyName, void* pData, DWORD
 //
 void __stdcall gos_SaveDataToRegistry( const char* keyName,  void* pData,  DWORD szData );
 
-//
-// Saves a string starting at pData, length szData into the registry key specified.
-//
-// This is the same as the gos_SaveDataToRegistry API, except it's saved as a readable string
-//
-void __stdcall gos_SaveStringToRegistry( const char* keyName,  char* pData,  DWORD szData );
-
-
 // sebi:
 bool __stdcall gos_GetUserDataDirectory(char* user_dir, const int len);
 // Opens a web page in the user's browser. Returns false if it could not.
@@ -1789,21 +1594,6 @@ bool __stdcall gos_OpenURL(const char* url);
 //  user interface and call gos_NetCheckLobby() as soon as possible.
 //
 bool __stdcall gos_NetCheckLobby();
-
-//
-// Enters GameOS 'modal scripts' that prompt for join/create network game.
-//  Will only return if the user joins or creates a game and packets can be
-//  sent, or will return false if the user cancels.
-//
-// GameOptionsScript is legacy and should be set to 0
-// When Secure is true, encrypted packets are allowed and certain DPLAY messages will be encrypted and signed.
-//
-bool __stdcall gos_NetStartGame( char* GameOptionsScript, bool Secure=0 );
-
-//
-// Leaves the current network game.
-//
-void __stdcall gos_NetEndGame();
 
 //
 // Returns networking information
@@ -1911,21 +1701,6 @@ typedef struct _NetPacket
 
 
 //
-// Get the next network message, returns 0 when no more messages
-//
-NetPacket* __stdcall gos_NetGetMessage();
-
-//
-// Send a network message
-//
-bool __stdcall gos_NetSendMessage( NetPacket* Message );
-
-
-
-
-
-
-//
 // If this computer is the server these commands can be used
 //
 typedef enum
@@ -1936,10 +1711,6 @@ typedef enum
 	gos_Commend_UpdateMaxPlayers,	// Updates the number of maximum players allowed in a game from Environment.NetworkMaxPlayers
 
 } gos_NetCommands;
-//
-//
-//
-void __stdcall gos_NetServerCommands( gos_NetCommands Command, DWORD Data1 );
 
 
 
@@ -2291,16 +2062,6 @@ void __stdcall gos_DrawLines( gos_VERTEX* Vertices, int NumVertices );
 void __stdcall gos_DrawTriangles( gos_VERTEX* Vertices, int NumVertices );
 
 //
-// Draws a strip, pass a pointer to an array of gos_VERTEX's - every vertex after the 2nd is a new triangle
-//
-void __stdcall gos_DrawStrips( gos_VERTEX* Vertices, int NumVertices );
-
-//
-// Draws a fan, pass a pointer to an array of gos_VERTEX's - every vertex after the 2nd is a new triangle
-//
-void __stdcall gos_DrawFans( gos_VERTEX* Vertices, int NumVertices );
-
-//
 // Draw quads, pass a pointer to an array of gos_VERTEX's - every four vertices is a new quad
 //
 void __stdcall gos_DrawQuads( gos_VERTEX* Vertices, int NumVertices );
@@ -2320,7 +2081,6 @@ void __stdcall gos_RenderIndexedArray( gos_VERTEX_3UV* pVertexArray, DWORD Numbe
 
 
 void __stdcall gos_RenderIndexedArray(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl, const float* mvp); //sebi
-void __stdcall gos_RenderIndexedArray(HGOSBUFFER ib, HGOSBUFFER vb, HGOSVERTEXDECLARATION vdecl); //sebi
 
 // Draws a lit static mesh (a TG_Shape part) with the current render states
 // (texture, blending...) and viewport: `world` and `wvp` are row-major 4x4
@@ -2339,7 +2099,6 @@ bool gos_GPUShapesEnabled();
 
 
 void __stdcall gos_SetRenderViewport(float x, float y, float w, float h);
-void __stdcall gos_GetRenderViewport(float* x, float* y, float* w, float* h); //sebi
 
 //
 // Set a renderstate
@@ -2587,91 +2346,18 @@ typedef enum
 
 
 //
-// Sets the region of screen that will be rendered to. (The default values set at the start of each frame are 0, 0, Environment.screenWidth, Environment.screenHeight)
-//
-void __stdcall gos_SetViewport( DWORD LeftX, DWORD RightX, DWORD Width, DWORD height, float MinZ=0.0f, float MaxZ=1.0f );
-
-//
-// Sets the WORLD/VIEW or PROJECTION matrix
-//
-void __stdcall gos_SetTransform( gosTRANSFORMTYPE TransformType, gosMATRIX* MatrixData );
-
-//
-// Multiplies the current WORLD/VIEW or PROJECTION matrix by another
-//
-void __stdcall gos_MultiplyTransform( gosTRANSFORMTYPE TransformType, gosMATRIX* MatrixData );
-
-//
-// Sets the parameters of a light (LightNumber can be any number)
-//
-void __stdcall gos_SetLight( DWORD LightNumber, gosLIGHT* LightData );
-
-//
-// Enables / Disables a light (Maximum of gos_GetMachineInformation( gos_Info_GetMaximumActiveLights ) lights enabled at once)
-//
-void __stdcall gos_LightEnable( DWORD LightNumber, bool Enable );
-
-//
-// Sets the parameters of the current material
-//
-void __stdcall gos_SetMaterial( gosMATERIAL* MaterialData );
-
-//
 // Transforms and renders an indexed array of vertices
 //
 // NOTE: When PrimitiveType is a POINTLIST the lpwIndices and NumberIndices are ignored, it is treated as a list of points
 //
 void __stdcall gos_RenderIndexedArray( void* pVertexArray, DWORD NumberVertices, WORD* lpwIndices, DWORD NumberIndices, gosVERTEXTYPE VertexType, gosPRIMITIVETYPE PrimitiveType=PRIMITIVE_TRIANGLELIST );
 
-//sebi
-HGOSRENDERMATERIAL __stdcall gos_getRenderMaterial(const char* material);
 void __stdcall gos_ApplyRenderMaterial(HGOSRENDERMATERIAL material);
 void __stdcall gos_SetRenderMaterialParameterFloat4(HGOSRENDERMATERIAL material, const char* name, const float* v);
 void __stdcall gos_SetRenderMaterialParameterMat4(HGOSRENDERMATERIAL material, const char* name, const float* m);
-void __stdcall gos_SetRenderMaterialUniformBlockBindingPoint(HGOSRENDERMATERIAL material, const char* name, uint32_t slot);
 void __stdcall gos_SetCommonMaterialParameters(HGOSRENDERMATERIAL material);
 
 
-
-//
-// Returns a handle to a vertex buffer
-//
-// If the Optimized flag is set, when the Vertex Buffer is locked and unlocked the first time it will be optimized. It cannot be locked again after this.
-// Only valid in game logic - not valid in update renderer.
-//
-DWORD __stdcall gos_CreateVertexBuffer( DWORD NumberVertices, bool Optimized, gosVERTEXTYPE VertexType );
-
-//
-// Deletes the vertex buffer
-//
-// Only valid in game logic - not valid in update renderer.
-//
-void __stdcall gos_DeleteVertexBuffer( DWORD VertexBufferHandle );
-
-//
-// Locks a vertex buffer and returns a pointer to the base address
-//
-// If the DiscardContents flag is true, D3D may return a pointer to a new vertex buffer, the old contents will be discarded.
-// If the NoOverwrite flag is true, D3D will assume you are only ADDING new vertices, D3D may still be rendering old vertices in the buffer.
-// Valid in game logic or the update renderer
-//
-void* __stdcall gos_LockVertexBuffer( DWORD VertexBufferHandle, bool DiscardContents, bool NoOverwrite );
-
-//
-// Unlocks a vertex buffer
-//
-// Valid in game logic or the update renderer
-//
-void __stdcall gos_UnLockVertexBuffer( DWORD VertexBufferHandle );
-
-//
-// Application should check this at the start of a frame. If the user has changed modes or video cards, this will be true.
-// All vertex buffers will be marked INVALID and cannot be rendered with until locked and unlocked. (Their content restored).
-//
-// If you pass no parameter, or 0 it will tell you if ALL vertex buffers have been lost since the last frame.
-// If you pass a specific handle to a vertex buffer it will tell you if that vertex buffer is currently lost (so you only have to restore vertex buffers when you need them)
-//
-bool __stdcall gos_VertexBuffersLost( DWORD VertexBufferHandle=0 );
 
 //
 // Renders a vertex buffer of untransformed vertices
@@ -2757,49 +2443,6 @@ void __stdcall gos_DestroyVertexDeclaration(HGOSVERTEXDECLARATION buffer);
 // Renderer is 0 for hardware or 3 for Blade
 //
 void __stdcall gos_SetScreenMode( DWORD Width, DWORD Height, DWORD bitDepth=16, DWORD Device=0, bool disableZBuffer=0, bool AntiAlias=0, bool RenderToVram=0, bool GotoFullScreen=0, int DirtyRectangle=0, bool GotoWindowMode=0, bool EnableStencil=0, DWORD Renderer=0 );
-
-//
-// This API sets the current gamma correction value. The default value is 1.0 (no correction applied). All color values are effected by (value/255 ^ (1.0/gamma)).
-//
-void __stdcall gos_SetGammaValue( float Gamma );					// Default 1.0
-void __stdcall gos_SetBrightnessValue( DWORD Brightness );		// Value range 0-10,000, default 750 (See DirectX docs)
-void __stdcall gos_SetContrastValue( DWORD Contrast );			// Value range 0-20,000, default 10,000 (See DirectX docs)
-
-
-//
-// When this is executed the WHOLE back buffer will be saved to the copy surface
-//  (if you requested the Z buffer to be saved, it will also be copied).
-//  You should call this when you have drawn the initial background scene.
-//
-void __stdcall gosDirtyRectangleSaveTarget();
-
-//
-// Specifies a region that has been rendered to on the back buffer.
-//  Before the next BeginScene, GameOS will copy all these regions specified in the previous
-//  frame from the copy buffer to the back buffer. In this way the whole scene does not have
-//  to be re-rendered, only the areas that actually are animating or moving. If you open the
-//  debugger (Control Break) or use frame graphs the whole screen will be invalidated and it
-//  will be completly restored from the copy of the back buffer. This may be slower if the
-//  copy is in system memory, but at least all the debugger functions should still operate as normal.
-//
-void __stdcall gosDirtyRectangeRestoreArea( DWORD Left, DWORD Top, DWORD Right, DWORD Bottom );
-
-//
-// The application should call this API at the start of UpdateRenderers.
-//  If this returns TRUE it should re-render the whole scene and save the back buffer again.
-//  This will happen if the saved surfaces were in video memory and the mode has been changed.
-//  If it returns false the application can assume all the dirty rectangles have been copied over
-//  and it is free to continue rendering. On some hardware, where it is not possible to save/restore
-//  the back buffer this may return true every frame.
-//
-bool __stdcall gosDirtyRectangeLostTarget();
-
-
-
-
-
-
-
 
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
@@ -2945,67 +2588,6 @@ void __stdcall gos_UnLockTexture( DWORD Handle );
 //
 void __stdcall gos_UpdateTextureRGBA( DWORD Handle, const void* Pixels );
 
-//
-// Converts from 32bpp source to subrect of n-bpp dest, bypassing intermediate 32bpp buffer
-//
-void __stdcall gos_ConvertTextureRect( DWORD Handle, DWORD DestLeft, DWORD DestTop, DWORD *Source, DWORD SourcePitch, DWORD Width, DWORD Height );
-
-
-//
-// Reinitialise texture manager - recreates the video memory texture heaps based on the Environment settings.
-//
-// Returns false if not enough texture memory (reduce heap sizes)
-//
-bool __stdcall gos_RecreateTextureHeaps();
-
-//
-// Preloads a texture into texture memory - this occurs after the endscene/blit. So may occur in parallel with the next game logic loop.
-//
-void __stdcall gos_PreloadTexture( DWORD Handle );
-
-void __stdcall gos_SetTextureName( DWORD Handle, const char *name );
-const char* __stdcall gos_GetTextureName( DWORD Handle );
-
-//
-// Render to a texture using blade.
-//
-// Currently GameOS only supports rendering to the alpha bit of a KEYED texture (ie: 1555).
-// When you start rendering, the texture will be filled with the value 0x0000.
-// Where you render with blade, the value 0x8000 will be put in the texture.
-// If you render a model from the lights point of view, you could now use this texture as a 'shadow map'.
-//
-//   . The texture handle passed must be a texture created with these flags: gos_NewEmptyTexture( gos_Texture_Keyed, gosHint_DisableMipmap|gosHint_DontShrink )
-//   . Only one texture can be rendered to at a time.
-//   . No rendering to the back buffer can occur between these two calls.
-//   . A texture that has been already used in the current frame cannot be rendered too.
-//   . No renderstates are allowed between these two calls.
-//
-void __stdcall gos_StartRenderToTexture( DWORD Handle );
-//
-// When rendering to a texture is complete, this API must be called to process it.
-//
-// The 'ClearBorder' parameter will cause GameOS to clear a single pixel border around the texture. This allows the texture to be used in CLAMP mode with no artifacts.
-//
-void __stdcall gos_EndRenderToTexture( bool ClearBorder=0 );
-
-//
-// Returns true if the TGA has a valid header.
-//
-bool __stdcall gos_CheckValidTGA( BYTE *Data, DWORD DataSize );
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
 // *************************  Debugging/Profilling API  *********************** //
@@ -3055,14 +2637,6 @@ void __stdcall AddStatistic( const char* Name, const char* TypeName, gosType Typ
 void __stdcall StatisticFormat( const char* String );
 
 //
-// This API will return the value for a statistic. If the statistic is a timer the value returned will always be in milliseconds, never percentage.
-// The 'Frame' parameter can be used to return old data from previous frames. The values 0 to -511 are valid.
-//
-float __stdcall gos_ReturnStatistic( const char* Name, int Frame=0 );
-
-
-
-//
 // Place a start and end Cycle timing around code to be optimized to display processor statistics in the debugger
 //
 void __stdcall StartCycleTiming( struct gos_CycleData* Time );
@@ -3106,11 +2680,6 @@ enum
 void __stdcall AddDebuggerMenuItem( const char* Name, bool(__stdcall *CheckMark)(), void(__stdcall *Activated)(), bool(__stdcall *Greyed)()=0, DWORD(__stdcall *Callback)( const char* Name, DWORD MenuFunction)=0 );
 
 //
-// Deletes a debugger menu item
-//
-void __stdcall DelDebuggerMenuItem( const char* Name );
-
-//
 // This API can be used to query the status of the CheckMark, if the menu is Greyed or be used to trigger the menu as if the user had selected it.
 //  Use the enum above to return gosMenu_CheckMark, gosMenu_Greyed or pass gosMenu_Activated and the menu will be activated.
 //  This can be used to trigger GameOS menu functions for example CallDebuggerMenuItem("Debugger\\Frame graphs\\Background behind graphs",gosMenu_Activated) will put a background behind the framegraphs
@@ -3118,32 +2687,6 @@ void __stdcall DelDebuggerMenuItem( const char* Name );
 //  Note Debugger\\, Rasterizer\\ and Libraries\\ must appear at the start of the name, but for application menu items, no app name is needed.
 //
 DWORD __stdcall CallDebuggerMenuItem( const char* Name, DWORD MenuFunction );
-
-//
-// This function enables or disables the math exception handler
-//
-// Default precision mode is 53  bits.
-// Single precision mode is 24 bits.
-//
-// When exceptions are enabled, INVALID and ZERODIVIDE cause exceptions
-//
-// You can get the current states (for pushing and poping for example) with GetMathExceptions.
-//
-void __stdcall gos_MathExceptions( bool EnableExceptions, bool SinglePrecision );
-void __stdcall gos_GetMathExceptions( bool* Exceptions, bool* SinglePrecision );
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 //////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
@@ -3284,14 +2827,9 @@ bool gos_GetDisplayModeByIndex(int DisplayIndex, int ModeIndex, int* XRes, int* 
 extern char* gosErrorFile;
 extern DWORD gosErrorLine;
 extern void __cdecl InternalFunctionSpew( const char* Group, const char* Message, ... );
-extern void __cdecl InternalFunctionSpewV( int Flags, const char* Group, const char* Message, char* arglist );
 extern int __cdecl InternalFunctionStop( const char* Message, ... );
 extern int __cdecl InternalFunctionStop( const char* Message, const char* value);
 extern int __cdecl InternalFunctionPause( const char* Message, ... );
-extern void __stdcall gosLabRatStart( DWORD Handle );
-extern void __stdcall gosLabRatEnd( DWORD Handle );
-extern void __stdcall gosLabRatSet( DWORD Handle, DWORD Value );
-extern void __stdcall gosLabRatSet( DWORD Handle, float Value );
 extern "C" int __stdcall ErrorHandler( int Flags, const char* Text );
 extern gosEnvironment Environment;
 struct gos_CycleData
@@ -3361,7 +2899,6 @@ public:
 	};
 	GosLogRef( EventType type, char *name, char *filename, int lineno );
 	operator DWORD() { return m_id; }
-	bool ShouldLog() {  m_Count++; return true; }	// change to return (m_pFunc != NULL);
 };
 
 
@@ -3389,15 +2926,6 @@ public:
         time = rdtsc();
 		pLogBase[LogOffset++] = time;
 	}
-	static void LogStart();
-	static void LogStartPoint();
-	static void LogStop();
-	static void PushStop();
-	static void PopStop();
-	static char *LogAddr( int part ) { return part?m_pLogStart2:m_pLogStart1; }
-	static DWORD LogBytes( int part ) { return part?m_nLogSize2:m_nLogSize1; }
-	static bool Logging() { return LoggingInProgress; }
-	static void Cleanup();
 };
 
 class GosLogFuncScope

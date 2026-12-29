@@ -262,8 +262,6 @@ class WeaponHitChunk {
 
 		void unpack (void);
 
-		bool equalTo (WeaponHitChunkPtr chunk);
-
 		bool valid (long from);
 };
  

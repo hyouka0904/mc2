@@ -131,53 +131,6 @@ void
 //------------------------------------------------------------------------------
 //
 void
-	gosFX::DebrisCloud__Specification::Copy(DebrisCloud__Specification *spec)
-{
-	Check_Object(this);
-	Check_Object(spec);
-
-	Effect__Specification::Copy(spec);
-
-	gos_PushCurrentHeap(Heap);
-
-	m_minimumDeviation = spec->m_minimumDeviation;	//	ConstantCurve
-	m_maximumDeviation = spec->m_maximumDeviation;	//	SplineCurve
-	m_startingSpeed = spec->m_startingSpeed;		//	SeededCurveOf<ComplexCurve, ComplexCurve,Curve::e_ComplexComplexType>
-	m_pLifeSpan = spec->m_pLifeSpan;				//	SeededCurveOf<ComplexCurve, SplineCurve,Curve::e_ComplexSplineType>
-	m_pEtherVelocityY = spec->m_pEtherVelocityY;	//	SeededCurveOf<ConstantCurve, LinearCurve,Curve::e_ConstantLinearType>
-	m_pAccelerationY = spec->m_pAccelerationY;		//	SeededCurveOf<SplineCurve, LinearCurve,Curve::e_SplineLinearType>
-	m_pDrag = spec->m_pDrag;						//	SeededCurveOf<ComplexCurve, ComplexCurve,Curve::e_ComplexComplexType>
-	m_pAlpha = spec->m_pAlpha;						//	SeededCurveOf<ComplexCurve, LinearCurve,Curve::e_ComplexLinearType>
-	m_pSpin = spec->m_pSpin;						//	SeededCurveOf<ConstantCurve, LinearCurve,Curve::e_ConstantLinearType>
-
-	centerOfForce = spec->centerOfForce;			//	Stuff::Point3D
-
-	int i, nrOfParticles = spec->debrisPieces.GetLength();
-
-	debrisPieces.SetLength(nrOfParticles);
-	debrisPositions.SetLength(nrOfParticles);
-	debrisSpheres.SetLength(nrOfParticles);
-	debrisSeed.SetLength(nrOfParticles);
-
-	for(i=0;i<nrOfParticles;i++)
-	{
-		debrisPositions[i] = spec->debrisPositions[i];
-		debrisSpheres[i] = spec->debrisSpheres[i];
-
-		debrisPieces[i] = spec->debrisPieces[i];
-
-		Check_Object(debrisPieces[i]);
-		debrisPieces[i]->AttachReference();
-
-		debrisSeed[i] = spec->debrisSeed[i];
-	}
-	gos_PopCurrentHeap();
-}
-
-
-//------------------------------------------------------------------------------
-//
-void
 	gosFX::DebrisCloud__Specification::LoadGeometry(Stuff::MemoryStream *stream)
 {
 	int i, mlrVersion, nrOfParticles;

@@ -32,65 +32,6 @@ extern int __ismbcodepage;
 #define _ISNOTMBCP  (__ismbcodepage == 0)
 
 
-static wchar_t * __cdecl wideRev (
-        wchar_t * string
-        )
-{
-        wchar_t *start = string;
-        wchar_t *left = string;
-        wchar_t ch;
-
-        while (*string++)                 /* find end of string */
-                ;
-        string -= 2;
-
-        while (left < string)
-        {
-                ch = *left;
-                *left++ = *string;
-                *string-- = ch;
-        }
-
-        return(start);
-}
-
-static wchar_t * __cdecl wideStrStr (
-        const wchar_t * wcs1,
-        const wchar_t * wcs2
-        )
-{
-        wchar_t *cp = (wchar_t *) wcs1;
-        wchar_t *s1, *s2;
-
-        while (*cp)
-        {
-                s1 = cp;
-                s2 = (wchar_t *) wcs2;
-
-                while ( *s1 && *s2 && !(*s1-*s2) )
-                        s1++, s2++;
-
-                if (!*s2)
-                        return(cp);
-
-                cp++;
-        }
-
-        return(NULL);
-}
-
-static int __cdecl wideToInt(
-        const wchar_t *nptr
-        )
-{
-        char astring[20];
-
-        WideCharToMultiByte (CP_ACP, 0, nptr, -1,
-                            astring, INT_SIZE_LENGTH, NULL, NULL);
-
-        return ((int)atol(astring));
-}
-
 static long __cdecl atolong(
         const char *nptr
         )
@@ -151,29 +92,6 @@ static char * __cdecl StrStr (
 
 }
 
-static char * __cdecl StrRev (
-        char * string
-        )
-{
-        char *start = string;
-        char *left = string;
-        char ch;
-
-        while (*string++)                 /* find end of string */
-                ;
-        string -= 2;
-
-        while (left < string)
-        {
-                ch = *left;
-                *left++ = *string;
-                *string-- = ch;
-        }
-
-        return(start);
-}
-
-
 //***************************************************************
 
 #ifdef UNICODE
@@ -225,23 +143,6 @@ EString::EBuffer*   EString::EBuffer::s_p_Empty_Buffer = &EString::EBuffer::s_Em
 	((const char*)p_String == NULL) ? NULL : (\
 	EString::ToUnicode( (LPWSTR)_alloca((lstrlenA(p_String)+1)*2),\
 	(const unsigned char*)p_String, (lstrlenA(p_String)+1)*2)))
-
-// if this doesn't want to link properly, this will have to become
-// a macro.
-/////////////////////////////////////////////////////////////////
-inline	wchar_t*	EString::ToUnicode( wchar_t* p_Buffer, 
-								   const unsigned char* p_Str, 
-								   int Num_Chars )
-{
-	gosASSERT( p_Buffer );
-	gosASSERT( p_Str );
-
-	p_Buffer[0] = 0;
-
-	MultiByteToWideChar( CP_ACP, 0, (const char*)p_Str, -1, p_Buffer, Num_Chars );
-
-	return p_Buffer;	
-}
 
 /////////////////////////////////////////////////////////////////
 inline int EString::StrSize( const EChar* p_Str )
@@ -374,82 +275,6 @@ void EString::SetBufferSize( int size )
 }
 
 ///////////////////////////////////////////////////////////////
-void EString::Replace( int Start_Index, const EChar* p_String )
-{
-	// keep the buffer
-	EBuffer* p_Tmp = m_pBuffer;
-	int Cur_Len = m_pBuffer->m_Data_Length;
-
-	// unshare any shared buffers
-	ChecEBuffer(); 
-
-	gosASSERT( Start_Index <= Cur_Len );
-	
-	// check the current buffer, not the current
-	// length
-	if ( Start_Index <= Cur_Len )
-	{
-			
-		int Length = StrSize( p_String );
-
-		int Alloc_Length = Start_Index + Length + 1;
-		if (  Alloc_Length <= m_pBuffer->m_Alloc_Length )
-		{
-			memcpy( m_pBuffer->Data() + Start_Index, 
-					p_String, Length * sizeof( EChar ) );
-
-			// Add on the NULL if necessary
-			if ( Start_Index + Length > Cur_Len	)
-			{
-				*(m_pBuffer->Data() + Start_Index + Length + 1 ) = '\0';
-				m_pBuffer->m_Data_Length = Length + Start_Index;
-			}				
-		}
-		else // need to reallocate here
-		{
-			EBuffer* p_Old_Buffer = m_pBuffer;
-
-			m_pBuffer =  EBuffer::s_p_Empty_Buffer;
-
-			if ( Cur_Len > Alloc_Length )
-			{
-				Alloc_Length = Cur_Len;
-			}
-			
-			Alloc( Alloc_Length );
-			
-			memcpy( m_pBuffer->Data(),
-					p_Tmp->Data(), 
-					(Cur_Len + 1)*sizeof(EChar) );
-
-			memcpy( m_pBuffer->Data() + Start_Index, 
-					p_String, Length*sizeof(EChar) );
-
-			m_pBuffer->m_Data_Length = Alloc_Length;
-
-			p_Old_Buffer->Release();		
-
-		}
-
-		// check to see if the p_String is null
-		if ( p_String == NULL )
-		{
-			*(m_pBuffer->Data() + Start_Index) = 0;
-		}
-
-		
-
-	}	
-}
-
-///////////////////////////////////////////////////////////////
-void EString::Replace( int Start_Index, const EString& String )
-{
-	Replace( Start_Index, String.m_pBuffer->Data() );
-}
-
-
-///////////////////////////////////////////////////////////////
 void EString::Insert( int Start_Index, const EChar* p_String )
 {
 	if ( Start_Index != INVALID_INDEX && Start_Index <= StrSize( Data() ) )
@@ -535,14 +360,6 @@ bool EString::Remove( const EString& Sub_String )
 
 
 ///////////////////////////////////////////////////////////////
-void EString::Swap( EString& Src )
-{
-	EBuffer* p_Tmp = Src.m_pBuffer;
-	Src.m_pBuffer = m_pBuffer;
-	m_pBuffer = p_Tmp;
-}
-
-///////////////////////////////////////////////////////////////
 void EString::MakeUpper()
 {
 	ChecEBufferDoRealloc();
@@ -554,14 +371,6 @@ void EString::MakeLower()
 {
 	ChecEBufferDoRealloc();
 	KToLower( m_pBuffer->Data() );
-}
-
-///////////////////////////////////////////////////////////////
-void EString::Reverse()
-{
-	ChecEBufferDoRealloc();
-	
-	KReverse( m_pBuffer->Data() );
 }
 
 // works like sprintf
@@ -973,11 +782,6 @@ int EString::Compare( const EChar* p_String, bool Case_Sensitive ) const
 	
 }
  	
-/////////////////////////////////////////////////////////////////
-int EString::Size() const 	// number of bytes
-{
-	return m_pBuffer->m_Data_Length * sizeof(EChar);
-}
 
 
 /////////////////////////////////////////////////////////////////
@@ -1116,42 +920,6 @@ EString EString::SubString( int Start_Index, int End_Index ) const
 
 	return Ret_String;
 }
-
-
-
-/////////////////////////////////////////////////////////////////
-wchar_t* EString::CreateUNICODE() const
-{
-#ifdef UNICODE
-	unsigned short* p_Ret_String = new unsigned short[m_pBuffer->m_Data_Length + 1];
-	memcpy( p_Ret_String, m_pBuffer->Data(), 2*(m_pBuffer->m_Data_Length + 1) );
-	return p_Ret_String;
-#else
-	 wchar_t* p_Ret_String = new wchar_t[lstrlen((char*)m_pBuffer->Data()) + 1];
-	 ToUnicode( p_Ret_String, (unsigned char*)m_pBuffer->Data(), m_pBuffer->m_Data_Length + 1 );
-	 return p_Ret_String;
-#endif
-}
-/////////////////////////////////////////////////////////////////
-char* 	EString::CreateMBCS() const
-{
-
-	char* p_Ret_String = new char[m_pBuffer->m_Data_Length + 1];
-
-#ifdef K_UNICODE
-	wcstombs( p_Ret_String, m_pBuffer->Data(), m_pBuffer->m_Data_Length + 1  );
-
-#else
-	 memcpy( p_Ret_String, m_pBuffer->Data(), m_pBuffer->m_Data_Length + 1 );
-#endif
-
-	return p_Ret_String;
-
-}
-
-
-
- 	
 
 
 

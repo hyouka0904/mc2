@@ -218,31 +218,6 @@ GLuint makeBuffer(GLenum target, const GLvoid* buffer_data, GLsizei buffer_size,
 	return buffer;
 }
 
-void updateBuffer(GLuint buf, GLenum target, const GLvoid* buffer_data, GLsizei buffer_size)
-{
-	assert(buf && buffer_data);
-	glBindBuffer(target, buf);
-    CHECK_GL_ERROR
-	glBufferSubData(target, 0, buffer_size, buffer_data);
-    CHECK_GL_ERROR
-	glBindBuffer(target, 0);
-    CHECK_GL_ERROR
-}
-
-
-void updateBuffer(GLuint buf, GLenum target, const GLvoid* buffer_data, GLsizei buffer_size, GLenum type)
-{
-	assert(buf && buffer_data);
-	glBindBuffer(target, buf);
-    CHECK_GL_ERROR
-	glBufferData(target, buffer_size, buffer_data, type);
-    CHECK_GL_ERROR
-	glBindBuffer(target, 0);
-    CHECK_GL_ERROR
-}
-
-
-
 ///////////////////////////////////////////////////////////////////////////////
 // draw a textured cube with GL_TRIANGLES
 ///////////////////////////////////////////////////////////////////////////////

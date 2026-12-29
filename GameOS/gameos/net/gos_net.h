@@ -89,7 +89,6 @@ public:
     void shutdown();
 
     bool active() const { return host_ != nullptr; }
-    bool isServer() const { return server_; }
     bool connected(int peer) const;
     int maxPeers() const;
     int connectedCount() const;

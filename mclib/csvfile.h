@@ -69,27 +69,12 @@ class CSVFile : public File
 		float textToFloat (char *num);
 		
 		long textToLong (char *num);
-		unsigned long textToULong (char *num);
 		
-		short textToShort (char *num);
-		unsigned short textToUShort (char *num);
 		
-		char textToChar (char *num);
 		unsigned char textToUChar (char *num);
 
 		bool booleanToLong (char *num);
 
-		long floatToText (char *result, float num, unsigned long bufLen);
-		
-		long longToTextDec (char *result, long num, unsigned long bufLen);
-		long longToTextHex (char *result, long num, unsigned long bufLen);
-
-		long shortToTextDec (char *result, short num, unsigned long bufLen);
-		long shortToTextHex (char *result, short num, unsigned long bufLen);
-
-		long byteToTextDec (char *result, byte num, unsigned long bufLen);	
-		long byteToTextHex (char *result, byte num, unsigned long bufLen);
-		
 		long copyString (char* dest, char *src, unsigned long bufLen);
 
 	public:
@@ -115,12 +100,8 @@ class CSVFile : public File
 		long readBoolean (DWORD row, DWORD col, bool &value);
 		long readInt (DWORD row, DWORD col, int &value);
 		long readLong (DWORD row, DWORD col, long &value);
-		long readULong (DWORD row, DWORD col, unsigned long &value);
 		
-		long readShort (DWORD row, DWORD col, short &value);
-		long readUShort (DWORD row, DWORD col, unsigned short &value);
 		
-		long readChar (DWORD row, DWORD col, char &value);
 		long readUChar (DWORD row, DWORD col, unsigned char &value);
 		
 		long readString (DWORD row, DWORD col, char *result, unsigned long bufferSize);

@@ -135,27 +135,6 @@ bool
 
 }
 
-//------------------------------------------------------------------------------
-//
-void
-	gosFX::PertCloud__Specification::Copy(PertCloud__Specification *spec)
-{
-	Check_Object(this);
-	Check_Object(spec);
-
-	SpinningCloud__Specification::Copy(spec);
-
-	gos_PushCurrentHeap(Heap);
-	m_size = spec->m_size;
-	m_perturbation = spec->m_perturbation;
-	m_pCenterRed = spec->m_pCenterRed;
-	m_pCenterGreen = spec->m_pCenterGreen;
-	m_pCenterBlue = spec->m_pCenterBlue;
-	m_pCenterAlpha = spec->m_pCenterAlpha;
-	m_vertices = spec->m_vertices;
-	gos_PopCurrentHeap();
-}
-
 //############################################################################
 //##############################  gosFX::PertCloud  ################################
 //############################################################################

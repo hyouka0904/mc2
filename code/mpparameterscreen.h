@@ -116,10 +116,7 @@ public:
 
 	CFocusManager();
 	void clear();
-	void *registerDropList(aDropList &DropList);
-	void unregisterDropList(aDropList &DropList);
 	void update();
-	bool somebodyHasTheFocus(); /*this is distinct from the keyboard input focus*/
 	aObject *pControlThatHasTheFocus();
 
 private:
@@ -149,8 +146,6 @@ public:
 	void				setHostLeftDlg( const char* playerName);
 
 	static GUID			getGUIDFromFile( const char* fileName );
-
-	static void			initializeMap( const char* fileName );
 
 	static MPParameterScreen* s_instance;
 

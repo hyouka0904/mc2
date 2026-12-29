@@ -73,9 +73,7 @@ class GlobalCollisionAlert
 			destroy();
 		}
 		
-		long addRecord (GameObjectPtr obj1, GameObjectPtr obj2, float distance, float time);
 		
-		CollisionAlertRecordPtr findAlert (GameObjectPtr object, CollisionAlertRecordPtr startRecord = NULL);
 		
 		void purgeRecords (void);
 };
@@ -195,8 +193,6 @@ class CollisionSystem
 	//-----------------
 	protected:
 
-		CollisionRecordPtr findNextPending (void);
-
 	public:
 	
 		void * operator new (size_t mySize);
@@ -227,8 +223,6 @@ class CollisionSystem
 		
 		void detectStaticCollision (GameObjectPtr obj1, GameObjectPtr obj2);
 
-		float timeToImpact (GameObjectPtr obj1, GameObjectPtr obj2);
-		
 		static void checkExtents (GameObjectPtr obj1, GameObjectPtr obj2, float time);
 };
 

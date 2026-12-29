@@ -35,15 +35,6 @@ namespace Stuff {
 			TestInstance() const
 				{}
 
-		char*
-			GetCurrentFileName();
-		void
-			AdvanceCurrentFile();
-		char*
-			GetCurrentFolderName();
-		void
-			AdvanceCurrentFolder();
-
 	public:
 		int 
 			fileOk;
@@ -168,11 +159,6 @@ namespace Stuff {
 		static bool
 			IsRedirected;
 
-		static void
-			IgnoreReadOnly(bool flag)
-				{IgnoreReadOnlyFlag = flag;}
-				
-
 	protected:
 		WriteStatus
 			writeEnabled;
@@ -186,13 +172,4 @@ namespace Stuff {
 			IgnoreReadOnlyFlag;
 	};
 
-	MString*
-		StripExtension(MString *file_name);
-	MString*
-		IsolateDirectory(MString *file_name);
-	MString*
-		StripDirectory(MString *file_name);
-
-	bool
-		CreateDirectories(const char *directories);
 }

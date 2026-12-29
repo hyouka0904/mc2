@@ -75,15 +75,6 @@ namespace Stuff {
 		Origin3D&
 			BuildTranslation(const Point3D& p)
 				{Check_Pointer(this); Check_Object(&p); linearPosition = p; return *this;}
-		Origin3D&
-			BuildRotation(const EulerAngles& q)
-				{Check_Pointer(this); Check_Object(&q); angularPosition = q; return *this;}
-		Origin3D&
-			BuildRotation(const YawPitchRoll& q)
-				{Check_Pointer(this); Check_Object(&q); angularPosition = q; return *this;}
-		Origin3D&
-			BuildRotation(const UnitQuaternion& q)
-				{Check_Pointer(this); Check_Object(&q); angularPosition = q; return *this;}
 		//
 		// Equality operator
 		//
@@ -99,16 +90,6 @@ namespace Stuff {
 		bool
 			operator!=(const Origin3D& a) const
 				{return !Close_Enough(*this,a,SMALL);}
-
-		//
-		// Origin3D motion
-		//
-		Origin3D&
-			Lerp(
-				const Origin3D& start,
-				const Origin3D& end,
-				Scalar t
-			);
 
 		//
 		// Support functions

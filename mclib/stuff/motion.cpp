@@ -54,27 +54,6 @@ bool
 //###########################################################################
 //###########################################################################
 //
-Motion3D&
-	Motion3D::AddScaled(
-		const Motion3D& source,
-		const Motion3D& delta,
-		Scalar t
-	)
-{
-	Check_Pointer(this);
-	Check_Object(&source);
-	Check_Object(&delta);
-	Verify(t >= 0.0f);
-
-	linearMotion.AddScaled(source.linearMotion, delta.linearMotion, t);
-	angularMotion.AddScaled(source.angularMotion, delta.angularMotion, t);
-	return *this;
-}
-
-//
-//###########################################################################
-//###########################################################################
-//
 #if !defined(Spew)
 	void
 		Spew(

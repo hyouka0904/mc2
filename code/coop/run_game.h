@@ -69,7 +69,6 @@ unsigned RunSynergyTags(const char* chassis);
 
 // What the room shows: the host's run, or what the host sent.
 void RunSetView(const RunState& run);
-void RunClearView();
 const RunState* RunView(int mode);
 
 } // namespace coop

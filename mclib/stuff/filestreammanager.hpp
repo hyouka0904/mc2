@@ -73,14 +73,7 @@ namespace Stuff {
 	// Utility functions
 	//
 	public:
-		void
-			CleanUpAfterCompares();
 
-		bool
-			CompareModificationDate(
-				const MString &file_name,
-				__int64 time_stamp
-			);
 		void
 			PurgeFileCompareCache();
 

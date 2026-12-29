@@ -89,14 +89,3 @@ typedef struct _FontInfo
 	DWORD		Texture[8];				// Texture handle array
 } FontInfo;
 
-void Init3DFont();
-void Destroy3DFont();
-
-
-
-
-
-
-
-
-

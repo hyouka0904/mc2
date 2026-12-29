@@ -13,7 +13,6 @@
 #include "platform_windows.h"
 
 void memclear(void *Dest,int Length);
-void memfill(void *Dest,int Length);
 
 
 
@@ -34,14 +33,6 @@ void memclear(void *Dest,int Len)
 
 
 
-
-//
-// Instead of using memset(x,0xff,x) - use this function
-//
-void memfill(void *Dest,int Len)
-{
-    memset(Dest, 0xff, Len);
-};
 
 //---------------------------------------------------------------------------
 // Random Number Functions

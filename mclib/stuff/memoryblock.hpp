@@ -38,11 +38,6 @@ namespace Stuff {
 			TestInstance()
 				{Verify(blockMemory != NULL);}
 
-		static void
-			UsageReport();
-		static void
-			CollapseBlocks();
-
 	protected:
 		const char
 			*blockName;
@@ -82,8 +77,6 @@ namespace Stuff {
 			*nextBlock,
 			*previousBlock;
 
-		void
-			Collapse();
 	};
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ MemoryBlock ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -92,8 +85,6 @@ namespace Stuff {
 		public MemoryBlockBase
 	{
 	public:
-		static bool
-			TestClass();
 
 		MemoryBlock(
 			size_t rec_size,
@@ -147,8 +138,6 @@ namespace Stuff {
 		public MemoryBlockBase
 	{
 	public:
-		static bool
-			TestClass();
 
 	protected:
 		BYTE

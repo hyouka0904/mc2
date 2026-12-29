@@ -36,16 +36,6 @@ namespace gosFX {
 			m_type(type)
 				{}
 
-		Stuff::Scalar 
-			ExpensiveCompute(Stuff::Scalar tme,int curvenum=0);
-
-		void 
-			ExpensiveComputeRange(
-				Stuff::Scalar *low,
-				Stuff::Scalar *hi,
-				int curvenum
-				);
-
 		void 
 			ExpensiveComputeRange(
 				Stuff::Scalar *low,
@@ -54,39 +44,7 @@ namespace gosFX {
 
 		void
 			Save(Stuff::MemoryStream *stream);
-		void
-			Load(
-				Stuff::MemoryStream *stream,
-				int gfx_version
-			);
 
-		Stuff::Scalar 
-			Mid(int curvenum=0);
-
-		bool
-			IsComplex();
-		
-		void 
-			SetSeedFlagIfComplex(bool vflag);
-
-		int 
-			GetSeedFlagIfComplex();
-
-		void 
-			TranslateTo(Stuff::Scalar pos,int curvenum=0);
-
-		void 
-			TranslateBy(Stuff::Scalar delta,int curvenum=0);
-
-		void 
-			LocalScale(Stuff::Scalar sfactor,int curvenum=0);
-
-		void 
-			AxisScale(Stuff::Scalar sfactor,Stuff::Scalar axis=0.0f,int curvenum=0);
-
-		Curve * 
-			GetSubCurve(int curvenum);
-		
 		void
 			TestInstance() const
 				{}
@@ -129,9 +87,6 @@ namespace gosFX {
 		Stuff::Scalar
 			ComputeValue(Stuff::Scalar, Stuff::Scalar)
 				{Check_Object(this); return m_value;}
-		Stuff::Scalar
-			ComputeSlope(Stuff::Scalar)
-				{Check_Object(this); return 0.0f;}
 
 		void
 			ComputeRange(
@@ -185,9 +140,6 @@ namespace gosFX {
 		Stuff::Scalar
 			ComputeValue(Stuff::Scalar t, Stuff::Scalar)
 				{Check_Object(this); return m_slope*t + m_value;}
-		Stuff::Scalar
-			ComputeSlope(Stuff::Scalar)
-				{Check_Object(this); return m_slope;}
 
 		void
 			ComputeRange(
@@ -228,25 +180,10 @@ namespace gosFX {
 		//------------------------------------------------------
 		bool
 			SetCurve(Stuff::Scalar v);
-		bool
-			SetCurve(
-				Stuff::Scalar v0,
-				Stuff::Scalar v1
-			);
-		bool
-			SetCurve(
-				Stuff::Scalar v0,
-				Stuff::Scalar s0,
-				Stuff::Scalar v1,
-				Stuff::Scalar s1
-			);
 
 		Stuff::Scalar
 			ComputeValue(Stuff::Scalar t, Stuff::Scalar)
 				{Check_Object(this); return ((m_a*t + m_b)*t + m_slope)*t + m_value;}
-		Stuff::Scalar
-			ComputeSlope(Stuff::Scalar t)
-				{Check_Object(this); return (3.0f*m_a*t + 2.0f*m_b)*t + m_slope;}
 
 		void
 			ComputeRange(
@@ -286,9 +223,6 @@ namespace gosFX {
 		Stuff::Scalar
 			ComputeValue(Stuff::Scalar t)
 				{Check_Object(this); return m_slope*t + m_value;}
-		Stuff::Scalar
-			ComputeSlope(Stuff::Scalar)
-				{Check_Object(this); return m_slope;}
 
 		void
 			ComputeRange(
@@ -341,9 +275,6 @@ namespace gosFX {
 			operator[](int index)
 				{Check_Object(this); return m_keys[index];}
 		int
-			GetKeyCount()
-				{Check_Object(this); return (int)m_keys.GetLength();}
-		int
 			GetKeyIndex(Stuff::Scalar time)
 				{
 					Check_Object(this);
@@ -354,11 +285,6 @@ namespace gosFX {
 							break;
 					return --i;
 				}
-
-		int
-			InsertKey(Stuff::Scalar time);
-		void
-			DeleteKey(int index);
 
 		void
 			SetCurve(Stuff::Scalar v);
@@ -374,13 +300,6 @@ namespace gosFX {
 					Check_Object(this);
 					CurveKey &key = (*this)[GetKeyIndex(time)];
 					return key.ComputeValue(time - key.m_time);
-				}
-		Stuff::Scalar
-			ComputeSlope(Stuff::Scalar time)
-				{
-					Check_Object(this);
-					CurveKey &key = (*this)[GetKeyIndex(time)];
-					return key.ComputeSlope(time - key.m_time);
 				}
 
 		void

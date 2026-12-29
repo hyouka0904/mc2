@@ -41,9 +41,6 @@ extern void (*AsynFunc)(RECT& WinRect,DDSURFACEDESC2& mouseSurfaceDesc );
 extern CPrefs prefs;
 
 void ProgressTimer(	RECT& WinRect,DDSURFACEDESC2& mouseSurfaceDesc );
-//
-// Returns the number of bits in a given mask.  Used to determine if we are in 555 mode vs 565 mode.
-WORD GetNumberOfBits( DWORD dwMask );
 
 void MouseTimerInit();
 void MouseTimerKill();

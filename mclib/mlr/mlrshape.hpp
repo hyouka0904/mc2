@@ -70,29 +70,12 @@ namespace MidLevelRenderer {
 			Save(Stuff::MemoryStream *stream);
 
 	public:
-		void Add (MLRPrimitiveBase*);
 		MLRPrimitiveBase* Find (int);
 		int Find (MLRPrimitiveBase*);
-
-	// use this functions with care --- they are slow
-		MLRPrimitiveBase *Remove(MLRPrimitiveBase*);
-		MLRPrimitiveBase *Remove(int);
-		int Insert(MLRPrimitiveBase*, int);
-
-		bool
-			Replace(MLRPrimitiveBase*, MLRPrimitiveBase*);
 
 	// returns the number of primitives in the container
 		int GetNum ()
 			{ Check_Object(this); return numPrimitives; };
-
-	// returns the number of faces overall in the shape
-		int
-			GetNumPrimitives();
-
-	// returns the number of drawn triangles in the shape
-		int
-			GetNumDrawnTriangles();
 
 	// is to call at begin of every frame 
 		void	InitializePrimitives(unsigned char, const MLRState& master, int=0);
@@ -100,20 +83,6 @@ namespace MidLevelRenderer {
 	// clips the geometry and fills the data into the vertex pool
 	// the clipping states defines the planes against the shape might have be culled
 	//	now done only on primitive level - int	Clip(MLRClippingState, GOSVertexPool*);
-
-	// lights the geometry, uses the worldToShape matrix and an array of lights which
-	// affect the shape in this frame and the number of lights in this array
-		void	Lighting(const Stuff::LinearMatrix4D&, MLRLight* const*, int nrLights);
-
-	// casts an ray against the geometry contained in shape
-		bool
-			CastRay(
-				Stuff::Line3D *line,
-				Stuff::Normal3D *normal
-			);
-
-		void
-			HurtMe(const Stuff::LinearMatrix4D&, Stuff::Scalar radius);
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Class Data Support
@@ -140,10 +109,6 @@ namespace MidLevelRenderer {
 					}
 				}
 
-		int
-			GetReferenceCount()
-				{return referenceCount;}
-
 	protected:
 		int
 			referenceCount;
@@ -165,8 +130,6 @@ namespace MidLevelRenderer {
 		}
 
 	protected:
-		int
-			FindBackFace(const Stuff::Point3D&);
 
 //		void
 

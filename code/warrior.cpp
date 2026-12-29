@@ -349,17 +349,7 @@ GameObjectPtr LastCoreAttackTarget = NULL;
 // MISC routines
 //***************************************************************************
 
-void SeedRandomNumbers (void) {
-
-	gos_srand(gos_GetRandomSeed());
-}
-
 //---------------------------------------------------------------------------
-
-long SignedRandomNumber (long range) {
-
-	return(RandomNumber(range << 1) - range);
-}
 
 //---------------------------------------------------------------------------
 
@@ -1479,14 +1469,6 @@ void MechWarrior::destroy (void) {
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::getAggressiveness (bool current) {
-
-	if (current && curTacOrder.isCombatOrder())
-		return(aggressiveness + (100 - aggressiveness) / 2);
-	else
-		return(aggressiveness);
-}
-
 //---------------------------------------------------------------------------
 // QUEUED PLAYER ORDERS routines
 //---------------------------------------------------------------------------
@@ -1671,92 +1653,13 @@ void MechWarrior::executeTacOrderQueue (void) {
 
 //---------------------------------------------------------------------------
 
-void MechWarrior::lockTacOrderQueue (void) {
-
-	tacOrderQueueLocked = true;
-}
+//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
-void MechWarrior::unlockTacOrderQueue (void) {
-
-	tacOrderQueueLocked = false;
-}
-
 //---------------------------------------------------------------------------
 
-long MechWarrior::getTacOrderQueue (QueuedTacOrderPtr list) {
-
-	long numQueuedOrders = 0;
-	if (curPlayerOrderFromQueue) {
-		//--------------------------------------------------------------------
-		// First queued order just given, so begin executing it immediately...
-		list[0].point = tacOrder[ORDERSTATE_PLAYER].getWayPoint(0);
-		list[0].packedData[0] = tacOrder[ORDERSTATE_PLAYER].data[0];
-		list[0].packedData[1] = tacOrder[ORDERSTATE_PLAYER].data[1];
-		numQueuedOrders = 1;
-	}
-
-	if (numTacOrdersQueued > 0) {
-		for (long i = 0; i < numTacOrdersQueued; i++) {
-			list[i + 1].point = tacOrderQueue[i].point;
-			list[i + 1].tactic = tacOrderQueue[i].tactic;
-			list[i + 1].packedData[0] = tacOrderQueue[i].packedData[0];
-			list[i + 1].packedData[1] = tacOrderQueue[i].packedData[1];
-			numQueuedOrders += numTacOrdersQueued;
-		}
-	}
-
-	return(numQueuedOrders);
-}
-
 //---------------------------------------------------------------------------
-
-long compareTacOrderId (long id1, long id2) {
-
-	if (id1 > 240) {
-		if (id2 < 16)
-			return(id1 - (id2 + 255));
-		else
-			return(id1 - id2);
-		}
-	else if (id1 < 16) {
-		if (id2 > 240)
-			return((id1 + 255) - id2);
-		else
-			return(id1 - id2);
-	}
-	return(id1 - id2);
-}
-
-//---------------------------------------------------------------------------
-
-void MechWarrior::updateClientOrderQueue (long curTacOrderId) {
-
-	TacticalOrder nextTacOrder;
-	long peekResult = peekQueuedTacOrder(0, &nextTacOrder);
-
-	//---------------------------------------------------------------
-	// Basically, used in MPlayer games to make sure the ordersQueue
-	// is current with what the server says the pilot has queued (for
-	// UI purposes--e.g. displaying waypts on the client).
-	if (curTacOrderId == 0) {
-		if ((peekResult == 0) && (nextTacOrder.getId() == lastTacOrderId))
-			removeQueuedTacOrder(&nextTacOrder);
-		return;
-	}
-
-	lastTacOrderId = curTacOrderId;
-	while (peekResult == 0) {
-		long compareResult = compareTacOrderId(nextTacOrder.getId(), curTacOrderId);
-		if (compareResult < 0) {
-			removeQueuedTacOrder(&nextTacOrder);
-			}
-		else
-			return;
-		peekResult = peekQueuedTacOrder(0, &nextTacOrder);
-	}
-}
 
 //---------------------------------------------------------------------------
 // QUEUED PLAYER ORDERS end
@@ -1850,24 +1753,6 @@ MoverPtr MechWarrior::getVehicle (void) {
 }
 
 //---------------------------------------------------------------------------
-
-long MechWarrior::checkSkill (long skillId, float factor) {
-
-	//------------------------------------------------------------------
-	// Makes a skill check, and returns the success\fail magnitude.
-	// If returned value is negative, the check failed. If non-negative,
-	// the check succeeded.
-
-	numSkillUses[skillId][COMBAT_STAT_MISSION]++;
-	skillPoints[skillId] += SkillTry[skillId];
-	long successMargin = (long)(getSkill(skillId) * factor) - RandomNumber(100) - 1;
-	if (successMargin >= 0 && skillId != MWS_SENSORS)
-	{
-		numSkillSuccesses[skillId][COMBAT_STAT_MISSION]++;
-		skillPoints[skillId] += SkillSuccess[skillId];
-	}
-	return(successMargin);
-}
 
 //---------------------------------------------------------------------------
 
@@ -2290,11 +2175,6 @@ void MechWarrior::setLastTarget (GameObjectPtr target, bool obliterate, bool con
 
 //---------------------------------------------------------------------------
 
-GameObjectPtr MechWarrior:: getAttackTarget (void) {
-
-	return(ObjectManager->getByWatchID(attackOrders.targetWID));
-}
-
 //---------------------------------------------------------------------------
 
 void MechWarrior::setCurrentTarget (GameObjectPtr target) {
@@ -2303,17 +2183,6 @@ void MechWarrior::setCurrentTarget (GameObjectPtr target) {
 }
 
 //---------------------------------------------------------------------------
-
-GameObjectPtr MechWarrior::getAttackTargetPosition (Stuff::Vector3D& pos) {
-
-	GameObjectPtr object = ObjectManager->getByWatchID(attackOrders.targetWID);
-	if (!object) {
-		clearAttackOrders();
-		return(NULL);
-	}
-	pos = object->getPosition();
-	return(object);
-}
 
 //---------------------------------------------------------------------------
 
@@ -2348,27 +2217,9 @@ void MechWarrior::clearMoveOrders (void) {
 
 //---------------------------------------------------------------------------
 
-GameObjectPtr MechWarrior::getSituationGuardObject (void) {
-
-	return(ObjectManager->getByWatchID(situationOrders.guardObjectWID));
-}
-
 //---------------------------------------------------------------------------
 
-void MechWarrior::setSituationGuardObject (GameObjectWatchID objWID) {
-
-	situationOrders.guardObjectWID = objWID;
-}
-
 //---------------------------------------------------------------------------
-
-unsigned long MechWarrior::getSituationGuardObjectPartId (void) {
-
-	GameObjectPtr object = getSituationGuardObject();
-	if (!object)
-		return(0);
-	return(object->getPartId());
-}
 
 //---------------------------------------------------------------------------
 
@@ -2605,18 +2456,6 @@ if (InitWayPath) {
 }
 
 //---------------------------------------------------------------------------
-
-void MechWarrior::addMoveWayPoint (Stuff::Vector3D wayPt, bool patrol) {
-
-	moveOrders.wayPath[moveOrders.numWayPts] = wayPt;
-	moveOrders.numWayPts++;
-	if (moveOrders.numWayPts == 1) {
-		if (patrol)
-			moveOrders.curWayDir = 1;
-		else
-			moveOrders.curWayDir = 0;
-	}
-}
 
 //---------------------------------------------------------------------------
 
@@ -4375,19 +4214,7 @@ long MechWarrior::handleAlarm (long alarmCode, unsigned long triggerId) {
 
 //---------------------------------------------------------------------------
 
-int32_t MechWarrior::getAlarmTriggers (int alarmCode, int32_t* triggerList) {
-
-    ArrayCopy(triggerList, alarm[alarmCode].trigger, alarm[alarmCode].numTriggers);
-	return(alarm[alarmCode].numTriggers);
-}
-
 //---------------------------------------------------------------------------
-
-int32_t MechWarrior::getAlarmTriggersHistory (int32_t alarmCode, int32_t* triggerList) {
-
-    ArrayCopy(triggerList, alarmHistory[alarmCode].trigger, alarmHistory[alarmCode].numTriggers);
-	return(alarmHistory[alarmCode].numTriggers);
-}
 
 //---------------------------------------------------------------------------
 
@@ -4788,20 +4615,7 @@ long MechWarrior::mainDecisionTree (void) {
 
 //---------------------------------------------------------------------------
 
-void MechWarrior::setDebugFlag (unsigned long flag, bool on) {
-
-	if (on)
-		debugFlags |= flag;
-	else
-		debugFlags &= (flag ^ 0xFFFFFFFF);
-}
-
 //---------------------------------------------------------------------------
-
-bool MechWarrior::getDebugFlag (unsigned long flag) {
-
-	return((debugFlags & flag) != 0);
-}
 
 //---------------------------------------------------------------------------
 
@@ -4816,112 +4630,11 @@ void MechWarrior::debugPrint (char* s, bool debugMode) {
 
 //---------------------------------------------------------------------------
 
-void MechWarrior::debugOrders (void) {
-
-	char s[256];
-
-	switch (curTacOrder.code) {
-		case TACTICAL_ORDER_NONE:
-			sprintf(s, "CURRENT ORDERS: None");
-			break;
-		case TACTICAL_ORDER_WAIT:
-			sprintf(s, "CURRENT ORDERS: Wait");
-			break;
-		case TACTICAL_ORDER_MOVETO_POINT:
-			sprintf(s, "CURRENT ORDERS: Move to (%.2f, %.2f, %.2f)", curTacOrder.getWayPoint(0).x, curTacOrder.getWayPoint(0).y, curTacOrder.getWayPoint(0).z);
-			break;
-		case TACTICAL_ORDER_MOVETO_OBJECT: {
-			GameObjectPtr obj = ObjectManager->getByWatchID(curTacOrder.targetWID);
-			sprintf(s, "CURRENT ORDERS: Move To Object %ld", obj ? obj->getPartId() : 0);
-			}
-			break;
-		case TACTICAL_ORDER_JUMPTO_POINT:
-			sprintf(s, "CURRENT ORDERS: Jump to (%.2f, %.2f, %.2f)", curTacOrder.getWayPoint(0).x, curTacOrder.getWayPoint(0).y, curTacOrder.getWayPoint(0).z);
-			break;
-		case TACTICAL_ORDER_JUMPTO_OBJECT: {
-			GameObjectPtr obj = ObjectManager->getByWatchID(curTacOrder.targetWID);
-			sprintf(s, "CURRENT ORDERS: Jump To Object %ld", obj ? obj->getPartId() : 0);
-			}
-			break;
-		case TACTICAL_ORDER_TRAVERSE_PATH:
-			sprintf(s, "CURRENT ORDERS: Traverse Path");
-			break;
-		case TACTICAL_ORDER_PATROL_PATH:
-			sprintf(s, "CURRENT ORDERS: Patrol Path");
-			break;
-		case TACTICAL_ORDER_ESCORT:
-			sprintf(s, "CURRENT ORDERS: Escort");
-			break;
-		case TACTICAL_ORDER_FOLLOW:
-			sprintf(s, "CURRENT ORDERS: Follow");
-			break;
-		case TACTICAL_ORDER_GUARD:
-			sprintf(s, "CURRENT ORDERS: Guard");
-			break;
-		case TACTICAL_ORDER_STOP:
-			sprintf(s, "CURRENT ORDERS: Stop");
-			break;
-		case TACTICAL_ORDER_POWERUP:
-			sprintf(s, "CURRENT ORDERS: Power Up");
-			break;
-		case TACTICAL_ORDER_POWERDOWN:
-			sprintf(s, "CURRENT ORDERS: Power Down");
-			break;
-		case TACTICAL_ORDER_WAYPOINTS_DONE:
-			sprintf(s, "CURRENT ORDERS: Waypoints Done");
-			break;
-		case TACTICAL_ORDER_EJECT:
-			sprintf(s, "CURRENT ORDERS: Eject");
-			break;
-		case TACTICAL_ORDER_ATTACK_OBJECT: {
-			GameObjectPtr obj = ObjectManager->getByWatchID(curTacOrder.targetWID);
-			sprintf(s, "CURRENT ORDERS: Attack Object %ld", obj ? obj->getPartId() : 0);
-			}
-			break;
-		case TACTICAL_ORDER_HOLD_FIRE:
-			sprintf(s, "CURRENT ORDERS: Hold Fire");
-			break;
-		case TACTICAL_ORDER_WITHDRAW:
-			sprintf(s, "CURRENT ORDERS: Withdraw");
-			break;
-		default:
-			sprintf(s, "CURRENT ORDERS: Unknown Tac Order Type");
-	}
-	debugPrint(s);
-
-	GameObjectPtr target = getCurrentTarget();
-	sprintf(s, "     CURRENT TARGET: Object %ld", target ? target->getPartId() : 0);
-	debugPrint(s);
-}
-
 //---------------------------------------------------------------------------
 
-void MechWarrior::setMoveSpeedType (long type) {
-
-	moveOrders.speedType = type;
-}
-
 //---------------------------------------------------------------------------
-
-void MechWarrior::setMoveSpeedVelocity (float speed) {
-
-	moveOrders.speedVelocity = speed;
-	MoverPtr myVehicle = getVehicle();
-
-	long state, throttle;
-
-	myVehicle->calcSpriteSpeed(speed, 0, state, throttle);
-	
-	moveOrders.speedState = state;
-	moveOrders.speedThrottle = throttle;
-}
 
 //----------------------------------------------------------------------------
-
-void MechWarrior::initTargetPriorities (void) {
-
-	targetPriorityList.init();
-}
 
 //----------------------------------------------------------------------------
 
@@ -4937,16 +4650,6 @@ long MechWarrior::setTargetPriority (long index, long type, long param1, long pa
 }
 
 //---------------------------------------------------------------------------
-
-long MechWarrior::insertTargetPriority (long index, long type, long param1, long param2, long param3) {
-
-	TargetPriority priority;
-	priority.type = type;
-	priority.params[0] = param1;
-	priority.params[1] = param2;
-	priority.params[2] = param3;
-	return(targetPriorityList.insert(index, &priority));
-}
 
 //---------------------------------------------------------------------------
 
@@ -5465,11 +5168,6 @@ long MechWarrior::coreControl (GameObjectPtr object, unsigned long params) {
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::coreSetState (long stateID, bool thinkAgain) {
-
-	return(0);
-}
-
 //---------------------------------------------------------------------------
 // CORE TACTICAL ORDERS
 //---------------------------------------------------------------------------
@@ -5761,67 +5459,7 @@ long MechWarrior::orderJumpToObject (bool unitOrder, bool setTacOrder, long orig
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::orderTraversePath (bool unitOrder, bool setTacOrder, long origin, WayPathPtr wayPath, unsigned long params) {
-
-	bool layMines = ((params & TACORDER_PARAM_LAY_MINES) != 0);
-
-	TacticalOrder tacOrder;
-	tacOrder.init((OrderOriginType)origin, TACTICAL_ORDER_TRAVERSE_PATH, unitOrder);
-    tacOrder.moveParams.wayPath = *wayPath;
-	tacOrder.moveParams.mode = (layMines ? MOVE_MODE_MINELAYING : MOVE_MODE_NORMAL);
-
-	long result = tacOrder.status(this);
-	if (result == TACORDER_SUCCESS)
-		return(TACORDER_SUCCESS);
-
-	Stuff::Vector3D location;
-	location.x = tacOrder.moveParams.wayPath.points[0];
-	location.y = tacOrder.moveParams.wayPath.points[1];
-	location.z = tacOrder.moveParams.wayPath.points[2];
-	setMoveGoal(MOVEGOAL_LOCATION, &location);
-	setMoveWayPath(wayPath, false);
-
-	//-----------------------------------
-	// Move order has no attack target...
-	if (setTacOrder)
-		clearAttackOrders();
-
-	requestMovePath(-1, MOVEPARAM_INIT | MOVEPARAM_FACE_TARGET, 17);
-	if (setTacOrder && (result == TACORDER_FAILURE) && (origin == ORDER_ORIGIN_COMMANDER))
-		setGeneralTacOrder(tacOrder);
-
-	return(result);	
-}
-
 //---------------------------------------------------------------------------
-
-long MechWarrior::orderPatrolPath (bool unitOrder, bool setTacOrder, long origin, WayPathPtr wayPath) {
-
-	TacticalOrder tacOrder;
-	tacOrder.init((OrderOriginType)origin, TACTICAL_ORDER_PATROL_PATH, unitOrder);
-    tacOrder.moveParams.wayPath = *wayPath;
-	
-	long result = tacOrder.status(this);
-	if (result == TACORDER_SUCCESS)
-		return(TACORDER_SUCCESS);
-
-	Stuff::Vector3D location;
-	location.x = tacOrder.moveParams.wayPath.points[0];
-	location.y = tacOrder.moveParams.wayPath.points[1];
-	location.z = tacOrder.moveParams.wayPath.points[2];
-	setMoveGoal(MOVEGOAL_LOCATION, &location);
-	setMoveWayPath(wayPath, true);
-	//-----------------------------------
-	// Move order has no attack target...
-	if (setTacOrder)
-		clearAttackOrders();
-
-	requestMovePath(-1, MOVEPARAM_INIT | MOVEPARAM_FACE_TARGET, 18);
-	if (setTacOrder && (result == TACORDER_FAILURE) && (origin == ORDER_ORIGIN_COMMANDER))
-		setGeneralTacOrder(tacOrder);
-
-	return(result);	
-}
 
 //---------------------------------------------------------------------------
 
@@ -5892,42 +5530,11 @@ long MechWarrior::orderPowerDown (bool unitOrder, long origin) {
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::orderUseSpeed (float speed) {
-
-	//-----------------------------------------------------------
-	// The speed we're given is in meters/sec. We need to convert
-	// this to our proper "sprite speed", using gesture state and
-	// (if appropriate) throttle setting...
-	moveOrders.speedVelocity = speed;
-	MoverPtr myVehicle = getVehicle();
-	long state, throttle;
-	myVehicle->calcSpriteSpeed(speed, 0, state, throttle);
-	moveOrders.speedState = state;
-	moveOrders.speedThrottle = throttle;
-
-	return(TACORDER_SUCCESS);
-}
+//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::orderOrbitPoint (Stuff::Vector3D location) {
-
-	return(1);
-}
-
 //---------------------------------------------------------------------------
-
-long orderOrbitObject (GameObjectPtr target) {
-
-	return(1);
-}
-
-//---------------------------------------------------------------------------
-
-long orderUseOrbitRange (long type, float range) {
-
-	return(1);
-}
 
 //---------------------------------------------------------------------------
 
@@ -6157,27 +5764,6 @@ long MechWarrior::orderRefit (long origin, GameObjectPtr target, unsigned long p
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::orderRecover (long origin, GameObjectPtr target, unsigned long params)
-{
-	if (!target || target->getObjectClass() != BATTLEMECH)
-		return(TACORDER_SUCCESS);
-
-	bool run = ((params & TACORDER_PARAM_RUN) != 0);
-
-	TacticalOrder tacOrder;
-	tacOrder.init((OrderOriginType)origin, TACTICAL_ORDER_RECOVER, false);
-	tacOrder.targetWID = target->getWatchID();
-	tacOrder.selectionIndex = -1;
-	tacOrder.moveParams.wayPath.mode[0] = (run ? TRAVEL_MODE_FAST : TRAVEL_MODE_SLOW);
-	tacOrder.moveParams.faceObject = true;
-	tacOrder.moveParams.wait = false;
-
-	if (origin == ORDER_ORIGIN_COMMANDER)
-		setGeneralTacOrder(tacOrder);
-
-	return(NO_ERR);
-}
-
 //---------------------------------------------------------------------------
 
 long MechWarrior::orderGetFixed (long origin, GameObjectPtr target, unsigned long params)
@@ -6204,42 +5790,7 @@ long MechWarrior::orderGetFixed (long origin, GameObjectPtr target, unsigned lon
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::orderLoadIntoCarrier (long origin, GameObjectPtr target, unsigned long params) {
-
-
-	bool run = ((params & TACORDER_PARAM_RUN) != 0);
-
-	TacticalOrder tacOrder;
-	tacOrder.init((OrderOriginType)origin, TACTICAL_ORDER_LOAD_INTO_CARRIER, false);
-	tacOrder.targetWID = target->getWatchID();
-	tacOrder.selectionIndex = -1;
-	tacOrder.moveParams.wayPath.mode[0] = (run ? TRAVEL_MODE_FAST : TRAVEL_MODE_SLOW);
-	tacOrder.moveParams.faceObject = true;
-	tacOrder.moveParams.wait = false;
-
-	if (origin == ORDER_ORIGIN_COMMANDER)
-		setGeneralTacOrder(tacOrder);
-
-	return(NO_ERR);
-}
-
 //---------------------------------------------------------------------------
-
-long MechWarrior::orderDeployElementals (long origin, unsigned long params) {
-
-
-	bool run = ((params & TACORDER_PARAM_RUN) != 0);
-
-	TacticalOrder tacOrder;
-	tacOrder.init((OrderOriginType)origin, TACTICAL_ORDER_DEPLOY_ELEMENTALS, false);
-	tacOrder.moveParams.wayPath.mode[0] = (run ? TRAVEL_MODE_FAST : TRAVEL_MODE_SLOW);
-	tacOrder.moveParams.wait = false;
-
-	if (origin == ORDER_ORIGIN_COMMANDER)
-		setGeneralTacOrder(tacOrder);
-
-	return(NO_ERR);
-}
 
 //---------------------------------------------------------------------------
 
@@ -6472,11 +6023,6 @@ long MechWarrior::handleNewMover (void) {
 
 //---------------------------------------------------------------------------
 
-long MechWarrior::handleCollisionAlert (void) {
-
-	return(NO_ERR);
-}
-
 //---------------------------------------------------------------------------
 long MechWarrior::handleKilledTarget (void) {
 
@@ -6589,11 +6135,6 @@ long MechWarrior::handleGateClosing (void) {
 }
 
 //---------------------------------------------------------------------------
-
-long MechWarrior::missionLog (FilePtr file, long unitLevel) 
-{
-	return(0);
-}
 
 //---------------------------------------------------------------------------
 void MechWarrior::calcRank (void)
@@ -6861,19 +6402,6 @@ void MechWarrior::updateDrawWaypointPath()
 	}
 }
 
-bool MechWarrior::isCloseToFirstTacOrder( Stuff::Vector3D& pos )
-{
-	if ( tacOrderQueue )
-	{
-		Stuff::Vector3D tmp;
-		tmp.Subtract(tacOrderQueue[0].point, pos );
-		if ( tmp.GetLength() < 5 ) // random amount
-			return true;
-	}
-
-	return false;
-}
-
 //---------------------------------------------------------------------------
 
 void MechWarrior::setup (void) {
@@ -6911,19 +6439,6 @@ void MechWarrior::freeWarrior (MechWarrior* warrior) {
 		warrior->radio = nullptr;
 	}
 	warrior->clear();
-}
-
-void MechWarrior::changeAttackRange( long newRange )
-{
-	if ( curTacOrder.isCombatOrder() )
-	{
-		TacticalOrder order;
-		// hope this assignment operator works
-		order = curTacOrder;
-		order.attackParams.range = (FireRangeType)newRange;
-		order.pack( 0, 0 );
-		getVehicle()->handleTacticalOrder( order );
-	}
 }
 
 //---------------------------------------------------------------------------

@@ -27,10 +27,6 @@ namespace MidLevelRenderer {
 	// Initialization
 	//
 	public:
-		static void
-			InitializeClass();
-		static void
-			TerminateClass();
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Constructors/Destructors
@@ -46,12 +42,6 @@ namespace MidLevelRenderer {
 	public:
 		MLR_Terrain(ClassData *class_data=MLR_Terrain::DefaultData);
 
-		static MLR_Terrain*
-			Make(
-				Stuff::MemoryStream *stream,
-				int version
-			);
-
 		void
 			Save(Stuff::MemoryStream *stream);
 
@@ -61,9 +51,6 @@ namespace MidLevelRenderer {
 
 		virtual void
 			TransformNoClip(Stuff::Matrix4D*, GOSVertexPool*,bool=false);
-
-		void
-			SetUVData(Stuff::Scalar, Stuff::Scalar, Stuff::Scalar, Stuff::Scalar, Stuff::Scalar);
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Class Data Support
@@ -94,12 +81,5 @@ namespace MidLevelRenderer {
 
 		static Stuff::DynamicArrayOf<Vector2DScalar> *clipTexCoords;  // , Max_Number_Vertices_Per_Mesh
 	};
-
-	MLRShape*
-		CreateIndexedTriIcosahedron_TerrainTest(
-			IcoInfo&,
-			MLRState*,
-			MLRState*
-		);
 
 }

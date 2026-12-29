@@ -183,20 +183,6 @@ class TG_TypeMultiShape
 			return result;
 		}
 
-		Stuff::Point3D GetNodeCenter (char * nodeId)
-		{
-			Stuff::Point3D result;
-			result.x = result.y = result.z = 0.0f;
-
-			for (int i=0;i<numTG_TypeShapes;i++)
-			{
-				if (S_stricmp(listOfTypeShapes[i]->getNodeId(),nodeId) == 0)
-					result = listOfTypeShapes[i]->GetNodeCenter();
-			}
-			
-			return result;
-		}
-
 		//This function creates an instance of the TG_MultiShape from the Type
 		TG_MultiShape *CreateFrom (void);
 
@@ -354,10 +340,6 @@ class TG_MultiShape
 		Stuff::Vector3D GetShapeVertexInWorld(long shapeNum, long vertexNum, float rotation);
 		Stuff::Vector3D GetShapeVertexInEditor(long shapeNum, long vertexNum, float rotation);
 		
-		float GetFrameNum (void)
-		{
-			return frameNum;
-		}
 
 		void SetFrameNum (float frame)
 		{
@@ -433,21 +415,6 @@ class TG_MultiShape
 			return result;
 		}
 
-		Stuff::Point3D GetRootRelativeNodeCenter (void)
-		{
-			Stuff::Point3D result;
-			result.x = result.y = result.z = 0.0f;
-			for (int i=0;i<numTG_Shapes;i++)
-			{
-				if (listOfShapes[i].parentNode == NULL)
-				{
-					result = listOfShapes[i].node->myType->GetRelativeNodeCenter();
-				}
-			}
-			
-			return result;
-		}
-
 		void SetCurrentAnimation (long shapeNum, TG_AnimationPtr anim)
 		{
 			if ((shapeNum >= 0) && (shapeNum < numTG_Shapes))
@@ -482,10 +449,6 @@ class TG_MultiShape
 			return myMultiType;
 		}
 		
-		// This function takes the shape named nodeName and all of its children, detaches them
-		// from the current heirarchy and stuffs them into a new MultiShape which it passes back
-		// Uses are endless but for now limited to blowing the arms off of the mechs!
-		TG_MultiShape* Detach (const char *nodeName);
 		
 		// This function takes the shape named nodeName and all of its children and stops processing
 		// them forever.  Since we can never re-attach a mech arm in the field, this is OK!
@@ -646,10 +609,6 @@ class TG_AnimateShape
 			return 0;
 		}
 
-		void resetShapeIds (void)
-		{
-			shapeIdsSet = false;
-		}
 };
 
 typedef TG_AnimateShape *TG_AnimateShapePtr;

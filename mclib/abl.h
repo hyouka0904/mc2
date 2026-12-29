@@ -66,14 +66,6 @@ void ABLi_init (unsigned long runtimeStackSize, // = 20480,
 				bool debug = false,
 				bool profile = false);
 
-ABLParamPtr ABLi_createParamList (long numParameters);
-
-void ABLi_setIntegerParam (ABLParamPtr paramList, int index, int value);
-
-void ABLi_setRealParam (ABLParamPtr paramList, int index, float value);
-
-void ABLi_deleteParamList (ABLParamPtr paramList);
-
 int32_t ABLi_preProcess (const char* sourceFileName,
 					  long* numErrors = NULL,
 					  long* numLinesProcessed = NULL,
@@ -87,24 +79,13 @@ ABLModulePtr ABLi_loadLibrary (const char* sourceFileName,
 					   bool printLines = false,
 					   bool createInstance = true);
 
-long ABLi_execute (SymTableNodePtr moduleIdPtr,
-				   SymTableNodePtr functionIdPtr = NULL,
-				   ABLParamPtr paramList = NULL,
-				   StackItemPtr returnVal = NULL);
-
-long ABLi_deleteModule (SymTableNodePtr moduleIdPtr);
-
 ABLModulePtr ABLi_getModule (long id);
-
-DebuggerPtr ABLi_getDebugger (void);
 
 void ABLi_saveEnvironment (ABLFile* ablFile);
 
 void ABLi_loadEnvironment (ABLFile* ablFile, bool malloc);
 
 void ABLi_close (void);
-
-bool ABLi_enabled (void);
 
 void ABLi_addFunction (const char* name,
 					   bool isOrder,
@@ -115,11 +96,9 @@ void ABLi_addFunction (const char* name,
 void ABLi_setRandomCallbacks (void (*seedRandomCallback) (unsigned long seed),
 							  long (*randomCallback) (long range));
 void ABLi_setDebugPrintCallback (void (*ABLDebugPrintCallback) (const char* s));
-void ABLi_setGetTimeCallback (unsigned long (*ABLGetTimeCallback) (void));
 
 void ABLi_setEndlessStateCallback (void (*endlessStateCallback) (UserFile* log));
 
-char ABLi_popChar (void);
 int ABLi_popInteger (void);
 float ABLi_popReal (void);
 bool ABLi_popBoolean (void);
@@ -129,7 +108,6 @@ long ABLi_popAnything (ABLStackItem* value);
 char* ABLi_popCharPtr (void);
 int* ABLi_popIntegerPtr (void);
 float* ABLi_popRealPtr (void);
-char* ABLi_popBooleanPtr (void);
 
 void ABLi_pushInteger (int value);
 void ABLi_pushReal (float value);
@@ -139,17 +117,11 @@ int ABLi_peekInteger (void);
 float ABLi_peekReal (void);
 bool ABLi_peekBoolean (void);
 
-char* ABLi_peekCharPtr (void);
 int* ABLi_peekIntegerPtr (void);
-float* ABLi_peekRealPtr (void);
 
-void ABLi_pokeChar (int val);
 void ABLi_pokeInteger (int val);
 void ABLi_pokeReal (float val);
 void ABLi_pokeBoolean (bool val);
-
-int ABLi_registerInteger (char* name, int* address, int numElements = 0);
-int ABLi_registerReal (char* name, float* address, int numElements = 0);
 
 bool ABLi_getSkipOrder (void);
 void ABLi_resetOrders (void);

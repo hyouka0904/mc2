@@ -107,21 +107,8 @@ class Commander {
 			return(groups[groupNumber]);
 		}
 
-		long setGroup (long id, long numMates, MoverPtr* moverList, long point);
-
 		void setLocalMoverId (long localMoverId);
 		
-		void eject (void);
-
-		void addToGUI (bool visible = true);
-
-		void setHomeCommander (void) {
-			home = this;
-		}
-
-		static CommanderPtr getCommander (long _id) {
-			return(commanders[_id]);
-		}
 
 		static long Save (PacketFilePtr file, long packetNum);
 		static long Load (PacketFilePtr file, long packetNum);

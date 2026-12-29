@@ -302,10 +302,6 @@ typedef struct _MapCell {
 		data |= (terrain << MAPCELL_TERRAIN_SHIFT);
 	}
 
-	unsigned int getOverlay (void) {
-		return((data & MAPCELL_OVERLAY_MASK) >> MAPCELL_OVERLAY_SHIFT);
-	}
-
 	void setOverlay (unsigned int overlay) {
 		data &= (MAPCELL_OVERLAY_MASK ^ 0xFFFFFFFF);
 		data |= (overlay << MAPCELL_OVERLAY_SHIFT);
@@ -388,16 +384,6 @@ typedef struct _MapCell {
 		return((data & MAPCELL_DEBUG_MASK) >> MAPCELL_DEBUG_SHIFT);
 	}
 
-	bool getWall (void) {
-		return((data & MAPCELL_WALL_MASK) ? true : false);
-	}
-
-	void setWall (bool wallHere) {
-		data &= (MAPCELL_WALL_MASK ^ 0xFFFFFFFF);
-		if (wallHere)
-			data |= MAPCELL_WALL_MASK;
-	}
-
 	bool getRoad (void) {
 		return((data & MAPCELL_ROAD_MASK) ? true : false);
 	}
@@ -428,28 +414,16 @@ typedef struct _MapCell {
 			data |= MAPCELL_DEEP_MASK;
 	}
 
-	bool getBuildGate (void) {
-		return((data & MAPCELL_BUILD_GATE_MASK) ? true : false);
-	}
-
 	void setBuildGate (bool set) {
 		data &= (MAPCELL_BUILD_GATE_MASK ^ 0xFFFFFFFF);
 		if (set)
 			data |= MAPCELL_BUILD_GATE_MASK;
 	}
 
-	bool getBuildWall (void) {
-		return((data & MAPCELL_BUILD_WALL_MASK) ? true : false);
-	}
-
 	void setBuildWall (bool set) {
 		data &= (MAPCELL_BUILD_WALL_MASK ^ 0xFFFFFFFF);
 		if (set)
 			data |= MAPCELL_BUILD_WALL_MASK;
-	}
-
-	bool getBuildLandBridge (void) {
-		return((data & MAPCELL_BUILD_LAND_BRIDGE_MASK) ? true : false);
 	}
 
 	void setBuildLandBridge (bool set) {
@@ -560,11 +534,7 @@ class MissionMap {
 
 		long init (long curHeight, long curWidth, long curPlanet, MissionMapCellInfo* mapData);
 
-		void setPassable (long row, long col, char* footPrint, bool passable);
-
 		long init (PacketFile* packetFile, long whichPacket = 0);
-
-		long initOld (File* mapFile);
 
 		long write (PacketFile* packetFile, long whichPacket = 0);
 
@@ -576,24 +546,12 @@ class MissionMap {
 			map[row * width + col].setTerrain(terrain);
 		}
 
-		unsigned long getOverlay (long row, long col) {
-			return(map[row * width + col].getOverlay());
-		}
-
 		void setOverlay (long row, long col, unsigned long overlay) {
 			map[row * width + col].setOverlay(overlay);
 		}
 
-		bool getMover (long row, long col) {
-			return(map[row * width + col].getMover());
-		}
-
 		void setMover (long row, long col, bool moverHere) {
 			map[row * width + col].setMover(moverHere);
-		}
-
-		unsigned long getGate (long row, long col) {
-			return(map[row * width + col].getGate());
 		}
 
 		void setGate (long row, long col, unsigned long gate) {
@@ -680,12 +638,6 @@ class MissionMap {
 			}
 		}
 
-		void clearCellDebugs (void) {
-			for (long i = 0; i < numDebugCells; i++)
-				map[debugCells[i][0] * width + debugCells[i][1]].setDebug(0);
-			numDebugCells = 0;
-		}
-
 		void clearCellDebugs (long level) {
 			long i = 0;
 			while (i < numDebugCells) {
@@ -699,22 +651,6 @@ class MissionMap {
 				else
 					i++;
 			}
-		}
-
-		DWORD getCellDebug (long row, long col) {
-			return(map[row * width + col].getDebug());
-		}
-
-		bool getWall (long row, long col) {
-			return(map[row * width + col].getWall());
-		}
-
-		void setWall (long row, long col, bool wallHere) {
-			map[row * width + col].setWall(wallHere);
-		}
-
-		bool getRoad (long row, long col) {
-			return(map[row * width + col].getRoad());
 		}
 
 		void setRoad (long row, long col, bool roadHere) {
@@ -737,24 +673,13 @@ class MissionMap {
 			map[row * width + col].setDeepWater(deepWaterHere);
 		}
 
-		bool getBuildGate (long row, long col) {
-			return(map[row * width + col].getBuildGate());
-		}
-
 		void setBuildGate (long row, long col, bool set) {
 			map[row * width + col].setBuildGate(set);
 		}
 		
-		bool getBuildWall (long row, long col) {
-			return(map[row * width + col].getBuildWall());
-		}
 
 		void setBuildWall (long row, long col, bool set) {
 			map[row * width + col].setBuildWall(set);
-		}
-
-		bool getBuildLandBridge (long row, long col) {
-			return(map[row * width + col].getBuildLandBridge());
 		}
 
 		void setBuildLandBridge (long row, long col, bool set) {
@@ -806,35 +731,12 @@ class MissionMap {
 			return(&map[row * width + col]);
 		}
 
-		void preserveCell (long row, long col) {
-			preservedCells[numPreservedCells].data = map[row * width + col].data;
-			preservedCells[numPreservedCells].row = row;
-			preservedCells[numPreservedCells].col = col;
-			map[row * width + col].setPreserved(1);
-			numPreservedCells++;
-		}
-
-		long getLOF (Stuff::Vector3D position);
-
 		unsigned long cellPassable (Stuff::Vector3D cellPosition);
-
-		void lineOfSensor (Stuff::Vector3D start, Stuff::Vector3D target, long& numBlockingTiles, long& numBlockingObjects);
-
-		long getOverlayWeight (long row, long col, long moverOverlayWeightClass, long moverRelation);
 
 		void spreadState (long r, long c, long radius);
 
 		long placeObject (Stuff::Vector3D position, float radius);
 
-		void placeTerrainObject (long row,
-								 long col,
-								 long objectClass,
-								 long objectTypeID,
-								 __int64 footPrint,
-								 bool blocksLineOfFire,
-								 long mineType);
-
-		void print (char* fileName);
 };
 
 typedef MissionMap* MissionMapPtr;
@@ -912,10 +814,6 @@ class MovePath {
 			stepList[stepNumber].destination = v;
 		}
 
-		Stuff::Vector3D getDestination (long stepNumber) {
-			return(stepList[stepNumber].destination);
-		}
-
 		void setCell (long stepNumber, long r, long c) {
 			stepList[stepNumber].cell[0] = r;
 			stepList[stepNumber].cell[1] = c;
@@ -930,12 +828,6 @@ class MovePath {
 		bool isBlocked (long start, long range, bool* reachedEnd = NULL);
 
 		long crossesBridge (long start, long range);
-
-		long crossesCell (long start, long range, long cellR, long cellC);
-
-		long crossesClosedClanGate (long start, long range);
-
-		long crossesClosedISGate (long start, long range);
 
 		long crossesClosedGate (long start, long range);
 
@@ -952,8 +844,6 @@ class MovePath {
 		void setCurStep (long _curStep) {
 			curStep = _curStep;
 		}
-
-		long getNumSteps (void);
 
 		long getCost (void) {
 			return(cost);
@@ -1228,16 +1118,6 @@ class GlobalMap {
 
 		long write (PacketFile* packetFile, long whichPacket = 0);
 
-		long setTempArea (long row, long col, long cost);
-
-		bool fillNorthSouthBridgeArea (long row, long col, long area);
-
-		bool fillEastWestBridgeArea (long row, long col, long area);
-
-		bool fillNorthSouthRailroadBridgeArea (long row, long col, long area);
-
-		bool fillEastWestRailroadBridgeArea (long row, long col, long area);
-
 		bool fillSpecialArea (long row, long col, long area, long wallGateID);
 
 		bool fillArea (long row, long col, long area, bool offMap);
@@ -1268,8 +1148,6 @@ class GlobalMap {
 
 		long calcLinkCost (long startDoor, long thruArea, long goalDoor);
 
-		void changeAreaLinkCost (long area, long cost);
-
 		void calcDoorLinks (void);
 
         long getPathCost (int startArea, int goalArea, bool withSpecialAreas, int& confidence, bool calcIt);
@@ -1279,8 +1157,6 @@ class GlobalMap {
 		void setPathExists (long fromArea, long toArea, unsigned char set);
 
 		unsigned char getPathExists (long fromArea, long toArea);
-
-		long exitDirection (long doorIndex, long fromArea);
 
 		void setStartDoor (long startArea);
 
@@ -1307,8 +1183,6 @@ class GlobalMap {
 					   long goalRow = -1,
 					   long goalCol = -1);
 
-		long calcPath (Stuff::Vector3D start, Stuff::Vector3D goal, GlobalPathStepPtr path);
-
 		long calcArea (long row, long col) {
 			long areaId = areaMap[row * width + col];
 			if (areaId < 0)
@@ -1316,56 +1190,17 @@ class GlobalMap {
 			return(areaId);
 		}
 
-		void getDoorTiles (long area, long door, GlobalMapDoorPtr areaDoor);
-
-		void getSectorCoords (long area, long& sectorR, long& sectorC) {
-			sectorR = areas[area].sectorR;
-			sectorC = areas[area].sectorC;
-		}
-
-		Stuff::Vector3D getDoorWorldPos (long area, long door, long* goalCell);
-
 		void openDoor (long door);
 
 		void closeDoor (long door);
 
 		void closeArea (long area);
 
-		void closeArea (long row, long col) {
-			long area = calcArea(row, col);
-			gosASSERT(area > -1);
-			closeArea(area);
-		}
-
 		void openArea (long area);
-
-		void openArea (long row, long col) {
-			long area = calcArea(row, col);
-			gosASSERT(area > -1);
-			openArea(area);
-		}
-
-		void openOffMapAreas (void) {
-			for (long i = 0; i < numOffMapAreas; i++)
-				openArea(offMapAreas[i]);
-		}
-
-		void closeOffMapAreas (void) {
-			for (long i = 0; i < numOffMapAreas; i++)
-				closeArea(offMapAreas[i]);
-		}
-
-		bool getDoorOpen (long door) {
-			return(doors[door].open);
-		}
 
 		bool isClosedArea (long area) {
 			return(!areas[area].open);
 		}
-
-		bool getAdjacentAreaCell (long area, long adjacentArea, long& cellRow, long& cellCol);
-
-		void print (char* fileName);
 
 		static bool toggleLog (void);
 
@@ -1454,7 +1289,6 @@ class MoveMap {
 
 	protected:
 
-		bool adjacentCellOpen (long mapCellIndex, long dir);
 		bool adjacentCellOpenJUMP (long r, long c, long dir);
 		void propogateCost (long mapCellIndex, long cost, long g);
 		void propogateCostJUMP (long r, long c, long cost, long g);
@@ -1551,12 +1385,6 @@ class MoveMap {
 
 		void clear (void);
 
-		void placeMovers (bool stationaryOnly);
-
-		void setOverlayWeightTable (int* table) {
-			overlayWeightTable = table;
-		}
-
 		void setStart (Stuff::Vector3D* startPos, long startCellRow, long startCellCol);
 
 		void setGoal (Stuff::Vector3D goalPos, long goalCellRow, long goalCellCol);
@@ -1567,12 +1395,6 @@ class MoveMap {
 
 		long markEscapeGoals (Stuff::Vector3D finalGoal);
 
-		void setTarget (Stuff::Vector3D targetPos);
-
-		char getCost (long row, long col) {
-			return(map[row * width + col].cost);
-		}
-
 		void setCost (long row, long col, long newCost);
 
 		void adjustCost (long row, long col, long costAdj) {
@@ -1581,11 +1403,6 @@ class MoveMap {
 			if (cost < 1)
 				cost = 1;
 			map[index].cost = cost;
-		}
-
-		void setStart (long row, long col) {
-			startR = row;
-			startC = col;
 		}
 
 		void setClearCost (long cost) {
@@ -1610,14 +1427,6 @@ class MoveMap {
 
 		long calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, long* goalCell);
 
-		float getDistanceFloat (long rowDelta, long colDelta) {
-			return(distanceFloat[rowDelta][colDelta]);
-		}
-
-		float getDistanceLong (long rowDelta, long colDelta) {
-			return(distanceInt[rowDelta][colDelta]);
-		}
-
 		void writeDebug (File* debugFile);
 
 		bool inBounds (long row, long col) {
@@ -1633,12 +1442,6 @@ inline void MoveMap::setCost (long row, long col, long newCost) {
 }
 
 //---------------------------------------------------------------------------
-
-void SaveMapCells (char* fileName,  long height, long width,  MissionMapCellInfo* mapData);
-
-MissionMapCellInfo* LoadMapCells (char* fileName, long& height, long& width);
-
-void DeleteMapCells (MissionMapCellInfo* mapData);
 
 void MOVE_init (long moveRange);
 void MOVE_buildData (long height, long width, MissionMapCellInfo* mapData, long numSpecialAreas, GameObjectFootPrint* specialAreaFootPrints);

@@ -211,14 +211,6 @@ bool aObject::pointInside(long mouseX, long mouseY) const
 	return false;
 }
 
-bool aObject::rectIntersect(long left, long top, long right, long bottom) const
-{
-	if ((right > location[0].x) && (left < location[2].x) && (bottom > location[0].y) && (top < location[2].y))
-		return (TRUE);
-	else
-		return (FALSE);
-}
-
 bool aObject::rectIntersect(const GUI_RECT& testRect) const
 {
 	if ((testRect.right > location[0].x) && (testRect.left < location[0].y) &&

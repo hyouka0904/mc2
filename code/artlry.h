@@ -84,16 +84,8 @@ class ArtilleryChunk {
 			destroy();
 		}
 
-		void build (long commanderId,
-					long strikeType,
-					Stuff::Vector3D location,
-					long seconds);
-
 		void pack (void);
 
-		void unpack (void);
-
-		bool equalTo (ArtilleryChunkPtr chunk);
 };
 
 //***************************************************************************
@@ -234,39 +226,12 @@ class Artillery : public GameObject
 
 		bool recalcBounds (CameraPtr myEye);
 		
-		void setArtilleryData (float impactTime) 
-		{
-			info.strike.timeToImpact = impactTime;
-			info.strike.timeToLaunch = impactTime - 10;
-		}
 
 		virtual void setSensorRange (float range);
 
 		void setSensorData (TeamPtr team, float sensorTime = -1.0, float range = -1.0);
 
 		void setJustCreated (void);
-
-		float getTimeToImpact (void) 
-		{
-			return(info.strike.timeToImpact);
-		}
-		
-		float getTimeToLaunch (void) 
-		{
-			return(info.strike.timeToLaunch);
-		}
-
-		bool launched (void) 
-		{
-			return(info.strike.timeToLaunch <= 0);
-		}
-		
-		bool impacted(void) 
-		{
-			return(info.strike.timeToImpact <= 0);
-		}
-		
-		void drawSelectBox (unsigned char color);
 
 		bool isStrike (void) 
 		{

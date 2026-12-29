@@ -37,7 +37,6 @@ bool gos_LanguageInstalled(const char* code, const char* root = nullptr);
 void gos_SetLanguage(const char* code, const char* root = nullptr);
 const char* gos_LanguageCode();
 bool gos_LanguageIsDefault();
-const gos_LanguageInfo& gos_LanguageInfoCurrent();
 
 // "localization/<code>/<relative>" for the current language, or "" in English
 std::string gos_LanguageFile(const char* relative);

@@ -255,7 +255,6 @@ class SoundSystem
 		
 		long playDigitalStream (const char *streamName);
 											 
-		bool isDigitalMusicPlaying (void);
 		bool isPlayingSample(long sampleId);
 		bool isChannelPlaying (long channelId);
 		bool isPlayingVoiceOver (void);
@@ -266,17 +265,11 @@ class SoundSystem
 		
 		long playSupportSample (unsigned long supportSampleId, const char* fileName = NULL);
 		
- 		void stopDigitalSample (unsigned long sampleHandleNumber);
 		void stopDigitalMusic (void);
 		void stopSupportSample (void);
 	
 		void setDigitalMasterVolume (byte volume);
-		long getDigitalMasterVolume (void);
 		
-		unsigned char getSFXVolume();
-		unsigned char getRadioVolume();
-		unsigned char getMusicVolume();
-		unsigned char getBettyVolume();
 
 		void setSFXVolume(unsigned char volume);
 		void setRadioVolume(unsigned char volume);
@@ -290,10 +283,7 @@ class SoundSystem
 		long getCurrentMusicId (void);
 		
 		void playABLSFX (long sfxId);
-		void playABLVideo (long videoId);
-		void playABLSpeech (long pilotId, long speechId);
 		
-		long playPilotSpeech (char *pilotSpeechFilename, long msgId);
 		
 		void setIsRaining (DWORD rainLevel)
 		{

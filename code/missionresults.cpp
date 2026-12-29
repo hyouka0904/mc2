@@ -216,11 +216,3 @@ void MissionResults::render()
 		pPilotScreen->render();
 }
 
-void MissionResults::setHostLeftDlg( const char* pName )
-{
-	if ( MPlayer && mpStats.getStatus() == LogisticsScreen::RUNNING )
-	{
-		mpStats.setHostLeftDlg( pName );
-	}
-}
-

@@ -25,8 +25,6 @@ void setDevice(Device* d) { g_device = d; }
 Backend backend() { return g_backend; }
 void setBackend(Backend b) { g_backend = b; }
 
-const char* backendName(Backend b) { return b == Backend::GPU ? "gpu" : "gl"; }
-
 bool parseBackend(const char* name, Backend* out)
 {
     if (!name)

@@ -54,48 +54,10 @@ namespace MidLevelRenderer {
 			Save(Stuff::MemoryStream *stream);
 
 	public:
-		void
-			Copy(
-				MLR_I_TMesh*,
-				MLRState detailState,
-				Stuff::Scalar xOff,
-				Stuff::Scalar yOff,
-				Stuff::Scalar xFac,
-				Stuff::Scalar yFac
-			);
 
 		bool
 			Copy(MLR_I_DeT_PMesh *pmesh)
 				{ Check_Object(pmesh); STOP(("Not implemented yet !")); return false; }
-
-		void
-			SetDetailData(
-				Stuff::Scalar xOff,
-				Stuff::Scalar yOff,
-				Stuff::Scalar xFac,
-				Stuff::Scalar yFac,
-				Stuff::Scalar detailStart,
-				Stuff::Scalar detailEnd
-			);
-
-		void
-			GetDetailData(
-				Stuff::Scalar& xOff,
-				Stuff::Scalar& yOff,
-				Stuff::Scalar& xFac,
-				Stuff::Scalar& yFac,
-				Stuff::Scalar& dStart,
-				Stuff::Scalar& dEnd
-			)
-				{
-					Check_Object(this);
-					xOff = xOffset;
-					yOff = yOffset;
-					xFac = xScale;
-					yFac = yScale;
-					dStart = fadeDetailStart;
-					dEnd = fadeDetailEnd;
-				}
 
 		virtual int	TransformAndClip(Stuff::Matrix4D *, MLRClippingState, GOSVertexPool*,bool=false);
 
@@ -199,14 +161,5 @@ namespace MidLevelRenderer {
 
 		GOSVertex2UV *gos_vertices2uv;
 	};
-
-	MLR_I_DeT_TMesh*
-		CreateIndexedTriCube_NoColor_NoLit_DetTex(Stuff::Scalar, MLRState*, MLRState*);
-	MLRShape*
-		CreateIndexedTriIcosahedron_NoColor_NoLit_DetTex(
-			IcoInfo&,
-			MLRState*,
-			MLRState*
-		);
 
 }

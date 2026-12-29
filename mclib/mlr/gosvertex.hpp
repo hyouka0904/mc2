@@ -124,9 +124,6 @@ namespace MidLevelRenderer {
 
 		static BYTE	fogTable[Limits::Max_Number_Of_FogStates][1024];
 
-		static void
-			SetFogTableEntry(int entry, Stuff::Scalar fogNearClip, Stuff::Scalar fogFarClip, Stuff::Scalar fogDensity);
-
 	protected:
 	};
 
@@ -222,51 +219,6 @@ void
 
 		return argb;
 	}
-
-	inline DWORD
-		Color_DWORD_Lerp (
-			DWORD _from,
-			DWORD _to,
-			Stuff::Scalar _lerp
-		)
-	{
-		Stuff::RGBAColor from, to, lerp;
-
-		from.blue = (_from & 0xff) * One_Over_256;
-
-		_from = _from>>8;
-
-		from.green = (_from & 0xff) * One_Over_256;
-
-		_from = _from>>8;
-
-		from.red = (_from & 0xff) * One_Over_256;
-
-		_from = _from>>8;
-
-		from.alpha = (_from & 0xff) * One_Over_256;
-
-// ====
-
-		to.blue = (_to & 0xff) * One_Over_256;
-
-		_to = _to>>8;
-
-		to.green = (_to & 0xff) * One_Over_256;
-
-		_to = _to>>8;
-
-		to.red = (_to & 0xff) * One_Over_256;
-
-		_to = _to>>8;
-
-		to.alpha = (_to & 0xff) * One_Over_256;
-
-		lerp.Lerp(from, to, _lerp);
-
-		return GOSCopyColor(&lerp);
-	}
-
 
 	//######################################################################################################################
 	//	the lines below will produce following functions:

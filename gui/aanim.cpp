@@ -154,15 +154,6 @@ void	aAnimation::begin()
 	direction = 1.0;
 }
 
-void	aAnimation::reverseBegin()
-{
-	if ( infos && infoCount )
-		currentTime = infos[infoCount-1].time;
-	else
-	currentTime = 0.0;
-	direction = -1.0;
-}
-	
 void	aAnimation::end()
 {
 	currentTime = -1.f;
@@ -388,12 +379,6 @@ unsigned long aAnimation::getColor( float time ) const
 
 	return color;
 
-}
-
-void aAnimation::setReferencePoints( float X, float Y )
-{
-	refX = X;
-	refY = Y;
 }
 
 bool aAnimation::isDone() const

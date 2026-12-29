@@ -202,16 +202,10 @@ class Terrain
 					float percentRange); // pass in null for a blank new map
 
 		float getTerrainElevation (const Stuff::Vector3D &position);
-		short getTerrainType (const Stuff::Vector3D &position);
 		float getTerrainAngle (const Stuff::Vector3D &position, Stuff::Vector3D* normal = NULL);
 		Stuff::Vector3D getTerrainNormal (const Stuff::Vector3D &position);
 		float getTerrainLight (const Stuff::Vector3D& position);
 		bool isVisible (const Stuff::Vector3D &looker, const Stuff::Vector3D &looked_at);
-
-		float getWaterElevation ()
-		{
-			return mapData->waterElevation();
-		}
 
 		void markSeen (const Stuff::Vector3D &looker, byte who, float specialUnitExpand);
 		void markRadiusSeen (const Stuff::Vector3D &looker, float dist, byte who);
@@ -222,8 +216,6 @@ class Terrain
 		
 		void geometry (void);
 
-		void drawTopView (void);
-
 		static bool IsValidTerrainPosition (const Stuff::Vector3D pos);
 		static bool IsEditorSelectTerrainPosition (const Stuff::Vector3D pos);
 		static bool IsGameSelectTerrainPosition (const Stuff::Vector3D pos);
@@ -232,24 +224,7 @@ class Terrain
 		bool save( FitIniFile* fitFile ); // save stuff like water info
 		bool load( FitIniFile* fitFile );
 
-		// old overlay stuff
-		void setOverlayTile (long block, long vertex, long offset);
-		long getOverlayTile (long block, long vertex);
-	
-		// new overlay stuff
-		void setOverlay( long tileR, long tileC, Overlays type, DWORD Offset );
-		void getOverlay( long tileR, long tileC, Overlays& type, DWORD& Offset );
-		void setTerrain( long tileR, long tileC, int terrainType );
-		int	 getTerrain( long tileR, long tileC );
-		unsigned long getTexture( long tileR, long tileC ); 
 		float getTerrainElevation( long tileR, long tileC );
-
-		void  setVertexHeight( int vertexIndex, float value ); 
-		float getVertexHeight( int vertexIndex );
-
-		void calcWater (float waterDepth, float waterShallowDepth, float waterAlphaDepth);
-
-		void updateAllObjects (void);
 
 		void setObjBlockActive (long blockNum, bool active);
 		void clearObjBlocksActive (void);
@@ -264,50 +239,17 @@ class Terrain
 		
 		void initMapCellArrays(void);
 
-		void unselectAll();
-		void selectVerticesInRect( const Stuff::Vector4D& topLeft, const Stuff::Vector4D& bottomRight, bool bToggle );
-		bool hasSelection();
-		bool isVertexSelected( long tileR, long tileC );
-		bool selectVertex( long tileR, long tileC, bool bSelect = true );
-
-		float getHighestVertex( long& tileR, long& tileC );
-		float getLowestVertex(  long& tileR, long& tileC );
-
 		static void setUserSettings( long min, long max, int terrainType );
 		static void getUserSettings( long& min, long& max, int& terrainType );
 
-		void recalcWater();
-		void reCalcLight(bool doShadows = false);
-		void clearShadows();
-
 		long getWater (const Stuff::Vector3D& worldPos);
 
-		float getClipRange()
-		{
-			return 0.5 * worldUnitsPerVertex * static_cast<float>(visibleVerticesPerSide);
-		}
-
-		void setClipRange(float clipRange)
-		{
-			visibleVerticesPerSide = 2.0 * clipRange / worldUnitsPerVertex;
-		}
-		
-		void purgeTransitions (void);
-		
 		TerrainQuadPtr getQuadList (void)
 		{
 			return(quadList);
 		}
 		
-		VertexPtr getVertexList (void)
-		{
-			return(vertexList);
-		}
 		
-		long getNumVertices (void)
-		{
-			return(numberVertices);
-		}
 		
 		long getNumQuads (void)
 		{
@@ -321,8 +263,6 @@ class Terrain
 		void resetVisibleVertices(long maxVisibleVertices);
 
 		void getColorMapName (FitIniFile *file);
-		void setColorMapName (char *mapName);
-		void saveColorMapName (FitIniFile *file);
 };
 
 typedef Terrain *TerrainPtr;

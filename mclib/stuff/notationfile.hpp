@@ -205,10 +205,6 @@ namespace Stuff {
 				{Check_Object(this); return FindPage(pagename) != NULL;}
 		Page*
 			FindPage(const char* pagename);
-		Page*
-			GetPage(unsigned index);
-		Page*
-			GetPage(const char* pagename);
 
 		typedef ChainIteratorOf<Page*> PageIterator;
 		PageIterator*
@@ -222,8 +218,6 @@ namespace Stuff {
 
 		void
 			DeletePage(const char *pagename);
-		void
-			DeleteAllPages();
 
 	protected:
 		ChainOf<Page*>

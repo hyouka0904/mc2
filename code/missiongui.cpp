@@ -126,8 +126,6 @@
 		};
 
 
-extern void testKeyStuff();
-
 extern long helpTextHeaderID;
 extern long helpTextID;
 extern CPrefs prefs;
@@ -142,7 +140,6 @@ extern float frameLength;
 
 extern void DEBUGWINS_print (const char* s, long window = 0);
 extern void DEBUGWINS_setGameObject (long debugObj, GameObjectPtr obj);
-extern void DEBUGWINS_toggle (bool* windowsOpen);
 extern void DEBUGWINS_display (bool* windowsOpen);
 extern void DEBUGWINS_viewGameObject (long debugObj);
 extern MidLevelRenderer::MLRClipper * theClipper;
@@ -1940,10 +1937,6 @@ int MissionInterfaceManager::attackLong()
 	return 0;
 }
 
-int MissionInterfaceManager::alphaStrike()
-{
-	return 0;
-}
 int MissionInterfaceManager::defaultAttack()
 {
 	
@@ -2775,17 +2768,6 @@ bool rotateLightDn = false;
 		
 //--------------------------------------------------------------------------------------
 
-void HandlePlayerOrder (MoverPtr mover, TacticalOrderPtr tacOrder) {
-
-	//---------------------------------------------------------------------
-	// Helper function--perhaps this should just be a part of the mover and
-	// group handleTacticalOrder() functions?
-	if (MPlayer && !MPlayer->isServer())
-		MPlayer->sendPlayerOrder(tacOrder, false, 1, &mover);
-	else
-		mover->handleTacticalOrder(*tacOrder);
-}
-						
 //--------------------------------------------------------------------------------------
 void MissionInterfaceManager::drawVTOL (void)
 {
@@ -3062,46 +3044,6 @@ void MissionInterfaceManager::doMove(const Stuff::Vector3D& pos)
 	soundSystem->playDigitalSample(BUTTON5);
 
 	controlGui.setDefaultSpeed();
-}
-
-bool MissionInterfaceManager::makePatrolPath()
-{
-	Team* pTeam = Team::home;
-	for (long i=0;i<pTeam->getRosterSize();i++)
-	{
-		Mover* pMover = (Mover*)pTeam->getMover( i );
-		if ( pMover->isSelected() && pMover->getPilot()->getNumTacOrdersQueued() && pMover->getCommander()->getId() == Commander::home->getId() )
-		{
-			if ( pMover->isCloseToFirstTacOrder( wPos ) )
-			{
-				userInput->setMouseCursor( mState_LINK );
-				if ( commandClicked )
-				{
-					pMover->getPilot()->setTacOrderQueueLooping( true );
-				}
-
-				return 1;
-			}
-			else 
-			{
-				Stuff::Vector3D tmp;
-				tmp.Subtract( wPos, pMover->getPosition() );
-				if ( tmp.GetLength() < 25 ) // random amount
-				{
-					userInput->setMouseCursor( mState_LINK );
-					if ( commandClicked )
-					{
-						doMove(wPos);
-						pMover->getPilot()->setTacOrderQueueLooping( true );
-					}
-					return 1;
-				}
-			}
-			
-		}
-	}
-
-	return 0;
 }
 
 int MissionInterfaceManager::forceShot()
@@ -4601,11 +4543,6 @@ int MissionInterfaceManager::sendAirstrike()
 	controlGui.pressAirstrikeButton();
 	return 1;
 }
-int MissionInterfaceManager::sendLargeAirstrike()
-{
-	controlGui.pressLargeAirstrikeButton();
-	return 1;
-}
 int MissionInterfaceManager::gotoNextNavMarker()
 {
 	// need to find the next nav marker....
@@ -5030,39 +4967,6 @@ int MissionInterfaceManager::damageObject6 () {
 	return(1);
 }
 
-int MissionInterfaceManager::damageObject7 () {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		if (target)
-			damageObject(target, 49.0);
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::damageObject8 () {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		if (target)
-			damageObject(target, 64.0);
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::damageObject9 () {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		if (target)
-			damageObject(target, 81);
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
 int MissionInterfaceManager::damageObject0 () {
 
 	static double lastTime = 0.0;
@@ -5213,29 +5117,9 @@ int MissionInterfaceManager::getHotKey( int whichCommand, gosEnum_KeyIndex& newK
 	return 0;
 }
 
-int MissionInterfaceManager::setWayPointKey( gosEnum_KeyIndex key )
-{
-	WAYPOINT_KEY = key;
-
-	return 0;
-}
-
-void MissionInterfaceManager::setAOEStyle()
-{
-	useLeftRightMouseProfile = true;
-}
-void MissionInterfaceManager::setMCStyle()
-{
-	useLeftRightMouseProfile = false;
-}
-
 bool MissionInterfaceManager::isAOEStyle()
 {
 	return useLeftRightMouseProfile == true;
-}
-bool MissionInterfaceManager::isMCStyle()
-{
-	return useLeftRightMouseProfile == false;
 }
 
 void MissionInterfaceManager::doEject( GameObject* who )
@@ -5287,21 +5171,6 @@ bool MissionInterfaceManager::hotKeyIsPressed( int whichCommand )
 
 }
 
-void testKeyStuff()
-{
-	bool bShift, bCtrl, bAlt;
-	gosEnum_KeyIndex key = KEY_F9;
-	MissionInterfaceManager::instance()->getHotKey( 5, key, bShift, bCtrl, bAlt );
-	MissionInterfaceManager::instance()->setHotKey( 5, KEY_L, 0, 0, 0 );
-	MissionInterfaceManager::instance()->getHotKey( 6, key, bShift, bCtrl, bAlt );
-
-	FitIniFile file;
-	file.open( "keyboards.fit" );
-	MissionInterfaceManager::instance()->loadHotKeys( file );
-	MissionInterfaceManager::instance()->getHotKey( 6, key, bShift, bCtrl, bAlt );
-
-}
-
 int MissionInterfaceManager::toggleHotKeys()
 {
 	bDrawHotKeys ^= 1;
@@ -5323,15 +5192,6 @@ void MissionInterfaceManager::drawHotKeys()
 	keyboardRef->render();
 	return;
 
-
-}
-
-void MissionInterfaceManager::drawHotKey( const char* keyString, const char* descString, long x, long y )
-{
-	hotKeyFont.render( keyString, 0, y, x, Environment.screenHeight, 0xffffffff, 0, 1 );
-
-	hotKeyFont.render( descString,  x + (10 * Environment.screenWidth/640.f), y, 
-		Environment.screenWidth, Environment.screenHeight, 0xffffffff, 0, 0 );
 
 }
 

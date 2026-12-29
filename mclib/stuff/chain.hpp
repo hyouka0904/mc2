@@ -96,8 +96,6 @@ namespace Stuff {
 				{}
 		static bool
 			TestClass();
-		static bool
-			ProfileClass();
 
 		//
 		//-----------------------------------------------------------------------

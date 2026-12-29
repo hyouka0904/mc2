@@ -42,25 +42,11 @@ namespace MidLevelRenderer {
 
 		~MLRTexturePool();
 
-		static MLRTexturePool*
-			Make(Stuff::MemoryStream *stream);
-
 		void
 			Save(Stuff::MemoryStream *stream);
 
 		MLRTexture*
 			Add(const char *textureName, int instance=0);
-
-		MLRTexture*
-			Add(GOSImage*);
-
-		MLRTexture*
-			Add(const char* imageName, gos_TextureFormat format, int size, gos_TextureHints hints)
-				{ return Add(imagePool->GetImage(imageName, format, size, hints) ); }
-
-	// only removes the texture from the texture pool, it doesnt destroy the texture
-		void
-			Remove(MLRTexture*);
 
 		unsigned
 			LoadImages();
@@ -79,25 +65,6 @@ namespace MidLevelRenderer {
 		GOSImage*
 			GetImage(const char* imageName)
 				{ Check_Object(this); return imagePool->GetImage(imageName);	}
-
-		const GOSImagePool*
-			GetGOSImagePool()
-				{ Check_Object(this); return imagePool;	}
-
-		unsigned
-			GetLastHandle()
-				{Check_Object(this); return lastHandle;}
-
-		void Stop (void);
-		void Restart (void);
-
-		unsigned 
-			GetNumStoredTextures()
-				{Check_Object(this); return storedTextures;}
-
-		int
-			GetInstanceDepth() const
-				{ Check_Object(this); return instanceDepth; }
 
 		static MLRTexturePool
 			*Instance;

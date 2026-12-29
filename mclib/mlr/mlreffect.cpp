@@ -142,20 +142,6 @@ void
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
 void
-	MLREffect::TurnAllOn()
-{
-	Check_Object(this);
-	int i;
-
-	for(i=0;i<maxNrOf;i++)
-	{
-		testList[i] |= 2;
-	}
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
 	MLREffect::TurnAllOff()
 {
 	Check_Object(this);
@@ -181,16 +167,3 @@ void
 	}
 }
 
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	MLREffect::TurnAllInVisible()
-{
-	Check_Object(this);
-	int i;
-
-	for(i=0;i<maxNrOf;i++)
-	{
-		testList[i] &= ~1;
-	}
-}

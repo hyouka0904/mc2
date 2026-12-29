@@ -249,8 +249,6 @@ class ABLModule {
 			return(prevState);
 		}
 
-		int getPrevStateHandle (void);
-
 		void setState (SymTableNodePtr stateSym) {
 			state = stateSym;
 		}
@@ -281,18 +279,8 @@ class ABLModule {
 			return(breakPointManager);
 		}
 
-		void setTrace (bool _trace) {
-			trace = _trace;
-			traceEntry = _trace;
-			traceExit = _trace;
-		}
-
 		bool getTrace (void) {
 			return(trace);
-		}
-
-		void setStep (bool _step) {
-			step = _step;
 		}
 
 		bool getStep (void) {
@@ -312,14 +300,8 @@ class ABLModule {
 
 		char* getSourceFile (int fileNumber);
 
-		char* getSourceDirectory (int fileNumber, char* directory);
-
 		void getInfo (ModuleInfo* moduleInfo);
 
-		float getReal (void) {
-			return(returnVal.real);
-		}
-		
 		int getInteger (void) {
 			return(returnVal.integer);
 		}
@@ -330,15 +312,10 @@ class ABLModule {
 
 		int setStaticReal (char* name, float value);
 		
-		float getStaticReal (char* name);
 
 		int setStaticIntegerArray (char* name, int size, int* values);
 
-		int getStaticIntegerArray (char* name, int size, int* values);
-		
 		int setStaticRealArray (char* name, int size, float* values);
-
-		int getStaticRealArray (char* name, int size, float* values);
 
 		void destroy (void);
 

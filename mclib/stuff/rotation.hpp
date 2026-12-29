@@ -132,14 +132,6 @@ namespace Stuff {
 			operator!=(const EulerAngles& a) const
 				{return !Close_Enough(*this,a,SMALL);}
 
-		//
-		// Axis index operators
-		//
-		static int GetMemberCount(void)
-			{
-				return 3;
-			}
-
 		const Radian&
 			operator[](size_t index) const
 				{
@@ -164,12 +156,6 @@ namespace Stuff {
 				const EulerAngles& v2,
 				Scalar t
 			);
-
-		//
-		// Support functions
-		//
-		EulerAngles&
-			Normalize();
 
 		#if !defined(Spew)
 			friend void
@@ -246,11 +232,6 @@ namespace Stuff {
 			operator=(const Origin3D &p);
 
 
-		static int GetMemberCount(void)
-			{
-				return 3;
-			}
-
 		const Radian&
 			operator[](size_t index) const
 				{
@@ -292,21 +273,6 @@ namespace Stuff {
 			operator!=(const YawPitchRoll& a) const
 				{return !Close_Enough(*this,a);}
 
-		//
-		// Template support
-		//
-		YawPitchRoll&
-			Lerp(
-				const YawPitchRoll& v1,
-				const YawPitchRoll& v2,
-				Scalar t
-			);
-
-		//
-		// Support functions
-		//
-		YawPitchRoll&
-			Normalize();
 		#if !defined(Spew)
 			friend void
 				::Spew(
@@ -314,8 +280,6 @@ namespace Stuff {
 					const YawPitchRoll& angle
 				);
 		#endif
-		YawPitchRoll&
-			AlignWithVector(const Vector3D &v);
 
 		//
 		// Test functions
@@ -432,11 +396,6 @@ namespace Stuff {
 					return (&x)[index];
 				}
 
-		Scalar
-			GetAngle();
-		void
-			GetAxis(UnitVector3D *axis);
-
 		//
 		// Multiplication operators
 		//
@@ -449,12 +408,6 @@ namespace Stuff {
 			Multiply(
 				const UnitQuaternion &q,
 				Scalar scale
-			);
-		UnitQuaternion&
-			MultiplyScaled(
-				const UnitQuaternion &q1,
-				const UnitQuaternion &q2,
-				Scalar t
 			);
 
 		//
@@ -473,55 +426,11 @@ namespace Stuff {
 		//
 
 
-		UnitQuaternion&
-			Lerp(
-				const UnitQuaternion& p, 
-				const UnitQuaternion& q, 
-				Scalar t
-			);
-
-		UnitQuaternion&
-			FastLerp(
-				const UnitQuaternion& p, 
-				const UnitQuaternion& q, 
-				Scalar t
-			);
-		
-
-		UnitQuaternion&
-			Lerp(
-				const EulerAngles& v1,
-				const EulerAngles& v2,
-				Scalar t
-			);
-
 		//
 		// Miscellaneous functions
 		//
 		UnitQuaternion&
 			Normalize();
-
-		UnitQuaternion&
-			FastNormalize();
-
-		UnitQuaternion&
-			Subtract(
-				const UnitQuaternion &end,
-				const UnitQuaternion &start
-			);
-		UnitQuaternion&
-			Subtract(
-				const UnitVector3D &end,
-				const UnitVector3D &start
-			);
-		UnitQuaternion&
-			Subtract(
-				const Vector3D &end,
-				const Vector3D &start
-			);
-
-
-
 
 		// JSE -------------------------------------------------------
 		// ---- UnitQuaternion Slerping and Splining routines 
@@ -530,84 +439,6 @@ namespace Stuff {
 		//------------------------------------------------------------
 
 		
-
-		UnitQuaternion
-			Squad(
-				const UnitQuaternion& p, // start quaternion
-				const UnitQuaternion& a, // start tangent quaternion
-				const UnitQuaternion& b, // end tangent quaternion
-				const UnitQuaternion& q, // end quaternion
-				Scalar t
-			);
-
-		UnitQuaternion
-			SquadRev(
-				Scalar angle,			// angle of rotation 
-				const Point3D& axis,	// the axis of rotation 
-				const UnitQuaternion& p,	// start quaternion 
-				const UnitQuaternion& a, 	// start tangent quaternion 
-				const UnitQuaternion& b, 	// end tangent quaternion 
-				const UnitQuaternion& q,	// end quaternion 
-				Scalar t 				// parameter, in range [0.0,1.0] 
-			);
-		
-		UnitQuaternion& 
-			MakeClosest(const UnitQuaternion& qto);
-
-		Scalar
-			Dot(
-				const UnitQuaternion& p, 
-				const UnitQuaternion& q
-			);
-		
-		void
-			Negate()
-		{
-			x = -x;
-			y = -y;
-			z = -z;
-			w = -w;
-		}
-
-		UnitQuaternion&
-			Inverse(
-				const UnitQuaternion& q
-			);
-
-		UnitQuaternion&
-			Exp(
-				const UnitQuaternion& q
-			);
-
-		UnitQuaternion&
-			Divide(
-				const UnitQuaternion& p, 
-				const UnitQuaternion& q
-			);
-
-		UnitQuaternion&
-			LnDif(
-				const UnitQuaternion& p, 
-				const UnitQuaternion& q
-			);
-
-		UnitQuaternion&
-			LogN(
-				const UnitQuaternion& q
-			);
-
-		UnitQuaternion
-			CompA(
-				const UnitQuaternion& qprev,
-				const UnitQuaternion& q,
-				const UnitQuaternion& qnext
-			);
-
-		UnitQuaternion&
-			Orthog(
-				const UnitQuaternion& p, 
-				const Point3D& axis
-			);
 
 		// END JSE ---------------------------------------
 		//------------------------------------------------
@@ -629,8 +460,6 @@ namespace Stuff {
 		#endif
 		void
 			TestInstance() const;
-		static bool
-			TestClass();
 	};
 
 }

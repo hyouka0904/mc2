@@ -139,7 +139,4 @@ float ScaleDamage(float damage, float factor);
 // shot. Without a modifier this returns `amount`.
 long AmmoUse(uint32_t unit, long amount, int weaponClass = WEAPON_OTHER);
 
-// For the game's hooks: 1.0 without touching the table while nothing is active.
-inline float UnitScale(uint32_t unit, Stat stat) { return Active() ? Multiplier(unit, stat) : 1.0f; }
-
 } // namespace coop

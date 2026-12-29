@@ -89,14 +89,6 @@ struct vec3 {
 	operator float *(){ return &x; }
 	operator const float *() const { return &x; }
 
-	vec2 xy() const { return vec2(x, y); }
-
-	vec3 xzy() const { return vec3(x, z, y); }
-	vec3 zyx() const { return vec3(z, y, x); }
-	vec3 yxz() const { return vec3(y, x, z); }
-	vec3 yzx() const { return vec3(y, z, x); }
-	vec3 zxy() const { return vec3(z, x, y); }
-
 	void operator += (const vec3 &v);
 	void operator -= (const vec3 &v);
 	void operator *= (const float s);
@@ -104,10 +96,6 @@ struct vec3 {
 	void operator /= (const float s);
 	void operator /= (const vec3 &v);
 
-	// ps3 interface support
-	float getX() const { return x;}
-	float getY() const { return y;}
-	float getZ() const { return z;}
 };
 
 vec3 operator + (const vec3 &u, const vec3 &v);
@@ -165,28 +153,12 @@ struct vec4 {
 		w = 0.0f;
 	}
 
-	vec3 getXYZ() {
-		return vec3(x,y,z);
-	}
 	//
 
 	operator float *(){ return &x; }
 	operator const float *() const { return &x; }
 
-	vec2 xy()  const { return vec2(x, y); }
-	vec3 xyz() const { return vec3(x, y, z); }
-
-	vec3 xzy() const { return vec3(x, z, y); }
-	vec3 zyx() const { return vec3(z, y, x); }
-	vec3 yxz() const { return vec3(y, x, z); }
-	vec3 yzx() const { return vec3(y, z, x); }
-	vec3 zxy() const { return vec3(z, x, y); }
-
-	vec4 xzyw() const { return vec4(x, z, y, w); }
 	vec4 zyxw() const { return vec4(z, y, x, w); }
-	vec4 yxzw() const { return vec4(y, x, z, w); }
-	vec4 yzxw() const { return vec4(y, z, x, w); }
-	vec4 zxyw() const { return vec4(z, x, y, w); }
 
 	void operator += (const vec4 &v);
 	void operator -= (const vec4 &v);
@@ -195,11 +167,6 @@ struct vec4 {
 	void operator /= (const float s);
 	void operator /= (const vec4 &v);
 
-	// ps3 interface support
-	float getX() const { return x;}
-	float getY() const { return y;}
-	float getZ() const { return z;}
-	float getW() const { return w;}
 };
 
 vec4 operator + (const vec4 &u, const vec4 &v);
@@ -239,15 +206,7 @@ float dot(const vec2 &u, const vec2 &v);
 float dot(const vec3 &u, const vec3 &v);
 float dot(const vec4 &u, const vec4 &v);
 
-float lerp(const float u, const float v, const float x);
-vec2  lerp(const vec2 &u, const vec2 &v, const float x);
-vec3  lerp(const vec3 &u, const vec3 &v, const float x);
-vec4  lerp(const vec4 &u, const vec4 &v, const float x);
-
 /** Fit t to an S-Curve */
-inline float sCurve(const float t){
-	return t * t * (3 - 2 * t);
-}
 
 
 #ifdef min
@@ -287,46 +246,24 @@ inline DATA_TYPE clamp(const DATA_TYPE x, const float lower, const float upper){
 /** Clamps x to [0-1] */
 #define saturate(x) clamp(x, 0, 1)
 
-int signP(const int x);     /**< Returns +1 if x > 0, -1 otherwise */
-int signN(const int x);     /**< Returns +1 if x < 0, -1 otherwise */
-int sign(const int x);      
-float sign(const float x);
-vec2 sign(const vec2 &v);
-vec3 sign(const vec3 &v);
-vec4 sign(const vec4 &v);
-
-float smoothstep(const float edge0, const float edge1, const float x);
-
 /** Compute the square of the input x */
 template <typename DATA_TYPE>
 inline DATA_TYPE sqr(const DATA_TYPE x){
 	return x * x;
 }
 
-vec2 normalize(const vec2 &v);
-vec3 normalize(const vec3 &v);
-vec4 normalize(const vec4 &v);
-
 float length(const vec2 &v);
 float length(const vec3 &v);
 float length(const vec4 &v);
-
-float lengthSqr(const vec2 &v);
-float lengthSqr(const vec3 &v);
-float lengthSqr(const vec4 &v);
 
 /** Compute the distance between two nD vectors, where n is [2-4] */
 //#define distance(u, v) length((u) - (v))
 
 /** Compute the cross product of two 3D vectors */
-vec3 cross(const vec3 &u, const vec3 &v);
 
 /** Convert RGBE format to RGB format */
-vec3 rgbeToRGB(unsigned char *rgbe);
 
 /** Convert 4 floats into a single DWORD value. @{ */
-unsigned int toRGBA(const vec4 &u);
-unsigned int toBGRA(const vec4 &u);
 //@}
 
 
@@ -357,8 +294,6 @@ mat2 operator * (const mat2 &m, const mat2 &n);
 vec2 operator * (const mat2 &m, const vec2 &v);
 mat2 operator * (const mat2 &m, const float x);
 
-mat2 transpose(const mat2 &m);
-
 /** 3x3 matrix */
 struct mat3 {
 	float elem[3][3];
@@ -377,8 +312,6 @@ struct mat3 {
 		elem[2][0] = v2.x; elem[2][1] = v2.y; elem[2][2] = v2.z;
 	}
 
-	vec3 &getRow(const unsigned int index){ return *((vec3 *) elem[index]); }
-
 	operator const float *() const { return (const float *) elem; }
 };
 
@@ -389,7 +322,6 @@ mat3 operator * (const mat3 &m, const mat3 &n);
 vec3 operator * (const mat3 &m, const vec3 &v);
 mat3 operator * (const mat3 &m, const float x);
 
-mat3 transpose(const mat3 &m);
 mat3 operator ! (const mat3 &m);
 
 /** 4x4 matrix */
@@ -418,53 +350,12 @@ struct mat4 {
 	vec3 getForwardVec() const { return vec3(elem[2][0], elem[2][1], elem[2][2]); }
 
 	operator const float *() const { return (const float *) elem; }
-	void translate(const vec3 &v);
 
-	// ps3 interface support
-	static mat4 scale(const vec3 &v);
-	static mat4 translation(const vec3 &v);
-	static mat4 rotationX(const float angle);
-	static mat4 rotationY(const float angle);
-	static mat4 rotationZ(const float angle);
-
-	void setCol0(const vec4& v){
-		elem[0][0] = v.x; elem[1][0] = v.y; elem[2][0] = v.z; elem[3][0] = v.w;
-	}
-	void setCol1(const vec4& v){
-		elem[0][1] = v.x; elem[1][1] = v.y; elem[2][1] = v.z; elem[3][1] = v.w;
-	}
-	void setCol2(const vec4& v){
-		elem[0][2] = v.x; elem[1][2] = v.y; elem[2][2] = v.z; elem[3][2] = v.w;
-	}
-	void setCol3(const vec4& v){
-		elem[0][3] = v.x; elem[1][3] = v.y; elem[2][3] = v.z; elem[3][3] = v.w;
-	}
-
-	vec4 getRow (int row) const {
-		return vec4(elem[row][0], elem[row][1], elem[row][2], elem[row][3]);
-	}
 	void setRow(int idx, const vec4& row) {
 		elem[idx][0] = row.x; elem[idx][1] = row.y; elem[idx][2] = row.z; elem[idx][3] = row.w;
 	}
 
-	vec4 getCol0() const {
-		return vec4(elem[0][0], elem[1][0], elem[2][0], elem[3][0]);
-	}
-	vec4 getCol1() const {
-		return vec4(elem[0][1], elem[1][1], elem[2][1], elem[3][1]);
-	}
-	vec4 getCol2() const {
-		return vec4(elem[0][2], elem[1][2], elem[2][2], elem[3][2]);
-	}
-	vec4 getCol3() const {
-		return vec4(elem[0][3], elem[1][3], elem[2][3], elem[3][3]);
-	}
-	void setElem(int c, int r, float el) { elem[r][c] = el; } 
-	float getElem(int c, int r) const { return elem[r][c]; } 
-
 	static mat4 identity();
-	vec3 getTranslation() const { return vec3(elem[0][3], elem[1][3], elem[2][3]); }
-	void setTranslation(const vec3& tr) { setCol3(vec4(tr.x, tr.y, tr.z, elem[3][3])); }
 };
 
 mat4 operator + (const mat4 &m, const mat4 &n);
@@ -474,71 +365,43 @@ mat4 operator * (const mat4 &m, const mat4 &n);
 vec4 operator * (const mat4 &m, const vec4 &v);
 mat4 operator * (const mat4 &m, const float x);
 
-mat4 transpose(const mat4 &m);
 mat4 operator ! (const mat4 &m);
 
 /** Computes a 2x2 rotation matrix about a given angle */
-mat2 rotate2(const float angle);
 
 /** Computes an NxN rotation matrix about a (set of) given angle(s). @{ */
-mat3 rotateX3(const float angle);
-mat3 rotateY3(const float angle);
-mat3 rotateZ3(const float angle);
-mat3 rotateXY3(const float angleX, const float angleY);
-mat3 rotateZXY3(const float angleX, const float angleY, const float angleZ);
 
 mat4 rotateX4(const float angle);
 mat4 rotateY4(const float angle);
-mat4 rotateZ4(const float angle);
-mat4 rotateXY4(const float angleX, const float angleY);
-mat4 rotateZXY4(const float angleX, const float angleY, const float angleZ);
 //@}
 
 /** Creates a 4x4 translation matrix by the input vector */
-mat4 translate(const float x, const float y, const float z);
-mat4 translate(const vec3 &v);
 
 /** Creates an orthographic projection matrix */
-mat4 orthoMatrix(const float left, const float right, const float top, const float bottom, const float zNear, const float zFar, const bool d3dStyle);
 
 /** Creates a perspective-correct projection matrix */
-mat4 perspectiveMatrixX(const float fov, const int width, const int height, const float zNear, const float zFar, const bool d3dStyle);
-mat4 perspectiveMatrixY(const float fov, const int width, const int height, const float zNear, const float zFar, const bool d3dStyle);
 
 /** Creates a perspective-correct projection matrix */
-mat4 frustumProjMatrix(const float left, const float right, const float bottom, const float top, const float near, const float far);
 
 /** Creates a shadow projection matrix */
-mat4 shadowMatrix(const vec3 &planeNormal, const float planeOffset, const vec3 &lightPos);
 
 /** Creates a mirror matrix for a given plane */
-mat4 mirrorMatrix(const vec3 &planeNormal, const float planeOffset);
 
 /** Creates a modelview matrix for rendering to a given cubemap face */
-mat4 cubemapModelviewMatrix(const unsigned int face);
 
 /** Creates a projection matrix for rendering to a cubemap */
-mat4 cubemapProjectionMatrix(const float zNear, const float zFar, const bool d3dStyle);
 
 /** Creates a standard view matrix */
-mat4 lookAt(const vec3 &from, const vec3 &at);
 
 /** Converts a column-major 4x4 matrix to a row-major 4x4 matrix */
-mat4 glToD3DProjectionMatrix(const mat4 &m);
 
 /** Pegs the geometry to the far clipping plane. Useful for instance for skyboxes. */
-mat4 pegToFarPlane(const mat4 &m);
 
 /** Returns an NxN identity matrix. @{ */
-mat2 identity2();
-mat3 identity3();
 mat4 identity4();
 //@}
 
 /** Returns an NxN scaling matrix. @{ */
-mat2 scale2(const float x, const float y);
-mat3 scale3(const float x, const float y, const float z);
-mat4 scale4(const float x, const float y, const float z);
 //@}
 
 /** HLSL (High-Level Shading Language) notation of basic types. @{ */

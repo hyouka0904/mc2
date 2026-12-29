@@ -221,8 +221,6 @@ void stop() {
     }
 }
 
-bool running() { return g.listener != kNoSock; }
-
 void poll(uint64_t tick) {
     if (g.listener == kNoSock)
         return;

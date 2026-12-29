@@ -88,50 +88,6 @@ void Commander::destroy (void) {
 
 //---------------------------------------------------------------------------
 
-long Commander::setGroup (long id, long numMates, MoverPtr* moverList, long point) {
-
-	// First, does the unit currently have objects set up there already?
-	// If so, we need to determine
-	Assert((id >= 0) && (id < MAX_MOVERGROUPS), 0, " Commander::bad id in setGroup ");
-
-	MoverGroupPtr curGroup = groups[id];
-
-	Assert(curGroup != NULL, 0, " Commander::setGroup has null group ");
-
-	//-----------------------------------------------
-	// The current group in this slot must disband...
-	curGroup->disband();
-
-	//-----------------------------------------------
-	// Now, slip the new group into this unit slot...
-	for (long i = 0; i < numMates; i++) {
-		MoverPtr mover = moverList[i];
-
-		//-----------------------------------------
-		// Pull the mover from its current group...
-		MoverGroupPtr oldGroup = mover->getGroup();
-		if (oldGroup)
-			oldGroup->remove(mover);
-
-		//----------------------------
-		// Add 'em to the new group...
-		curGroup->add(mover);
-	}
-
-	//-----------------------------------
-	// Set the point for the new group...
-	//
-	// The MoverList passed in is INVALID passed
-	// the numMates count.  If you select a point
-	// which is dead, it invariably points to a 
-	// MUCH higher location in the moverList then is valid.
-	// We now guard against this...
-	if ((point < numMates) && (point >= 0))
-		curGroup->setPoint(moverList[point]);
-
-	return(NO_ERR);
-}
-
 //---------------------------------------------------------------------------
 
 void Commander::setLocalMoverId (long localMoverId) 
@@ -145,33 +101,7 @@ void Commander::setLocalMoverId (long localMoverId)
 
 //---------------------------------------------------------------------------
 
-void Commander::eject (void) {
-
-	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
-		MoverPtr mover = ObjectManager->getMover(i);
-		if (mover && (mover->getCommanderId() == id)) {
-			if (mover->getObjectClass() == BATTLEMECH) {
-				if (mover->getPilot())
-					mover->getPilot()->orderEject(false, true, ORDER_ORIGIN_COMMANDER);
-				}
-			else {
-				WeaponShotInfo shot;
-				shot.init(0, -3, 254.0, 0, 0);
-				mover->handleWeaponHit(&shot, (MPlayer != NULL));
-			}
-		}
-	}
-}
-
 //---------------------------------------------------------------------------
-
-void Commander::addToGUI (bool visible) {
-
-	//----------------------------------
-	// The GUI only supports 4 groups...
-	for (long i = 0; i < 4; i++)
-		groups[i]->addToGUI(visible);
-}
 
 //---------------------------------------------------------------------------
 long Commander::Save (PacketFilePtr file, long packetNum)

@@ -499,7 +499,6 @@ public:
 	virtual ~CObjectiveAction() {}
 	int Alignment() { return m_alignment; }
 	void Alignment(int alignment) { m_alignment = alignment; }
-	bool DoCommonEditDialog() { return false; /* sebi: what else can I return here? */}
 	virtual action_species_type Species() = 0;
 	virtual bool Init() = 0;
 	virtual bool Read( FitIniFile* missionFile ) = 0;
@@ -682,9 +681,7 @@ private:
 	static aFont*	s_markerFont;
 public: /* we could make this protected if only the editdialog is to access these functions */
 	static CObjectiveCondition *new_CObjectiveCondition(condition_species_type conditionSpecies, int alignment);
-	static EString DescriptionOfConditionSpecies(condition_species_type conditionSpecies);
 	static CObjectiveAction *new_CObjectiveAction(action_species_type actionSpecies, int alignment);
-	static EString DescriptionOfActionSpecies(action_species_type actionSpecies);
 public:
 	typedef CObjectiveConditionList condition_list_type;
 	typedef CObjectiveActionList action_list_type;
@@ -696,7 +693,6 @@ public:
 	CObjective(const CObjective &master) { (*this) = master; }
 	~CObjective() { Clear(); }
 	CObjective &operator=(const CObjective &master);
-	void Init() {}
 	void Clear();
 	int Alignment() { return m_alignment; }
 	void Alignment(int alignment);
@@ -722,25 +718,17 @@ public:
 	EString Title() const { return m_title; }
 	void Title(EString title) { m_title = title; }
 	bool TitleUseResourceString() const { return m_titleUseResourceString; }
-	void TitleUseResourceString(bool titleUseResourceString) { m_titleUseResourceString = titleUseResourceString; }
 	int TitleResourceStringID() const { return m_titleResourceStringID; }
-	void TitleResourceStringID(int titleResourceStringID) { m_titleResourceStringID = titleResourceStringID; }
-	EString LocalizedTitle() const;
 	EString Description() const { return m_description; }
 	void Description(EString description) { m_description = description; }
 	bool DescriptionUseResourceString() const { return m_descriptionUseResourceString; }
-	void DescriptionUseResourceString(bool descriptionUseResourceString) { m_descriptionUseResourceString = descriptionUseResourceString; }
 	int DescriptionResourceStringID() const { return m_descriptionResourceStringID; }
-	void DescriptionResourceStringID(int descriptionResourceStringID) { m_descriptionResourceStringID = descriptionResourceStringID; }
 	EString LocalizedDescription() const;
 	int Priority() { return m_priority; }
 	void Priority(int priority) { m_priority = priority; }
 	int ResourcePoints() { return m_resourcePoints; }
-	void ResourcePoints(int resourcePoints) { m_resourcePoints = resourcePoints; }
 	bool PreviousPrimaryObjectiveMustBeComplete() { return m_previousPrimaryObjectiveMustBeComplete; }
-	void PreviousPrimaryObjectiveMustBeComplete(bool previousPrimaryObjectiveMustBeComplete) { m_previousPrimaryObjectiveMustBeComplete = previousPrimaryObjectiveMustBeComplete; }
 	bool AllPreviousPrimaryObjectivesMustBeComplete() { return m_allPreviousPrimaryObjectivesMustBeComplete; }
-	void AllPreviousPrimaryObjectivesMustBeComplete(bool allPreviousPrimaryObjectivesMustBeComplete) { m_allPreviousPrimaryObjectivesMustBeComplete = allPreviousPrimaryObjectivesMustBeComplete; }
 	int DisplayMarker() { return m_displayMarker; }
 	void DisplayMarker(int displayMarker) { m_displayMarker = displayMarker; }
 	float MarkerX() { return m_markerX; }
@@ -751,26 +739,19 @@ public:
 	bool IsHiddenTrigger() { return m_isHiddenTrigger; }
 	void IsActive(bool isActive) { m_isActive = isActive; }
 	bool IsActive() { return m_isActive; }
-	void ActivateOnFlag(bool activateOnFlag) { m_activateOnFlag = activateOnFlag; }
 	bool ActivateOnFlag() { return m_activateOnFlag; }
 	void ActivateFlagID(EString activateFlagId) { m_activateFlagID = activateFlagId; }
 	EString ActivateFlagID() { return m_activateFlagID; }
-	void ResetStatusOnFlag(bool resetStatusOnFlag) { m_resetStatusOnFlag = resetStatusOnFlag; }
 	bool ResetStatusOnFlag() { return m_resetStatusOnFlag; }
 	void ResetStatusFlagID(EString resetStatusFlagID) { m_resetStatusFlagID = resetStatusFlagID; }
 	EString ResetStatusFlagID() { return m_resetStatusFlagID; }
 	EString ModelName() { return m_modelName; }
 	void ModelName(EString modelName) { m_modelName = modelName; }
 	int ModelType() { return m_modelType; }
-	void ModelType(int modelType) { m_modelType = modelType; }
 	int ModelBaseColor() { return m_modelBaseColor; }
-	void ModelBaseColor(int modelBaseColor) { m_modelBaseColor = modelBaseColor; }
 	int ModelHighlightColor() { return m_modelHighlightColor; }
-	void ModelHighlightColor(int modelHighlightColor) { m_modelHighlightColor = modelHighlightColor; }
 	int ModelHighlightColor2() { return m_modelHighlightColor2; }
-	void ModelHighlightColor2(int modelHighlightColor2) { m_modelHighlightColor2 = modelHighlightColor2; }
 	float ModelScale() { return m_modelScale; }
-	void ModelScale(float modelScale) { m_modelScale = modelScale; }
 	void ActivationTime(double activationTime) { m_activationTime = activationTime; }
 	/* LAN games (F14): whether the objective is resolved, and how. */
 	bool IsResolved() const { return m_resolved; }

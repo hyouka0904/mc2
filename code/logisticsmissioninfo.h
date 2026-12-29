@@ -39,7 +39,6 @@ class LogisticsMissionInfo
 
 		bool getMissionAvailable( const char* missionName );
 
-		bool isMissionComplete( const char* missionName );
 		bool isSingleMission() const;
 
 		long setNextMission( const char* missionName );
@@ -67,7 +66,6 @@ class LogisticsMissionInfo
 		void				decrementCBills(int amount) { CBills -= amount; }
 
 		const EString& 		getCampaignName( ) const { return campaignName; }
-		const EString&		getCampaignDisplayName() const { return campaignDisplayName; }
 
 		bool				campaignOver() const;
 

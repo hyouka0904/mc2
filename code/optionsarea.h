@@ -78,17 +78,12 @@ public:
 
 	void			SetScrollMax(float newMax);
 	void			SetScrollPos(float newPos);
-	float			GetScrollMax(void){return scrollMax;};
 	float			GetScrollPos(void){return scrollPos;};
     // sebi unused
 	//long			SetSrollInc( long newInc ){ scrollInc = (float)newInc; } // amount you move for one arrow click
 	//long			SetScrollPage(long newInc){ pageInc = (float)newInc;} // amount you move if you click on the bar itself
 	void			ScrollUp(void);
-	void			ScrollPageUp(void);
 	void			ScrollDown(void);
-	void			ScrollPageDown(void);
-	void			SetScroll( long newScrollPos );	
-	void			Enable( bool enable );
 
 private:
 

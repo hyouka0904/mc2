@@ -98,14 +98,3 @@ void destroyColorTables (void)
 }	
 
 //----------------------------------------------------------------------------------
-DWORD *getColorTable (long tableNum)
-{
-	if ((tableNum >= 0) && (tableNum < numColorRGBTables))
-	{
-		return(colorRGBLookup[tableNum]);
-	}
-
-	return(NULL);
-}	
-
-//----------------------------------------------------------------------------------

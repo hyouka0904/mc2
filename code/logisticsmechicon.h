@@ -44,7 +44,6 @@ public:
 
 	long globalX() const { return outline.globalX(); }
 	long globalY() const { return outline.globalY(); }
-	float width() const { return outline.width(); }
 	float height() const { return outline.height(); }
 
 	bool pointInside(long x, long y) const { return outline.pointInside( x, y ); }

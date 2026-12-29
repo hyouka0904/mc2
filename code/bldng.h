@@ -208,8 +208,6 @@ class Building : public TerrainObject
 
 		virtual bool isNeutral (TeamPtr team);
 
-		void lightOnFire (float timeToBurn);
-
 		long updateAnimations (void);
 		
 		virtual long handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChunk = false);
@@ -276,8 +274,6 @@ class Building : public TerrainObject
 
 		virtual void closeFootPrint (void);
 
-		bool isVisible (void);
-
 		virtual bool isCaptureable (long capturingTeamID);
 
 		virtual void setCommanderId (long _commanderId);
@@ -301,7 +297,6 @@ class Building : public TerrainObject
 			return(true);
 		}
 		
-		void createBuildingMarines (void);
 
 		virtual bool isLinked (void);
 

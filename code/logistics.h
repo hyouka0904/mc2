@@ -73,8 +73,6 @@ class Logistics
 		
 		void destroy (void);
 		
-		void initSplashScreen (char *screenFile, char *artFile);
-		void destroySplashScreen (void);
 		
 		void start (long logState);		//Actually Starts execution of logistics in state Specified
 		void stop (void);				//Guess what this does!
@@ -83,8 +81,6 @@ class Logistics
 		
 		void render (void);
 
-		void setResultsHostLeftDlg( const char* pName );
-		
 		void setLogisticsState (long state)
 		{
 			prevState = logisticsState;
@@ -98,7 +94,6 @@ class Logistics
 
 		static int _stdcall beginMission( void*, int, void*[] );
 
-		int DoBeginMission();
 		void playFullScreenVideo( const char* fileName );
 
 		MC2MoviePtr	bMovie;

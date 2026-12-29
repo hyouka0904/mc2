@@ -44,45 +44,6 @@ namespace MidLevelRenderer {
 		virtual void
 			LightVertex(const MLRVertexData&);
 
-	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-	// LookUp Light Specific
-	//
-	void
-		SetMapOrigin(Scalar x, Scalar y, Scalar z)
-			{ Check_Object(this); mapOrigin.x = x; mapOrigin.y = y; mapOrigin.z = z; }
-
-	Point3D
-		GetMapOrigin()
-			{ Check_Object(this); return mapOrigin; }
-
-	void
-		SetMapSizeAndName(int x, int z, const char *name);
-
-	int
-		GetMapZoneCountX()
-			{ Check_Object(this); return mapZoneCountX; }
-	int
-		GetMapZoneCountZ()
-			{ Check_Object(this); return mapZoneCountZ; }
-
-	const char*
-		GetMapName()
-			{ Check_Object(this); return mapName; }
-
-	void
-		SetMapZoneSizeX(Scalar x)
-			{ Check_Object(this); zoneSizeX = x; Verify(x>SMALL); one_Over_zoneSizeX = 1.0f/x; }
-	void
-		SetMapZoneSizeZ(Scalar z)
-			{ Check_Object(this); zoneSizeZ = z; Verify(z>SMALL); one_Over_zoneSizeZ = 1.0f/z;  }
-
-	Scalar
-		GetMapZoneSizeX()
-			{ Check_Object(this); return zoneSizeX; }
-	Scalar
-		GetMapZoneSizeZ()
-			{ Check_Object(this); return zoneSizeZ; }
-
 	void SetLightToShapeMatrix(const Stuff::LinearMatrix4D&);
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

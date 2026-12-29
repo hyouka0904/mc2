@@ -79,13 +79,9 @@ class BitFlag
 	
 		void resetAll (unsigned long bits);
 			
-		void setFlag (unsigned long r, unsigned long c);
 		void clearFlag (unsigned long r, unsigned long c);
 		
-		void setGroup (unsigned long r, unsigned long c, unsigned long length);
-		void clearGroup (unsigned long r, unsigned long c, unsigned long length);
 		
-		unsigned char getFlag (unsigned long r, unsigned long c);
 };
 
 //----------------------------------------------------------------------------------
@@ -123,7 +119,6 @@ class ByteFlag
 		}
 		
 		long init (unsigned long numRows, unsigned long numColumns, unsigned long initialValue = 0);
-		void initTGA (char *tgaFileName);
 
 		void destroy (void);
 		
@@ -132,33 +127,14 @@ class ByteFlag
 			destroy();
 		}
 	
-		MemoryPtr memDump (void)
-		{
-			return (flagHeap->getHeapPtr());
-		}
 	
-		long getWidth (void)
-		{
-			return rows;
-		}
-
-		long getHeight (void)
-		{
-			return columns;
-		}
 
 		void resetAll (unsigned long byte);
 			
-		void setFlag (unsigned long r, unsigned long c);
 		void clearFlag (unsigned long r, unsigned long c);
 		
-		void setGroup (unsigned long r, unsigned long c, unsigned long length);
-		void clearGroup (unsigned long r, unsigned long c, unsigned long length);
 		
-		unsigned char getFlag (unsigned long r, unsigned long c);
 		
-		void setCircle (unsigned long x, unsigned long y, unsigned long radius, unsigned char value);
-		void clearCircle (unsigned long x, unsigned long y, unsigned long radius, unsigned char value);
 };
 
 //----------------------------------------------------------------------------------

@@ -9,15 +9,12 @@ struct RenderContext;
 typedef RenderWindow*   RenderWindowHandle;
 typedef RenderContext*   RenderContextHandle;
 
-void set_verbose(bool is_verbose);
-
 RenderWindowHandle  create_window           (const char* pwinname, int width, int height);
 // -headless (M8 A1): windows are created hidden and never shown
 void                set_hidden_windows      (bool hidden);
 bool                resize_window           (RenderWindowHandle rw_handle, int width, int height);
 // Window size to use whatever the game resolution (0 = the resolution)
 void                set_window_size_hint    (int width, int height);
-void                get_window_size         (RenderWindowHandle rw_handle, int* width, int* height);
 // may be different than window size (e.g. when switching to fullscreen)
 void                get_drawable_size       (RenderWindowHandle rw_handle, int* width, int* height);
 void                swap_window             (RenderWindowHandle h);
@@ -26,7 +23,6 @@ bool                set_window_fullscreen   (RenderWindowHandle rw_handle, bool 
 // display_index < 0 or out of range: the primary display
 bool                is_mode_supported       (int display_index, int width, int height, int bpp);
 int                 get_window_display_index(RenderContextHandle ctx_h);
-bool                get_desktop_display_mode(int display_index, int* width, int* height, int* bpp);
 int                 get_num_display_modes   (int display_index);
 bool                get_display_mode_by_index(int display_index, int mode_index, int* width, int* height, int* bpp);
 

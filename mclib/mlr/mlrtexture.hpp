@@ -49,9 +49,6 @@ namespace MidLevelRenderer {
 		MLRTexture(const MLRTexture&);
 		~MLRTexture();
 
-		static MLRTexture*
-			Make(Stuff::MemoryStream *stream);
-
 		void
 			Save(Stuff::MemoryStream *stream);
 
@@ -68,33 +65,12 @@ namespace MidLevelRenderer {
 				{Check_Object(this); return textureHandle;}
 
 		int
-			GetImageNumber();
-
-		int
-			GetInstanceNumber();
-
-		int
 			GetTextureInstance()
 				{Check_Object(this); return instance;}
 
 		bool
 			GetAnimateTexture()
 				{Check_Object(this); return !textureMatrixIsIdentity;}
-
-		void
-			SetAnimateTexture(bool yesNo)
-				{
-					Check_Object(this);
-					if(yesNo==true)
-					{
-						textureMatrixIsIdentity = false;
-					}
-					else
-					{
-						textureMatrixIsIdentity = true;
-						textureMatrix = Stuff::AffineMatrix4D::Identity;
-					}
-				}
 
 		Stuff::AffineMatrix4D&
 			GetTextureMatrix()

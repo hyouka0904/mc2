@@ -543,11 +543,6 @@ void SimpleCamera::setVehicleArgb( const char* vehicle, long base, long highligh
 	setVehicle( vehicle, paintColorFromArgb( base ), paintColorFromArgb( highlight ), paintColorFromArgb( h2 ) );
 }
 
-void SimpleCamera::setColors( long base, long highlight, long h2 )
-{
-	pObject->resetPaintScheme( base, highlight, h2 );
-}
-
 void SimpleCamera::zoomIn( float howMuch )
 {
 	AltitudeTight = 650.f/howMuch;

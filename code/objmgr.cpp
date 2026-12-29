@@ -138,35 +138,7 @@ long numCollidables = 0;
 //* MISC routines
 //***************************************************************************
 
-bool blockInList (long blockNum) 
-{
-	long totalBlocks = Terrain::blocksMapSide * Terrain::blocksMapSide;
-
-	for (long i = 0; i < totalBlocks; i++) {
-		if (usedBlockList[i] == blockNum)
-			return(TRUE);
-		else if (usedBlockList[i] == -1)
-			return(FALSE);
-	}
-	
-	return(FALSE);
-}
-
 //---------------------------------------------------------------------------
-
-bool moverInList (long blockNum) 
-{
-	long totalBlocks = Terrain::blocksMapSide * Terrain::blocksMapSide;
-
-	for (long i = 0; i < totalBlocks; i++) {
-		if (moverBlockList[i] == blockNum)
-			return(TRUE);
-		else if (moverBlockList[i] == -1)
-			return(FALSE);
-	}
-	
-	return(FALSE);
-}
 
 //***************************************************************************
 //* GAMEOBJECT MANAGER class
@@ -502,14 +474,6 @@ GroundVehiclePtr GameObjectManager::getOpenVehicle (void)
 
 //---------------------------------------------------------------------------
 
-ElementalPtr GameObjectManager::getElemental (long elementalIndex) {
-
-	if (!elementals || (elementalIndex < 0) || (elementalIndex >= numElementals))
-		return(NULL);
-
-	return(elementals[elementalIndex]);
-}
-
 //---------------------------------------------------------------------------
 
 BattleMechPtr GameObjectManager::newMech (void) {
@@ -691,33 +655,9 @@ CarnagePtr GameObjectManager::getCarnage (CarnageEnumType carnageType) {
 
 //---------------------------------------------------------------------------
 
-void GameObjectManager::releaseCarnage (CarnagePtr obj) {
-
-	obj->setExists(false);
-	obj->setOwner(NULL);
-}
-
 //---------------------------------------------------------------------------
 
-LightPtr GameObjectManager::getLight (void) {
-
-	if (!lights || (currentLightIndex < 0) || (currentLightIndex >= numLights))
-		return(NULL);
-
-	if (currentLightIndex >= numLights)
-		currentLightIndex = 0;
-
-	lights[currentLightIndex]->init(false);
-	lights[currentLightIndex]->setExists(true);
-	return(lights[currentLightIndex++]);
-}
-
 //---------------------------------------------------------------------------
-
-void GameObjectManager::releaseLight (LightPtr obj) {
-
-	obj->setExists(false);
-}
 
 //---------------------------------------------------------------------------
 
@@ -1894,42 +1834,7 @@ bool GameObjectManager::modifyMoverLists (MoverPtr mover, long action) {
 
 //---------------------------------------------------------------------------
 
-GameObjectPtr GameObjectManager::findObject (Stuff::Vector3D position) {
-
-	float closestDistance = 10000.0;
-	GameObjectPtr closestObj = NULL;
-	long numObjects = getMaxObjects();
-	for (long objIndex = 1; objIndex <= numObjects; objIndex++) {
-		GameObjectPtr obj = objList[objIndex];
-		Assert(obj != NULL, objIndex, " GameObjectManager.findObject: NULL obj ");
-		if (obj->getExists() && !obj->inTransport()) {
-			float distanceFromObject = obj->distanceFrom(position);
-			if (distanceFromObject < closestDistance)
-				if (distanceFromObject < obj->getExtentRadius()) {
-					closestObj = obj;
-					closestDistance = distanceFromObject;
-				}
-		}
-	}
-
-	return(closestObj);
-}
-
 //---------------------------------------------------------------------------
-
-GameObjectPtr GameObjectManager::findObjectByTypeHandle (long typeHandle) {
-
-	//-------------------------------------------------
-	// This function was called findObjectId() in MC...
-
-	long numObjects = getMaxObjects();
-	for (long objIndex = 1; objIndex <= numObjects; objIndex++) {
-		GameObjectPtr obj = objList[objIndex];
-		if (obj->getExists() && (obj->getTypeHandle() == typeHandle))
-			return(obj);
-	}
-	return(NULL);
-}
 
 //---------------------------------------------------------------------------
 
@@ -1949,14 +1854,6 @@ GameObjectPtr GameObjectManager::findByPartId (long partId, bool includeInactive
 }
 
 //---------------------------------------------------------------------------
-
-GameObjectPtr GameObjectManager::findByBlockVertex (long blockNum, long vertex) {
-
-	//----------------------------------------
-	// SLOW compared to using object handle...
-	long partId = calcPartId(TERRAINOBJECT, blockNum, vertex);
-	return(findByPartId(partId));
-}
 
 //---------------------------------------------------------------------------
 
@@ -1984,14 +1881,6 @@ GameObjectPtr GameObjectManager::findByCellPosition (long row, long col)
 }
 
 //---------------------------------------------------------------------------
-
-GameObjectPtr GameObjectManager::findByUnitInfo (long commander, long group, long mate) {
-
-	//----------------------------------------
-	// SLOW compared to using object handle...
-	long partId = calcPartId(MOVER, commander, group, mate);
-	return(findByPartId(partId));
-}
 
 //---------------------------------------------------------------------------
 
@@ -2274,11 +2163,6 @@ ObjectTypePtr GameObjectManager::getObjectType (ObjectTypeNumber typeHandle) {
 
 //---------------------------------------------------------------------------
 
-void GameObjectManager::removeObjectType (ObjectTypeNumber typeHandle) {
-
-	objTypeManager->remove(typeHandle);
-}
-
 //---------------------------------------------------------------------------
 
 GameObjectHandle GameObjectManager::getHandle (GameObjectPtr obj) {
@@ -2469,30 +2353,6 @@ bool GameObjectManager::isTeamCapturing (TeamPtr team, GameObjectWatchID targetW
 
 //---------------------------------------------------------------------------
 
-CarnagePtr GameObjectManager::createFire (ObjectTypeNumber fireObjTypeHandle,
-										  GameObjectPtr owner,
-										  Stuff::Vector3D& position,
-										  float tonnage) {
-
-	CarnagePtr fire = getCarnage(CARNAGE_FIRE);
-	if (fire) {
-		ObjectTypePtr objectType = getObjectType(fireObjTypeHandle);
-		if (objectType) {
-			//------------------------------------------------------------
-			// Make sure the object type we loaded is really a fire object
-			// type. If not, NULL out of here...
-			if (objectType->getObjectClass() != FIRE)
-				return(NULL);
-			fire->init(false, objectType);
-			fire->setOwner(owner);
-			fire->setTonnage(tonnage);
-			fire->setPosition(position);
-			fire->setExists(true);
-		}
-	}
-	return(fire);
-}
-
 //---------------------------------------------------------------------------
 
 CarnagePtr GameObjectManager::createExplosion (long effectId,
@@ -2550,20 +2410,6 @@ CarnagePtr GameObjectManager::createExplosion (long effectId,
 }
 
 //---------------------------------------------------------------------------
-
-LightPtr GameObjectManager::createLight (ObjectTypeNumber lightObjTypeHandle) {
-
-	LightPtr light = getLight();
-	if (light) {
-		ObjectTypePtr objectType = getObjectType(lightObjTypeHandle);
-		light->init(false, objectType);
-		Stuff::Vector3D startPosition;
-		startPosition.Zero();
-		light->setPosition(startPosition);
-		light->setExists(true);
-	}
-	return(light);
-}
 
 //---------------------------------------------------------------------------
 WeaponBoltPtr GameObjectManager::createWeaponBolt (long effectId) 

@@ -70,7 +70,6 @@ struct IniFile {
     std::map<std::string, std::vector<std::string> > key_order;
 
     static bool parse(const std::string& text, IniFile* out, std::string* error);
-    static bool load(const std::string& path, IniFile* out, std::string* error);
     const std::string* get(const std::string& section, const std::string& key) const;
 };
 
@@ -229,7 +228,6 @@ public:
     const Entry* find(const std::string& game_path) const;
     size_t size() const { return files_.size(); }
     const std::map<std::string, Entry>& files() const { return files_; }
-    const std::vector<std::string>& modIds() const { return mod_ids_; }
 
 private:
     std::map<std::string, Entry> files_; // normalised game path -> entry

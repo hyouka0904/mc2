@@ -140,13 +140,7 @@ namespace MidLevelRenderer {
 		);
 
 //	add another shape
-		void DrawShape (DrawShapeInformation*);
-
-//	add another shape
 		void DrawScalableShape (DrawScalableShapeInformation*);
-
-//	add screen quads
-		void DrawScreenQuads (DrawScreenQuadsInformation*);
 
 //	add another effect
 		void DrawEffect (DrawEffectInformation*);
@@ -155,33 +149,10 @@ namespace MidLevelRenderer {
 		void RenderNow ()
 			{ Check_Object(this); sorter->RenderNow(); }
     
-//	clear the film
-		void Clear (unsigned int flags);
-
-		AndyDisplay* GetDisplay () const
-			{ Check_Object(this); return display; };
-
-// statistics and time
-		unsigned int GetFrameRate () const
-			{ Check_Object(this); return frameRate; }
-		void SetTime (Stuff::Scalar t) 
-			{ Check_Object(this); nowTime = t; }
-		Stuff::Scalar GetTime () const
-			{ Check_Object(this); return nowTime; }
 
 		const Stuff::LinearMatrix4D&
 			GetCameraToWorldMatrix()
 				{Check_Object(this); return cameraToWorldMatrix;}
-		const Stuff::LinearMatrix4D&
-			GetWorldToCameraMatrix()
-				{Check_Object(this); return worldToCameraMatrix;}
-		const Stuff::Matrix4D&
-			GetCameraToClipMatrix()
-				{Check_Object(this); return cameraToClipMatrix;}
-
-		void
-			ResetSorter()
-				{Check_Object(this); sorter->Reset();}
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Class Data Support

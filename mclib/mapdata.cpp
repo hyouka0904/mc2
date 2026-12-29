@@ -160,51 +160,6 @@ long MapData::save( PacketFile* file, int whichPacket )
 }
 
 //---------------------------------------------------------------------------
-void MapData::highlightAllTransitionsOver2 (void)
-{
-	unhighlightAll();
-	
-	PostcompVertexPtr currentVertex = blocks;
-
-	//--------------------------------------------------------------------------
-	// This pass is used to mark the transitions over the value of 2 
-
-	for (long y=0;y<(Terrain::realVerticesMapSide-1);y++)
-	{
-		for (long x=0;x<(Terrain::realVerticesMapSide-1);x++)
-		{
-			//-----------------------------------------------
-			// Get the data needed to make this terrain quad
-			PostcompVertex *pVertex1 = currentVertex;
-			PostcompVertex *pVertex2 = currentVertex + 1;
-			PostcompVertex *pVertex3 = currentVertex + Terrain::realVerticesMapSide + 1;
-			PostcompVertex *pVertex4 = currentVertex + Terrain::realVerticesMapSide;
-				
-			//-------------------------------------------------------------------------------
-			long totalNotEqual1 = abs((pVertex1->terrainType != pVertex2->terrainType) +
-									(pVertex3->terrainType != pVertex4->terrainType) + 
-									(pVertex2->terrainType != pVertex4->terrainType));
-
-			long totalNotEqual2 = abs((pVertex2->terrainType != pVertex3->terrainType) +
-									(pVertex1->terrainType != pVertex4->terrainType) + 
-									(pVertex1->terrainType != pVertex3->terrainType));
-									
-			if ((totalNotEqual1 >= 2) && (totalNotEqual2 >= 2))
-			{
-				pVertex1->highlighted = true;
-				pVertex2->highlighted = true;
-				pVertex3->highlighted = true;
-				pVertex4->highlighted = true;
-			}
-			
- 			currentVertex++;
-		}
-			
-		currentVertex++;
-	}
-}
-
-//---------------------------------------------------------------------------
 void MapData::calcTransitions()
 {
 	PostcompVertexPtr currentVertex = blocks;
@@ -263,49 +218,6 @@ long lowElevation = 255;		//Stores the water level for old Maps
 								//ONLY used by conversion code.
 
 long waterTest = 0;				//Stores the water test elevation.  Everything at or below this is underwater!
-//---------------------------------------------------------------------------
-void MapData::calcWater (float wDepth, float sDepth, float aDepth)
-{
-	PostcompVertexPtr currentVertex = blocks;
-	//---------------------------------------------------------------------------
-	// BETTER.  Store bits in top to indicate which way water goes.  Store 2 bits
-	// so water doesn't have to animate either!
-	// Try random.  May look way cool!
-	bool odd1 = false;
-	bool odd2 = false;
-	BYTE marker = 0;
-	for (long y=0;y<(Terrain::realVerticesMapSide-1);y++)
-	{
-		for (long x=0;x<(Terrain::realVerticesMapSide-1);x++)
-		{
-			if (currentVertex->elevation < wDepth)
-			{
-				currentVertex->water = 1 + marker;
-			}
-			else
-			{		
-				currentVertex->water = 0 + marker;
-			}
-
-			currentVertex++;
-
-			if (RollDice(50))
-				odd1 ^= true;
-			if (RollDice(50))
-				odd2 ^= true;
-
-			marker = (odd1 ? 0x80 : 0x0);
-			marker += (odd2 ? 0x40 : 0x0);
-		}
-
-		currentVertex++;		//Do not flip odd here so each row starts opposite the previous
-	}
-
-	Terrain::waterElevation = wDepth + sDepth;
-	waterDepth = wDepth;
-	shallowDepth = sDepth;
-	alphaDepth = aDepth;
-}	
 
 //---------------------------------------------------------------------------
 void MapData::recalcWater (void)
@@ -363,18 +275,7 @@ float ScrollUV1 = MIN_UV;
 float ScrollUV2 = MAX_UV;
 
 float SCROLL_RATE =	0.005f;
-//---------------------------------------------------------------------------
-void MapData::setVertexHeight( int VertexIndex, float Val )
-{
-	blocks[VertexIndex].elevation = Val;
-}
 
-
-//---------------------------------------------------------------------------
-float MapData::getVertexHeight( int VertexIndex )
-{
-	return blocks[VertexIndex].elevation;
-}
 
 #define ContrastEnhance 1.0f
 //---------------------------------------------------------------------------
@@ -609,23 +510,6 @@ void MapData::calcLight (void)
 	
 	Terrain::recalcShadows = false;
 }	
-
-//---------------------------------------------------------------------------
-void MapData::clearShadows()
-{
-	//----------------------------------------
-	// Let's calc the map dimensions...
-	long height, width;
-	height = width = Terrain::verticesBlockSide * Terrain::blocksMapSide;
-	long totalVertices = height * width;
-	PostcompVertexPtr currentVertex = blocks;
-	for (long i=0;i<totalVertices;i++)
-	{
-		currentVertex->shadow = 0;
-
-		currentVertex++;
-	}
-}
 
 long sprayFrame = 1;
 long sprayAdd = 1;
@@ -907,26 +791,6 @@ void MapData::makeLists (VertexPtr vertexList, long &numVerts, TerrainQuadPtr qu
 }
 
 //---------------------------------------------------------------------------
-void MapData::setOverlayTile (long block, long vertex, long offset)
-{
-	long blockX = (block % Terrain::blocksMapSide);
-	long blockY = (block / Terrain::blocksMapSide);
-
-	long vertexX = (vertex % Terrain::verticesBlockSide);
-	long vertexY = (vertex / Terrain::verticesBlockSide);
-
-	long indexX = blockX * Terrain::verticesBlockSide + vertexX;
-	long indexY = blockY * Terrain::verticesBlockSide + vertexY;
-
-	long index = indexX + indexY * Terrain::realVerticesMapSide;
-
-	PostcompVertexPtr ourBlock = &blocks[index];
-	ourBlock[vertex].textureData += (offset<<16);
-	
-	setTerrain(indexY,indexX,-1);
-}	
-
-//---------------------------------------------------------------------------
 void MapData::setOverlay( long indexY, long indexX, Overlays type, DWORD offset )
 {
 	long index = indexX + indexY * Terrain::realVerticesMapSide;
@@ -936,17 +800,6 @@ void MapData::setOverlay( long indexY, long indexX, Overlays type, DWORD offset 
 	ourBlock->textureData |= Terrain::terrainTextures->getOverlayHandle( type, offset );
 	
 	setTerrain(indexY,indexX,-1);
-}
-
-//---------------------------------------------------------------------------
-unsigned long MapData::getTexture( long indexY, long indexX )
-{
-	gosASSERT( indexX > -1 && indexX < Terrain::realVerticesMapSide );
-	gosASSERT( indexY > -1 && indexY < Terrain::realVerticesMapSide );
-	
-	long index = indexX + indexY * Terrain::realVerticesMapSide;
-	return blocks[index].textureData;
-
 }
 
 //---------------------------------------------------------------------------
@@ -1025,20 +878,6 @@ void MapData::setTerrain( long indexY, long indexX, int Type )
 }
 
 //---------------------------------------------------------------------------
-long MapData::getTerrain( long tileR, long tileC )
-{
-	
-	gosASSERT( tileR < Terrain::realVerticesMapSide && tileR > -1 );
-	gosASSERT( tileC < Terrain::realVerticesMapSide && tileC > -1 );
-
-	long index = tileC + tileR * Terrain::realVerticesMapSide;
-
-	return blocks[index].terrainType;
-
-
-}
-
-//---------------------------------------------------------------------------
 void MapData::getOverlay( long tileR, long tileC, Overlays& type, DWORD& Offset )
 {
 	gosASSERT( tileR < Terrain::realVerticesMapSide && tileR > -1 );
@@ -1049,23 +888,6 @@ void MapData::getOverlay( long tileR, long tileC, Overlays& type, DWORD& Offset 
 	Terrain::terrainTextures->getOverlayInfoFromHandle( blocks[index].textureData, type, Offset );
 
 }
-//---------------------------------------------------------------------------
-long MapData::getOverlayTile (long block, long vertex)
-{
-	long blockX = (block % Terrain::blocksMapSide);
-	long blockY = (block / Terrain::blocksMapSide);
-
-	long vertexX = (vertex % Terrain::verticesBlockSide);
-	long vertexY = (vertex / Terrain::verticesBlockSide);
-
-	long indexX = blockX * Terrain::verticesBlockSide + vertexX;
-	long indexY = blockY * Terrain::verticesBlockSide + vertexY;
-
-	long index = indexX + indexY * Terrain::realVerticesMapSide;
-
-	PostcompVertexPtr ourBlock = &blocks[index];
-	return (ourBlock[vertex].textureData >> 16);
-}	
 
 //---------------------------------------------------------------------------
 float MapData::terrainAngle (const Stuff::Vector3D &position, Stuff::Vector3D* normal)
@@ -1804,59 +1626,6 @@ float MapData::terrainElevation (const Stuff::Vector3D &position)
 	}
 
 	return (result);
-}
-
-//---------------------------------------------------------------------------
-void MapData::unselectAll()
-{
-	for ( int i = 0; i < Terrain::realVerticesMapSide * Terrain::realVerticesMapSide; ++i )
-	{
-		blocks[i].selected = false;
-	}
-
-	hasSelection = 0;
-}
-
-//---------------------------------------------------------------------------
-void MapData::unhighlightAll()
-{
-	for ( int i = 0; i < Terrain::realVerticesMapSide * Terrain::realVerticesMapSide; ++i )
-	{
-		blocks[i].highlighted = false;
-	}
-}
-
-//---------------------------------------------------------------------------
-void MapData::selectVertex( unsigned long tileRow, unsigned long tileCol, bool bSelect, bool bToggle)
-{
-	//Just return.  Don't select anything!
-	if ( tileRow >= Terrain::realVerticesMapSide )
-		return;
-
-	if ( tileCol >= Terrain::realVerticesMapSide )
-		return;
-
-	unsigned long index = tileRow * Terrain::realVerticesMapSide + tileCol;
-	blocks[index].selected = bToggle ? !blocks[index].selected : bSelect;
-	if ( blocks[index].selected )
-		hasSelection ++;
-	else
-		hasSelection --;
-
-
-	if ( hasSelection < 0 )
-		hasSelection = 0;
-}
-
-//---------------------------------------------------------------------------
-bool MapData::isVertexSelected( unsigned long tileRow, unsigned long tileCol )
-{
-	gosASSERT( tileRow < Terrain::realVerticesMapSide );
-	gosASSERT( tileCol < Terrain::realVerticesMapSide );
-
-	unsigned long index = tileRow * Terrain::realVerticesMapSide + tileCol;
-	return blocks[index].selected ? true : false;
-
 }
 
 //---------------------------------------------------------------------------

@@ -577,12 +577,6 @@ bool GroundVehicleType::handleDestruction (GameObjectPtr collidee, GameObjectPtr
 
 //----------------------------------------------------------------------------------
 
-long GroundVehicleType::loadHotSpots(FitIniFilePtr vehicleFile) {
-
-
-	return(NO_ERR);
-}
-
 //----------------------------------------------------------------------------------
 
 GameObjectPtr GroundVehicleType::createInstance (void) {

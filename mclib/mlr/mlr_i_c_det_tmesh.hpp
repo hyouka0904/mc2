@@ -71,16 +71,6 @@ namespace MidLevelRenderer {
 		virtual void
 			TransformNoClip(Stuff::Matrix4D*, GOSVertexPool*,bool=false);
 
-		void
-			Copy(
-				MLR_I_C_TMesh*,
-				MLRState detailState,
-				Stuff::Scalar xOff,
-				Stuff::Scalar yOff,
-				Stuff::Scalar xFac,
-				Stuff::Scalar yFac
-			);
-
 		bool
 			Copy(MLR_I_C_DeT_PMesh*);
 
@@ -115,14 +105,5 @@ namespace MidLevelRenderer {
 		Stuff::DynamicArrayOf<Stuff::RGBAColor> colors;	// Base address of color list 
 		Stuff::DynamicArrayOf<Stuff::RGBAColor> *actualColors;
 	};
-
-	MLR_I_C_DeT_TMesh*
-		CreateIndexedTriCube_Color_NoLit_DetTex(Stuff::Scalar, MLRState*);
-	MLRShape*
-		CreateIndexedTriIcosahedron_Color_NoLit_DetTex (
-			IcoInfo&,
-			MLRState*,
-			MLRState*
-		);
 
 }

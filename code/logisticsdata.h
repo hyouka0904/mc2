@@ -43,20 +43,15 @@ public:
 	const char*			getBestPilot( long mechWeight );
 	bool				gotPilotsLeft();
 
-	void				setPilotUnused( const char* pPilot );
-
 	int					getVariantsInInventory( LogisticsVariant* pVar, bool bIncludeForceGroup );
 	int					getPlayerVariantNames( const char**, int& count );
 	int					getChassisVariants( const LogisticsChassis* pChassis, LogisticsVariant** pVar, int& count );
 	
-	LogisticsVariant*	getVariant( int ID );
 	LogisticsVariant*	getVariant( const char* mechName );
-	LogisticsVariant*	getVariant( const char* pCSVFileNaem, int VariantNum );
 	long				chassisNameOfFile( const char* chassisFileName );	// a shop's 'Mech: its name's string id, 0 unknown
 	int					removeVariant( const char* varName );
 
 
-	LogisticsMech*		getMech( int ID );
 	LogisticsMech*		getMech( const char* MechName, const char* pilotName );
 	LogisticsMech*		getMechWithoutForceGroup( LogisticsMech* clone );
 
@@ -67,7 +62,6 @@ public:
 
 
 	int createInstanceID( LogisticsVariant* pVar );
-	LogisticsPilot*		getFirstAvailablePilot();
 	void				getForceGroup( EList<LogisticsMech*, LogisticsMech*>& newList );
 	void				getInventory( EList<LogisticsMech*, LogisticsMech*>& newList );
 
@@ -111,7 +105,6 @@ public:
 
 	const EString&		getCurrentMission() const;
 	const EString&		getLastMission() const;
-	int					setCurrentMission( const EString& missionName );
 	void				setSingleMission( const char* pName );
 	bool				isSingleMission();
 	long				getCurrentMissionTune();
@@ -146,12 +139,10 @@ public:
 	void				setCurrentMissionNum (long cMission);
 	long				getCurrentMissionNum (void);
 
-	int					getAvailableComponents( LogisticsComponent** pComps, int& maxCount );
 	int					getAllComponents( LogisticsComponent** pComps, int& maxCount );
 	const char*			getCurrentOperationFileName();
 	const char*			getCurrentVideoFileName();
 	const char*			getCurrentMissionDescription();
-	int					getAvailableMissions( const char** missionNames, long& count );
 	int					getCurrentMissions( const char** missionNames, long& count );
 	bool				getMissionAvailable( const char* missionName );
 	const char*			getCurrentMissionFriendlyName( );
@@ -269,10 +260,6 @@ private:
 
 
 	
-
-	// HELPERS
-	void RegisterFunctions();
-	void UnRegisterFunctions();
 
 	void initComponents();
 	void initPilots();

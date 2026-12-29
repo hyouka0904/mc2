@@ -37,7 +37,6 @@ class aAnimObject: public aObject
 
 		void begin() { animInfo.begin(); }
 		void end();
-		void reverseBegin() { animInfo.reverseBegin(); }
 
 		bool isDone() { return animInfo.isDone(); }
 

@@ -825,22 +825,6 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 	return(1);
 }
 
-int Logistics::DoBeginMission()
-{
-
-//---------------------------
-// Networking startup code...
-
-if (!MPlayer) {
-	logistics->setLogisticsState(log_DONE);
-	soundSystem->playBettySample(BETTY_NEW_CAMPAIGN);
-}
-
-
-	return 0;
-
-}
-
 void Logistics::initializeLogData()
 {
 	LogisticsData::instance->removeMechsInForceGroup();
@@ -891,11 +875,4 @@ void Logistics::playFullScreenVideo( const char* fileName )
 	soundSystem->stopDigitalMusic();
 }
 
-void Logistics::setResultsHostLeftDlg( const char* pName )
-{
-	if ( missionResults && logisticsState == log_RESULTS )
-	{
-		missionResults->setHostLeftDlg( pName );
-	}
-}
 //----------------------------------------------------------------------------------

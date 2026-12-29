@@ -99,15 +99,12 @@ public:
 	virtual ~MPSetupXScreen();
 	
 	void init(FitIniFile* file);
-	bool isDone();
 	virtual void		begin();
 	virtual void		end();
  	virtual void render( int xOffset, int yOffset );
 	virtual void render();
 	virtual void update();
 	virtual int			handleMessage( unsigned long, unsigned long );
-
-	void updateMPSetup(); // put into inventory
 
 	bool				bDone;
 

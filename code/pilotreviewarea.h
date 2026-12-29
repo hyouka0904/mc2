@@ -108,8 +108,6 @@ public:
 
 	static void			init( FitIniFile* file );
 
-	LogisticsPilot*		getPilot(){ return pPilot; }
-
 	DeadPilotListItem( LogisticsPilot* pUnit );
 
 private:

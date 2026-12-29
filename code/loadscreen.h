@@ -66,7 +66,6 @@ class LoadScreen: public LogisticsScreen
 
 		virtual void begin();
 
-		void resetExitAnims();
 		void setupOutAnims();
 
 		static void changeRes(FitIniFile& file);

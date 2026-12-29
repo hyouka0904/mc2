@@ -130,8 +130,6 @@ class Carnage : public GameObject
 					ownerWID = 0;
 			}
 
-			GameObjectPtr getOwner (void);
-
 			bool isVisible (long whichFire = 0);
 
 			virtual float getExtentRadius (void) 
@@ -152,8 +150,6 @@ class Carnage : public GameObject
 			}
 
  			virtual void handleStaticCollision (void);
-
-			void addTimeLeft (float seconds);
 
 			void finishNow (void);
 

@@ -57,23 +57,6 @@ MLRState::MLRState(const MLRState& mState)
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-MLRState*
-	MLRState::Make(
-		MemoryStream *stream,
-		int version
-	)
-{
-	Check_Object(stream);
-
-	gos_PushCurrentHeap(Heap);
-	MLRState *state = new MLRState(stream, version);
-	gos_PopCurrentHeap();
-
-	return state;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 void
 	MLRState::Save(MemoryStream *stream)
 {

@@ -804,11 +804,6 @@ public:
 		viewport_ = viewport;
 	}
 
-	void set_lights_data(const HGOSBUFFER lights_data)
-	{
-		lights_data_ = lights_data;
-	}
-
 	void render(HGOSBUFFER vb, HGOSBUFFER ib, HGOSVERTEXDECLARATION vdecl, DWORD texture_id, int light_index)
 	{
 		gos_SetRenderState(gos_State_Texture, texture_id);
@@ -1897,44 +1892,6 @@ DWORD MC_TextureManager::loadTexture (const char *textureFullPathName, gos_Textu
 
  	//-------------------
 	return(i);
-}
-
-//----------------------------------------------------------------------
-long MC_TextureManager::saveTexture (DWORD textureIndex, const char *textureFullPathName)
-{
-	if ((MC_MAXTEXTURES <= textureIndex) || (NULL == masterTextureNodes[textureIndex].textureData))
-	{
-		return (~NO_ERR);
-	}
-	File textureFile;
-	long textureFileOpenResult = textureFile.create(textureFullPathName);
-	if (NO_ERR != textureFileOpenResult)
-	{
-		textureFile.close();
-		return textureFileOpenResult;
-	}
-
-	{
-		if (masterTextureNodes[textureIndex].width == 0)
-		{
-			textureFile.close();
-			return (~NO_ERR);		//These faces have no texture!!
-		}
-
-		{
-			//------------------------------------------
-			// Badboys are now LZ Compressed in texture cache.
-			needLzBuffers(masterTextureNodes[textureIndex].width & 0x0fffffff);
-			long origSize = LZDecomp(MC_TextureManager::lzBuffer2,(MemoryPtr)masterTextureNodes[textureIndex].textureData,masterTextureNodes[textureIndex].lzCompSize);
-			if (origSize != (masterTextureNodes[textureIndex].width & 0x0fffffff))
-				STOP(("Decompressed to different size from original!  Txm:%s  Width:%d  DecompSize:%d",masterTextureNodes[textureIndex].nodeName,(masterTextureNodes[textureIndex].width & 0x0fffffff),origSize));
-
-			textureFile.write(MC_TextureManager::lzBuffer2, origSize);
-		}
-		textureFile.close();
-	}
-
-	return NO_ERR;
 }
 
 DWORD MC_TextureManager::copyTexture( DWORD texNodeID )

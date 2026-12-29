@@ -80,10 +80,6 @@ void Appearance::drawTextHelp (char *text, unsigned long color)
 	globalFloatHelp->setFloatHelp(text,moveHere,color,SD_BLACK,1.0f,true,false,false,false);
 }
 
-void Appearance::drawTextHelp( char* text )
-{
-	drawTextHelp( text, SD_GREEN );
-}
 void Appearance::drawPilotName(char *text, unsigned long color )
 {
 	DWORD width, height;

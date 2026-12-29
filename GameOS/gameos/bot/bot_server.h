@@ -20,7 +20,6 @@ namespace bot_server {
 
 bool start(uint16_t port, const char* version, uint32_t step_us);
 void stop();
-bool running();
 
 // Top of each drawn frame: accept a client, answer its requests.
 void poll(uint64_t tick);

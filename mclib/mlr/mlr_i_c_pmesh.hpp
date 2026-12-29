@@ -105,24 +105,4 @@ namespace MidLevelRenderer {
 		Stuff::DynamicArrayOf<Stuff::RGBAColor> colors;	// Base address of color list 
 	};
 
-	MLR_I_C_PMesh*
-		CreateIndexedCube_Color_NoLit(Stuff::Scalar, Stuff::RGBAColor*, MLRState*);
-
-	MLR_I_PMesh*
-		CreateIndexedViewFrustrum_Color_NoLit(
-		Stuff::Scalar near_clip,
-		Stuff::Scalar far_clip,
-		Stuff::Scalar left_clip,
-		Stuff::Scalar right_clip,
-		Stuff::Scalar top_clip,
-		Stuff::Scalar bottom_clip,
-		Stuff::RGBAColor&, 
-		MLRState*
-	);
-
-	MLRShape*
-		CreateIndexedIcosahedron_Color_NoLit(
-			IcoInfo&,
-			MLRState*
-		);
 }

@@ -40,9 +40,6 @@ class aEdit: public aObject
 		virtual void update();
 		virtual void render();
 
-		void	renderWithDropShadow();
-
-	
 		void getEntry(EString& str);
 		void setEntry(const EString& str, BYTE byHighlight = 0);
 		void limitEntry(int nNewLimit) { nLimit = nNewLimit; }
@@ -56,8 +53,6 @@ class aEdit: public aObject
 		void init( FitIniFile* file, const char* header );
 		long getHighlightColor( ) const { return highlightColor; }
 		long getColor() const { return textColor; }
-		long getCursorColor() const { return cursorColor; }
-		long getSelectedColor() const { return selectedColor; }
 
 		void allowWierdChars( bool bAllow ){ bWierdChars = bAllow; }
 
@@ -87,9 +82,6 @@ class aEdit: public aObject
 				dwStyleFlags ^= ES_EDITNUM;
 		}
 
-		int getFont() { return font.getFontID(); }
-
-		void initBufferSize( unsigned long newSize );
 		void setBufferSize( int newSize ) { text.SetBufferSize( newSize ); }
 
 		void	allowIME( bool bAllow ){ bAllowIME = bAllow; }
@@ -103,7 +95,6 @@ class aEdit: public aObject
 		bool	clearSelection();
 		void	backSpace(int nPosition);
 		void	drawCursor();
-		void	hideCursor();
 		bool	handleFormattingKeys(int key);
 		int		charXPos(int nOffset);
 		void	makeCursorVisible();

@@ -761,18 +761,6 @@ void ABLModule::clearOrderCallFlag(unsigned char dword, unsigned char bit) {
 
 //---------------------------------------------------------------------------
 
-int ABLModule::getPrevStateHandle (void) {
-
-	if (!prevState)
-		return(0);
-
-	for (long i = 0; i < ModuleRegistry[handle].numStateHandles; i++)
-		if (strcmp(prevState->name, ModuleRegistry[handle].stateHandles[i].name) == 0)
-			return(i);
-
-	return(0);
-}
-
 //---------------------------------------------------------------------------
 
 int ABLModule::getStateHandle (void) {
@@ -1191,28 +1179,6 @@ int ABLModule::setStaticReal (char* name, float value) {
 
 //---------------------------------------------------------------------------
 
-float ABLModule::getStaticReal (char* name) {
-
-	SymTableNodePtr symbol = findSymbol(name);
-	if (!symbol)
-		return(-999999.0);
-	
-	if (symbol->typePtr != RealTypePtr)
-    {
-        assert(0 && "ABLModule::getStaticReal");
-		return(-999999.0);
-    }
-
-	if (symbol->defn.info.data.varType != VAR_TYPE_STATIC)
-    {
-        assert(0 && "ABLModule::getStaticReal");
-		return(-999999.0);
-    }
-
-	StackItemPtr dataPtr = staticData + symbol->defn.info.data.offset;
-	return(*((float*)dataPtr));
-}
-
 //---------------------------------------------------------------------------
 
 int ABLModule::setStaticIntegerArray (char* name, int numValues, int* values) {
@@ -1237,26 +1203,6 @@ int ABLModule::setStaticIntegerArray (char* name, int numValues, int* values) {
 }
 
 //---------------------------------------------------------------------------
-
-int ABLModule::getStaticIntegerArray (char* name, int numValues, int* values) {
-
-	SymTableNodePtr symbol = findSymbol(name);
-	if (!symbol)
-		return(0);
-	
-	//--------------------------------------------------------------------------
-	// NOTE: This function is not dummy-proof. Essentially, this routine copies
-	// the values data into the array's data space WITHOUT checking to make sure
-	// the array really is an array (single or mult-dimensional) of reals. User
-	// beware!
-
-	if (symbol->defn.info.data.varType != VAR_TYPE_STATIC)
-		return(0);
-
-	StackItemPtr dataPtr = staticData + symbol->defn.info.data.offset;
-	memcpy(values, dataPtr->address, sizeof(values[0]) * numValues);
-	return(1);
-}
 
 //---------------------------------------------------------------------------
 
@@ -1283,27 +1229,6 @@ int ABLModule::setStaticRealArray (char* name, int numValues, float* values) {
 
 //---------------------------------------------------------------------------
 
-int ABLModule::getStaticRealArray (char* name, int numValues, float* values) {
-
-	SymTableNodePtr symbol = findSymbol(name);
-	if (!symbol)
-		return(0);
-
-	//--------------------------------------------------------------------------
-	// NOTE: This function is not dummy-proof. Essentially, this routine copies
-	// the values data into the array's data space WITHOUT checking to make sure
-	// the array really is an array (single or mult-dimensional) of reals. User
-	// beware!
-
-	if (symbol->defn.info.data.varType != VAR_TYPE_STATIC)
-		return(0);
-
-	StackItemPtr dataPtr = staticData + symbol->defn.info.data.offset;
-	memcpy(values, dataPtr->address, sizeof(values[0]) * numValues);
-
-	return(1);
-}
-
 //---------------------------------------------------------------------------
 
 char* ABLModule::getSourceFile (int fileNumber) {
@@ -1312,21 +1237,6 @@ char* ABLModule::getSourceFile (int fileNumber) {
 }
 
 //---------------------------------------------------------------------------
-
-char* ABLModule::getSourceDirectory (int fileNumber, char* directory) {
-
-	char* fileName = ModuleRegistry[handle].sourceFiles[fileNumber];
-	int curChar = strlen(fileName);
-    //sebi
-	//while ((curChar > -1) && (fileName[curChar] != '\\'))
-	while ((curChar > -1) && (fileName[curChar] != '\\') && (fileName[curChar] != '/'))
-		curChar--;
-	if (curChar == -1)
-		return(NULL);
-	strcpy(directory, fileName);
-	directory[curChar + 1] = '\0';
-	return(directory);
-}
 
 //---------------------------------------------------------------------------
 

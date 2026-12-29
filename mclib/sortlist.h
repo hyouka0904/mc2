@@ -67,10 +67,6 @@ class SortList {
 
 		void clear (bool setToMin = true);
 
-		long getNumItems (void) {
-			return(numItems);
-		}
-
 		void sort (bool descendingOrder = true);
 
 		void destroy (void);

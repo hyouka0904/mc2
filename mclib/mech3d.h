@@ -134,14 +134,6 @@ class Mech3DAppearanceType: public AppearanceType
 		static TG_TypeMultiShapePtr	SensorSquareShape;
 
 		static bool animationLoadingEnabled;
-		static void disableAnimationLoading(void)
-		{
-			animationLoadingEnabled = false;
-		}
-		static void enableAnimationLoading(void)
-		{
-			animationLoadingEnabled = true;
-		}
 
 	public:
 
@@ -663,18 +655,10 @@ class Mech3DAppearance: public ObjectAppearance
 
 		virtual void setMoverParameters (float turretRot, float lArmRot = 0.0f, float rArmRot = 0.0f, bool isAirborne = false);
 
-		void debugUpdate (long whichOne);
-
-		void setJustDoIt (void);
-		
-		void clearJustDoIt (void);
-
 		virtual void setObjectNameId (long objId)
 		{
 			objectNameId = objId;
 		}
-
-		static void LoadPaintSchemata (void);
 
 		virtual unsigned long getAppearanceClass (void)
 		{

@@ -98,9 +98,6 @@ class ObjectType {
 			numUsers--;
 		}
 		
-		void noMoreUsers (void) {
-			numUsers = 0;
-		}
 
 		bool inUse (void) {
 			return (numUsers > 0);
@@ -123,9 +120,6 @@ class ObjectType {
 			return(appearName);
 		}
 			
-		bool getPotentialContact (void) {
-			return(potentialContact);
-		}
 
 		long getObjectTypeClass (void) {
 			return(objectTypeClass);
@@ -135,10 +129,6 @@ class ObjectType {
 			return(objectClass);
 		}
 
-		ObjectTypeNumber getDestroyedObject (void) {
-			return(destroyedObject);
-		}
-		
 		ObjectTypeNumber getExplosionObject (void) {
 			return(explosionObject);
 		}
@@ -157,18 +147,6 @@ class ObjectType {
 
 		void setObjTypeNum (ObjectTypeNumber objTNum) {
 			objTypeNum = objTNum;
-		}
-
-		void setIconNumber(long newNumber) {
-			iconNumber = newNumber;
-		}
-
-		long getIconNumber(void) {
-			return iconNumber;
-		}
-						
-		long getTeamId (void) {
-			return teamId;
 		}
 
 		void setSubType (unsigned char type) {

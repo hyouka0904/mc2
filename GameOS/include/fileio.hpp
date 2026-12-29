@@ -9,15 +9,6 @@
 
 
 
-void Init_FileSystem();
-void Destory_FileSystem( bool NoErrors );
-
-
-
-
-
-
-
 //
 // Memory mapped file structure
 //
@@ -47,8 +38,6 @@ struct gosFileStream
 	gosFileStream( const char *FileName, gosEnum_FileWriteStatus fwstatus );
 
 	~gosFileStream();
-
-	DWORD Seek( int where, gosEnum_FileSeekType from_end );
 
 	DWORD Read( void *buffer, DWORD length );
 

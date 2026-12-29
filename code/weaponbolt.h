@@ -296,10 +296,6 @@ class WeaponBolt : public GameObject
 			}
 		}
 
-		bool isVisible (void);
-		
-		void setOwner (GameObjectPtr who);
-		void setTarget (GameObjectPtr who);
 		void setTargetPosition (Stuff::Vector3D pos);
 
 		void connect (GameObjectPtr source, GameObjectPtr dest, WeaponShotInfo* shotInfo = NULL, long sourceHS = 0, long targetHS = 0)

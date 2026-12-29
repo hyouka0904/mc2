@@ -66,19 +66,6 @@ void
 	*stream << m_particleEffectID;
 }
 
-//------------------------------------------------------------------------------
-//
-void
-	gosFX::EffectCloud__Specification::Copy(EffectCloud__Specification *spec)
-{
-	Check_Object(this);
-	Check_Object(spec);
-
-	SpinningCloud__Specification::Copy(spec);
-
-	m_particleEffectID = spec->m_particleEffectID;
-}
-
 //############################################################################
 //##############################  gosFX::EffectCloud  ################################
 //############################################################################

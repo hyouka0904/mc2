@@ -121,36 +121,6 @@ RGBColor&
 	return *this;
 }
 
-//
-//###########################################################################
-//###########################################################################
-//
-void
-	Stuff::Convert_From_Ascii(
-		const char *str,
-		RGBColor *color
-	)
-{
-	Check_Pointer(str);
-	Check_Object(color);
-
-	MString parse_string(str);
-
-	const char* token = parse_string.GetNthToken(0);
-	Check_Pointer(token);
-	color->red = AtoF(token);
-
-	token = parse_string.GetNthToken(1);
-	Check_Pointer(token);
-	color->green = AtoF(token);
-
-	token = parse_string.GetNthToken(2);
-	Check_Pointer(token);
-	color->blue = AtoF(token);
-
-	Check_Object(color);
-}
-
 //~~~~~~~~~~~~~~~~~~~~~~~~~~ RGBAColor functions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 const RGBAColor
@@ -172,40 +142,6 @@ bool
 		 && Close_Enough(c1.green, c2.green, e)
 		 && Close_Enough(c1.blue, c2.blue, e)
 		 && Close_Enough(c1.alpha, c2.alpha, e);
-}
-
-//
-//###########################################################################
-//###########################################################################
-//
-void
-	Stuff::Convert_From_Ascii(
-		const char *str,
-		RGBAColor *color
-	)
-{
-	Check_Pointer(str);
-	Check_Object(color);
-
-	MString parse_string(str);
-
-	const char* token = parse_string.GetNthToken(0);
-	Check_Pointer(token);
-	color->red = AtoF(token);
-
-	token = parse_string.GetNthToken(1);
-	Check_Pointer(token);
-	color->green = AtoF(token);
-
-	token = parse_string.GetNthToken(2);
-	Check_Pointer(token);
-	color->blue = AtoF(token);
-
-	token = parse_string.GetNthToken(3);
-	Check_Pointer(token);
-	color->alpha = AtoF(token);
-
-	Check_Object(color);
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~ HSVColor functions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -303,36 +239,6 @@ HSVColor&
 	return *this;
 }
 
-//
-//###########################################################################
-//###########################################################################
-//
-void
-	Stuff::Convert_From_Ascii(
-		const char *str,
-		HSVColor *color
-	)
-{
-	Check_Pointer(str);
-	Check_Object(color);
-
-	MString parse_string(str);
-
-	const char* token = parse_string.GetNthToken(0);
-	Check_Pointer(token);
-	color->hue = AtoF(token);
-
-	token = parse_string.GetNthToken(1);
-	Check_Pointer(token);
-	color->saturation = AtoF(token);
-
-	token = parse_string.GetNthToken(2);
-	Check_Pointer(token);
-	color->value = AtoF(token);
-
-	Check_Object(color);
-}
-
 //~~~~~~~~~~~~~~~~~~~~~~~~~~ HSVAColor functions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 const HSVAColor
@@ -354,39 +260,5 @@ bool
 		 && Close_Enough(c1.saturation, c2.saturation, e)
 		 && Close_Enough(c1.value, c2.value, e)
 		 && Close_Enough(c1.alpha, c2.alpha, e);
-}
-
-//
-//###########################################################################
-//###########################################################################
-//
-void
-	Stuff::Convert_From_Ascii(
-		const char *str,
-		HSVAColor *color
-	)
-{
-	Check_Pointer(str);
-	Check_Object(color);
-
-	MString parse_string(str);
-
-	const char* token = parse_string.GetNthToken(0);
-	Check_Pointer(token);
-	color->hue = AtoF(token);
-
-	token = parse_string.GetNthToken(1);
-	Check_Pointer(token);
-	color->saturation = AtoF(token);
-
-	token = parse_string.GetNthToken(2);
-	Check_Pointer(token);
-	color->value = AtoF(token);
-
-	token = parse_string.GetNthToken(3);
-	Check_Pointer(token);
-	color->alpha = AtoF(token);
-
-	Check_Object(color);
 }
 

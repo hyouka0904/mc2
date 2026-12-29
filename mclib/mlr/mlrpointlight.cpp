@@ -216,26 +216,3 @@ void
 	}
 }
 
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	MLRPointLight::SetLightMap(MLRLightMap *light_map)
-{
-	Check_Object(this);
-	if (lightMap)
-	{
-		Check_Object(lightMap);
-		delete lightMap;
-	}
-	lightMap = light_map;
-
-	if (lightMap == NULL)
-	{
-		lightMask &= ~MLRState::LightMapLightingMode;
-	}
-	else
-	{
-		Check_Object(light_map);
-		lightMask |= MLRState::LightMapLightingMode;
-	}
-}

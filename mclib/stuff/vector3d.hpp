@@ -193,11 +193,6 @@ namespace Stuff {
 		// Indexing operations
 		//
 
-		static int GetMemberCount(void)
-			{
-				return 3;
-			}
-
 		const Scalar&
 			operator[](size_t index) const
 				{
@@ -212,25 +207,6 @@ namespace Stuff {
 					Verify(static_cast<unsigned>(index) <= Z_Axis);
 					return (&x)[index];
 				}
-
-		Scalar
-			GetForwardComponent()
-				{Check_Object(this); return APPLY_FORWARD_SIGN((*this)[FORWARD_AXIS]);}
-		Scalar
-			GetBackwardComponent()
-				{Check_Object(this); return APPLY_BACKWARD_SIGN((*this)[BACKWARD_AXIS]);}
-		Scalar
-			GetUpComponent()
-				{Check_Object(this); return APPLY_UP_SIGN((*this)[UP_AXIS]);}
-		Scalar
-			GetDownComponent()
-				{Check_Object(this); return APPLY_DOWN_SIGN((*this)[DOWN_AXIS]);}
-		Scalar
-			GetRightComponent()
-				{Check_Object(this); return APPLY_RIGHT_SIGN((*this)[RIGHT_AXIS]);}
-		Scalar
-			GetLeftComponent()
-				{Check_Object(this); return APPLY_LEFT_SIGN((*this)[LEFT_AXIS]);}
 
 		//
 		// The following operators all assume that this points to the destination
@@ -297,22 +273,6 @@ namespace Stuff {
 					Verify(this != &v1); Verify(this != &v2);
 						x = v1.y*v2.z - v1.z*v2.y; y = v1.z*v2.x - v1.x*v2.z;
 						z = v1.x*v2.y - v1.y*v2.x; return *this;
-				}
-
-		Vector3D&
-			Cross(
-				const Vector3D& p1,	//	v1 = p1 - p2
-				const Vector3D& p2,	//	v2 = p3 - p2
-				const Vector3D& p3
-			)
-				{
-					Check_Pointer(this); 
-					Check_Object(&p1); Check_Object(&p2); Check_Object(&p3);
-					Verify(this != &p1); Verify(this != &p2); Verify(this != &p3);
-						x = (p1.y - p2.y)*(p3.z - p2.z) - (p1.z - p2.z)*(p3.y - p2.y);
-						y = (p1.z - p2.z)*(p3.x - p2.x) - (p1.x - p2.x)*(p3.z - p2.z);
-						z = (p1.x - p2.x)*(p3.y - p2.y) - (p1.y - p2.y)*(p3.x - p2.x);
-						return *this;
 				}
 
 		Vector3D&
@@ -459,12 +419,6 @@ namespace Stuff {
 	};
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~ Vector3D functions ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-   void
-   	Convert_From_Ascii(
-      	const char *str,
-         Vector3D *vector_3D
-      );
 
 }
 

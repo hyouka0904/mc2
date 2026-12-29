@@ -39,7 +39,6 @@ const MouseInfo* getMouseInfo();
 const KeyboardInfo* getKeyboardInfo();
 
 void handleMouseMotion(const SDL_Event* event);
-void handleMouseButton(const SDL_Event* event);
 void handleMouseWheel(const SDL_Event* event);
 void beginUpdateMouseState();
 void updateMouseState();

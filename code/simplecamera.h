@@ -45,8 +45,6 @@ public:
 		bIsInMission = true;
 	}
 
-	void setColors( long base = 0xffff7e00, long highlight = 0xffff7e00, long h2 = 0xffbcbcbc );
-
     void pushContext() {
 		gosASSERT(bContextNotSet);
         oldCam = eye;

@@ -905,10 +905,6 @@ class TG_Shape
 			return myType->getNodeId();
 		}
 		
-		Stuff::Point3D GetRelativeNodeCenter (void)
-		{
-			return myType->GetRelativeNodeCenter();
-		}
 		
 		bool PerPolySelect (float mouseX, float mouseY);
 		

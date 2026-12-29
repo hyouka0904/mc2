@@ -377,45 +377,6 @@ void LogisticsData::addVehicle( long fitID, PacketFile& objectFile, float scale 
 }
 
 
-//*************************************************************************************************
-void LogisticsData::RegisterFunctions()
-{
-	
-
-}
-
-//*************************************************************************************************
-void LogisticsData::UnRegisterFunctions()
-{
-
-}
-
-
-int LogisticsData::getAvailableComponents( LogisticsComponent** pComps, int& maxCount )
-{
-	int retVal = 0;
-	
-	int i = 0;
-	for ( COMPONENT_LIST::EIterator iter = components.Begin(); 
-		!iter.IsDone(); iter++ )
-		{
-			if ( (*iter).isAvailable()  )
-			{
-				if ( i < maxCount )
-					pComps[i]	= &(*iter);	
-				else 
-					retVal = NEED_BIGGER_ARRAY;
-				++i;
-
-				
-			}
-		}
-
-	maxCount = i;
-
-	return retVal; 
-
-}
 int	LogisticsData::getAllComponents( LogisticsComponent** pComps, int& maxCount )
 {
 	int retVal = 0;
@@ -694,36 +655,6 @@ int LogisticsData::createInstanceID( LogisticsVariant* pVar )
 	return count + 1;
 }
 
-LogisticsVariant* LogisticsData::getVariant( int ID )
-{
-	for ( VARIANT_LIST::EIterator iter = variants.Begin(); !iter.IsDone(); iter++ )
-	{
-		if ( (*iter)->getID() == (ID & 0x00ffffff) )
-		{
-			return *iter;
-		}
-	}
-
-	if ( instance->currentlyModifiedMech && ID == instance->currentlyModifiedMech->getID() )
-		return instance->currentlyModifiedMech->getVariant();
-
-	return NULL;
-}
-
-LogisticsMech*	LogisticsData::getMech( int ID )
-{
-	for ( MECH_LIST::EIterator iter = inventory.Begin(); !iter.IsDone(); iter++ )
-	{
-		if ( (*iter)->getID() == ID )
-			return (*iter );
-	}
-
-	return NULL;
-}
-
-
-
-
 int LogisticsData::addMechToForceGroup( LogisticsMech* pMech, int slot )
 {
 	if ( !pMech )
@@ -812,53 +743,6 @@ int LogisticsData::removeMechFromForceGroup( LogisticsMech* pMech, bool bRemoveP
 	return -1;
 }
 
-LogisticsPilot* LogisticsData::getFirstAvailablePilot()
-{
-	for ( PILOT_LIST::EIterator iter = pilots.Begin(); !iter.IsDone(); iter++  )
-	{
-		 bool bIsUsed = false;
-		 for ( MECH_LIST::EIterator mIter = inventory.Begin(); !mIter.IsDone(); mIter++ )
-		 {
-			LogisticsPilot* pPilot = (*mIter)->getPilot();
-			if ( pPilot && pPilot->getID() == (*iter).getID() )
-			{
-				bIsUsed = true;
-				break;
-			}
-		 }
-		 if ( !bIsUsed )
-		 {
-			 return &(*iter);
-		 }
-	}
-
-	return NULL;
-
-}
-
-
-
-// GetAvailableMissions( char** missionNames, long& count )
-int LogisticsData::getAvailableMissions( const char** missionNames, long& count )
-{
-	int numberOfEm = 0;
-
-	// first figure out how many there are
-	missionInfo->getAvailableMissions( 0, numberOfEm );
-
-	// next make sure the array is big enough
-	if ( count < numberOfEm )
-		return NEED_BIGGER_ARRAY;
-
-	missionInfo->getAvailableMissions( missionNames, numberOfEm );
-	count= numberOfEm;
-	
-	return 0;
-
-
-
-}
-
 int LogisticsData::getCurrentMissions( const char** missionNames, long& count )
 {
 	int numberOfEm = 0;
@@ -926,12 +810,6 @@ void LogisticsData::removeDeadWeight()
 	}
 }
 
-int		LogisticsData::setCurrentMission( const EString& missionName )
-{
-	return setCurrentMission( (const char*)missionName );
-}
-
-
 void	LogisticsData::getForceGroup( EList<LogisticsMech*, LogisticsMech*>& newList )
 {
 	int count = 0;
@@ -998,22 +876,6 @@ void	LogisticsData::addMechToInventory( LogisticsVariant* pVar, int addToForceGr
 	{
 		gosASSERT(!"couldn't add the mech to the inventory" );
 	}
-}
-
-LogisticsVariant* LogisticsData::getVariant( const char* pCSVFileName, int VariantNum )
-{
-	EString lowerCase = pCSVFileName;
-	lowerCase.MakeLower();
-	for( VARIANT_LIST::EIterator iter = variants.Begin(); !iter.IsDone(); iter++ )
-	{
-		if ( -1 !=( (*iter)->getFileName().Find( lowerCase, -1 ) )
-			&& (((*iter)->getVariantID()>>16)&0xff) == VariantNum )
-		{
-			return *iter;
-		}
-	}
-
-	return NULL;
 }
 
 void LogisticsData::removeMechsInForceGroup()
@@ -2816,19 +2678,6 @@ void				LogisticsData::setVideoShown()
 {
 	if ( missionInfo )
 		missionInfo->setVideoShown();
-
-}
-void	LogisticsData::setPilotUnused( const char* pName )
-{
-	for ( PILOT_LIST::EIterator iter = pilots.Begin(); !iter.IsDone(); iter++  )
-	{
-		if ( (*iter).getFileName().Compare( pName, 0 ) == 0 )
-		{
-			(*iter).setUsed( 0 );
-			break;
-		}
-	}
-
 
 }
 

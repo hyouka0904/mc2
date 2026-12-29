@@ -119,11 +119,4 @@ namespace MidLevelRenderer {
 
 	};
 
-//	MLR_I_L_PMesh*
-	MLRShape*
-		CreateIndexedIcosahedron_Color_Lit(
-			IcoInfo&,
-			MLRState*
-		);
-
 }

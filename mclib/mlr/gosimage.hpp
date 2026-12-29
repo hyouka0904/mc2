@@ -32,27 +32,9 @@ namespace MidLevelRenderer {
 
 		~GOSImage();
 
-		int
-			GetWidth();
-
-		int
-			GetHeight();
-
 		const char*
 			GetName()
 				{ Check_Object(this); return imageName; }
-
-		int
-			Ref()
-				{ Check_Object(this); instance++; return instance; }
-
-		int
-			DeRef()
-				{ Check_Object(this); instance--; return instance; }
-
-		int
-			GetRef()
-				{ Check_Object(this); return instance; }
 
 		bool
 			IsLoaded()
@@ -80,17 +62,6 @@ namespace MidLevelRenderer {
 			Loaded = 1,
 			Locked = 2
 		};
-
-		void
-			LockImage();
-		void
-			UnlockImage();
-
-		unsigned char*
-			GetImagePtr();
-		int
-			GetPitch()
-				{ return ptr.Pitch; }
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Testing

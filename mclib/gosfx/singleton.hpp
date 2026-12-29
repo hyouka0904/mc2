@@ -33,9 +33,6 @@ namespace gosFX
 		Singleton__Specification(Stuff::RegisteredClass::ClassID class_id);
 
 		void
-			Copy(Singleton__Specification *spec);
-
-		void
 			Save(Stuff::MemoryStream *stream);
 
 		void 

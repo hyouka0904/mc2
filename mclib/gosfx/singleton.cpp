@@ -123,31 +123,6 @@ bool gosFX::Singleton__Specification::IsDataValid(bool fix_data)
     }
     return Effect__Specification::IsDataValid(fix_data);
 }
-//------------------------------------------------------------------------------
-//
-void
-	gosFX::Singleton__Specification::Copy(Singleton__Specification *spec)
-{
-	Check_Object(this);
-	Check_Object(spec);
-
-	Effect__Specification::Copy(spec);
-
-	//
-	//----------------
-	// Copy the curves
-	//----------------
-	//
-	gos_PushCurrentHeap(Heap);
-	m_red = spec->m_red;
-	m_green = spec->m_green;
-	m_blue = spec->m_blue;
-	m_alpha = spec->m_alpha;
-	m_scale = spec->m_scale;
-	m_alignZUsingX = spec->m_alignZUsingX;
-	m_alignZUsingY = spec->m_alignZUsingY;
-	gos_PopCurrentHeap();
-}
 
 //############################################################################
 //############################  gosFX::Singleton  ###############################

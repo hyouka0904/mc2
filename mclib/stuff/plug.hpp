@@ -59,8 +59,6 @@ namespace Stuff {
 	// Utilities
 	//
 	public:
-		CollectionSize
-			GetSocketCount();
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Testing
@@ -172,8 +170,6 @@ namespace Stuff {
 			Previous();
 		CollectionSize
 			GetSize();
-		void
-			Remove();
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Protected implementation

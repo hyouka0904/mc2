@@ -56,15 +56,6 @@ namespace MidLevelRenderer {
 			Save(Stuff::MemoryStream *stream);
 
 	public:
-		void
-			Copy(
-				MLR_I_C_PMesh*,
-				MLRState detailState,
-				Stuff::Scalar xOff,
-				Stuff::Scalar yOff,
-				Stuff::Scalar xFac,
-				Stuff::Scalar yFac
-			);
 
 		virtual void
 			SetColorData(
@@ -113,21 +104,4 @@ namespace MidLevelRenderer {
 		Stuff::DynamicArrayOf<Stuff::RGBAColor> colors;	// Base address of color list 
 	};
 
-	MLR_I_C_DeT_PMesh*
-		CreateIndexedCube_Color_NoLit_DetTex(
-			Stuff::Scalar,
-			Stuff::RGBAColor*,
-			MLRState*,
-			MLRState*,
-			Stuff::Scalar xOff,
-			Stuff::Scalar yOff,
-			Stuff::Scalar xFac,
-			Stuff::Scalar yFac
-			);
-	MLRShape*
-		CreateIndexedIcosahedron_Color_NoLit_DetTex(
-			IcoInfo&,
-			MLRState*,
-			MLRState*
-		);
 }

@@ -28,9 +28,6 @@ namespace Stuff {
 			MemoryStackOf<AffineMatrix4D>(start, delta, name)
 				{}
 
-		AffinerMatrix4DStack&
-			Concatenate(const AffineMatrix4D& matrix);
-
 		AffineMatrix4D&
 			Push(const AffineMatrix4D& matrix);
 
@@ -52,9 +49,6 @@ namespace Stuff {
 			MemoryStackOf<LinearMatrix4D>(start, delta, name)
 				{}
 
-		LinearMatrix4DStack&
-			Concatenate(const LinearMatrix4D& matrix);
-
 		LinearMatrix4D&
 			Push(const LinearMatrix4D& matrix);
 
@@ -75,11 +69,6 @@ namespace Stuff {
 		):
 			MemoryStackOf<Matrix4D>(start, delta, name)
 				{}
-
-		Matrix4DStack&
-			Concatenate(const Matrix4D& matrix);
-		Matrix4DStack&
-			Concatenate(const AffineMatrix4D& matrix);
 
 		Matrix4D&
 			Push(const Matrix4D& matrix);

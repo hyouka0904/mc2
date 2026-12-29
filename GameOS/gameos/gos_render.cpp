@@ -46,12 +46,6 @@ static int bits_per_pixel(SDL_PixelFormat format)
 }
 
 //==============================================================================
-void set_verbose(bool is_verbose)
-{
-    VERBOSE_VIDEO = is_verbose;
-    VERBOSE_RENDER = is_verbose;
-    VERBOSE_MODES = is_verbose;
-}
 
 static bool g_hidden_windows = false;
 
@@ -348,21 +342,6 @@ int get_num_display_modes(int display_index)
 }
 
 //==============================================================================
-bool get_desktop_display_mode(int display_index, int* width, int* height, int* bpp)
-{
-    assert(width && height && bpp);
-
-    const SDL_DisplayMode* dm = SDL_GetDesktopDisplayMode(display_id_from_index(display_index));
-    if (!dm) {
-        log_error("SDL_GetDesktopDisplayMode failed: %s", SDL_GetError());
-        return false;
-    }
-
-    *width = dm->w;
-    *height = dm->h;
-    *bpp = bits_per_pixel(dm->format);
-    return true;
-}
 
 //==============================================================================
 bool get_display_mode_by_index(int display_index, int mode_index, int* width, int* height, int* bpp)
@@ -385,13 +364,6 @@ bool get_display_mode_by_index(int display_index, int mode_index, int* width, in
 }
 
 //==============================================================================
-void get_window_size(RenderWindowHandle rw_handle, int* width, int* height)
-{
-    RenderWindow* rw = (RenderWindow*)rw_handle;
-    assert(rw && width && height);
-    *width = rw->width_;
-    *height = rw->height_;
-}
 
 //==============================================================================
 void get_drawable_size(RenderWindowHandle rw_handle, int* width, int* height)

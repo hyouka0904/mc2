@@ -45,14 +45,6 @@ namespace MidLevelRenderer {
 		);
 		~MLRLight();
 
-		static MLRLight*
-			Make(
-				Stuff::MemoryStream *stream,
-				int version
-			);
-		static MLRLight*
-			Make(Stuff::Page *page);
-
 		virtual void
 			Save(Stuff::MemoryStream *stream);
 		virtual void
@@ -73,21 +65,12 @@ namespace MidLevelRenderer {
 		virtual void
 			LightVertex(const MLRVertexData&) = 0;
 
-		void SetIntensity (Stuff::Scalar _int)
-			{ Check_Object(this); intensity = _int; };
 		Stuff::Scalar GetIntensity ()
 			{ Check_Object(this); return intensity; };
-
-		void SetColor(Stuff::RGBColor col)
-			{ Check_Object(this); color = col; }
-		void SetColor(Stuff::Scalar, Stuff::Scalar, Stuff::Scalar);
 
 		void GetColor(Stuff::RGBColor& col)
 			{ Check_Object(this); col = color; };
 		void GetColor(Stuff::Scalar&, Stuff::Scalar&, Stuff::Scalar&);
-
-		void GetInWorldPosition(Stuff::Point3D& pos)
-			{ Check_Object(this); pos = lightToWorld; };
 
 		void GetInWorldDirection(Stuff::UnitVector3D& dir)
 			{ Check_Object(this); lightToWorld.GetLocalForwardInWorld(&dir); };
@@ -102,15 +85,9 @@ namespace MidLevelRenderer {
 			{ Check_Object(this); lightToShape.GetLocalForwardInWorld(&dir); };
 
 		void SetLightToWorldMatrix(const Stuff::LinearMatrix4D&);
-		const Stuff::LinearMatrix4D&
-			GetLightToWorldMatrix()
-				{ Check_Object(this); return lightToWorld; };
 
 		virtual
 			void SetLightToShapeMatrix(const Stuff::LinearMatrix4D&);
-		const Stuff::LinearMatrix4D&
-			GetLightToShapeMatrix()
-				{ Check_Object(this); return lightToShape; };
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Light Map Support
@@ -122,12 +99,6 @@ namespace MidLevelRenderer {
 		int
 			GetLightMask()
 				{Check_Object(this); return lightMask;}
-		void
-			SetDynamicLight()
-				{Check_Object(this); lightMask |= MLRState::TerrainLightingMode;}
-		void
-			SetStaticLight()
-				{Check_Object(this); lightMask &= ~MLRState::TerrainLightingMode;}
 
 		void
 			SetName(const char *name)

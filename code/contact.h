@@ -90,33 +90,10 @@ class ContactInfo {
 			return(contactStatus[teamId]);
 		}
 
-		void incContactCount (long teamId) {
-			contactCount[teamId]++;
-		}
-
-		void decContactCount (long teamId) {
-			contactCount[teamId]--;
-		}
-
-		long getContactCount (long teamId) {
-			return(contactCount[teamId]);
-		}
-
-		void setSensor (long sensor, long contactIndex) {
-			sensors[sensor] = contactIndex;
-		}
-
 		long getSensor (long sensor) {
 			return(sensors[sensor]);
 		}
 
-		void setTeam (long teamId, long contactIndex) {
-			teams[teamId] = contactIndex;
-		}
-
-		long getTeam (long teamId) {
-			return(teams[teamId]);
-		}
 };
 
 //---------------------------------------------------------------------------
@@ -192,24 +169,6 @@ class SensorSystem {
 		float getRange (void);
 
 		float getEffectiveRange (void);
-
-		void setSkill (long newSkill);
-
-		long getSkill (void) {
-			return(skill);
-		}
-
-		long getTotalContacts (void) {
-			return(totalContacts);
-		}
-
-		void setNextScanUpdate (float when) {
-			nextScanUpdate = when;
-		}
-
-		void setScanFrequency (float seconds) {
-			scanFrequency = seconds;
-		}
 
 		SensorSystem (void) {
 			init();
@@ -296,12 +255,6 @@ class TeamSensorSystem {
 
 		void update (void);
 
-		void setTeam (TeamPtr newTeam);
-
-		void incNumEnemyContacts (void);
-
-		void decNumEnemyContacts (void);
-
 		void addContact (SensorSystemPtr sensor, MoverPtr contact, long contactIndex, long contactStatus);
 
 		SensorSystemPtr findBestSpotter (MoverPtr contact, long* status);
@@ -314,21 +267,11 @@ class TeamSensorSystem {
 
 		void removeSensor (SensorSystemPtr sensor);
 
-		long getVisualContacts (MoverPtr* moverList);
-
-		long getSensorContacts (MoverPtr* moverList);
-
-		bool hasSensorContact (long teamID);
-
 		long getContacts (GameObjectPtr looker, int* contactList, int contactCriteria, int sortType);
-
-		long getContactStatus (MoverPtr mover, bool includingAllies);
 
 		bool meetsCriteria (GameObjectPtr looker, MoverPtr mover, long contactCriteria);
 
 		void scanBattlefield (void);
-
-		void scanMover (Mover* mover);
 
 		void addEcm (GameObjectPtr owner, float range);
 
@@ -404,13 +347,9 @@ class SensorSystemManager {
 			return(sensorPool[id]);
 		}
 
-		long checkIntegrity (void);
-
 		void addTeamSensor (long teamId, SensorSystemPtr sensor);
 
 		void removeTeamSensor (long teamId, SensorSystemPtr sensor);
-
-		void addEcm (GameObjectPtr owner, float range);
 
 		float getEcmEffect (GameObjectPtr victim);
 

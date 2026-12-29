@@ -89,11 +89,6 @@ namespace Stuff {
 		char ch
 	);
 
-	void Convert_From_Ascii(
-		const char *str,
-		MString *value
-	);
-
 	MStringRepresentation operator + (
 		const MStringRepresentation &str1,
 		const MStringRepresentation &str2
@@ -103,12 +98,6 @@ namespace Stuff {
 		const MStringRepresentation & str1,
 		char ch
 	);
-
-	void Convert_From_Ascii(
-		const char *str,
-		MStringRepresentation *value
-	);
-
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// ASCII Conversions
@@ -210,8 +199,6 @@ namespace Stuff {
 		size_t
 			GetLength() const;
 		void
-			SetLength(size_t length);
-		void
 			AllocateLength(size_t length);
 
 		//
@@ -291,14 +278,6 @@ namespace Stuff {
 				size_t nth_token,
 				char *delimiters=NULL
 			) const;
-
-		//
-		// case-modification methods
-		//
-		void
-			ToUpper();
-		void
-			ToLower();
 
 		//
 		// stream input/output methods
@@ -389,15 +368,6 @@ namespace Stuff {
 				(stringLength == 0)
 		);
 		return stringLength;
-	}
-
-	inline void
-		MStringRepresentation::SetLength(size_t length)
-	{
-		Check_Object(this);
-		Verify(length < GetSize());
-		stringLength = (uint32_t)length;
-		Verify(strlen(stringText) == stringLength);
 	}
 
 	inline size_t
@@ -576,8 +546,6 @@ namespace Stuff {
 		size_t
 			GetLength() const;
 		void
-			SetLength(size_t length);
-		void
 			AllocateLength(size_t length);
 
 		//
@@ -664,15 +632,6 @@ namespace Stuff {
 				size_t nth_token,
 				char *delimiters=NULL
 			) const;
-
-		//
-		// case-modification methods
-		//
-		void
-			ToUpper();
-		void
-			ToLower();
-
 
 		//
 		// stream input/output methods
@@ -768,13 +727,6 @@ namespace Stuff {
 	{
 		Check_Object(representation);
 		return representation->GetLength();
-	}
-
-	inline void
-		MString::SetLength(size_t length)
-	{
-		Check_Object(representation);
-		representation->SetLength(length);
 	}
 
 	inline void

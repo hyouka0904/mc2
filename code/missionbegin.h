@@ -53,7 +53,6 @@ class MissionBegin
 		// 'Mech Designs: the 'mech bay and 'mech lab on a copy of the data
 		void beginDesigns( bool fromTitle );
 		void endDesigns();
-		void beginSPlayer();
 		void beginZone();
 		void setToMissionBriefing();
 

@@ -574,17 +574,6 @@ SortData *
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-void
-	MLRSorter::IncreaseTBDPCounter()
-{
-	Check_Object(this);
-	int priority = drawData[lastUsedDraw].primitive->GetReferenceState().GetPriority();
-	priorityBucketsNotDrawn[priority][lastUsedInBucketNotDrawn[priority]++] = &drawData[lastUsedDraw];
-	lastUsedDraw++;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 bool
 	MLRSorter::SetDifferences(const MLRState& original, const MLRState& newer)
 {

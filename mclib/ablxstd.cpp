@@ -70,16 +70,6 @@ TokenCodeType			ExitStateCodeSegment[2] = {TKN_END_STATE,
 // USEFUL ABL HELP ROUTINES
 //***************************************************************************
 
-char ABLi_popChar (void) {
-
-	getCodeToken();
-	execExpression();
-	char val = (char)tos->integer;
-	pop();
-	
-	return(val);
-}
-
 //---------------------------------------------------------------------------
 
 int ABLi_popInteger (void) {
@@ -174,18 +164,6 @@ float* ABLi_popRealPtr (void) {
 
 //---------------------------------------------------------------------------
 
-char* ABLi_popBooleanPtr (void) {
-
-	//--------------------------
-	// Get destination string...
-	getCodeToken();
-	execExpression();
-	char* charPtr = (char*)tos->address;
-	pop();
-
-	return(charPtr);
-}
-
 //---------------------------------------------------------------------------
 
 long ABLi_popAnything (ABLStackItem* value) {
@@ -267,15 +245,6 @@ void ABLi_pushReal (float value) {
 
 //---------------------------------------------------------------------------
 
-void ABLi_pushChar (char value) {
-
-	StackItemPtr valuePtr = ++tos;
-
-	if (valuePtr >= &stack[MAXSIZE_STACK])
-		runtimeError(ABL_ERR_RUNTIME_STACK_OVERFLOW);
-	valuePtr->integer = value;
-}
-
 //---------------------------------------------------------------------------
 
 int ABLi_peekInteger (void) {
@@ -305,13 +274,6 @@ bool ABLi_peekBoolean (void) {
 
 //---------------------------------------------------------------------------
 
-char* ABLi_peekCharPtr (void) {
-
-	getCodeToken();
-	execExpression();
-	return((char*)tos->address);
-}
-
 //---------------------------------------------------------------------------
 
 int* ABLi_peekIntegerPtr (void) {
@@ -324,20 +286,7 @@ int* ABLi_peekIntegerPtr (void) {
 
 //---------------------------------------------------------------------------
 
-float* ABLi_peekRealPtr (void) {
-
-	getCodeToken();
-	SymTableNodePtr idPtr = getCodeSymTableNodePtr();
-	execVariable(idPtr, USE_REFPARAM);
-	return((float*)(&((StackItemPtr)tos->address)->real));
-}
-
 //---------------------------------------------------------------------------
-
-void ABLi_pokeChar (int val) {
-
-	tos->integer = val;
-}
 
 //---------------------------------------------------------------------------
 

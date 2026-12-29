@@ -230,10 +230,6 @@ class TerrainTextures
 			return 64.0f;
 		}
 
-		long getNumTypes() const { return numTypes; }
-
-		long getTextureNameID( long id ) const { return types[id].nameId; }
-		
 		float getDetailFrameRate (long typeInfo)
 		{
 			if ((typeInfo < numDetails) && details[typeInfo].frameRate > Stuff::SMALL)
@@ -242,40 +238,8 @@ class TerrainTextures
 			return 0.066666667f;		//15 FPS
 		}
 
-		long setOverlay (DWORD overlayInfo);
 		long getOverlayHandle( Overlays id, int Offset );
 		void getOverlayInfoFromHandle( long handle, Overlays& id, DWORD& Offset );
-
-		void purgeTransitions (void);
-		
-		DWORD getTextureTypeRGB (long typeInfo)
-		{
-			gosASSERT(typeInfo < numTypes);
-			return types[typeInfo].terrainMapRGB;
-		}
-
-		DWORD getOverlayTypeRGB (long overlayNum)
-		{
-			gosASSERT(overlayNum < numOverlays);
-			return overlays[overlayNum].terrainMapRGB;
-		}
-
-		long getTexturePriority (long typeInfo)
-		{
-			gosASSERT(typeInfo < numTypes);
-			return types[typeInfo].terrainPriority;
-		}
-
-		DWORD getTexture (DWORD texture)
-		{
-			if ((long)texture >= nextAvailable) 
-				return 0;
-
-			if ( textures[texture].mcTextureNodeIndex == 0xffffffff )
-				return 0;
-
-			return (mcTextureManager->get_gosTextureHandle(textures[texture].mcTextureNodeIndex));
-		}
 
 		DWORD getTextureHandle (DWORD texture)
 		{
@@ -284,17 +248,6 @@ class TerrainTextures
 
 			mcTextureManager->get_gosTextureHandle(textures[texture].mcTextureNodeIndex);
 			return (textures[texture].mcTextureNodeIndex);
-		}
-
-		DWORD getDetail (DWORD dTexture)
-		{
-			if ((long)dTexture >= nextAvailable) 
-				return 0;
-
-			if ( textures[dTexture].mcTextureNodeIndex == 0xffffffff )
-				return 0;
-
-			return (mcTextureManager->get_gosTextureHandle(textures[dTexture].mcTextureNodeIndex));
 		}
 
 		DWORD getDetailHandle (DWORD dTexture)
@@ -327,8 +280,6 @@ class TerrainTextures
 			return (textures[typeInfo].flags & MC2_TERRAIN_ALPHA_FLAG) == MC2_TERRAIN_ALPHA_FLAG;
 		}
 
-		static void initializeStatistics();
-		
 		void update (void);
 };
 

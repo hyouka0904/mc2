@@ -157,7 +157,6 @@ class GroundVehicleType : public ObjectType {
 		
 		virtual long init (FilePtr objFile, unsigned long fileSize);
 		
-		long loadHotSpots (FitIniFilePtr vehicleFile);
 	
 		virtual GameObjectPtr createInstance (void);
 		
@@ -395,22 +394,8 @@ class GroundVehicle : public Mover {
 			return maxArmorLocation + 1;	//Always assume you need one point more than the best armor to be sure.
 		}
 
-		//----------------------------------------------
-		// Additional ground vehicle-specific routines...		
-		bool canRotateTurret (void) {
-			return(body[GROUNDVEHICLE_LOCATION_TURRET].damageState == IS_DAMAGE_NONE);
-		}
-
 		virtual long getThrottle (void) {
 			return(control.settings.groundVehicle.throttle);
-		}
-
-		bool isMoving (void) {
-			return(control.settings.groundVehicle.throttle != 0);
-		}
-
-		bool isReversing (void) {
-			return(control.settings.groundVehicle.throttle < 0);
 		}
 
 		virtual bool isLayingMines (void) {
@@ -449,25 +434,11 @@ class GroundVehicle : public Mover {
 				return(0.0);
 		}
 
-		float getTotalRefitPoints(void) {
-			if (canRefit)
-				return(armor[GROUNDVEHICLE_LOCATION_TURRET].maxArmor);
-			else
-				return(0.0);
-		}
-
 		bool burnRefitPoints (float pointsToBurn); 
 
 		float getRecoverPoints(void) {
 			if (canRecover)
 				return(armor[GROUNDVEHICLE_LOCATION_TURRET].curArmor);
-			else
-				return(0.0);
-		}
-
-		float getTotalRecoverPoints(void) {
-			if (canRecover)
-				return(armor[GROUNDVEHICLE_LOCATION_TURRET].maxArmor);
 			else
 				return(0.0);
 		}

@@ -205,10 +205,6 @@ class ABLFile {
 			file = fPtr;
 		}
 
-		void* get (void) {
-			return(file);
-		}
-
 		long create (const char* fileName);
 
 		long open (const char* fileName);
@@ -221,8 +217,6 @@ class ABLFile {
 
 		int32_t readInt (void);
 
-		long readLong (void);
-
 		long readString (unsigned char* buffer);
 
 		long readLineEx (unsigned char* buffer, long maxLength);
@@ -232,8 +226,6 @@ class ABLFile {
 		long writeByte (unsigned char val);
 
 		long writeInt (int32_t val);
-
-		long writeLong (long val);
 
 		long writeString (const char* buffer);
 };
@@ -245,9 +237,6 @@ class ABLFile {
 
 inline CharCodeType calcCharCode (long ch);
 long isReservedWord (void);
-void initScanner (char* fileName);
-void quitScanner (void);
-void skipComment (void);
 void skipBlanks (void);
 void getChar(void);
 void crunchToken (void);
@@ -264,7 +253,6 @@ void synchronize (TokenCodeType* tokenList1,
 				  TokenCodeType* tokenList3);
 bool getSourceLine (void);
 void printLine (char* line);
-void initPageHeader (char* fileName);
 void printPageHeader (void);
 
 //----------

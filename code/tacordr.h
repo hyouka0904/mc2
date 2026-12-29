@@ -268,7 +268,6 @@ class TacticalOrder {
 
 		void initWayPath (LocationNodePtr path);
 		
-		void initAttackWayPath (LocationNodePtr path);
 		
 		void destroy (void);
 
@@ -284,12 +283,6 @@ class TacticalOrder {
 			id = newId;
 		}
 
-		void setId (MechWarriorPtr pilot);
-
-		long getId (void) {
-			return(id);
-		}
-
 		long execute (MechWarriorPtr warrior, long& message);
 
 		long status (MechWarriorPtr warrior);
@@ -297,8 +290,6 @@ class TacticalOrder {
 		Stuff::Vector3D getWayPoint (long index);
 
 		void setWayPoint (long index, Stuff::Vector3D wayPoint);
-
-		void addWayPoint (Stuff::Vector3D wayPoint, long travelMode);
 
 		GameObjectPtr getRamTarget (void);
 
@@ -320,10 +311,6 @@ class TacticalOrder {
 
 		long unpack (void);
 
-		void setGroupFlag (long localMoverId, bool set);
-
-		long getGroup (long commanderID, MoverPtr* moverList, MoverPtr* point, long sortType = 0);
-
 		void setStage (long newStage) {
 			stage = newStage;
 		}
@@ -331,10 +318,6 @@ class TacticalOrder {
 		GameObjectPtr getTarget (void);
 
 		bool equals (TacticalOrder* tacOrder);
-
-		char getStatusCode (void) {
-			return(statusCode);
-		}
 
 		void debugString (MechWarriorPtr pilot, char* s);
 

@@ -41,11 +41,6 @@ namespace MidLevelRenderer {
 				{ Check_Object(this); return SpotLight; }
 
 
-	//
-	// spotlight spread.  This value is only valid if the light had falloff
-	//
-		bool
-			GetSpreadAngle(Stuff::Radian *angle);
 		void
 			SetSpreadAngle(const Stuff::Radian &radian);
 
@@ -62,9 +57,6 @@ namespace MidLevelRenderer {
 
 		virtual void
 			LightVertex(const MLRVertexData&);
-
-		void
-			SetLightMap(MLRLightMap *light_map);
 
 		MLRLightMap *
 			GetLightMap()

@@ -107,22 +107,15 @@ class HeapManager
 
 		long createHeap (unsigned long memSize);
 		long commitHeap (unsigned long commitSize = 0);
-		long decommitHeap (unsigned long decommitSize = 0);
 		
 		MemoryPtr getHeapPtr (void);
 		operator MemoryPtr (void);
 
-		void MemoryDump();
-		
 		virtual unsigned char heapType (void)
 		{
 			return BASE_HEAP;
 		}
 		
-		unsigned long owner (void)
-		{
-			return whoMadeMe;
-		}
 		
 		unsigned long tSize (void)
 		{
@@ -169,9 +162,7 @@ class UserHeap : public HeapManager
 	//Member Functions
 	//-----------------
 	protected:
-		void	relink (HeapBlockPtr newBlock);
 		void	unlink (HeapBlockPtr oldBlock);
-		bool	mergeWithLower (HeapBlockPtr block);
 		
 	public:
 	
@@ -188,11 +179,8 @@ class UserHeap : public HeapManager
 		void *Malloc (size_t memSize);
 		long Free (void *memBlock);
 		
-		void *calloc (size_t memSize);
 		
-		void walkHeap (bool printIt = FALSE, bool skipAllocated = FALSE);
 		
-		long getLastError (void);
 
 		bool heapReady (void)
 		{
@@ -209,10 +197,6 @@ class UserHeap : public HeapManager
 			return USER_HEAP;
 		}
 		
-		char *getHeapName (void)
-		{
-			return heapName;
-		}
 
 		bool pointerOnHeap (void *ptr);
 
@@ -281,10 +265,6 @@ class HeapList
 			void removeHeap (HeapManagerPtr oldHeap);
 			
 			void update (void);			//Called every frame in Debug to monitor heaps!
-
-			void dumpLog (void);
-
-			static void initializeStatistics();
 
 };
 

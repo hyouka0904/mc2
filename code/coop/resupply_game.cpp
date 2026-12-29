@@ -156,11 +156,6 @@ void ResupplyBegin()
 	g_lastSend = -100.0f;
 }
 
-const ResupplyState& ResupplyNow()
-{
-	return g_state;
-}
-
 void ResupplyUpdate()
 {
 	if (!Active())

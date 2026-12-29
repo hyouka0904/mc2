@@ -77,28 +77,6 @@ const char*
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-void*
-	ObjectNameList::FindObject(const char *name)
-{
-	Check_Object(this);
-	Check_Pointer(name);
-
-	Entry
-		*entry;
-
-	for (entry = firstEntry; entry; entry = entry->nextEntry)
-	{
-		Check_Pointer(entry);
-		if (!strcmp(entry->GetName(), name))
-		{
-			break;
-		}
-	}
-	return (entry)?entry->dataReference:NULL;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 void
 	ObjectNameList::DeleteEntry(const char *name)
 {
@@ -138,69 +116,6 @@ void
 	return;
 }
 
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-int
-	ObjectNameList::GetEntryCount() const
-{
-	Check_Object(this);
-
-	Entry
-		*entry = firstEntry;
-	int
-		count = 0;
-
-	while (entry)
-	{
-		Check_Pointer(entry);
-		count++;
-		entry = entry->nextEntry;
-	}
-	return count;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-int
-	ObjectNameList::BuildSubList(
-		const ObjectNameList &source_list,
-		const char *prefix
-	)
-{
-	Check_Object(this);
-	Check_Object(&source_list);
-	Check_Pointer(prefix);
-
-   const int
-		length = strlen(prefix);
-	Entry
-		*entry = source_list.firstEntry;
-	const char
-		*name;
-	int
-		count = 0;
-
-	//------------------------------------------------------
-	// add entries to SubList whose name begins with prefix
-	//------------------------------------------------------
-	while (entry)
-	{
-		Check_Pointer(entry);
-		name = entry->GetName();
-		Check_Pointer(name);
-		if (!strncmp(name, prefix, length))
-		{
-			count++;
-			AddEntry(name, entry->dataReference);
-		}
-		entry = entry->nextEntry;
-	}
-	//-------------------------------------------
-	// return number of entries added to SubList
-	//-------------------------------------------
-	return count;
-}
-
 //#############################################################################
 //##############    ObjectNameList::Entry    ##################################
 //#############################################################################
@@ -214,25 +129,6 @@ void
 		Cast_Pointer(char*, this) + sizeof(ObjectNameList::Entry),
 		name
 	);
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-bool
-	ObjectNameList::Entry::IsName(const char *name) const
-{
-	Check_Object(this);
-	//do not check name here
-
-	if (name)
-	{
-		Check_Pointer(name);
-		return strcmp(GetName(), name) == 0;
-	}
-	else
-	{
-		return GetName() == name;
-	}
 }
 
 //#############################################################################
@@ -268,74 +164,6 @@ const char*
 		}
 	}
 	return (entry)?entry->GetName():NULL;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-NameList::Entry*
-	NameList::FindEntry(const char *name)
-{
-	Check_Object(this);
-	Check_Pointer(name);
-
-	Entry
-		*entry;
-
-	for (entry = firstEntry; entry; entry = entry->nextEntry)
-	{
-		Check_Pointer(entry);
-		if (!S_stricmp(entry->GetName(), name))
-		{
-			break;
-		}
-	}
-	return entry;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-int
-	NameList::FindEntryIndex(const char *name)
-{
-	Check_Object(this);
-	Check_Pointer(name);
-
-	Entry
-		*entry;
-	int
-		result = -1;
-
-	for (entry = firstEntry; entry; entry = entry->nextEntry)
-	{
-		++result;
-		Check_Pointer(entry);
-		if (!strcmp(entry->GetName(), name))
-		{
-			return result;
-		}
-	}
-	return -1;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-NameList::Entry
-	*NameList::FindEntry(void *data)
-{
-	Check_Object(this);
-
-	Entry
-		*entry;
-
-	for (entry = firstEntry; entry; entry = entry->nextEntry)
-	{
-		Check_Pointer(entry);
-		if (entry->dataReference == data)
-		{
-			break;
-		}
-	}
-	return entry;
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -70,16 +70,6 @@ class ObjectAppearance: public Appearance
 		long										paintScheme;
 		MemoryPtr									fadeTable;
 
-		void setDamage( int Damage ) // editor uses this... nobody else should
-		{
-			damage = Damage;
-			barStatus = Damage ? 0 : 1;
-			if (Damage)
-				setObjStatus(OBJECT_STATUS_DESTROYED);		//Change the shape!!
-			else
-				setObjStatus(OBJECT_STATUS_NORMAL);		//Change the shape!!
-		}
-
 		virtual void setHighlightColor( long argb )
 		{
 			highlightColor = argb;

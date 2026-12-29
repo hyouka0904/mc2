@@ -398,15 +398,6 @@ TypePtr execDeclaredRoutineCall (SymTableNodePtr routineIdPtr, bool skipOrder) {
 
 //***************************************************************************
 
-void setOpenArray (TypePtr arrayTypePtr, long size) {
-
-	long numElements = size / arrayTypePtr->size;
-	arrayTypePtr->size = size;
-	while (arrayTypePtr->info.array.elementTypePtr->form == FRM_ARRAY)
-		arrayTypePtr = arrayTypePtr->info.array.elementTypePtr;
-	arrayTypePtr->info.array.elementCount = numElements;
-}
-
 //***************************************************************************
 
 void execActualParams (SymTableNodePtr routineIdPtr) {

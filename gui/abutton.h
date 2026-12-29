@@ -47,11 +47,9 @@ public:
 	void disable( bool );
 	bool isEnabled();
 	bool isPressed() { return state == PRESSED; }
-	void makeAmbiguous( bool bAmbiguous );
 	void setSinglePress(){ singlePress = true; }
 	void setMessageOnRelease() { messageOnRelease = true; }
 	
-	void hide( bool );
 
 	int getID();
 	void setID( int ID );
@@ -138,8 +136,6 @@ public:
 	void setAnimationInfo( aAnimation* normal, aAnimation* highlight,
 								  aAnimation* pressed, aAnimation* disabled );
 
-
-	void animateChildren( bool bAnimate ){ bAnimateChildren = bAnimate; }
 
 private:
 

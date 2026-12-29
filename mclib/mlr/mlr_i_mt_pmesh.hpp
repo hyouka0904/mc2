@@ -56,18 +56,12 @@ namespace MidLevelRenderer {
 			Save(Stuff::MemoryStream *stream);
 
 	public:
-		void Copy(MLR_I_PMesh*);
 
 		virtual int	
 			TransformAndClip(Stuff::Matrix4D *, MLRClippingState, GOSVertexPool*,bool=false);
 
 		virtual void
 			TransformNoClip(Stuff::Matrix4D*, GOSVertexPool*,bool=false);
-
-		void
-			SetTexCoordData(const Vector2DScalar*,	int, int pass=0);
-		void
-			GetTexCoordData(const Vector2DScalar **data, int *dataSize,	int pass);
 
 		virtual void
 			SetReferenceState(const MLRState& _state, int pass=0)
@@ -148,8 +142,6 @@ namespace MidLevelRenderer {
 		}
 
 	protected:
-		void
-			SetTexCoordDataPointer(const Vector2DScalar*);
 
 		unsigned char currentNrOfPasses;
 
@@ -163,9 +155,4 @@ namespace MidLevelRenderer {
 		static Stuff::DynamicArrayOf<Stuff::DynamicArrayOf<Vector2DScalar> > *extraMultiTexCoords;	// Max_Number_Vertices_Per_Mesh
 	};
 
-	MLRShape*
-		CreateIndexedIcosahedron_NoColor_NoLit_MultiTexture(
-			IcoInfo&,
-			Stuff::DynamicArrayOf<MLRState>*
-		);
 }

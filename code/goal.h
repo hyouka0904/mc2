@@ -94,13 +94,6 @@ class GoalObject {
 			destroy();
 		}
 
-		void initObject (char* name, GameObjectPtr obj);
-
-		void initRegion (char* name, long minRow, long minCol, long maxRow, long maxCol);
-
-		void addLink (GoalObjectPtr gobject, GoalLinkType linkType);
-
-		void addController (GoalObjectPtr gobject);
 };
 
 class GoalManager {
@@ -138,31 +131,10 @@ class GoalManager {
 
 		void build (void);
 
-		bool fillWallGateRegion (long row, long col, long region);
-
-		bool fillRegion (long row, long col, long region);
-
-		void calcRegions (void);
-
-		long addLinks (GoalObjectPtr gobject, long numObjs, GameObjectPtr* objList);
-
 		//long setControl (GoalObjectPtr controller, GoalObjectPtr controllee);
-
-		GoalObjectPtr addRegion (GoalObjectPtr parent, GoalLinkType linkType, char* name, long minRow, long minCol, long maxRow, long maxCol);
-
-		GoalObjectPtr addObject (GoalObjectPtr parent, GoalLinkType linkType, char* name, GameObjectPtr object);
 
 		void clear (void);
 
-		GoalObjectPtr newGoalObject (void);
-
-		GoalObjectPtr calcGoal (int startCell[2], int goalCell[2]);
-
-		GoalObjectPtr calcGoal (GameObjectPtr attacker, GameObjectPtr target);
-		
-		GoalObjectPtr calcGoal (GameObjectPtr attacker, Stuff::Vector3D location);
-		
-		GoalObjectPtr calcGoal (Stuff::Vector3D start, Stuff::Vector3D location);
 };
 
 #endif

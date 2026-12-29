@@ -348,23 +348,6 @@ void aEdit::handleKeyboard()
 
 }
 
-void	aEdit::renderWithDropShadow()
-{
-	// do not do this for .ttf where we already are having performance issues
-	if ( font.getSize() == 1 ) 
-	{
-		long realTextColor = textColor;
-		textColor = 0xff000000;
-		move( -1, 1 );
-		render();
-		move( 1, -1 );
-		textColor = realTextColor;
-		render();
-	}
-	else
-		render();
-}
-
 void aEdit::render()
 {
 	if ( !isShowing() )
@@ -594,10 +577,6 @@ void aEdit:: drawCursor()
 
 	}
 
-}
-void aEdit:: hideCursor()
-{
-	bCursorVisible=FALSE;
 }
 bool aEdit::handleFormattingKeys(int keycode)
 {

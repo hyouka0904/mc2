@@ -117,7 +117,6 @@ extern StackItemPtr		stackFrameBasePtr;
 //----------
 // FUNCTIONS
 
-SymTableNodePtr getSymTableCodePtr (void);
 TypePtr execRoutineCall (void);
 TypePtr execExpression (void);
 TypePtr execVariable (void);
@@ -153,10 +152,8 @@ void pushInteger (int value);
 void pushReal (float value);
 void pushByte (char value);
 void pushAddress (Address address);
-void pushBoolean (bool value);
 void pushStackFrameHeader (long oldLevel, long newLevel);
 void allocLocal (TypePtr typePtr);
-void freeData (SymTableNodePtr idPtr);
 
 //*****************************
 // FUNCTION ENTRY/EXIT routines
@@ -176,8 +173,6 @@ void execAssignmentStatement (SymTableNodePtr idPtr);
 TypePtr execRoutineCall (SymTableNodePtr routineIdPtr, bool skipOrder);
 TypePtr execDeclaredRoutineCall (SymTableNodePtr routineIdPtr, bool skipOrder);
 void execActualParams (SymTableNodePtr routineIdPtr);
-void execCompoundStatement (void);
-void execCaseStatement (void);
 void execForStatement (void);
 void execIfStatement (void);
 void execRepeatStatement (void);
@@ -190,7 +185,6 @@ void execTransBackStatement (void);
 // EXECEXPR routines
 //******************
 
-TypePtr execField (void);
 TypePtr execSubscripts (TypePtr typePtr);
 TypePtr execConstant (SymTableNodePtr idPtr);
 TypePtr execVariable (SymTableNodePtr idPtr, UseType use);

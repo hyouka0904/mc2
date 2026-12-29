@@ -44,9 +44,6 @@
 #include"userinput.h"
 #endif
 
-extern void AG_ellipse_draw(PANE *pane, LONG xc, LONG yc, LONG width, LONG height, LONG color);
-extern void AG_ellipse_fill(PANE *pane, LONG xc, LONG yc, LONG width, LONG height, LONG color);
-extern void AG_StatusBar( PANE *pane, int X0, int Y0, int X1, int Y1, int Color, int Width );
 extern void AG_shape_draw (PANE *pane, void *shape_table,LONG shape_number, LONG hotX, LONG hotY);
 extern void AG_shape_translate_draw (PANE *pane, void *shape_table,LONG shape_number, LONG hotX, LONG hotY);
 extern void AG_shape_lookaside(MemoryPtr palette);
@@ -492,50 +489,6 @@ void Camera::destroy (void)
 }
 
 //---------------------------------------------------------------------------
-void Camera::getClosestVertex (Stuff::Vector2DOf<long> &screenPos, long &row, long &col)
-{
-	//--------------------------------------------------------
-	// New method.  Use the terrain window to figure out
-	// where we are by finding the vertex closest to the clicked 
-	// position and returning its 3d pos.
-	VertexPtr topVertex = land->getVertexList();
-	unsigned long numVertices = land->getNumVertices();
-	VertexPtr closestVertex = NULL;
-	long whichVertex = 0;
-
-//
-// Redone all using integers and no square root.
-//
-	long i=0,tvx=screenPos.x,tvy=screenPos.y;
-	float dx,dy,cd=1e38f,dist;
-	for (i=0;i<(long)numVertices;i++)
-	{
-		dx = ( tvx - topVertex->px);
-		dy = ( tvy - topVertex->py);
-		dist = dx * dx + dy * dy;
-		if (dist < cd)
-		{
-			cd = dist;
-			closestVertex = topVertex;
-			whichVertex = i;
-		}
-		topVertex++;
-	}
-
-	long block = closestVertex->blockVertex >> 16;
-	long vertex = closestVertex->blockVertex & 0x0000ffff;
-
-	long blockX = block % Terrain::blocksMapSide;
-	long blockY = block / Terrain::blocksMapSide;
-
-	long vertexX = vertex % Terrain::verticesBlockSide;
-	long vertexY = vertex / Terrain::verticesBlockSide;
-
-	col = blockX * Terrain::verticesBlockSide + vertexX;
-	row = blockY * Terrain::verticesBlockSide + vertexY;
-}	
-
-//---------------------------------------------------------------------------
 
 inline void mapTileCellToWorldPos (long tileR, long tileC, long cellR, long cellC, Stuff::Vector3D& worldPos) {
 
@@ -545,13 +498,6 @@ inline void mapTileCellToWorldPos (long tileR, long tileC, long cellR, long cell
 }
 
 //---------------------------------------------------------------------------
-
-inline void mapCellToWorldPos (long cellR, long cellC, Stuff::Vector3D& worldPos) {
-
-	worldPos.x = Terrain::cellColToWorldCoord[cellC] + Terrain::halfWorldUnitsPerCell;
-	worldPos.y = Terrain::cellRowToWorldCoord[cellR] - Terrain::halfWorldUnitsPerCell;
-	worldPos.z = (float)0.0;
-}
 
 //---------------------------------------------------------------------------
 inline bool overThisTile (TerrainQuadPtr tile, long mouseX, long mouseY)
@@ -1750,14 +1696,6 @@ void Camera::inverseProjectZ (Stuff::Vector4D &screen, Stuff::Vector3D &point)
 	point.z = xformCoords.y;
 }
 
-//---------------------------------------------------------------------------
-void Camera::projectCamera (Stuff::Vector3D &point)
-{
-	//--------------------------------------------------------------------
-	// This is already in -x,z,y reference frame.
-	point *= worldToCameraMatrix;
-}
- 
 //------------------------------------------------------------------------------
 void Camera::setOrthogonal(void)
 {
@@ -1866,99 +1804,6 @@ Stuff::Vector3D actualPosition;
 #define MOVE_IN_INC			50.0f
 #define ELEVATION_BUFFER	125.0f
 #define ANGLE_UP_INC		0.25f
-
-//-----------------------------------------------------------------------------------------------
-bool CameraLineOfSight (Stuff::Vector3D position, Stuff::Vector3D targetPosition) 
-{
-	int posCellR, posCellC;
-	int tarCellR, tarCellC;
-	land->worldToCell(position, posCellR, posCellC);
-	land->worldToCell(targetPosition, tarCellR, tarCellC);
-	
-	//-----------------------------------------------------
-	// Once we allow teams to have alliances (for contacts,
-	// etc.), simply set all nec. team bits in this mask...
-
-	//------------------------------------------------------------------------------------------
-	// Within magic radius.  Check REAL LOS now.
-	// Check is really simple.
-	// Find deltaCellRow and deltaCellCol and iterate over them from source to dest.
-	// If the magic line ever goes BELOW the terrainElevation PLUS localElevation return false.
-	Stuff::Vector3D startPos, endPos;
-	startPos.Zero();
-	endPos.Zero();
-	
-	int tCellRow = tarCellR, tCellCol = tarCellC;
-	int mCellRow = posCellR, mCellCol = posCellC;
-	
-	land->getCellPos(tCellRow,tCellCol,endPos);
-	startPos = position;
-	
-
-	Stuff::Vector3D deltaCellVec;
-	deltaCellVec.y = tCellRow - mCellRow;
-	deltaCellVec.x = tCellCol - mCellCol;
-	deltaCellVec.z = 0.0f;
-	float startHeight = startPos.z;
-	
-	float length = deltaCellVec.GetApproximateLength();
-	
-	if (length > Stuff::SMALL)
-	{
-		float colLength = deltaCellVec.x / length;
-		float rowLength = deltaCellVec.y / length;
-		float heightLen = (endPos.z - startPos.z) / length;
-		
-		float lastCol = fabs(colLength * 5.0);
-		float lastRow = fabs(rowLength * 5.0);
-		
-		float startCellRow = mCellRow;
-		float startCellCol = mCellCol;
-		
-		float endCellRow = tCellRow;
-		float endCellCol = tCellCol;
-		
-		Stuff::Vector3D currentPos = startPos;
-		Stuff::Vector3D dist;
-		dist.Subtract(endPos,currentPos);
-		
-		bool colDone = false, rowDone = false;
-		while (!colDone || !rowDone)
-		{
-			if (fabs(startCellRow - endCellRow) > lastRow)	//DO NOT INCLUDE LAST CELL!!!!!
-			{
-				startCellRow += rowLength;
-			}
-			else
-			{
-				rowDone = true;
-			}
-				
-			if (fabs(startCellCol - endCellCol) > lastCol)	//DO NOT INCLUDE LAST CELL!!!!!
-			{
-				startCellCol += colLength;
-			}
-			else
-			{
-				colDone = true;
-			}
-
-			startHeight += heightLen;
-			
-			int startCellC = startCellCol;
-			int startCellR = startCellRow;
-
-			land->getCellPos(startCellR,startCellC,currentPos);
-			
-			if (startHeight < currentPos.z)
-			{
-				return false;
-			}
-		}
-	}
-	
-	return true;
-}
 
 //------------------------------------------------------------
 void Camera::setCameraOrigin (void)
@@ -2074,30 +1919,6 @@ void Camera::calculateProjectionConstants (void)
 	setOrthogonal();		//Setup the camera Clip matrix.
 	
 	setCameraOrigin();
-}
-
-//---------------------------------------------------------------------------
-void Camera::calculateTopViewConstants (void)
-{
-	//-----------------------------------------------------------
-	// Make camera look down on terrain.
-	cameraDirection.yaw = cameraRotation * DEGREES_TO_RADS;
-	cameraDirection.pitch = -90.0f * DEGREES_TO_RADS;
-	
-	screenCenter.x = screenResolution.x / 2.0;
-	screenCenter.y = screenResolution.y / 2.0;
-	
-	setOrthogonal();		//Setup the camera Clip matrix.
-	
-	setCameraOrigin();
-}
-
-//---------------------------------------------------------------------------
-void Camera::deactivate (void)
-{
-	//--------------------------------------------------------
-	// Anything a camera needs to do on shutdown goes in here.
-	active = FALSE;
 }
 
 //---------------------------------------------------------------------------
@@ -2262,51 +2083,6 @@ void Camera::ZoomNormal (void)
 }
 
 //---------------------------------------------------------------------------
-void Camera::ZoomMin (void)
-{
-	if (!usePerspective)
-	{
-		newScaleFactor = 0.5f;
-	}
-	else
-	{
-		camera_fov = 40.0f;
-		cosHalfFOV = cos(camera_fov * DEGREES_TO_RADS);
-		float anglePercent = (projectionAngle - MIN_PERSPECTIVE) / (MAX_PERSPECTIVE - MIN_PERSPECTIVE);
-		float testMax = Camera::AltitudeMaximumLo + ((Camera::AltitudeMaximumHi - Camera::AltitudeMaximumLo) * anglePercent);
-		cameraAltitude = testMax;
-		cameraAltitudeDesired = cameraAltitude;
- 		
-		newScaleFactor = 1.0f - ((cameraAltitude - AltitudeMinimum) / testMax);
-	}
-		
-	cameraShiftZ = position.z;
-}
-
-//---------------------------------------------------------------------------
-void Camera::ZoomDefault (void)
-{
-	if (!usePerspective)
-	{
-		newScaleFactor = 0.5f;
-	}
-	else
-	{
-		camera_fov = 40.0f;
-		cosHalfFOV = cos(camera_fov * DEGREES_TO_RADS);
-		cameraAltitude = AltitudeDefault;
-		cameraAltitudeDesired = cameraAltitude;
-		
-		float anglePercent = (projectionAngle - MIN_PERSPECTIVE) / (MAX_PERSPECTIVE - MIN_PERSPECTIVE);
-		float testMax = Camera::AltitudeMaximumLo + ((Camera::AltitudeMaximumHi - Camera::AltitudeMaximumLo) * anglePercent);
-
-		newScaleFactor = 1.0f - ((cameraAltitude - AltitudeMinimum) / testMax);
-	}
-		
-	cameraShiftZ = position.z;
-}
-
-//---------------------------------------------------------------------------
 void Camera::ZoomTight (void)
 {
 	if (!usePerspective)
@@ -2318,29 +2094,6 @@ void Camera::ZoomTight (void)
 		camera_fov = 40.0f;
 		cosHalfFOV = cos(camera_fov * DEGREES_TO_RADS);
 		cameraAltitude = AltitudeTight;
-		cameraAltitudeDesired = cameraAltitude;
-		
-		float anglePercent = (projectionAngle - MIN_PERSPECTIVE) / (MAX_PERSPECTIVE - MIN_PERSPECTIVE);
-		float testMax = Camera::AltitudeMaximumLo + ((Camera::AltitudeMaximumHi - Camera::AltitudeMaximumLo) * anglePercent);
-
-		newScaleFactor = 1.0f - ((cameraAltitude - AltitudeMinimum) / testMax);
-	}
-		
-	cameraShiftZ = position.z;
-}
-
-//---------------------------------------------------------------------------
-void Camera::ZoomMax (void)
-{
-	if (!usePerspective)
-	{
-		newScaleFactor = 0.5f;
-	}
-	else
-	{
-		camera_fov = 40.0f;
-		cosHalfFOV = cos(camera_fov * DEGREES_TO_RADS);
-		cameraAltitude = AltitudeMinimum;
 		cameraAltitudeDesired = cameraAltitude;
 		
 		float anglePercent = (projectionAngle - MIN_PERSPECTIVE) / (MAX_PERSPECTIVE - MIN_PERSPECTIVE);
@@ -2414,66 +2167,6 @@ void Camera::rotateNormal (void)
 	setCameraRotation(newCamAngle,newCamWorld);
 	
 	cameraShiftZ = position.z;
-}
-
-//---------------------------------------------------------------------------
-void Camera::movePosLeft(float amount, Stuff::Vector3D &pos)
-{
-	Stuff::Vector3D direction;
-	direction.x = -0.7071f;
-	direction.y = -0.7071f;
-	direction.z = 0.0;
-
-	OppRotate(direction,cameraRotation);
-	direction *= amount;
-
-	pos.x += direction.x;
-	pos.y += direction.y;
-}
-
-//---------------------------------------------------------------------------
-void Camera::movePosRight(float amount, Stuff::Vector3D &pos)
-{
-	Stuff::Vector3D direction;
-	direction.x = 0.7071f;
-	direction.y = 0.7071f;
-	direction.z = 0.0;
-
-	OppRotate(direction,cameraRotation);
-	direction *= amount;
-
-	pos.x += direction.x;
-	pos.y += direction.y;
-}
-
-//---------------------------------------------------------------------------
-void Camera::movePosUp(float amount, Stuff::Vector3D &pos)
-{
-	Stuff::Vector3D direction;
-	direction.x = -0.7071f;
-	direction.y = 0.7071f;
-	direction.z = 0.0;
-
-	OppRotate(direction,cameraRotation);
-	direction *= amount;
-
-	pos.x += direction.x;
-	pos.y += direction.y;
-}
-
-//---------------------------------------------------------------------------
-void Camera::movePosDown(float amount, Stuff::Vector3D &pos)
-{
-	Stuff::Vector3D direction;
-	direction.x = 0.7071f;
-	direction.y = -0.7071f;
-	direction.z = 0.0;
-
-	OppRotate(direction,cameraRotation);
-	direction *= amount;
-
-	pos.x += direction.x;
-	pos.y += direction.y;
 }
 
 //---------------------------------------------------------------------------
@@ -2826,39 +2519,6 @@ bool Camera::save( FitIniFile* file )
 
 	return true;
 
-}
-
-float Camera::getFarClipDistance()
-{
-	return MaxClipDistance;
-}
-
-void Camera::setFarClipDistance(float farClipDistance)
-{
-	MaxClipDistance = farClipDistance;
-	DistanceFactor	= 1.0f / (MaxClipDistance - MinHazeDistance);
-}
-
-float Camera::getNearClipDistance()
-{
-	return NearPlaneDistance;
-}
-
-void Camera::setNearClipDistance(float nearClipDistance)
-{
-	NearPlaneDistance = nearClipDistance;
-}
-
-float Camera::getMaximumCameraAltitude()
-{
-	float anglePercent = (projectionAngle - MIN_PERSPECTIVE) / (MAX_PERSPECTIVE - MIN_PERSPECTIVE);
-	float testMax = Camera::AltitudeMaximumLo + ((Camera::AltitudeMaximumHi - Camera::AltitudeMaximumLo) * anglePercent);
-
- 	return testMax;
-}
-void Camera::setMaximumCameraAltitude(float maxAltitude)
-{
-	AltitudeMaximumLo = maxAltitude;
 }
 
 //---------------------------------------------------------------------------

@@ -499,20 +499,6 @@ int LogisticsVariant::getCost( ) const
 	return cost;
 }
 
-int LogisticsVariant::getWeight() const
-{
-	//Yup.  20% of base weight Plus 7 tons is used by armor and misc components which we do not explicitly track.
-
-	float baseWeight = (chassis->maxWeight * .20) + 7.0;
-
-	for ( int i = 0; i < componentCount; ++i )
-	{
-		baseWeight += components[i].component->getWeight();
-	}
-
-	return baseWeight;
-}
-
 const EString& LogisticsVariant::getMechClass() const
 {
 	return chassis->mechClass;   

@@ -437,11 +437,6 @@ void DEBUGWINS_print (char* s, long window);
 // MISC routines
 //***************************************************************************
 
-inline MoverPtr getMoverFromHandle (long handle) {
-
-	return(dynamic_cast<MoverPtr>(ObjectManager->get(handle)));
-}
-
 //***************************************************************************
 // MOVECHUNK class
 //***************************************************************************
@@ -776,24 +771,6 @@ void MoveChunk::build (MoverPtr mover, MovePathPtr path1, MovePathPtr path2) {
 
 // DON'T USE THIS NOW, AS JUMPGOAL IS STORED IN THE STATUS CHUNK IF IT'S
 // A JUMP ORDER!
-
-void MoveChunk::build (MoverPtr mover, Stuff::Vector3D jumpGoal) {
-
-	int jumpCoords[2];
-	land->worldToCell(jumpGoal, jumpCoords[0], jumpCoords[1]);
-
-	stepPos[0][0] = jumpCoords[0];
-	stepPos[0][1] = jumpCoords[1];
-
-	stepRelPos[0] = 0;
-	stepRelPos[1] = 0;
-	stepRelPos[2] = 0;
-
-	numSteps = 1;
-
-	run = false;
-	moving = false;
-}
 
 //---------------------------------------------------------------------------
 
@@ -3399,13 +3376,6 @@ void Mover::printHandleWeaponHitDebugInfo (WeaponShotInfo* shotInfo) {
 
 //----------------------------------------------------------------------------
 
-long Mover::clearWeaponFireChunks (long which) {
-
-	long numChunks = numWeaponFireChunks[which];
-	numWeaponFireChunks[which] = 0;
-	return(numChunks);
-}
-
 //---------------------------------------------------------------------------
 
 long Mover::addWeaponFireChunk (long which, WeaponFireChunkPtr chunk) {
@@ -3676,16 +3646,6 @@ long Mover::getThreatRating (void) {
 
 //---------------------------------------------------------------------------
 
-bool Mover::enemyRevealed (void)
-{
-	//-----------------------------------------------------
-	// What is our block and vertex number?
-
-	//NOTE: This function not used Anymore!!
-
-	return(false);
-}
-
 //---------------------------------------------------------------------------
 
 
@@ -3796,23 +3756,6 @@ Stuff::Vector3D Mover::calcOffsetMoveGoal (Stuff::Vector3D target) {
 //---------------------------------------------------------------------------
 
 #define	MAX_MOVE_GOALS		60
-
-inline void insertMoveGoal (long goalList[MAX_MOVE_GOALS][3], long r, long c, long wt) {
-
-	//------------------------------------------------------------
-	// This routine assumes wt > goaList[MAX_MOVE_GOALS - 1][2]...
-	// AND that MAX_MOVE_GOALS >= 2...
-    int i;
-	for (i = MAX_MOVE_GOALS - 2; i > -1; i--)
-		if (wt < goalList[i][2])
-			break;
-
-	if (i < (MAX_MOVE_GOALS - 2))
-		memmove(&goalList[i + 2][0], &goalList[i + 1][0], (MAX_MOVE_GOALS - 2 - i) * sizeof(long) * 3);
-	goalList[i + 1][0] = r;
-	goalList[i + 1][1] = c;
-	goalList[i + 1][2] = wt;
-}
 
 //---------------------------------------------------------------------------
 
@@ -3940,22 +3883,6 @@ float startLocal = 40.0f;
 }
 
 //----------------------------------------------------------------------------
-
-long Mover::calcLineOfSightView (long range) {
-
-	GameMap->clearCellDebugs(1);
-	for (long r = cellPositionRow - range; r < cellPositionRow + range; r++)
-		for (long c = cellPositionCol - range; c < cellPositionCol + range; c++) {
-			if (GameMap->inBounds(r, c)) {
-				if (lineOfSight(r, c, false))
-					GameMap->setCellDebug(r, c, 1, 1);
-				else {
-					GameMap->setCellDebug(r, c, 2, 1);
-				}
-			}
-		}
-	return(0);
-}
 
 //----------------------------------------------------------------------------
 
@@ -6325,26 +6252,6 @@ bool Mover::refit (float pointsAvailable, float& pointsUsed, bool ammoOnly) {
 
 //---------------------------------------------------------------------------
 
-float Mover::calcRecoverPrice (void) {
-
-	float repairValue = 0;
-	for (long i = 0; i < numBodyLocations; i++) {
-		if (((i == MECH_BODY_LOCATION_LARM) || (i == MECH_BODY_LOCATION_RARM)) && (body[i].damageState == IS_DAMAGE_DESTROYED))
-			continue;
-		if ((i < numBodyLocations) && (body[i].curInternalStructure < body[i].maxInternalStructure))
-			repairValue += (body[i].maxInternalStructure - body[i].curInternalStructure);
-	}
-	float pointsToUse = repairValue / recoverCost;
-
-	//-----------------------------------------------------------------------
-	// Points used should be rounded to nearest 1/4 point (for consistency in
-	// MultiPlayer)...
-	if ((pointsToUse > 0.0) && (pointsToUse < 0.25))
-		pointsToUse = 0.25;
-	pointsToUse = (float)((long)((pointsToUse + 0.125) / 0.25)) / 4.0;
-	return(pointsToUse);
-}
-
 //---------------------------------------------------------------------------
 
 bool Mover::recover (void) {
@@ -6678,11 +6585,6 @@ void PlaceStationaryMovers (MoveMap* map) {
 			}
 		}
 	}
-}
-
-bool Mover::isCloseToFirstTacOrder( Stuff::Vector3D& pos )
-{
-	return getPilot()->isCloseToFirstTacOrder( pos );
 }
 
 void Mover::removeFromUnitGroup( int id )

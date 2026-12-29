@@ -55,9 +55,6 @@ namespace MidLevelRenderer {
 
 		virtual void Transform(int, int);
 
-// switches single/all effects on or off
-		void
-			TurnAllOn();
 		void
 			TurnAllOff();
 
@@ -115,8 +112,6 @@ namespace MidLevelRenderer {
 
 		void
 			TurnAllVisible();
-		void
-			TurnAllInVisible();
 
 		void
 			TurnVisible(int nr)

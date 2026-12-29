@@ -154,25 +154,6 @@ extern long 				DrawDebugCells;
 
 long						visualRangeTable[256];
 extern bool 				justResaveAllMaps;
-//---------------------------------------------------------------------------
-// These are used to determine what terrain objects to process.
-// They date back to GenCon 1996!!
-void addBlockToList (long blockNum)
-{
-	long totalBlocks = Terrain::blocksMapSide * Terrain::blocksMapSide;
-	for (long i=0;i<totalBlocks;i++)
-	{
-		if (usedBlockList[i] == blockNum)
-		{
-			return;
-		}
-		else if (usedBlockList[i] == -1)
-		{
-			usedBlockList[i] = blockNum;
-			return;
-		}
-	}
-}
 
 //---------------------------------------------------------------------------
 void addMoverToList (long blockNum)
@@ -325,32 +306,6 @@ void Terrain::getColorMapName (FitIniFile *file)
 	}
 
 	colorMapName = NULL;
-}
-
-//---------------------------------------------------------------------------
-void Terrain::setColorMapName (char *mapName)
-{
-	if (colorMapName)
-	{
-		delete [] colorMapName;
-		colorMapName = NULL;
-	}
-
-	if (mapName)
-	{
-		colorMapName = new char [strlen(mapName)+1];
-		strcpy(colorMapName,mapName);
-	}
-}
-
-//---------------------------------------------------------------------------
-void Terrain::saveColorMapName (FitIniFile *file)
-{
-	if (file && colorMapName)
-	{
-		file->writeBlock("ColorMap");
-		file->writeIdString("ColorMapName",colorMapName);
-	}
 }
 
 //---------------------------------------------------------------------------
@@ -597,13 +552,6 @@ bool Terrain::IsGameSelectTerrainPosition (const Stuff::Vector3D pos)
 }
 
 //---------------------------------------------------------------------------
-void Terrain::purgeTransitions (void)
-{
-	terrainTextures->purgeTransitions();
-	mapData->calcTransitions();
-}
-
-//---------------------------------------------------------------------------
 void Terrain::destroy (void)
 {
 	if (terrainTextures)
@@ -774,64 +722,6 @@ long Terrain::update (void)
 	Terrain::mapData->makeLists(vertexList,numberVertices,quadList,numberQuads);
 
 	return TRUE;
-}
-
-//---------------------------------------------------------------------------
-void Terrain::setOverlayTile (long block, long vertex, long offset)
-{
-	mapData->setOverlayTile(block,vertex,offset);
-}	
-
-//---------------------------------------------------------------------------
-void Terrain::setOverlay( long tileR, long tileC, Overlays type, DWORD offset )
-{
-	mapData->setOverlay( tileR, tileC, type, offset );
-}
-
-//---------------------------------------------------------------------------
-void Terrain::setTerrain( long tileR, long tileC, int terrainType )
-{
-	mapData->setTerrain( tileR, tileC, terrainType );
-}
-
-//---------------------------------------------------------------------------
-int Terrain::getTerrain( long tileR, long tileC )
-{
-	return mapData->getTerrain( tileR, tileC );
-}
-
-//---------------------------------------------------------------------------
-void Terrain::calcWater (float waterDepth, float waterShallowDepth, float waterAlphaDepth)
-{
-	mapData->calcWater(waterDepth, waterShallowDepth, waterAlphaDepth);
-}	
-
-//---------------------------------------------------------------------------
-long Terrain::getOverlayTile (long block, long vertex)
-{
-	return (mapData->getOverlayTile(block,vertex));
-}	
-
-//---------------------------------------------------------------------------
-void Terrain::getOverlay( long tileR, long tileC, enum Overlays& type, DWORD& Offset )
-{
-	mapData->getOverlay( tileR, tileC, type, Offset );
-}
-
-//---------------------------------------------------------------------------
-void Terrain::setVertexHeight( int VertexIndex, float Val )
-{
-	if ( VertexIndex > -1 && VertexIndex < realVerticesMapSide * realVerticesMapSide )
-		mapData->setVertexHeight( VertexIndex, Val );
-}
-
-//---------------------------------------------------------------------------
-float Terrain::getVertexHeight( int VertexIndex )
-{
-	if ( VertexIndex > -1 && VertexIndex < realVerticesMapSide * realVerticesMapSide )
-		return mapData->getVertexHeight(VertexIndex);
-
-	return -1.f;
 }
 
 //---------------------------------------------------------------------------
@@ -1133,12 +1023,6 @@ float Terrain::getTerrainElevation( long tileR, long tileC )
 }
 
 //---------------------------------------------------------------------------
-unsigned long Terrain::getTexture( long tileR, long tileC )
-{
-	return mapData->getTexture( tileR, tileC );
-}
-
-//---------------------------------------------------------------------------
 float Terrain::getTerrainAngle (const Stuff::Vector3D &position, Stuff::Vector3D* normal)
 {
 	float result = mapData->terrainAngle(position, normal);
@@ -1292,124 +1176,6 @@ bool Terrain::load( FitIniFile* fitFile )
 }
 
 //---------------------------------------------------------------------------
-void Terrain::unselectAll()
-{
-	mapData->unselectAll();
-}
-
-//---------------------------------------------------------------------------
-void Terrain::selectVerticesInRect( const Stuff::Vector4D& topLeft, const Stuff::Vector4D& bottomRight, bool bToggle )
-{
-	Stuff::Vector3D worldPos;
-	Stuff::Vector4D screenPos;
-
-	int xMin, xMax;
-	int yMin, yMax;
-
-	if ( topLeft.x < bottomRight.x )
-	{
-		xMin = topLeft.x;
-		xMax = bottomRight.x;
-	}
-	else
-	{
-		xMin = bottomRight.x;
-		xMax = topLeft.x;
-	}
-
-	if ( topLeft.y < bottomRight.y )
-	{
-		yMin = topLeft.y;
-		yMax = bottomRight.y;
-	}
-	else
-	{
-		yMin = bottomRight.y;
-		yMax = topLeft.y;
-	}
-	
-	for ( int i = 0; i < realVerticesMapSide; ++i )
-	{
-		for ( int j = 0; j < realVerticesMapSide; ++j )
-		{
-			worldPos.y = tileRowToWorldCoord[j];
-			worldPos.x = tileColToWorldCoord[i];
-			worldPos.z = mapData->terrainElevation( j, i );
-
-			eye->projectZ( worldPos, screenPos );
-
-			if ( screenPos.x >= xMin && screenPos.x <= xMax &&
-				 screenPos.y >= yMin && screenPos.y <= yMax )
-			{
-				mapData->selectVertex( j, i, true, bToggle );		
-			}
-		}
-	}
-}
-
-//---------------------------------------------------------------------------
-bool Terrain::hasSelection()
-{
-	return mapData->selection();
-}
-
-//---------------------------------------------------------------------------
-bool Terrain::isVertexSelected( long tileR, long tileC )
-{
-	return mapData->isVertexSelected( tileR, tileC );
-}
-
-//---------------------------------------------------------------------------
-bool Terrain::selectVertex( long tileR, long tileC, bool bSelect )
-{
-	//We never use the return value so just send back false.
-	if ( (tileR <= -1) || (tileR >= realVerticesMapSide) )
-		return false;
-
-	if ( (tileC <= -1) || (tileC >= realVerticesMapSide) )
-		return false;
-
-	mapData->selectVertex( tileR, tileC, bSelect, 0 );
-	return true;
-}
-
-//---------------------------------------------------------------------------
-float Terrain::getHighestVertex( long& tileR, long& tileC )
-{
-	float highest = -9999999.; // an absurdly small number
-	for ( int i = 0; i < realVerticesMapSide * realVerticesMapSide; ++i )
-	{
-		float tmp = getVertexHeight( i );
-		if ( tmp > highest )
-		{
-			highest = tmp;
-			tileR = i/realVerticesMapSide;
-			tileC = i % realVerticesMapSide;
-		}
-	}
-
-	return highest;
-}
-
-//---------------------------------------------------------------------------
-float Terrain::getLowestVertex(  long& tileR, long& tileC )
-{
-	float lowest = 9999999.; // an absurdly big number
-	for ( int i = 0; i < realVerticesMapSide * realVerticesMapSide; ++i )
-	{
-		float tmp = getVertexHeight( i );
-		if ( tmp < lowest )
-		{
-			lowest = tmp;
-			tileR = i/realVerticesMapSide;
-			tileC = i % realVerticesMapSide;
-		}
-	}
-
-	return lowest;
-}
-
-//---------------------------------------------------------------------------
 void  Terrain::setUserSettings( long min, long max, int terrainType )
 {
 	userMin = min;
@@ -1423,34 +1189,6 @@ void Terrain::getUserSettings( long& min, long& max, int& terrainType )
 	min = userMin;
 	max = userMax;
 	terrainType = baseTerrain;
-}
-
-//---------------------------------------------------------------------------
-void Terrain::recalcWater()
-{
-	mapData->recalcWater();
-}
-
-//---------------------------------------------------------------------------
-void Terrain::reCalcLight(bool doShadows)
-{
-	recalcLight = true;
-	recalcShadows = doShadows;
-	
-	//Do a new burnin for the colormap
-	if (terrainTextures2)
-	{
-		if (colorMapName)
-			terrainTextures2->recalcLight(colorMapName);
-		else
-			terrainTextures2->recalcLight(terrainName);
-	}
-}
-
-//---------------------------------------------------------------------------
-void Terrain::clearShadows()
-{
-	mapData->clearShadows();
 }
 
 //---------------------------------------------------------------------------

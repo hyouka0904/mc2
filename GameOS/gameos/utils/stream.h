@@ -46,5 +46,4 @@ public:
     //virtual int get_fstat(struct _stat* pstat) = 0;
 
 	static stream* makeFileStream();
-	static void releaseStream(stream* pstream);
 };

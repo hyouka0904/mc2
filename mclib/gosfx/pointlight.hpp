@@ -75,9 +75,6 @@ namespace gosFX
 		PointLight__Specification();
 
 		void
-			Copy(PointLight__Specification *spec);
-
-		void
 			Save(Stuff::MemoryStream *stream);
 
 		void 

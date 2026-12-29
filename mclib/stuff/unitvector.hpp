@@ -84,22 +84,6 @@ namespace Stuff {
 		);
 		UnitVector3D&
 			operator*=(const LinearMatrix4D &m);
-		UnitVector3D&
-			MultiplyByInverse(
-				const UnitVector3D &v,
-				const LinearMatrix4D &m
-			)
-				{Vector3D::MultiplyByInverse(v,m); return *this;}
-
-		//
-		// Template support
-		//
-		UnitVector3D&
-			Lerp(
-				const UnitVector3D& v1,
-				const UnitVector3D& v2,
-				Scalar t
-			);
 
 		//
 		// Support functions

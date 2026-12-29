@@ -66,45 +66,6 @@ namespace MidLevelRenderer {
 			Save(Stuff::MemoryStream *stream);
 
 	public:
-		void
-			Copy(
-				MLR_I_PMesh*,
-				MLRState detailState,
-				Stuff::Scalar xOff,
-				Stuff::Scalar yOff,
-				Stuff::Scalar xFac,
-				Stuff::Scalar yFac
-			);
-
-		void
-			SetDetailData(
-				Stuff::Scalar xOff,
-				Stuff::Scalar yOff,
-				Stuff::Scalar xFac,
-				Stuff::Scalar yFac
-			)
-				{
-					Check_Object(this);
-					xOffset = xOff;
-					yOffset = yOff;
-					xScale = xFac;
-					yScale = yFac;
-				}
-
-		void
-			GetDetailData(
-				Stuff::Scalar& xOff,
-				Stuff::Scalar& yOff,
-				Stuff::Scalar& xFac,
-				Stuff::Scalar& yFac
-			)
-				{
-					Check_Object(this);
-					xOff = xOffset;
-					yOff = yOffset;
-					xFac = xScale;
-					yFac = yScale;
-				}
 
 		virtual int	TransformAndClip(Stuff::Matrix4D *, MLRClippingState, GOSVertexPool*,bool=false);
 
@@ -199,20 +160,4 @@ namespace MidLevelRenderer {
 		Stuff::Scalar xOffset, yOffset, xScale, yScale;
 	};
 
-	MLR_I_DeT_PMesh*
-		CreateIndexedCube_NoColor_NoLit_DetTex(
-			Stuff::Scalar radius,
-			MLRState*,
-			MLRState*,
-			Stuff::Scalar xOff,
-			Stuff::Scalar yOff,
-			Stuff::Scalar xFac,
-			Stuff::Scalar yFac
-			);
-	MLRShape*
-		CreateIndexedIcosahedron_NoColor_NoLit_DetTex(
-			IcoInfo&,
-			MLRState*,
-			MLRState*
-		);
 }

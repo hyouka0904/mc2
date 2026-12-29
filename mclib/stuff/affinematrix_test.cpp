@@ -10,11 +10,3 @@
 //
 //###########################################################################
 //###########################################################################
-//
-bool
-	AffineMatrix4D::TestClass()
-{
-	SPEW((GROUP_STUFF_TEST, "Starting AffineMatrix4D Test..."));
-	SPEW((GROUP_STUFF_TEST, "  AffineMatrix4D::TestClass() stubbed out!"));
-	return false;
-}

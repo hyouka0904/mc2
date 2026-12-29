@@ -51,12 +51,6 @@ void* DecodeJPG( const char* FileName, BYTE* Data, DWORD DataSize, DWORD* Textur
 
 gosEnvironment Environment;
 
-////////////////////////////////////////////////////////////////////////////////
-void EnterFullScreenMode(void)
-{
-    Environment.fullScreen = true;
-}
-
 void EnterWindowMode(void)
 {
     Environment.fullScreen = false;
@@ -542,10 +536,6 @@ void __stdcall gos_TerminateApplication()
     g_gos_exit_game_os = true;
 }
 
-void __stdcall gos_AbortTermination()
-{
-    g_gos_exit_game_os = false;
-}
 ////////////////////////////////////////////////////////////////////////////////
 __int64 __stdcall gos_GetDriveFreeSpace( char* Path )
 {
@@ -604,11 +594,6 @@ void __stdcall gos_SaveDataToRegistry( const char* keyName,  void* pData,  DWORD
     store[keyName] = kv_registry::Value(bytes, bytes + szData);
     if(!kv_registry::writeFile(path, store))
         SPEW(("REG", "gos_SaveDataToRegistry: failed to write %s\n", path.c_str()));
-}
-
-void __stdcall gos_SaveStringToRegistry( const char* keyName,  char* pData,  DWORD szData )
-{
-    gos_SaveDataToRegistry(keyName, pData, szData);
 }
 
 // Saved games and settings: SDL_GetPrefPath, or $MC2_USER_DIR if set (tests

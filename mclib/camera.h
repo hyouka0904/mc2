@@ -420,29 +420,12 @@ class Camera
 				
 		void inverseProjectZ (Stuff::Vector4D &screen, Stuff::Vector3D &point);
 		
-		void projectCamera (Stuff::Vector3D &point);
 
 		unsigned long inverseProject (Stuff::Vector2DOf<long> &screenPos, Stuff::Vector3D &point);
 
-		void getClosestVertex (Stuff::Vector2DOf<long> &screenPos, long &row, long &col);
-		
 		void setOrthogonal(void);
 		virtual void setCameraOrigin (void);
 		void calculateProjectionConstants (void);
-		void calculateTopViewConstants (void);
-
-		void changeResolution (Stuff::Vector3D newRes)
-		{
-			screenResolution = newRes;
-			calculateProjectionConstants();
-		}
-
-		void prepareBackground (void);
-
-		CameraClass getClass (void)
-		{
-			return cameraClass;
-		}
 
 		void setClass(CameraClass newClass) {cameraClass = newClass;}
 		
@@ -462,7 +445,6 @@ class Camera
 		
 		}
 		
-		void deactivate (void);
 		
 		void setLightColor (long index, DWORD argb)
 		{
@@ -511,11 +493,6 @@ class Camera
 			return NULL;
 		}
 
-		TG_LightPtr *getTerrainLights (void)
-		{
-			return terrainLights;
-		}
-		
 		long getNumTerrainLights (void)
 		{
 			return numTerrainLights;
@@ -588,32 +565,11 @@ class Camera
 			return float2long(screenResolution.y);
 		}
 
-		float fgetScreenResX (void)
-		{
-			return screenResolution.x;
-		}
-		
-		float fgetScreenResY (void)
-		{
-			return screenResolution.y;
-		}
-		
 		float getScaleFactor (void)
 		{
 			return newScaleFactor;
 		}
 
-		long getScaleLOD (void)
-		{
-			for (long i=0;i<MAX_LODS;i++)
-			{
-				if (newScaleFactor >= zoomLevelLODScale[i])
-					return i;
-			}
-			
-			return (MAX_LODS-1);		//ALWAYS return worst case if necessary
-		}
-		
 		//-----------------------------------------
 		// Returns Vector in Direction of Camera.
 		// For BackFacing Object Checks
@@ -649,15 +605,7 @@ class Camera
 			rotateNormal();
 		}
 		
-		void allDefault (void)
-		{
-			ZoomDefault();
-		}
 		
-		void allMaxIn (void)
-		{
-			ZoomMax();
-		}
 
 		virtual void allTight (void)
 		{
@@ -668,20 +616,13 @@ class Camera
   		void ZoomIn (float amount);
 		void ZoomOut (float amount);
 		void ZoomNormal (void);
-		void ZoomDefault (void);
 		void ZoomTight (void);
-		void ZoomMax (void);
-		void ZoomMin (void);
 
 		void tiltValue (float value);
 		void tiltUp (float amount);
 		void tiltDown (float amount);
 		void tiltNormal (void);
 		
-		void movePosLeft(float amount, Stuff::Vector3D &pos);
-		void movePosRight(float amount, Stuff::Vector3D &pos);
-		void movePosUp(float amount, Stuff::Vector3D &pos);
-		void movePosDown(float amount, Stuff::Vector3D &pos);
 		
 		virtual void moveLeft(float amount);
 		virtual void moveRight(float amount);
@@ -705,13 +646,6 @@ class Camera
 		void setPosition(Stuff::Vector3D newPosition, bool swoopy = true);
 
 		bool save( FitIniFile* fileName );
-
-		float getFarClipDistance();
-		void setFarClipDistance(float farClipDistance);
-		float getNearClipDistance();
-		void setNearClipDistance(float nearClipDistance);
-		float getMaximumCameraAltitude();
-		void setMaximumCameraAltitude(float maxAltitude);
 
 		//--------------------------------------------
 		// Camera Scripting API
@@ -776,20 +710,11 @@ class Camera
 			goalPosition = goalPos;
 		}
 
-		void setLookPosition (Stuff::Vector3D goalPos)
-		{
-			lookPosition = goalPos;
-		}
-
 		Stuff::Vector3D getGoalPosition (void)
 		{
 			return goalPosition;
 		}
 		
-		Stuff::Vector3D getLookPosition (void)
-		{
-			return lookPosition;
-		}
 		
  		void setGoalPosTime (float time)
 		{

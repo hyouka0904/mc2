@@ -160,7 +160,6 @@ class ControlGui
 
 		bool isOverTacMap();
 
-		bool isChatting() { return bChatting; }
 		// The lobby chat panel under the scoreboard (multiplayer objectives)
 		bool isTypingInChatPanel();
 		
@@ -244,7 +243,6 @@ class ControlGui
 		void	switchTabs( int direction );
 		aFont&	getStatsFont() { return guiFont; }	// hold-Tab stats panel (F12)
 		void	renderObjective( CObjective* pObjective, long xPos, long yPos, bool bDrawTotal );
-		void	renderMissionStatus( bool bRender){ renderStatusInfo = bRender; }		
 		
 		int		getCurrentRange();
 		void	pressInfoButton( ){ handleClick( INFO_COMMAND ); }
@@ -263,7 +261,6 @@ class ControlGui
 				}
 			}
 		}		
-		void	pressLargeAirstrikeButton() { handleVehicleClick( LARGE_AIRSTRIKE ); }		
 		void	pressSensorStrikeButton() 
 		{ 
 			for ( int i = 0; i < LAST_VEHICLE; i++ )
@@ -282,7 +279,6 @@ class ControlGui
 		void	setChatText( const char* playerName, const char* message, unsigned long backgroundColor, 
 			unsigned long textColor );
 		void	toggleChat( bool setTeamOnly );
-		void eatChatKey();
 		void	cancelInfo();
 		
 		ControlButton*		getButton( int ID );

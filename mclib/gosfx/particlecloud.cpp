@@ -226,47 +226,6 @@ bool
 	return	Effect__Specification::IsDataValid(fix_data);
 }
 
-//------------------------------------------------------------------------------
-//
-void
-	gosFX::ParticleCloud__Specification::Copy(ParticleCloud__Specification *spec)
-{
-	Check_Object(this);
-	Check_Object(spec);
-	Verify(gos_GetCurrentHeap() == Heap);
-
-	Effect__Specification::Copy(spec);
-
-	//
-	//----------------
-	// Copy the curves
-	//----------------
-	//
-	gos_PushCurrentHeap(Heap);
-	m_startingPopulation = spec->m_startingPopulation;
-	m_particlesPerSecond = spec->m_particlesPerSecond;
-	m_emitterSizeX = spec->m_emitterSizeX;
-	m_emitterSizeY = spec->m_emitterSizeY;
-	m_emitterSizeZ = spec->m_emitterSizeZ;
-	m_minimumDeviation = spec->m_minimumDeviation;
-	m_maximumDeviation = spec->m_maximumDeviation;
-	m_startingSpeed = spec->m_startingSpeed;
-	m_pLifeSpan = spec->m_pLifeSpan;
-	m_pEtherVelocityX = spec->m_pEtherVelocityX;
-	m_pEtherVelocityY = spec->m_pEtherVelocityY;
-	m_pEtherVelocityZ = spec->m_pEtherVelocityZ;
-	m_pAccelerationX = spec->m_pAccelerationX;
-	m_pAccelerationY = spec->m_pAccelerationY;
-	m_pAccelerationZ = spec->m_pAccelerationZ;
-	m_pDrag = spec->m_pDrag;
-	m_pRed = spec->m_pRed;
-	m_pGreen = spec->m_pGreen;
-	m_pBlue = spec->m_pBlue;
-	m_pAlpha = spec->m_pAlpha;
-	m_maxParticleCount = spec->m_maxParticleCount;
-	gos_PopCurrentHeap();
-}
-
 //############################################################################
 //############################  gosFX::ParticleCloud  ###############################
 //############################################################################
