@@ -657,7 +657,7 @@ void execSelectContact (void) {
 		MoverPtr object = (MoverPtr)ObjectManager->findByPartId(id);
 		//-------------------------------------------------------
 		// Passed an object id, so select it if it's a contact...
-		if (object && object->getTeam() && object->getContactStatus(me->getTeam()->getId(), true) != CONTACT_NONE) {
+		if (object && object->isMover() && object->getTeam() && object->getContactStatus(me->getTeam()->getId(), true) != CONTACT_NONE) {
 			CurContact = object;
 			code = NO_ERR;
 			}
@@ -679,7 +679,7 @@ void execIsContact (void) {
 	long result = -1;
 	if (CurObject->isMover() && CurObject->getTeam()) {
 		GameObjectPtr object = getObject(objectId);
-		if (object->isMover() && (SensorManager->getTeamSensor(CurObject->getTeamId())->meetsCriteria(CurObject, (MoverPtr)object, criteria))) {
+		if (object && object->isMover() && (SensorManager->getTeamSensor(CurObject->getTeamId())->meetsCriteria(CurObject, (MoverPtr)object, criteria))) {
 			result = objectId;
 			if (select)
 				CurContact = object;
@@ -1243,6 +1243,8 @@ void execSortWeapons (void) {
 	long sortType = ABLi_popInteger();
 
 	long valueList[50];
+	if (listSize > 50)
+		listSize = 50;
 	if (CurObject && CurObject->isMover())
 		((MoverPtr)CurObject)->sortWeapons(weaponList, valueList, listSize, sortType, true);
 

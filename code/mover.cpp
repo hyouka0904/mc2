@@ -4636,7 +4636,7 @@ long Mover::getWeaponsReady (int* list, int listSize) {
 		}
 	else
 		for (long item = 0; item < listSize; item++) {
-			if (isWeaponReady(list[item])) {
+			if (isWeaponIndex(list[item]) && isWeaponReady(list[item])) {
 				if (list)
 					list[numReady++] = list[item];
 				else
@@ -4671,6 +4671,8 @@ long Mover::getWeaponsLocked (int* list, int listSize) {
 		}
 	else
 		for (long item = 0; item < listSize; item++) {
+			if (!isWeaponIndex(list[item]))
+				continue;
 			float relAngle = weaponLocked(list[item], targetPosition);
 			if ((relAngle >= -fireArc) && (relAngle <= fireArc))
 				list[numLocked++] = list[item];
@@ -4702,7 +4704,7 @@ long Mover::getWeaponsInRange (int* list, int listSize, float fireRangeOrder) {
 		}
 	else {
 		for (long item = 0; item < listSize; item++)
-			if (weaponInRange(list[item], rangeToTarget, MapCellDiagonal))
+			if (isWeaponIndex(list[item]) && weaponInRange(list[item], rangeToTarget, MapCellDiagonal))
 				list[numInRange++] = list[item];
 	}
 	return(numInRange);
@@ -5223,7 +5225,7 @@ long Mover::sortWeapons (int* weaponList, long* valueList, long listSize, long s
 		for (long item = 0; item < listSize; item++) {
 			sortList->setId(item, weaponList[item]);
 			float sortValue = 0.0;
-			if (weaponList[item] == -1)
+			if (!isWeaponIndex(weaponList[item]))
 				sortValue = -999.0;
 			else
 				switch (sortType) {

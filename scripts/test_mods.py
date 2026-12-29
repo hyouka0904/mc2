@@ -95,6 +95,13 @@ def calls(pilot):
             if call not in variants:
                 variants.append(call)
         (last if name in LAST else first).extend(variants)
+        if name.startswith("select"):       # the calls after it are about the unit
+            own = {"selectobject": "me", "selectwarrior": "pilot", "selectcontact": None}[name]
+            if own:
+                first.append("x = %s(%s)" % (name, own))
+    if pilot:   # some calls again, about a building
+        first += ["x = selectobject(building)"] + [c for c in first if re.search(r"= (get|is|has|set)", c)] + \
+                 ["x = selectobject(me)"]
     return first + last
 
 
@@ -107,6 +114,7 @@ SCRIPT = """module %(name)s : integer;
 		static integer me;
 		static integer enemy;
 		static integer building;
+		static integer pilot;
 		static integer step;
 		integer x;
 		real r;
@@ -124,6 +132,7 @@ function init;
 		building = objs[0];
 		x = getObjects(0, objs);
 		me = %(me)s;
+		pilot = %(pilot)s;
 		enemy = objs[x - 1];
 		step = 0;
 endfunction;
@@ -164,6 +173,7 @@ def script(name, pilot):
     # Both scripts are through: a sensor strike, which no other call makes, for the log
     through = "" if pilot else "\n\t\t\t\tcallStrike(2, 0, 0.0, 0.0, 0.0, TRUE);"
     return SCRIPT % {"name": name, "me": "getid" if pilot else "objs[0]",
+                     "pilot": "selectwarrior(-1)" if pilot else "0",
                      "shared": "" if pilot else "".join("\t\teternal boolean %s;\n" % v for v in SHARED.split()),
                      "parts": "\n".join(parts), "run": "\n".join(run), "count": len(todo),
                      # The pilot's script goes first and makes all its calls at once
