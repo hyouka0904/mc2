@@ -646,7 +646,9 @@ void SalvageMechArea::setMech( LogisticsVariant* pMech, long red, long green, lo
 
 		textObjects[NAME_TEXTID].setText( pMech->getName() );
 		char text[256];
-		sprintf( text, "%f", pMech->getMaxWeight() );
+		char weightFormat[64];
+		cLoadString( IDS_MB_MECH_WEIGHT, weightFormat, 63 );
+		sprintf( text, weightFormat, pMech->getMaxWeight(), (const char*)pMech->getMechClass() );
 		textObjects[WEIGHT_TEXTID].setText( text );
 		sprintf( text, "%d", pMech->getArmor() );
 		textObjects[ARMOR_TEXTID].setText( text );
