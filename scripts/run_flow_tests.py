@@ -1438,7 +1438,7 @@ FLOWS["memory_rooms"] = {
 # Needs the pack in the game directory (scripts/build_language_pack.py).
 
 # a misspelt key in a script would silently test nothing
-FORBIDDEN = ["STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation",
+FORBIDDEN = ["STOP: ", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation",
              "input script: unknown key"] + list(L10N_ERRORS) + list(SCRIPT_ERRORS) + list(SANITIZER_ERRORS)
 
 

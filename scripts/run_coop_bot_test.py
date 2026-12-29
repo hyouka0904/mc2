@@ -52,7 +52,7 @@ from log_checks import SANITIZER_ERRORS, l10n_problems  # noqa: E402
 from run_screenshot_tests import start_xvfb  # noqa: E402
 from run_flow_tests import optional_button  # noqa: E402
 
-FORBIDDEN = ["STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation"] + list(SANITIZER_ERRORS)
+FORBIDDEN = ["STOP: ", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation"] + list(SANITIZER_ERRORS)
 MECHS = 4                   # Catapults each player buys
 MAX_GAME_S = 1500           # the mission must be over by then (game seconds)
 COMPARE_EVERY_S = 60        # two players: compare the machines this often

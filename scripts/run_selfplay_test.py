@@ -29,7 +29,7 @@ import mc2gym  # noqa: E402
 from mc2gym.selfplay import play_match  # noqa: E402
 from log_checks import SANITIZER_ERRORS, SCRIPT_ERRORS  # noqa: E402
 
-FATAL = ("FATAL", "ASSERT", "MSGBOX", "Segmentation", "STOP(") + SCRIPT_ERRORS + SANITIZER_ERRORS
+FATAL = ("FATAL", "ASSERT", "MSGBOX", "Segmentation", "STOP: ") + SCRIPT_ERRORS + SANITIZER_ERRORS
 SEED = 7
 
 

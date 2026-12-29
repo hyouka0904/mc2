@@ -38,13 +38,13 @@ static void logmsg(const char* header, const char* fmt, va_list ap)
 
 	char				text[MAX_LOG_LINE] = {0};
 
-    size_t header_len = strlen(header);
-
-    sprintf(text, "%s: ", header);
-	vsnprintf(text + header_len, MAX_LOG_LINE - header_len - 1, fmt, ap);
-
+	snprintf(text, sizeof(text), "%s: ", header);
 	size_t len = strlen(text);
-	text[len] = '\0';
+	vsnprintf(text + len, sizeof(text) - len - 1, fmt, ap);	// room for the newline
+
+	len = strlen(text);
+	if (text[len - 1] != '\n')
+		text[len] = '\n';
     output_debug_text(text);
 }
 
