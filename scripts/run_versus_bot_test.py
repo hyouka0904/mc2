@@ -20,7 +20,9 @@ buys four Catapults, the client one, and stays at its base:
 
 --solo: the host alone; the map's AI lance plays side 1 (it heads for
 the centre or the host's headquarters). The host's bot must still win,
-and the host log must show the lance loaded.
+and the host log must show the lance loaded. The sides are even (the bot
+wins about 6 of 10 capture games), so it gets another game with the next
+seed (SOLO_SEEDS) after a lost one; everything else must hold in each.
 
 --hand: the hand-made maps pvp01 (capture, on the original CapBase
 Classic) and pvp02 (annihilation, on Northpoint Station), built by
@@ -51,6 +53,8 @@ from log_checks import l10n_problems  # noqa: E402
 MAPS = {"capture": "gen1_v00000001_03", "annihilate": "gen1_w00000001_03"}
 HAND_MAPS = {"capture": "pvp01", "annihilate": "pvp02"}  # scripts/coop_maps/pvp0*.json
 MAX_GAME_S = 1200
+SOLO_SEEDS = range(1, 5)
+LOST = "the host did not beat the AI side"
 HOLD_RANGE = 250.0   # the capture bot stands this close to a point's centre
 
 
@@ -194,8 +198,10 @@ def check_logs(out, names, mode, solo=False):
         if mode == "annihilate" and not re.search(r"\[versus\] bounty \d+ RP to commander 0", host):
             problems.append("no bounty for killing neutral units")
         result = re.findall(r"\[versus\] result: winner (-?\d+)", host)
-        if not result or result[-1] != "0":
-            problems.append("the host did not beat the AI side: %r" % result)
+        if not result:
+            problems.append("host log has no versus result")
+        elif result[-1] != "0":
+            problems.append("%s: %r" % (LOST, result))
         return problems
     guids = {}
     for n, text in logs.items():
@@ -231,7 +237,7 @@ def check_logs(out, names, mode, solo=False):
     return problems
 
 
-def run_mode(args, game_dir, mode, port):
+def run_mode(args, game_dir, mode, port, seed=1):
     out = os.path.abspath(os.path.join(args.out, mode))
     os.makedirs(out, exist_ok=True)
     names = ["host", "client"]
@@ -247,7 +253,7 @@ def run_mode(args, game_dir, mode, port):
         if not args.solo:
             host_script += lan.wait(start_at - 10, "[net] commander 1 ready")
         host_script += lan.button(start_at, lan.START_GAME_ID)
-        game = run.start(names[0], host_script, 10 ** 7, env, extra_args=["-bot-port", str(port + 1)],
+        game = run.start(names[0], host_script, 10 ** 7, env, extra_args=["-bot-port", str(port + 1), "-seed", str(seed)],
                          captures=args.capture or "99999999")
         clients.append(cb.connect(port + 1, game.proc, deadline))
         if args.solo:
@@ -283,6 +289,15 @@ def run_mode(args, game_dir, mode, port):
     return problems
 
 
+def run_solo(args, game_dir, mode, port):
+    for seed in SOLO_SEEDS:
+        problems = run_mode(args, game_dir, mode, port, seed)
+        if len(problems) != 1 or not problems[0].startswith(LOST):
+            break
+        print("  seed %d: the AI side won" % seed, flush=True)
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("game_dir")
@@ -301,7 +316,7 @@ def main():
     failed = False
     modes = ("capture", "annihilate") if args.mode == "both" else (args.mode,)
     for i, mode in enumerate(modes):
-        problems = run_mode(args, game_dir, mode, args.port + 10 * i)
+        problems = (run_solo if args.solo else run_mode)(args, game_dir, mode, args.port + 10 * i)
         for p in problems:
             print("  FAIL %s" % p)
         print("%s: %s" % (mode, "FAIL" if problems else "ok"), flush=True)

@@ -1137,7 +1137,7 @@ FLOWS["trade_and_drag"] = {
                              (0, 1, 1), (0, 1, 0), (0, 1, 1), (0, 1, 0), (0, 1, 1)),
 }
 
-# Two enemy 'Mechs disabled (debug keys: the lance teleports next to them),
+# Two enemy 'Mechs disabled (debug keys: the lance teleports next to each),
 # so the salvage list has both: take the first one, it costs C-Bills
 FLOWS["salvage_list"] = {
     "args": [],
@@ -1145,8 +1145,10 @@ FLOWS["salvage_list"] = {
     "script": menu(600, "load") + button(710, LOAD_ACCEPT_ID) + button(910, NEXT_ID) +
               button(1110, NEXT_ID) + button(1310, NEXT_ID) + button(1510, NEXT_ID) +
               key(1900, "E") + click(1940, 73, 527) + ["1980 move 400 100"] + key(1990, "T", ["Left Alt"]) +
-              ["2009 keydown Left Alt", "2010 point unit 1", "2012 keydown 0", "2015 keyup 0",
-               "2070 point unit 0", "2072 keydown 0", "2075 keyup 0", "2140 keyup Left Alt"] + combo(2200, "W") +
+              ["2009 keydown Left Alt", "2010 point unit 0", "2012 keydown 0", "2015 keyup 0", "2020 keyup Left Alt"] +
+              click(2040, 78, 533) + ["2060 move 400 200"] + key(2070, "T", ["Left Alt"]) +
+              ["2089 keydown Left Alt", "2090 point unit 1", "2092 keydown 0", "2095 keyup 0",
+               "2140 keyup Left Alt"] + combo(2200, "W") +
               button(2600, 200) + click(2810, 690, 551),
     "frames": 4300,
     "expect": ["[logistics] 'mechs: 1 stored, 3 deployed, 3 with a pilot; 53040 C-Bills"],
