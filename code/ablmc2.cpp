@@ -96,9 +96,6 @@
 #include"artlry.h"
 #endif
 
-#ifndef GAMELOG_H
-#endif
-
 #ifndef MISSIONBEGIN_H
 #include"missionbegin.h"
 #endif
@@ -6257,15 +6254,6 @@ long ablFileWriteStringCB (void* file, const char* buffer) {
 
 //*****************************************************************************
 
-void ablDebuggerPrintCallback (const char* s) {
-
-	char msg[1024];
-	sprintf(msg, "%s\n", s);
-	SPEW((0,msg));
-}
-
-//*****************************************************************************
-
 //*****************************************************************************
 
 void ablSeedRandom (unsigned long seed) {
@@ -6373,10 +6361,8 @@ void initABL (void) {
 			  ablFileWriteIntCB,
 			  ablFileWriteLongCB,
 			  ablFileWriteStringCB,
-			  ablDebuggerPrintCallback,
 			  ablFatalCallback,
-			  true,
-			  false);
+			  true);
 
 	ABLi_setRandomCallbacks(ablSeedRandom, RandomNumber);
 	ABLi_setEndlessStateCallback(ablEndlessStateCallback);

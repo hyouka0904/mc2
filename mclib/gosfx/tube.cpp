@@ -1009,7 +1009,6 @@ bool
 	// Figure out the scale and displacement of the profile in world space
 	//--------------------------------------------------------------------
 	//
-	Set_Statistic(Profile_Count, Profile_Count+1);
 	Stuff::Scalar seed = profile->m_seed;
 	Specification *spec = GetSpecification();
 	Check_Object(spec);

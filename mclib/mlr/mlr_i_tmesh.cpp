@@ -305,7 +305,6 @@ int
 	return ret;
 }
 
-extern DWORD gEnableTextureSort, gEnableAlphaSort;
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -340,9 +339,7 @@ void
 
 		if(lightMap!=NULL)
 		{
-			Start_Timer(LightMap_Light_Time);
 			LightMapLighting(lights[i]);
-			Stop_Timer(LightMap_Light_Time);
 		}
 	}
 

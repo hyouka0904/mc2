@@ -354,7 +354,6 @@ bool
 	// Animate the parent then get our pointers
 	//-----------------------------------------
 	//
-	Set_Statistic(Card_Count, Card_Count+1);
 	Specification *spec = GetSpecification();
 	Check_Object(spec);
 

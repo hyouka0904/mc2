@@ -103,9 +103,6 @@
 #include"turret.h"
 #endif
 
-#ifndef GAMEOLOG_H
-#endif
-
 #ifndef COMNDR_H
 #include"comndr.h"
 #endif
@@ -432,7 +429,6 @@ float DefaultMechCrashYieldTime = 2.0;
 long DefaultMechJumpCost = COST_BLOCKED / 3;
 
 GameObjectPtr BadGuy = NULL;
-extern DebuggerPtr debugger;
 
 //#define USE_MECHDEBUGFILE
 

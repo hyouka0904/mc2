@@ -23,12 +23,12 @@
 #include"ablscan.h"
 #endif
 
-#ifndef ABLEXEC_H
-#include"ablexec.h"
+#ifndef ABLENV_H
+#include"ablenv.h"
 #endif
 
-#ifndef ABLDBUG_H
-#include"abldbug.h"
+#ifndef ABLEXEC_H
+#include"ablexec.h"
 #endif
 
 // The code buffer packs bytes, ints and pointers with no padding: read and
@@ -81,7 +81,6 @@ bool					PrintEnabled = true;
 bool					StringFunctionsEnabled = true;
 bool					DebugCodeEnabled = false;
 bool					IncludeDebugInfo = true;
-bool					ProfileABL = false;
 bool					Crunch = true;
 
 char					SetStateDebugStr[256];
@@ -111,7 +110,6 @@ extern StackItem		returnValue;
 extern bool				ExitWithReturn;
 extern bool				ExitFromTacOrder;
 
-extern DebuggerPtr		debugger;
 extern bool				NewStateSet;
 
 extern void (*ABLEndlessStateCallback) (UserFile* log);
@@ -529,8 +527,6 @@ void freeLocal (SymTableNodePtr idPtr) {
 
 void routineEntry (SymTableNodePtr routineIdPtr) {
 
-	if (debugger)
-		debugger->traceRoutineEntry(routineIdPtr);
 
 	memset(&returnValue, 0, sizeof(StackItem));
 
@@ -551,8 +547,6 @@ void routineEntry (SymTableNodePtr routineIdPtr) {
 
 void routineExit (SymTableNodePtr routineIdPtr) {
 
-	if (debugger)
-		debugger->traceRoutineExit(routineIdPtr);
 
 	//-----------------------------------------
 	// De-alloc parameters & local variables...

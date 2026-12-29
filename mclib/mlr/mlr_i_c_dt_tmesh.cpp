@@ -235,7 +235,6 @@ void
 	Verify(IsDerivedFrom(DefaultData));
 }
 
-extern DWORD gEnableTextureSort, gEnableAlphaSort;
 
 #define I_SAY_YES_TO_DUAL_TEXTURES
 #define I_SAY_YES_TO_COLOR

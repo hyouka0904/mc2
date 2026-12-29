@@ -9,6 +9,7 @@
 //---------------------------------------------------------------------------
 // Include Files
 #ifndef APPEAR_H
+#include"cevfx.h"
 #include"appear.h"
 #endif
 
@@ -26,10 +27,6 @@
 
 #ifndef CELINE_H
 #include"celine.h"
-#endif
-
-#ifndef CEVFX_H
-#include"cevfx.h"
 #endif
 
 //#ifndef FONT_H

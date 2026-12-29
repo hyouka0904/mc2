@@ -65,9 +65,6 @@
 #include"turret.h"
 #endif
 
-#ifndef GAMELOG_H
-#endif
-
 #ifndef COMNDR_H
 #include"comndr.h"
 #endif

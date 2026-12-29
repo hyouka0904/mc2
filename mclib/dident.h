@@ -14,9 +14,6 @@
 //---------------------------------------------------------------------------
 #define ID_SIZE 8	// enough for an old DOS file name
 
-class IDString;
-typedef IDString *IDStringPtr;
-
 class FullPathFileName;
 typedef FullPathFileName *FullPathFileNamePtr;
 //---------------------------------------------------------------------------

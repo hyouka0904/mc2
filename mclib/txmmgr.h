@@ -340,8 +340,6 @@ class MC_TextureManager
 													
 		UserHeapPtr						textureCacheHeap;			//Heap used to cache textures from vidCard to system RAM.
 		UserHeapPtr						textureStringHeap;			//Heap used to store filenames of textures so no dupes.
-		bool 							textureManagerInstrumented;	//Texture Manager Instrumented.
-		long							totalCacheMisses;			//NUmber of times flush has been called.
 		
 		static gos_VERTEXManager		*gvManager;					//Stores arrays of vertices for draw.
 		static gos_RenderShapeManager<TG_RenderShape>	*rsManager;					//Stores arrays of shapes for draw.
@@ -386,8 +384,6 @@ class MC_TextureManager
 
 			textureCacheHeap = NULL;
 			textureStringHeap = NULL;
-			textureManagerInstrumented = false;
-			totalCacheMisses = 0;
 			currentUsedTextures = 0;
 			indexArray = NULL;
 			

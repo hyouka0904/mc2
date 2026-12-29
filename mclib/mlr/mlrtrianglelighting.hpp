@@ -29,7 +29,6 @@ void
 	//
 	if (state_mask & MLRState::VertexLightingMode)
 	{
-		Start_Timer(Vertex_Light_Time);
 		Verify(colors.GetLength() == litColors.GetLength());
 		Verify(normals.GetLength() == colors.GetLength());
 		Verify(coords.GetLength() == colors.GetLength());
@@ -71,7 +70,6 @@ void
 						)
 						{
 							light->LightVertex(vertexData);
-							Set_Statistic(LitVertices, LitVertices+1);
 						}
 					}
 				}
@@ -86,12 +84,10 @@ void
 			color++;
 		}
 		actualColors = &litColors;
-		Stop_Timer(Vertex_Light_Time);
 	}
 	
 	if (state_mask & MLRState::LightMapLightingMode)
 	{
-		Start_Timer(LightMap_Light_Time);
 		int i;
 
 		for (i=0;i<nrLights;i++)
@@ -117,7 +113,6 @@ void
 				LightMapLighting(lights[i]);
 			}
 		}
-		Stop_Timer(LightMap_Light_Time);
 	}
 }
 

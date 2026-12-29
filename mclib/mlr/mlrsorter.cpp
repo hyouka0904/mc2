@@ -33,7 +33,6 @@ SortData::LoadSortAlphaFunc SortData::LoadSortAlpha[LastMode]	=
 void
 	SortData::DrawTriList()
 {
-	Start_Timer(GOS_Draw_Time);
 
 	{
 		if(texture2==0)
@@ -54,7 +53,6 @@ void
 			STOP(("GOS doesnt suppert gos_DrawTriangles for gos_VERTEX_2UV yet."));
 		}
 	}
-	Stop_Timer(GOS_Draw_Time);
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -62,7 +60,6 @@ void
 void
 	SortData::DrawTriIndexedList()
 {
-	Start_Timer(GOS_Draw_Time);
 
 	{
 		WORD newIndicies[4096];
@@ -94,7 +91,6 @@ void
 			}
 		}
 	}
-	Stop_Timer(GOS_Draw_Time);
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -103,7 +99,6 @@ void
 	SortData::DrawPointCloud()
 {
 	Verify(texture2==0);
-	Start_Timer(GOS_Draw_Time);
 
 	{
 
@@ -152,7 +147,6 @@ void
 			}
 		}
 	}
-	Stop_Timer(GOS_Draw_Time);
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -160,7 +154,6 @@ void
 void
 	SortData::DrawQuads()
 {
-	Start_Timer(GOS_Draw_Time);
 
 	{
 		if(texture2==0)
@@ -173,7 +166,6 @@ void
 		}
 
 	}
-	Stop_Timer(GOS_Draw_Time);
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -182,7 +174,6 @@ void
 	SortData::DrawLineCloud()
 {
 	Verify(texture2==0);
-	Start_Timer(GOS_Draw_Time);
 
 	for(int i=0;i<numVertices;i++)
 	{
@@ -199,7 +190,6 @@ void
 	{
 		gos_DrawLines( (GOSVertex *)vertices, numVertices);
 	}
-	Stop_Timer(GOS_Draw_Time);
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -207,7 +197,6 @@ void
 int
 	SortData::LoadAlphaFromTriList(SortAlpha **alpha)
 {
-	Start_Timer(Alpha_Sorting_Time);
 	int i, index = 0, end = (int)(numVertices*0.333333333333333333333333);
 	Verify(texture2==0);
 
@@ -223,7 +212,6 @@ int
 		alpha[i]->distance += alpha[i]->triangle[1].z;
 		alpha[i]->distance += alpha[i]->triangle[2].z;
 	}
-	Stop_Timer(Alpha_Sorting_Time);
 
 	return i;
 }
@@ -233,7 +221,6 @@ int
 int
 	SortData::LoadAlphaFromTriIndexedList(SortAlpha **alpha)
 {
-	Start_Timer(Alpha_Sorting_Time);
 	int i, index = 0, end = numIndices/3;
 	Verify(texture2==0);
 
@@ -249,7 +236,6 @@ int
 		alpha[i]->distance += alpha[i]->triangle[1].z;
 		alpha[i]->distance += alpha[i]->triangle[2].z;
 	}
-	Stop_Timer(Alpha_Sorting_Time);
 
 	return i;
 }
@@ -259,9 +245,7 @@ int
 int
 	SortData::LoadAlphaFromPointCloud(SortAlpha**)
 {
-	Start_Timer(Alpha_Sorting_Time);
 	STOP(("Not implemented"));
-	Stop_Timer(Alpha_Sorting_Time);
 
 	return 0;
 }
@@ -271,9 +255,7 @@ int
 int
 	SortData::LoadAlphaFromQuads(SortAlpha**)
 {
-	Start_Timer(Alpha_Sorting_Time);
 	STOP(("Not implemented"));
-	Stop_Timer(Alpha_Sorting_Time);
 
 	return 0;
 }
@@ -283,9 +265,7 @@ int
 int
 	SortData::LoadAlphaFromLineCloud(SortAlpha**)
 {
-	Start_Timer(Alpha_Sorting_Time);
 	STOP(("Not implemented"));
-	Stop_Timer(Alpha_Sorting_Time);
 
 	return 0;
 }

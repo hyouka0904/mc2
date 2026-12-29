@@ -139,7 +139,6 @@ const char* runtimeErrorMessages[] = {
 
 long	errorCount = 0;
 
-extern DebuggerPtr debugger;
 
 //***************************************************************************
 
@@ -181,20 +180,6 @@ void runtimeError (int errCode) {
 
 	char message[512];
 
-	if (debugger) {
-		sprintf(message, "RUNTIME ERROR:  [%d] %s", errCode, runtimeErrorMessages[errCode]);
-		debugger->print(message);
-		sprintf(message, "MODULE %s", CurModule->getName());
-		debugger->print(message);
-		if (FileNumber > -1)
-			sprintf(message, "FILE %s", CurModule->getSourceFile(FileNumber));
-		else
-			sprintf(message, "FILE : unavailable");
-		debugger->print(message);
-		sprintf(message, "LINE %d", execLineNumber);
-		debugger->print(message);
-		debugger->debugMode();
-	}
 
 	sprintf(message, "ABL RUNTIME ERROR %s [line %d] - (type %d) %s\n", (FileNumber > -1) ? CurModule->getSourceFile(FileNumber) : "unavailable", execLineNumber, errCode, runtimeErrorMessages[errCode]);
 	ABL_Fatal(-ABL_ERR_RUNTIME_ABORT, message);

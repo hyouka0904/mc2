@@ -6,7 +6,6 @@
 #include<mlr/mlrcliptrick.hpp>
 #endif
 
-extern DWORD gEnableTextureSort, gShowClippedPolys;
 extern unsigned short *indexOffset;	// [MidLevelRenderer::Max_Number_Vertices_Per_Mesh]
 
 
@@ -18,7 +17,6 @@ void
 	Check_Object(this);
 	Check_Object(vt);
 
-	Start_Timer(Transform_Time);
 
 	Verify(index.GetLength() > 0);
 
@@ -270,7 +268,6 @@ void
 		vt->IncreaseIndex(numGOSIndices);
 	}
 
-	Stop_Timer(Transform_Time);
 
 	visible = numGOSVertices ? (unsigned char)1 : (unsigned char)0;
 }
@@ -284,7 +281,6 @@ int
 {
 	Transform(mat);
 
-	Start_Timer(Clipping_Time);
 
 	Check_Object(this);
 
@@ -304,7 +300,6 @@ int
 	{
 		visible = 0;
 
-		Stop_Timer(Clipping_Time);
 
 		return visible;
 	}
@@ -1497,7 +1492,6 @@ int
 	{
 	}
 
-	Stop_Timer(Clipping_Time);
 
 	return ret;
 }

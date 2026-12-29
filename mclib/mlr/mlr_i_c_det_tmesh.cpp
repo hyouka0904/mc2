@@ -277,7 +277,6 @@ void
 	visibleIndexedVerticesKey = false;
 }
 
-extern DWORD gEnableTextureSort, gEnableAlphaSort;
 
 #define I_SAY_YES_TO_DETAIL_TEXTURES
 #undef I_SAY_YES_TO_DUAL_TEXTURES

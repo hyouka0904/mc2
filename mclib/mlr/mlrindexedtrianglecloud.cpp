@@ -12,7 +12,6 @@
 #include<mlr/mlrindexedtrianglecloud.hpp>
 #endif
 
-extern DWORD gShowClippedPolys;
 extern unsigned short *indexOffset;	// [MidLevelRenderer::Max_Number_Vertices_Per_Mesh]
 
 //#############################################################################

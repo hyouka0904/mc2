@@ -33,7 +33,6 @@ set(SOURCES ${SOURCES}
     vector3d_test.cpp
     vector4d.cpp
     vector4d_test.cpp
-    matrixstack.cpp
     memoryblock.cpp
     mstring.cpp
     mstring_test.cpp
@@ -49,7 +48,6 @@ set(SOURCES ${SOURCES}
     safechain.cpp
     safechain_test.cpp
     safesocket.cpp
-    slot.cpp
     socket.cpp
     sortedchain.cpp
     sortedchain_test.cpp
@@ -58,14 +56,11 @@ set(SOURCES ${SOURCES}
     table_test.cpp
     tree.cpp
     tree_test.cpp
-    database.cpp
     filestream.cpp
     filestream_test.cpp
     filestreammanager.cpp
     memorystream.cpp
     memorystream_test.cpp
-    namelist.cpp
-    namelist_test.cpp
     notationfile.cpp
     notationfile_test.cpp
     note.cpp

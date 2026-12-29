@@ -4,7 +4,7 @@
 
 #include"mlrheaders.hpp"
 
-extern DWORD gEnableTextureSort, gEnableAlphaSort, gEnableLightMaps;
+extern DWORD gEnableLightMaps;
 
 
 MLRSortByOrder::ClassData*
@@ -251,9 +251,8 @@ void
 		{
 			Verify(lastUsedInBucketNotDrawn[i]<=Limits::Max_Number_Primitives_Per_Frame + Limits::Max_Number_ScreenQuads_Per_Frame);
 
-			if( gEnableTextureSort && i != MLRState::AlphaPriority)
+			if(i != MLRState::AlphaPriority)
 			{
-				Start_Timer(Texture_Sorting_Time);
 				// do a shell sort
 
 				int ii, jj, hh;
@@ -278,7 +277,6 @@ void
 						(*priorityBucketNotDrawn)[jj] = tempSortData;
 					}
 				}
-				Stop_Timer(Texture_Sorting_Time);
 			}
 
 			if(i != MLRState::AlphaPriority)
@@ -406,7 +404,7 @@ void
 						sd = SetRawData(primitive, k);
 						Check_Pointer(sd);
 
-						if( gEnableAlphaSort && (sd->type == SortData::TriList || sd->type == SortData::TriIndexedList) )
+						if((sd->type == SortData::TriList || sd->type == SortData::TriIndexedList))
 						{
 							SortData::LoadSortAlphaFunc alphaFunc = sd->LoadSortAlpha[sd->type];
 
@@ -434,9 +432,8 @@ void
 		{
 			Verify(lastUsedInBucket[i]<=Limits::Max_Number_Primitives_Per_Frame + Limits::Max_Number_ScreenQuads_Per_Frame);
 
-			if( gEnableTextureSort && i != MLRState::AlphaPriority)
+			if(i != MLRState::AlphaPriority)
 			{
-				Start_Timer(Texture_Sorting_Time);
 				// do a shell sort
 
 				int ii, jj, hh;
@@ -462,7 +459,6 @@ void
 						(*priorityBucket)[jj] = tempSortData;
 					}
 				}
-				Stop_Timer(Texture_Sorting_Time);
 			}
 
 			if(i != MLRState::AlphaPriority)
@@ -489,7 +485,7 @@ void
 					SortData *sd = priorityBuckets[i][j];
 					Check_Pointer(sd);
 
-					if( gEnableAlphaSort && (sd->type == SortData::TriList || sd->type == SortData::TriIndexedList) )
+					if((sd->type == SortData::TriList || sd->type == SortData::TriIndexedList))
 					{
 						SortData::LoadSortAlphaFunc alphaFunc = sd->LoadSortAlpha[sd->type];
 
@@ -513,7 +509,6 @@ void
 
 		if(alphaToSort > 0)
 		{
-			Start_Timer(Alpha_Sorting_Time);
 			// do a shell sort
 
 			int ii, jj, hh;
@@ -544,7 +539,6 @@ void
 				}
 			}
 
-			Stop_Timer(Alpha_Sorting_Time);
 
 			for(ii=0;ii<alphaToSort;ii++)
 			{
@@ -553,7 +547,6 @@ void
 					SetDifferences(theCurrentState, *alphaSort[ii]->state);
 					theCurrentState = *alphaSort[ii]->state;
 				}
-				Start_Timer(GOS_Draw_Time);
 	
 				if ((alphaSort[ii]->triangle[0].z >= 0.0f) &&
 					(alphaSort[ii]->triangle[0].z < 1.0f) &&
@@ -565,9 +558,7 @@ void
 					gos_DrawTriangles( &(alphaSort[ii]->triangle[0]), 3);
 				}
 
-				Stop_Timer(GOS_Draw_Time);
 			}
-			Set_Statistic(NumberOfAlphaSortedTriangles, NumberOfAlphaSortedTriangles+alphaToSort);
 		}
 	}
 }

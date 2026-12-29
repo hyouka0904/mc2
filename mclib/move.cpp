@@ -19,8 +19,6 @@
 #define	MOVELOG
 
 #ifdef MOVELOG
-#ifndef GAMELOG_H
-#endif
 #endif
 
 //***************************************************************************

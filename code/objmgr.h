@@ -214,7 +214,6 @@ class GameObjectManager {
 		TerrainObjectPtr*		terrainObjects;
 		BuildingPtr*			buildings;
 		WeaponBoltPtr*			weapons;
-		LightPtr*				lights;
 		CarnagePtr*				carnage;
 		ArtilleryPtr*			artillery;
 		TurretPtr*				turrets;

@@ -48,7 +48,6 @@ extern TypePtr			CharTypePtr;
 extern ABLModulePtr		CurModule;
 extern ABLModulePtr		CurFSM;
 extern long	MaxLoopIterations;
-extern DebuggerPtr		debugger;
 extern bool				NewStateSet;
 
 //--------
@@ -323,8 +322,6 @@ void execOrderReturn (long returnVal) {
 	if (CurRoutineIdPtr->defn.info.routine.flags & ROUTINE_FLAG_STATE) {
 		//----------------------------------
 		// Return in a state function, so...
-		if (debugger)
-			debugger->traceDataStore(CurRoutineIdPtr, CurRoutineIdPtr->typePtr, (StackItemPtr)headerPtr, CurRoutineIdPtr->typePtr);
 	
 		ExitWithReturn = true;
 		ExitFromTacOrder = true;
@@ -348,8 +345,6 @@ void execOrderReturn (long returnVal) {
 		// Preserve the return value, in case we need it for the calling user...
 		memcpy(&returnValue, targetPtr, sizeof(StackItem));
 
-		if (debugger)
-			debugger->traceDataStore(CurRoutineIdPtr, CurRoutineIdPtr->typePtr, (StackItemPtr)headerPtr, CurRoutineIdPtr->typePtr);
 	
 		ExitWithReturn = true;
 		ExitFromTacOrder = true;
@@ -420,8 +415,6 @@ void execStdReturn (void) {
 		// Preserve the return value, in case we need it for the calling user...
 		memcpy(&returnValue, targetPtr, sizeof(StackItem));
 		
-		if (debugger)
-			debugger->traceDataStore(CurRoutineIdPtr, CurRoutineIdPtr->typePtr, targetPtr, targetTypePtr);
 	}
 
 	//-----------------------
@@ -466,32 +459,9 @@ void execStdPrint (void) {
 		s = (char*)tos->address;
 	pop();
 
-	if (debugger) {
-		char message[512];
-		sprintf(message, "PRINT:  \"%s\"", s);
-		debugger->print(message);
-		sprintf(message, "   MODULE %s", CurModule->getName());
-		debugger->print(message);
-		sprintf(message, "   FILE %s", CurModule->getSourceFile(FileNumber));
-		debugger->print(message);
-		sprintf(message, "   LINE %d", execLineNumber);
-		debugger->print(message);
-		}
-/*	else if (TACMAP) {
-		aChatWindow* chatWin = TACMAP->getChatWindow();
-		if (chatWin)
-			chatWin->processChatString(0, s, -1);
-		else {
-#ifdef _DEBUG
-			OutputDebugString(s);
+	#ifdef _DEBUG
+	ABLDebugPrintCallback(s);
 #endif
-		}
-		}
-*/	else {
-#ifdef _DEBUG
-		ABLDebugPrintCallback(s);
-#endif
-	}
 	//-----------------------
 	// Grab closing RPAREN...
 	getCodeToken();
@@ -683,21 +653,8 @@ void execStdFatal (void) {
 	char* s = ABLi_popCharPtr();
 
 	char message[512];
-	if (debugger) {
-		sprintf(message, "FATAL:  [%d] \"%s\"", code, s);
-		debugger->print(message);
-		sprintf(message, "   MODULE (%d) %s", CurModule->getId(), CurModule->getName());
-		debugger->print(message);
-		sprintf(message, "   FILE %s", CurModule->getSourceFile(FileNumber));
-		debugger->print(message);
-		sprintf(message, "   LINE %d", execLineNumber);
-		debugger->print(message);
-		debugger->debugMode();
-		}
-	else {
-		sprintf(message, "ABL FATAL: [%d] %s", code, s);
-		ABL_Fatal(0, s);
-	}
+	sprintf(message, "ABL FATAL: [%d] %s", code, s);
+	ABL_Fatal(0, s);
 }
 
 //---------------------------------------------------------------------------
@@ -730,21 +687,8 @@ void execStdAssert (void) {
 
 	if (!expression) {
 		char message[512];
-		if (debugger) {
-			sprintf(message, "ASSERT:  [%d] \"%s\"", code, s);
-			debugger->print(message);
-			sprintf(message, "   MODULE (%d) %s", CurModule->getId(), CurModule->getName());
-			debugger->print(message);
-			sprintf(message, "   FILE %s", CurModule->getSourceFile(FileNumber));
-			debugger->print(message);
-			sprintf(message, "   LINE %d", execLineNumber);
-			debugger->print(message);
-			debugger->debugMode();
-			}
-		else {
-			sprintf(message, "ABL ASSERT: [%d] %s", code, s);
-			ABL_Fatal(0, message);
-		}
+		sprintf(message, "ABL ASSERT: [%d] %s", code, s);
+		ABL_Fatal(0, message);
 	}
 }
 

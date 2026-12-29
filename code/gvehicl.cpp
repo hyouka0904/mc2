@@ -93,9 +93,6 @@
 #include"mission.h"
 #endif
 
-#ifndef GAMELOG_H
-#endif
-
 #ifndef ARTLRY_H
 #include"artlry.h"
 #endif

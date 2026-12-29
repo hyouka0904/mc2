@@ -98,9 +98,6 @@
 #include"logisticspilot.h"
 #endif
 
-#ifndef GAMELOG_H
-#endif
-
 #ifndef CELLIP_H
 #include"cellip.h"
 #endif

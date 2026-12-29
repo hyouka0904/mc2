@@ -6,7 +6,7 @@
 #include<mlr/mlrcliptrick.hpp>
 #endif
 
-extern DWORD gEnableTextureSort, gShowClippedPolys, gEnableDetailTexture;
+extern DWORD gEnableDetailTexture;
 extern unsigned short *indexOffset;	// [MidLevelRenderer::Max_Number_Vertices_Per_Mesh]
 
 
@@ -19,7 +19,6 @@ void
 	Check_Object(vt);
 	Verify(index.GetLength() > 0);
 
-	Start_Timer(Transform_Time);
 
 	int stride;
 
@@ -420,7 +419,6 @@ void
 
 	visible = numGOSVertices ? (unsigned char)1 : (unsigned char)0;
 
-	Stop_Timer(Transform_Time);
 }
 
 static MLRClippingState theAnd, theOr, theTest;
@@ -433,7 +431,6 @@ int
 {
 	Check_Object(this);
 
-	Start_Timer(Transform_Time);
 
 	Verify(numOfTriangles == testList.GetLength());
 	Verify(clippingFlags.GetClippingState() != 0);
@@ -447,7 +444,6 @@ int
 	{
 		visible = 0;
 
-		Stop_Timer(Transform_Time);
 
 		return visible;
 	}
@@ -486,8 +482,6 @@ int
 //
 	}
 
-	Stop_Timer(Transform_Time);
-	Start_Timer(Clipping_Time);
 
 	int mask, k0, k1, ct=0;
 	Scalar a=0.0f;
@@ -1868,7 +1862,6 @@ int
 
 
 
-	Stop_Timer(Clipping_Time);
 
 	return ret;
 }

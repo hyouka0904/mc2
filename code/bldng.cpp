@@ -64,9 +64,6 @@
 #include"weaponfx.h"
 #endif
 
-#ifndef GAMELOG_H
-#endif
-
 #ifndef LOGISTICSDATA_H
 #include"logisticsdata.h"
 #endif

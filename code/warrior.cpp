@@ -29,9 +29,6 @@
 #include"group.h"
 #endif
 
-#ifndef GAMELOG_H
-#endif
-
 #ifndef TEAM_H
 #include"team.h"
 #endif
@@ -296,7 +293,6 @@ extern float WeaponRanges[NUM_WEAPON_RANGE_TYPES][2];
 
 //extern float MoveMarginOfError[2];
 
-extern DebuggerPtr debugger;
 
 extern float MechClassWeights[NUM_MECH_CLASSES];
 
@@ -3207,89 +3203,19 @@ long MechWarrior::combatDecisionTree (void) {
 	}
 	
 	if (!target && (curTacOrder.code != TACTICAL_ORDER_ATTACK_POINT)) {
-		#if WARRIOR_DEBUGGING_ENABLED
-			if (debugFlags & WARRIOR_DEBUG_FLAG_COMBAT) {
-				char s[128];
-				sprintf(s, "%s (%.2f) has no attack target.\n", callsign, getSituationFireRange());
-				debugPrint(s, true);
-			}
-		#endif
 		return(result);
 	}
 
 	if (target) {
 		if (target->isDestroyed()) {
-			#if WARRIOR_DEBUGGING_ENABLED
-				if (debugFlags & WARRIOR_DEBUG_FLAG_COMBAT) {
-					char s[128];
-					sprintf(s, "%s (%.2f) has a destroyed target.\n", callsign, getSituationFireRange());
-					debugPrint(s, true);
-				}
-			#endif
 			return(result);
 		}
 
 		if (target->isDisabled() && !lastTargetObliterate) {
-			#if WARRIOR_DEBUGGING_ENABLED
-				if (debugFlags & WARRIOR_DEBUG_FLAG_COMBAT) {
-					char s[128];
-					sprintf(s, "%s (%.2f) has a disabled target.\n", callsign, getSituationFireRange());
-					debugPrint(s, true);
-				}
-			#endif
 			return(result);
 		}
 	}
 
-	#if WARRIOR_DEBUGGING_ENABLED
-		if (debugFlags & WARRIOR_DEBUG_FLAG_COMBAT) {
-			char s[512];
-			if (!myVehicle->canFireWeapons()) {
-				sprintf(s, "%s's (%.2f) vehicle cannot fire now.\n", callsign, getSituationFireRange());
-				debugPrint(s, true);
-				}
-			else if (weaponsStatusResult < 1) {
-				switch (weaponsStatusResult) {
-					case WEAPONS_STATUS_CANNOT_FIRE:
-						sprintf(s, "%s's (%.2f) vehicle cannot fire now.", callsign, getSituationFireRange());
-						break;
-					case WEAPONS_STATUS_NO_TARGET:
-						sprintf(s, "%s (%.2f) has no target.\n", callsign, getSituationFireRange());
-						break;
-					case WEAPONS_STATUS_OUT_OF_RANGE:
-						sprintf(s, "%s (%.2f) out of range.\n", callsign, getSituationFireRange());
-						break;
-					case 0: {
-						long numWeaponsNotReady = 0;
-						long numWeaponsOutOfRange = 0;
-						long numWeaponsNotLocked = 0;
-						long numWeaponsOutOfAmmo = 0;
-						long numWeaponsNoChance = 0;
-						long numWeaponsTooHot = 0;
-						for (long i = 0; i < myVehicle->numWeapons; i++) {
-							if (weaponsStatus[i] == WEAPON_STATUS_NOT_READY)
-								numWeaponsNotReady++;
-							if (weaponsStatus[i] == WEAPON_STATUS_OUT_OF_AMMO)
-								numWeaponsOutOfAmmo++;
-							if (weaponsStatus[i] == WEAPON_STATUS_OUT_OF_RANGE)
-								numWeaponsOutOfRange++;
-							if (weaponsStatus[i] == WEAPON_STATUS_NOT_LOCKED)
-								numWeaponsNotLocked++;
-							if (weaponsStatus[i] == WEAPON_STATUS_NO_CHANCE)
-								numWeaponsNoChance++;
-							if (weaponsStatus[i] == WEAPON_STATUS_TOO_HOT)
-								numWeaponsTooHot++;
-						}
-						sprintf(s, "%s (%.2f) has no shot: %ld !ready, %ld !ammo, %ld !inrange, %ld !locked, %ld !chance, %ld hot\n", callsign, getSituationFireRange(), numWeaponsNotReady, numWeaponsOutOfAmmo, numWeaponsOutOfRange, numWeaponsNotLocked, numWeaponsNoChance, numWeaponsTooHot);
-						}
-						break;
-					default:
-						sprintf(s, "%s (%.2f)  cannot fire for unknown reason.\n", callsign,  getSituationFireRange());
-				}
-				debugPrint(s, true);
-			}
-		}
-	#endif
 
 	//----------------------------------------------------------------------
 	// So we don't muck up the brains at this late date, simply report we're
@@ -4573,15 +4499,6 @@ long MechWarrior::mainDecisionTree (void) {
 //---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
-
-void MechWarrior::debugPrint (char* s, bool debugMode) {
-
-	if (debugger) {
-		debugger->print(s);
-		if (debugMode)
-			debugger->debugMode();
-		}
-}
 
 //---------------------------------------------------------------------------
 

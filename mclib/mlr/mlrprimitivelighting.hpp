@@ -70,7 +70,6 @@ void
 						)
 						{
 							light->LightVertex(vertexData);
-							Set_Statistic(LitVertices, LitVertices+1);
 						}
 					}
 				}

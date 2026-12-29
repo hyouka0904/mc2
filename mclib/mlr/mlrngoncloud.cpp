@@ -8,7 +8,6 @@
 #include<mlr/mlrcliptrick.hpp>
 #endif
 
-extern DWORD gShowClippedPolys;
 
 //#############################################################################
 //#######################    MLRNGonCloud    ##################################

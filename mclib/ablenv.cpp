@@ -33,10 +33,6 @@
 #include"ablenv.h"
 #endif
 
-#ifndef ABLDBUG_H
-#include"abldbug.h"
-#endif
-
 //***************************************************************************
 int32_t ABLi_preProcess (const char* sourceFileName,
 					  long* numErrors = NULL,
@@ -107,7 +103,6 @@ extern unsigned long*	OrderCompletionFlags;
 extern StackItemPtr		StaticDataPtr;
 extern StackItem		returnValue;
 
-extern DebuggerPtr		debugger;
 extern long*			EternalVariablesSizes;
 
 //-----------------------
@@ -121,8 +116,6 @@ ABLModulePtr*		ModuleInstanceRegistry = NULL;
 int32_t				MaxModules = 0;
 int32_t				NumModulesRegistered = 0;
 int32_t				NumModuleInstances = 0;
-int32_t				MaxWatchesPerModule = 20;
-int32_t				MaxBreakPointsPerModule = 20;
 ABLModulePtr		CurModule = NULL;
 ABLModulePtr		CurFSM = NULL;
 ABLModulePtr		CurLibrary = NULL;
@@ -135,77 +128,9 @@ extern int32_t	    numLibrariesLoaded;
 extern int32_t	    NumExecutions;
 int32_t				CallStackLevel = 0;
 
-#define	MAX_PROFILE_LINELEN		128
-#define MAX_PROFILE_LINES		256
-
-long NumProfileLogLines = 0;
-int TotalProfileLogLines = 0;
-char ProfileLogBuffer[MAX_PROFILE_LINES][MAX_PROFILE_LINELEN];
-ABLFile* ProfileLog = NULL;
-long ProfileLogFunctionTimeLimit = 5;
-
 UserFilePtr			UserFile::files[MAX_USER_FILES];
 
 static int32_t ABL_ENV_MARK = 999;
-
-//***************************************************************************
-// PROFILING LOG routines
-//***************************************************************************
-
-void DumpProfileLog (void) {
-
-	//----------------
-	// Dump to file...
-	for (long i = 0; i < NumProfileLogLines; i++)
-		ProfileLog->writeString(ProfileLogBuffer[i]);
-	NumProfileLogLines = 0;
-}
-
-//---------------------------------------------------------------------------
-
-void ABL_CloseProfileLog (void) {
-
-	if (ProfileLog) 
-	{
-		DumpProfileLog();
-		char s[512];
-		sprintf(s, "\nNum Total Lines = %d\n", TotalProfileLogLines);
-		ProfileLog->writeString(s);
-		ProfileLog->close();
-		delete ProfileLog;
-		ProfileLog = NULL;
-		NumProfileLogLines = 0;
-		TotalProfileLogLines = 0;
-	}
-}
-
-//---------------------------------------------------------------------------
-
-void ABL_OpenProfileLog (void) {
-
-	if (ProfileLog)
-		ABL_CloseProfileLog();
-
-	NumProfileLogLines = 0;
-	ProfileLog = new ABLFile;
-	if (!ProfileLog)
-		ABL_Fatal(0, " unable to malloc ABL ProfileLog ");
-	if (ProfileLog->create("abl.log") != ABL_NO_ERR)
-		ABL_Fatal(0, " unable to create ABL ProfileLog ");
-}
-
-//---------------------------------------------------------------------------
-
-void ABL_AddToProfileLog (char* profileString) {
-
-	if (NumProfileLogLines == MAX_PROFILE_LINES)
-		DumpProfileLog();
-
-	strncpy(ProfileLogBuffer[NumProfileLogLines], profileString, MAX_PROFILE_LINELEN - 1);
-	ProfileLogBuffer[NumProfileLogLines][MAX_PROFILE_LINELEN - 1] = '\0';
-	NumProfileLogLines++;
-	TotalProfileLogLines++;
-}
 
 //***************************************************************************
 // USER FILE routines
@@ -533,20 +458,6 @@ long ABLModule::init (int moduleHandle) {
 		ABL_Fatal(0, " ABL: too many module instances (raise AblMaxRegisteredModules) ");
 	ModuleInstanceRegistry[NumModuleInstances++] = this;
 
-	if (debugger) {
-		watchManager = new WatchManager;
-		if (!watchManager)
-			ABL_Fatal(0, " Unable to AblStackHeap->malloc WatchManager ");
-		long result = watchManager->init(MaxWatchesPerModule);
-		if (result != ABL_NO_ERR)
-			ABL_Fatal(0, " Unable to AblStackHeap->malloc WatchManager ");
-		breakPointManager = new BreakPointManager;
-		if (!breakPointManager)
-			ABL_Fatal(0, " Unable to AblStackHeap->malloc BreakPointManager ");
-		result = breakPointManager->init(MaxBreakPointsPerModule);
-		if (result != ABL_NO_ERR)
-			ABL_Fatal(0, " Unable to AblStackHeap->malloc BreakPointManager ");
-	}
 
 	if (ModuleRegistry[handle].moduleIdPtr->defn.info.routine.flags & ROUTINE_FLAG_FSM) {
 		//--------------------------------
@@ -693,20 +604,6 @@ void ABLModule::read (ABLFile* moduleFile) {
 			ABL_Fatal(0, " ABL: too many module instances (raise AblMaxRegisteredModules) ");
 		ModuleInstanceRegistry[NumModuleInstances++] = this;
 
-		if (debugger) {
-			watchManager = new WatchManager;
-			if (!watchManager)
-				ABL_Fatal(0, " Unable to AblStackHeap->malloc WatchManager ");
-			long result = watchManager->init(MaxWatchesPerModule);
-			if (result != ABL_NO_ERR)
-				ABL_Fatal(0, " Unable to AblStackHeap->malloc WatchManager ");
-			breakPointManager = new BreakPointManager;
-			if (!breakPointManager)
-				ABL_Fatal(0, " Unable to AblStackHeap->malloc BreakPointManager ");
-			result = breakPointManager->init(MaxBreakPointsPerModule);
-			if (result != ABL_NO_ERR)
-				ABL_Fatal(0, " Unable to AblStackHeap->malloc BreakPointManager ");
-		}
 	}
 }
 
@@ -779,8 +676,6 @@ int ABLModule::getStateHandle (void) {
 long ABLModule::execute (ABLParamPtr paramList) {
 
 	CurModule = this;
-	if (debugger)
-		debugger->setModule(this);
 
 	//--------------------------
 	// Execute the ABL module...
@@ -917,8 +812,6 @@ long ABLModule::execute (ABLParamPtr paramList) {
 long ABLModule::execute (ABLParamPtr moduleParamList, SymTableNodePtr functionIdPtr) {
 
 	CurModule = this;
-	if (debugger)
-		debugger->setModule(this);
 
 	//--------------------------
 	// Execute the ABL module...
@@ -1256,16 +1149,6 @@ void ABLModule::destroy (void) {
 				NumModules--;
 				break;
 			}
-	}
-
-	if (watchManager) {
-		delete watchManager;
-		watchManager = NULL;
-	}
-
-	if (breakPointManager) {
-		delete breakPointManager;
-		breakPointManager = NULL;
 	}
 
 	if (staticData) {

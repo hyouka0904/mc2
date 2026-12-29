@@ -50,14 +50,6 @@ namespace gosFX
 	extern const Stuff::LinearMatrix4D &Effect_Into_Motion;
 	extern const Stuff::LinearMatrix4D &Effect_Against_Motion;
 
-	DECLARE_TIMER(extern, Animation_Time);
-	DECLARE_TIMER(extern, Draw_Time);
-	extern DWORD Point_Count;
-	extern DWORD Shard_Count;
-	extern DWORD Pert_Count;
-	extern DWORD Card_Count;
-	extern DWORD Shape_Count;
-	extern DWORD Profile_Count;
 }
 
 #include"fcurve.hpp"

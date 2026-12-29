@@ -45,15 +45,8 @@
 #include"abl.h"
 #endif
 
-#ifndef ABLDBUG_H
-#include"abldbug.h"
-#endif
-
 //***************************************************************************
 
-extern long				MaxBreaks;
-extern long				MaxWatches;
-extern DebuggerPtr		debugger;
 extern int32_t          NumModules;
 extern ModuleEntryPtr	ModuleRegistry;
 extern ABLModulePtr*	ModuleInstanceRegistry;
@@ -62,8 +55,6 @@ extern int32_t          MaxLibraries;
 extern int32_t          MaxModules;
 extern int32_t          NumModulesRegistered;
 extern int32_t          NumModuleInstances;
-extern int32_t          MaxWatchesPerModule;
-extern int32_t          MaxBreakPointsPerModule;
 extern long				MaxCodeBufferSize;
 extern ABLModulePtr		CurModule;
 extern ABLModulePtr		CurLibrary;
@@ -91,7 +82,6 @@ extern bool				AutoReturnFromOrders;
 extern long				MaxLoopIterations;
 extern bool				AssertEnabled;
 extern bool				IncludeDebugInfo;
-extern bool				ProfileABL;
 extern bool				Crunch;
 extern int32_t          level;
 extern int32_t		    lineNumber;
@@ -178,7 +168,6 @@ extern bool				AssertEnabled;
 extern bool				PrintEnabled;
 extern bool				StringFunctionsEnabled;
 extern bool				DebugCodeEnabled;
-extern DebuggerPtr		debugger;
 
 bool					ABLenabled = false;
 char					buffer[MAXLEN_PRINTLINE];
@@ -266,9 +255,6 @@ TokenCodeType followDeclsList[] = {
 	TKN_NONE
 };
 
-void ABL_CloseProfileLog (void);
-void ABL_OpenProfileLog (void);
-void ABL_AddToProfileLog (char* profileString);
 
 //***************************************************************************
 // ABL library interface routines
@@ -344,17 +330,9 @@ void ABLi_init (unsigned long runtimeStackSize,
 				long (*fileWriteIntCB) (void* file, int32_t byte),
 				long (*fileWriteLongCB) (void* file, long value),
 				long (*fileWriteStringCB) (void* file, const char* buffer),
-				void (*debuggerPrintCallback) (const char* s),
 				void (*fatalCallback) (long code, const char* s),
-				bool debugInfo,
-				bool debug,
-				bool profile) {
+				bool debugInfo) {
 
-// HACK, for testing...
-#ifdef _DEBUG
-profile = true;
-#endif
-//
 	//-------------------------------------------------------------------
 	// Let's make sure we have not created too many built-in ABL routines
 	// for the lovely user...
@@ -393,9 +371,6 @@ profile = true;
 	NumStandardFunctions = NUM_ABL_ROUTINES;
 
 	ABLenabled = true;
-	MaxBreaks = 50;
-	MaxWatches = 50;
-	debugger = NULL;
 	NumModules = 0;
 	ModuleRegistry = NULL;
 	ModuleInstanceRegistry = NULL;
@@ -404,8 +379,6 @@ profile = true;
 	MaxLibraries = 0;
 	NumModulesRegistered = 0;
 	NumModuleInstances = 0;
-	MaxWatchesPerModule = 20;
-	MaxBreakPointsPerModule = 20;
 	CurModule = NULL;
 	errorCount = 0;
 	codeBuffer = NULL;
@@ -434,7 +407,6 @@ profile = true;
 	PrintEnabled = false;
 	StringFunctionsEnabled = true;
 	IncludeDebugInfo = true;
-	ProfileABL = profile;
 	Crunch = true;
 	level = 0;
 	lineNumber = 0;
@@ -520,21 +492,9 @@ profile = true;
 
 	initLibraryRegistry(10);
 
-	//--------------------------------
-	// Init the debugger, if needed...
 	IncludeDebugInfo = debugInfo;
-	if (debug) {
-		IncludeDebugInfo = true;
-		debugger = new Debugger;
-		if (!debugger)
-			ABL_Fatal(0, " Unable to initialize ABL Debugger. ");
-		debugger->init(debuggerPrintCallback, NULL);
-	}
 
 	UserFile::setup();
-
-	if (ProfileABL)
-		ABL_OpenProfileLog();
 
 }
 
@@ -560,10 +520,10 @@ int32_t ABLi_preProcess (const char* sourceFileName, long* numErrors, long* numL
 	level = 0;
 	lineNumber = 0;
 	FileNumber = 0;
-	AssertEnabled = (debugger != NULL);
-	PrintEnabled = (debugger != NULL);
+	AssertEnabled = false;
+	PrintEnabled = false;
 	StringFunctionsEnabled = true;
-	DebugCodeEnabled = (debugger != NULL);
+	DebugCodeEnabled = false;
 	NumSourceFiles = 0;
 	NumLibrariesUsed = 0;
 	sourceFile = NULL;
@@ -784,12 +744,7 @@ void ABLi_close (void) {
 		stack = NULL;
 	}
 
-	if (debugger) {
-		delete debugger;
-		debugger = NULL;
-	}
 
-	ABL_CloseProfileLog();
 
 	ABLenabled = false;
 }

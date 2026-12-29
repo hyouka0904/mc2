@@ -128,30 +128,8 @@ namespace MidLevelRenderer
 
 	extern bool ConvertToTriangleMeshes;
 
-	DECLARE_TIMER(extern, Scene_Draw_Time);
 
-	DECLARE_TIMER(extern, Transform_Time);
-	DECLARE_TIMER(extern, Clipping_Time);
-	DECLARE_TIMER(extern, GOS_Draw_Time);
-	DECLARE_TIMER(extern, Vertex_Light_Time);
-	DECLARE_TIMER(extern, LightMap_Light_Time);
-	DECLARE_TIMER(extern, Texture_Sorting_Time);
-	DECLARE_TIMER(extern, Alpha_Sorting_Time);
-	DECLARE_TIMER(extern, Unlock_Texture_Time);
 
-	extern DWORD Number_Of_Primitives;
-	extern DWORD NumAllIndices;
-	extern DWORD NumAllVertices;
-	extern float Index_Over_Vertex_Ratio;
-	extern DWORD TransformedVertices;
-	extern DWORD NumberOfAlphaSortedTriangles;
-	extern DWORD LitVertices;
-	extern DWORD NonClippedVertices;
-	extern DWORD ClippedVertices;
-	extern DWORD PolysClippedButOutside;
-	extern DWORD PolysClippedButInside;
-	extern DWORD PolysClippedButOnePlane;
-	extern DWORD PolysClippedButGOnePlane;
 	extern bool PerspectiveMode;
 }
 

@@ -24,10 +24,6 @@
 #include"terrtxm2.h"
 #endif
 
-#ifndef BITLAG_H
-#include"bitflag.h"
-#endif
-
 #ifndef INIFILE_H
 #include"inifile.h"
 #endif

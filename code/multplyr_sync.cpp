@@ -103,9 +103,6 @@
 #include"missiongui.h"
 #endif
 
-#ifndef GAMELOG_H
-#endif
-
 
 #include"mpparameterscreen.h"
 

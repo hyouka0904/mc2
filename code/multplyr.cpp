@@ -98,9 +98,6 @@
 #include"missiongui.h"
 #endif
 
-#ifndef GAMELOG_H
-#endif
-
 
 #include"mpparameterscreen.h"
 #include "net/gos_net.h"
@@ -163,7 +160,6 @@ extern UserHeapPtr systemHeap;
 // It allows the user to choose the type of connection.
 //extern HRESULT ConnectUsingDialog(HINSTANCE );
 
-extern DebuggerPtr debugger;
 
 //------------
 // GLOBAL vars

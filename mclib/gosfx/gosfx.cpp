@@ -10,16 +10,6 @@ static const uint32_t gosFX_fourccGFX = 0x47465823;
 HGOSHEAP
 	gosFX::Heap = NULL;
 
-DEFINE_TIMER(gosFX, Animation_Time);
-DEFINE_TIMER(gosFX, Draw_Time);
-DWORD
-	gosFX::Point_Count,
-	gosFX::Shard_Count,
-	gosFX::Pert_Count,
-	gosFX::Card_Count,
-	gosFX::Shape_Count,
-	gosFX::Profile_Count;
-
 static Stuff::LinearMatrix4D
 	Effect_Into_Motion_data(true),
 	Effect_Against_Motion_data(true);
@@ -69,21 +59,6 @@ void
 	Effect_Against_Motion_data(2,2) = 0.0f;
 
 	gos_PopCurrentHeap();
-
-	StatisticFormat("");
-	StatisticFormat("gosFX");
-	StatisticFormat("=====");
-	StatisticFormat("");
-
-	Initialize_Timer(Animation_Time, "Animation Time");
-	Initialize_Timer(Draw_Time, "Draw Time");
-
-	AddStatistic("Points", "prims", gos_DWORD, &Point_Count, Stat_AutoReset);
-	AddStatistic("Shards", "prims", gos_DWORD, &Shard_Count, Stat_AutoReset);
-	AddStatistic("Perts", "prims", gos_DWORD, &Pert_Count, Stat_AutoReset);
-	AddStatistic("Cards", "prims", gos_DWORD, &Card_Count, Stat_AutoReset);
-	AddStatistic("Shapes", "prims", gos_DWORD, &Shape_Count, Stat_AutoReset);
-	AddStatistic("Profiles", "prims", gos_DWORD, &Profile_Count, Stat_AutoReset);
 }
 
 //-----------------------------------------------------------------------------

@@ -26,8 +26,6 @@ typedef CarnageType* CarnageTypePtr;
 class Carnage;
 typedef Carnage* CarnagePtr;
 
-class Light;
-typedef Light *LightPtr;
 
 class FireType;
 typedef FireType *FireTypePtr;
@@ -35,8 +33,6 @@ typedef FireType *FireTypePtr;
 class ExplosionType;
 typedef ExplosionType* ExplosionTypePtr;
 
-class LightType;
-typedef LightType *LightTypePtr;
 
 //***************************************************************************
 

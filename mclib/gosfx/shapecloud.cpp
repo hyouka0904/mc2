@@ -261,7 +261,6 @@ bool
 	//
 	if (!SpinningCloud::AnimateParticle(index, world_to_new_local, till))
 		return false;
-	Set_Statistic(Shape_Count, Shape_Count+1);
 	Specification *spec = GetSpecification();
 	Check_Object(spec);
 	Particle *particle = GetParticle(index);

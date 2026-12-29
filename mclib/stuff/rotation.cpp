@@ -12,22 +12,6 @@
 const EulerAngles
 	EulerAngles::Identity(0.0f,0.0f,0.0f);
 
-
-
-bool UseFastLerp = true;
-bool UseFastNormalize = true;
-
-
-
-static bool __stdcall Check_UseFastLerp() {return UseFastLerp == true;}
-static bool __stdcall Check_UseFastNormalize() {return UseFastNormalize == true;}
-
-
-static void __stdcall Activate_UseFastLerp() {UseFastLerp = !UseFastLerp;}
-static void __stdcall Activate_UseFastNormalize() {UseFastNormalize = !UseFastNormalize;}
-
-
-
 //
 //#############################################################################
 //#############################################################################
@@ -404,9 +388,6 @@ bool
 
 const UnitQuaternion
 	UnitQuaternion::Identity(0.0f, 0.0f, 0.0f, 1.0f);
-DEFINE_TIMER(UnitQuaternion, SlerpTime);
-DWORD
-	UnitQuaternion::SlerpCount;
 
 //
 //#############################################################################
@@ -449,11 +430,7 @@ void
 	Verify(!quaternionFastLerpTableBuilt);
 	Verify(QuaternionLerpTableSize > 0);
 
-	Initialize_Timer(SlerpTime, "Slerp Time");
-	AddStatistic( "Quat Slerp Count",	"slerps",	gos_DWORD, &SlerpCount, Stat_AutoReset);
 
-	AddDebuggerMenuItem("Libraries\\Animation\\Use Fast Lerp", Check_UseFastLerp, Activate_UseFastLerp, NULL );
-	AddDebuggerMenuItem("Libraries\\Animation\\Use Fast Normalize", Check_UseFastNormalize, Activate_UseFastNormalize, NULL );
 	
 
 	float increment_step = (MaxCosom - MinCosom) / QuaternionLerpTableSize;

@@ -2,7 +2,7 @@ cmake_minimum_required (VERSION 3.10)
 project(mclib)
 
 set(SOURCES ${SOURCES}
-    bitflag.cpp
+    cevfx.cpp
     cident.cpp
     cmponent.cpp
     color.cpp
@@ -37,13 +37,10 @@ set(SOURCES ${SOURCES}
     celement.cpp
     celine.cpp
     cellip.cpp
-    cepane.cpp
-    cevfx.cpp
     vfx_map_polygon.cpp
     vfx_transform.cpp
     vfx_translatedraw.cpp
     vfxtile.cpp
-    abldbug.cpp
     abldecl.cpp
     ablenv.cpp
     ablerr.cpp

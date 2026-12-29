@@ -74,9 +74,6 @@
 #endif
 
 
-#ifndef DGAMELOG_H
-#endif
-
 extern float scenarioTime;
 
 class BldgAppearance;
@@ -95,7 +92,6 @@ class BldgAppearance;
 
 #define	NUM_OFFSET_RANGES			5
 
-#define	WARRIOR_DEBUGGING_ENABLED	TRUE
 #define	WARRIOR_DEBUG_FLAG_NONE		0
 #define	WARRIOR_DEBUG_FLAG_COMBAT	1
 
@@ -1621,8 +1617,6 @@ class MechWarrior {
 		void updateActions (void);
 
 		long mainDecisionTree (void);
-
-		void debugPrint (char* s, bool debugMode = false);
 
 		long setTargetPriority (long index, long type, long param1, long param2, long param3);
 

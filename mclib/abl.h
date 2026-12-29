@@ -26,10 +26,6 @@
 #include"ablenv.h"
 #endif
 
-#ifndef ABLDBUG_H
-#include"abldbug.h"
-#endif
-
 //***************************************************************************
 
 #define	DEBUGGING
@@ -60,11 +56,8 @@ void ABLi_init (unsigned long runtimeStackSize, // = 20480,
 				long (*fileWriteIntCB) (void* file, int32_t value),
 				long (*fileWriteLongCB) (void* file, long value),
 				long (*fileWriteStringCB) (void* file, const char* buffer),
-				void (*debuggerPrintCallback) (const char* s),
 				void (*ablFatalCallback) (long code, const char* s),
-				bool debugInfo = false,
-				bool debug = false,
-				bool profile = false);
+				bool debugInfo);
 
 int32_t ABLi_preProcess (const char* sourceFileName,
 					  long* numErrors = NULL,

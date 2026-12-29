@@ -298,7 +298,6 @@ int
 	return ret;
 }
 
-extern DWORD gEnableTextureSort, gEnableAlphaSort;
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
@@ -307,7 +306,6 @@ void
 {
 	Check_Object(this);
 
-	Start_Timer(Transform_Time);
 
 	Verify(index.GetLength() > 0);
 	int i, len = coords.GetLength();
@@ -338,7 +336,6 @@ void
 //--------------------------------------------------------
 //
 	}
-	Stop_Timer(Transform_Time);
 }
 
 #undef I_SAY_YES_TO_DUAL_TEXTURES

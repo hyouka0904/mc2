@@ -47,16 +47,6 @@ namespace Stuff {
 		#undef TRACE_ENABLED
 	#endif
 
-	#define DECLARE_TIMER(scope, t)\
-		scope __int64 t##FrameTime
-	#define DEFINE_TIMER(c, t)\
-		__int64 c::t##FrameTime
-
-		#define Initialize_Timer(t, name)
-		#define Start_Timer(t)
-		#define Stop_Timer(t)
-		#define Set_Statistic(s,v)
-
 	void
 		Flood_Memory_With_NAN(
 			void *where,

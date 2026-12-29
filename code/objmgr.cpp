@@ -79,10 +79,6 @@
 #include"carnage.h"
 #endif
 
-#ifndef LIGHT_H
-#include"light.h"
-#endif
-
 #ifndef GATE_H
 #include"gate.h"
 #endif
@@ -184,7 +180,6 @@ void GameObjectManager::init (void) {
 	turrets = 0;
 	weapons = NULL;
 	carnage = NULL;
-	lights = NULL;
 	artillery = NULL;
 	gates = NULL;
 
@@ -1253,15 +1248,6 @@ void GameObjectManager::destroy (void)
 	carnage = NULL;
 
 	//--------------------------------------------------------------
-	if (lights && numLights > 0) 
-	{
-		for (i = 0; i < numLights; i++) 
-		{
-			delete lights[i];
-			lights[i] = NULL;
-		}
-	}
-	lights = NULL;
 
 	//--------------------------------------------------------------
 	if (artillery && numArtillery > 0) 
@@ -1397,12 +1383,6 @@ void GameObjectManager::render (bool terrain, bool movers, bool other) {
 			}
 		}
 
-		if (lights) {
-			for (long i = 0; i < numLights; i++) {
-				if (lights[i] && lights[i]->getExists())
-					lights[i]->render();
-			}
-		}
 
 		if (artillery) {
 			for (long i = 0; i < numArtillery; i++) {
@@ -1657,14 +1637,6 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 			}
 		}
 
-		if (lights) {
-			for (long i = 0; i < numLights; i++) {
-				if (lights[i] && lights[i]->getExists()) {
-					if (!lights[i]->update())
-						lights[i]->setExists(false);
-				}
-			}
-		}
 
 		if (artillery) {
 			for (long i = 0; i < numArtillery; i++) {
@@ -2556,22 +2528,6 @@ void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool o
 		
 
 
-		if (lights) 
-		{
-			for (long i = 0; i < numLights; i++) 
-			{
-				if (lights[i] && lights[i]->getExists()) 
-				{
-					if (lights[i]->getAppearance()->recalcBounds() )
-					{
-						lights[i]->getAppearance()->update( false );
-						lights[i]->getAppearance()->setInView( 1 );
-					}
-					else
-						lights[i]->getAppearance()->setInView(0);
-				}
-			}
-		}
 
 		if (artillery) 
 		{

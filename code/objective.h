@@ -149,7 +149,6 @@ public:
 	virtual bool Save( FitIniFile* file ) { return true; }
 	virtual objective_status_type Status() = 0;
 	virtual EString Description() = 0;
-	virtual EString InstanceDescription() { EString retval; return retval; }
 	virtual void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*pMaster); }
 	virtual Stuff::Vector3D GetObjectivePosition()		//Used to draw on tacmap
 	{
@@ -177,7 +176,6 @@ public:
 	CNumberOfUnitsObjectiveCondition(int alignment) : CObjectiveCondition(alignment) { m_num = 0; }
 	virtual bool Read( FitIniFile* missionFile );
 	virtual bool Save( FitIniFile* file );
-	virtual EString InstanceDescription();
 	virtual void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*(dynamic_cast<const CNumberOfUnitsObjectiveCondition *>(pMaster))); }
 };
 
@@ -199,7 +197,6 @@ protected:
 public:
 	unsigned long TargetWatchID() const override { return (unsigned long)m_pUnitWID; }
 	CSpecificUnitObjectiveCondition(int alignment) : CObjectiveCondition(alignment) { m_pUnitWID = 0; }
-	virtual EString InstanceDescription();
 	virtual void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*(dynamic_cast<const CSpecificUnitObjectiveCondition *>(pMaster))); }
 	virtual bool Save( FitIniFile* file );
 };
@@ -229,7 +226,6 @@ public:
 	unsigned long TargetWatchID() const override { return (unsigned long)m_pBuildingWID; }
 	virtual bool Read( FitIniFile* missionFile );
 	virtual bool Save( FitIniFile* file );
-	virtual EString InstanceDescription();
 	virtual void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*(dynamic_cast<const CSpecificStructureObjectiveCondition *>(pMaster))); }
 	
 	virtual Stuff::Vector3D GetObjectivePosition()		//Used to draw on tacmap
@@ -391,7 +387,6 @@ public:
 	}
 	virtual bool Read( FitIniFile* missionFile );
 	virtual bool Save( FitIniFile* file );
-	virtual EString InstanceDescription();
 	virtual void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*(dynamic_cast<const CAreaObjectiveCondition *>(pMaster))); }
 	
 	virtual Stuff::Vector3D GetObjectivePosition()		//Used to draw on tacmap
@@ -458,7 +453,6 @@ public:
 		EString retval = "BooleanFlagIsSet"; /* needs to be put somewhere localizable */
 		return retval;
 	}
-	EString InstanceDescription();
 	void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*(dynamic_cast<const CBooleanFlagIsSet *>(pMaster))); }
 };
 
@@ -475,7 +469,6 @@ public:
 		EString retval = "ElapsedMissionTime"; /* needs to be put somewhere localizable */
 		return retval;
 	}
-	EString InstanceDescription();
 	void CastAndCopy(const CObjectiveCondition *pMaster) { (*this) = (*(dynamic_cast<const CElapsedMissionTime *>(pMaster))); }
 };
 
@@ -505,7 +498,6 @@ public:
 	virtual bool Save( FitIniFile* file ) = 0;
 	virtual int Execute() = 0;
 	virtual EString Description() = 0;
-	virtual EString InstanceDescription() { EString retval; return retval; }
 	virtual void CastAndCopy(const CObjectiveAction *pMaster) { (*this) = (*pMaster); }
 };
 
@@ -523,7 +515,6 @@ public:
 		EString retval = "PlayBIK"; /* needs to be put somewhere localizable */
 		return retval;
 	}
-	EString InstanceDescription();
 	void CastAndCopy(const CObjectiveAction *pMaster) { (*this) = (*(dynamic_cast<const CPlayBIK *>(pMaster))); }
 };
 
@@ -541,7 +532,6 @@ public:
 		EString retval = "PlayWAV"; /* needs to be put somewhere localizable */
 		return retval;
 	}
-	EString InstanceDescription();
 	void CastAndCopy(const CObjectiveAction *pMaster) { (*this) = (*(dynamic_cast<const CPlayWAV *>(pMaster))); }
 };
 
@@ -559,7 +549,6 @@ public:
 		EString retval = "DisplayTextMessage"; /* needs to be put somewhere localizable */
 		return retval;
 	}
-	EString InstanceDescription();
 	void CastAndCopy(const CObjectiveAction *pMaster) { (*this) = (*(dynamic_cast<const CDisplayTextMessage *>(pMaster))); }
 };
 
@@ -577,7 +566,6 @@ public:
 		EString retval = "DisplayResourceTextMessage"; /* needs to be put somewhere localizable */
 		return retval;
 	}
-	EString InstanceDescription();
 	void CastAndCopy(const CObjectiveAction *pMaster) { (*this) = (*(dynamic_cast<const CDisplayResourceTextMessage *>(pMaster))); }
 };
 
@@ -596,7 +584,6 @@ public:
 		EString retval = "SetBooleanFlag"; /* needs to be put somewhere localizable */
 		return retval;
 	}
-	EString InstanceDescription();
 	void CastAndCopy(const CObjectiveAction *pMaster) { (*this) = (*(dynamic_cast<const CSetBooleanFlag *>(pMaster))); }
 };
 
@@ -614,7 +601,6 @@ public:
 		EString retval = "MakeNewTechnologyAvailable"; /* needs to be put somewhere localizable */
 		return retval;
 	}
-	EString InstanceDescription();
 	void CastAndCopy(const CObjectiveAction *pMaster) { (*this) = (*(dynamic_cast<const CMakeNewTechnologyAvailable *>(pMaster))); }
 };
 
@@ -633,7 +619,6 @@ public:
 		EString retval = "_RemoveStructure"; /* needs to be put somewhere localizable */
 		return retval;
 	}
-	EString InstanceDescription();
 	void CastAndCopy(const CObjectiveAction *pMaster) { (*this) = (*(dynamic_cast<const C_RemoveStructure *>(pMaster))); }
 };
 

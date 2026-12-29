@@ -150,23 +150,6 @@ void MC_TextureManager::start (void)
 	textureStringHeap = new UserHeap;
 	textureStringHeap->init(512000,"TXMString");
 
-	if (!textureManagerInstrumented)
-	{
-		StatisticFormat( "" );
-		StatisticFormat( "MechCommander 2 Texture Manager" );
-		StatisticFormat( "===============================" );
-		StatisticFormat( "" );
-
-		AddStatistic("Handles Used","Handles",gos_DWORD, &(currentUsedTextures), Stat_Total);
-
-		AddStatistic("Cache Misses","",gos_DWORD, &(totalCacheMisses), Stat_Total);
-
-		StatisticFormat( "" );
-		StatisticFormat( "" );
-
-		textureManagerInstrumented = true;
-	}
-	
 	indexArray = (WORD *)systemHeap->Malloc(sizeof(WORD) * MC_MAXFACES);
 	for (int i=0;i<MC_MAXFACES;i++)
 		indexArray[i] = i;
@@ -449,7 +432,6 @@ void MC_TextureManager::removeTexture (DWORD gosHandle)
 bool MC_TextureManager::flushCache (void)
 {
 	bool cacheNotFull = false;
-	totalCacheMisses++;
 	currentUsedTextures = 0;
 	
 	//Count ACTUAL number of textures being used.

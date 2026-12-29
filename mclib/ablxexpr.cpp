@@ -29,12 +29,12 @@
 #include"ablparse.h"
 #endif
 
-#ifndef ABLEXEC_H
-#include"ablexec.h"
+#ifndef ABLENV_H
+#include"ablenv.h"
 #endif
 
-#ifndef ABLDBUG_H
-#include"abldbug.h"
+#ifndef ABLEXEC_H
+#include"ablexec.h"
 #endif
 
 //***************************************************************************
@@ -58,7 +58,6 @@ extern TypePtr			CharTypePtr;
 extern TypePtr			RealTypePtr;
 extern TypePtr			BooleanTypePtr;
 
-extern DebuggerPtr		debugger;
 
 //***************************************************************************
 
@@ -118,8 +117,6 @@ TypePtr execConstant (SymTableNodePtr idPtr) {
 	else if (typePtr->form == FRM_ARRAY)
 		pushAddress(idPtr->defn.info.constant.value.stringPtr);
 
-	if (debugger)
-		debugger->traceDataFetch(idPtr, typePtr, tos);
 
 	getCodeToken();
 
@@ -209,14 +206,6 @@ TypePtr execVariable (SymTableNodePtr idPtr, UseType use) {
 			tos->real = *((float*)tos->address);
 	}
 
-	if (debugger) {
-		if ((use != USE_TARGET) && (use != USE_REFPARAM)) {
-			if (typePtr->form == FRM_ARRAY)
-				debugger->traceDataFetch(idPtr, typePtr, (StackItemPtr)tos->address);
-			else
-				debugger->traceDataFetch(idPtr, typePtr, tos);
-		}
-	}
 
 	return(typePtr);
 }

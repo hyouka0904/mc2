@@ -316,7 +316,6 @@ bool
 	Stuff::Scalar age = particle->m_age;
 	if (age >= 1.0f)
 		return false;
-	Set_Statistic(Point_Count, Point_Count+1);
 	Stuff::Vector3D *velocity = &particle->m_localLinearVelocity;
 	Stuff::Point3D *translation = &m_P_localTranslation[index];
 	int sim_mode = GetSimulationMode();

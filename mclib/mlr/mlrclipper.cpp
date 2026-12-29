@@ -4,7 +4,7 @@
 
 #include"mlrheaders.hpp"
 
-extern DWORD gShowBirdView, gEnableDetailTexture, gEnableMultiTexture, gEnableLightMaps;
+extern DWORD gEnableDetailTexture, gEnableMultiTexture, gEnableLightMaps;
 
 DrawShapeInformation::DrawShapeInformation()
 {

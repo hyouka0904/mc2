@@ -47,7 +47,6 @@ extern long GameVisibleVertices;
 extern volatile bool mc2UseAsyncMouse;		//Should mouse draw and update in separate thread?
 
 
-extern DWORD gEnableDetailTexture;
 
 CPrefs::CPrefs() {
 	DigitalMasterVolume = 255;

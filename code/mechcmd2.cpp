@@ -54,9 +54,6 @@
 #include"optionsscreenwrapper.h"
 #endif
 
-#ifndef GAMELOG_H
-#endif
-
 #ifndef LOGISTICSDIALOG_H
 #include"logisticsdialog.h"
 #endif

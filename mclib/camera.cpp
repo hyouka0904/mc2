@@ -29,6 +29,7 @@
 #endif
 
 #ifndef CIDENT_H
+#include"vfx.h"
 #include"cident.h"
 #endif
 

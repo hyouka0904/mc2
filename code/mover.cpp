@@ -52,9 +52,6 @@
 #endif
 
 
-#ifndef GAMELOG_H
-#endif
-
 #ifndef TACORDR_H
 #include"tacordr.h"
 #endif

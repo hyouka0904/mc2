@@ -29,19 +29,6 @@
 #include "strres.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-void __stdcall AddDebuggerMenuItem(char const*, bool (__stdcall *)(), void (__stdcall *)(), bool (__stdcall *)(), DWORD (__stdcall *)(char const*, DWORD))
-{
-    // The Windows debugger menu has no equivalent here; intentionally a no-op.
-}
-
-void __stdcall AddStatistic( const char* Name, const char* TypeName, gosType Type, void* Value, DWORD Flags )
-{
-    printf("STATISTICS: [%s : %s]\n", Name, TypeName);
-}
-void __stdcall StatisticFormat(char const* s)
-{
-    printf("STATISTICS: [%s]\n", s);
-}
 ////////////////////////////////////////////////////////////////////////////////
 
 void* DecodeJPG( const char* FileName, BYTE* Data, DWORD DataSize, DWORD* TextureWidth, DWORD* TextureHeight, bool TextureLoad, void *pDestSurf )

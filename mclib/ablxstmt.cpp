@@ -30,12 +30,12 @@
 #include"ablparse.h"
 #endif
 
-#ifndef ABLEXEC_H
-#include"ablexec.h"
+#ifndef ABLENV_H
+#include"ablenv.h"
 #endif
 
-#ifndef ABLDBUG_H
-#include"abldbug.h"
+#ifndef ABLEXEC_H
+#include"ablexec.h"
 #endif
 
 //***************************************************************************
@@ -68,7 +68,6 @@ extern bool				AutoReturnFromOrders;
 
 extern long				MaxLoopIterations;
 
-extern DebuggerPtr		debugger;
 extern ABLModulePtr		CurModule;
 extern ABLModulePtr		CurFSM;
 extern SymTableNodePtr	CurModuleIdPtr;
@@ -80,14 +79,11 @@ extern ModuleEntryPtr	ModuleRegistry;
 extern ABLModulePtr*	ModuleInstanceRegistry;
 extern ABLModulePtr		CurModule;
 extern ABLModulePtr		CurLibrary;
-extern long				ProfileLogFunctionTimeLimit;
-extern ABLFile*			ProfileLog;
 extern bool				NewStateSet;
 
 long	dummyCount = 0;
 
 void execOrderReturn (long returnVal);
-void ABL_AddToProfileLog (char* profileString);
 void transState (SymTableNodePtr newState);
 
 //***************************************************************************
@@ -102,8 +98,6 @@ void execStatement (void) {
 
 		statementStartPtr = codeSegmentPtr;
 
-		if (debugger)
-			debugger->traceStatementExecution();
 
 		getCodeToken();
 	}
@@ -280,8 +274,6 @@ void execAssignmentStatement (SymTableNodePtr idPtr) {
 	// Grab the expression value...
 	pop();
 
-	if (debugger)
-		debugger->traceDataStore(idPtr, idPtr->typePtr, targetPtr, targetTypePtr);
 }
 
 //***************************************************************************
@@ -349,31 +341,12 @@ TypePtr execDeclaredRoutineCall (SymTableNodePtr routineIdPtr, bool skipOrder) {
 		PrevModule = CurModule;
 		CurModule = routineIdPtr->library;
 		CurModuleHandle = CurModule->getHandle();
-		if (debugger)
-			debugger->setModule(CurModule);
 		StaticDataPtr = CurModule->getStaticData();
 		CallModuleInit = !CurModule->getInitCalled();
 		CurModule->setInitCalled(true);
 	}
 
-	if (ProfileLog) {
-		long functionStartTime = ABLGetTimeCallback();
-		execute(routineIdPtr);
-		long functionExecTime = ABLGetTimeCallback() - functionStartTime;
-
-		if (functionExecTime > ProfileLogFunctionTimeLimit) {
-			char s[512];
-			sprintf(s, "[%08d] ", NumExecutions);
-			for (long i = 0; i < CallStackLevel; i++)
-				strcat(s, " ");
-			char s1[512];
-			sprintf(s1, "%s (%ld)\n", routineIdPtr->name, functionExecTime);
-			strcat(s, s1);
-			ABL_AddToProfileLog(s);
-		}
-		}
-	else
-		execute(routineIdPtr);
+	execute(routineIdPtr);
 
 	//----------------------------------------------------------------
 	// If we're calling a library function, reset some module-specific
@@ -381,8 +354,6 @@ TypePtr execDeclaredRoutineCall (SymTableNodePtr routineIdPtr, bool skipOrder) {
 	if (isLibraryCall) {
 		CurModule = PrevModule;
 		CurModuleHandle = CurModule->getHandle();
-		if (debugger)
-			debugger->setModule(CurModule);
 		StaticDataPtr = CurModule->getStaticData();
 	}
 

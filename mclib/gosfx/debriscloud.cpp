@@ -603,7 +603,6 @@ bool
 	// Animate the color
 	//------------------
 	//
-	Set_Statistic(Shape_Count, Shape_Count+1);
 	particle->m_alpha = spec->m_pAlpha.ComputeValue(age, seed);
 
 	//

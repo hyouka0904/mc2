@@ -9,6 +9,7 @@
 //---------------------------------------------------------------------
 // Include Files
 #ifndef CRATER_H
+#include"cevfx.h"
 #include"crater.h"
 #endif
 
@@ -26,10 +27,6 @@
 
 #ifndef PATHS_H
 #include"paths.h"
-#endif
-
-#ifndef CEVFX_H
-#include"cevfx.h"
 #endif
 
 #ifndef TXMMGR_H

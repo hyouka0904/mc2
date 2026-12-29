@@ -304,10 +304,6 @@ namespace Stuff {
 		static void
 			TerminateClass();
 
-		DECLARE_TIMER(static, SlerpTime);
-		static DWORD
-			SlerpCount;
-
 		Scalar
 			x,
 			y,

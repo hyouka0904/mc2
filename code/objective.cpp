@@ -380,12 +380,6 @@ bool CNumberOfUnitsObjectiveCondition::Read( FitIniFile* missionFile )
 	return true;
 }
 
-EString CNumberOfUnitsObjectiveCondition::InstanceDescription() {
-	EString tmpEStr;
-	tmpEStr.Format("%d", m_num);
-	return tmpEStr;
-}
-
 objective_status_type CDestroyNumberOfEnemyUnits::Status() {
 	int numDestroyed = 0;
 	long numMovers = ObjectManager->getNumMovers();
@@ -404,14 +398,6 @@ objective_status_type CDestroyNumberOfEnemyUnits::Status() {
 	} else {
 		return OS_UNDETERMINED;
 	}
-}
-
-EString CSpecificUnitObjectiveCondition::InstanceDescription() {
-	EString tmpEStr;
-	long partId = m_pUnitWID;
-
-	tmpEStr.Format("partId: %ld", partId);
-	return tmpEStr;
 }
 
 bool CSpecificEnemyUnitObjectiveCondition::Read( FitIniFile* missionFile )
@@ -460,15 +446,6 @@ objective_status_type CDestroySpecificEnemyUnit::Status() {
 	} else {
 		return OS_UNDETERMINED;
 	}
-}
-
-EString CSpecificStructureObjectiveCondition::InstanceDescription() {
-	EString tmpEStr;
-	Building * m_pBuilding = (Building *)ObjectManager->getByWatchID(m_pBuildingWID);
-	long partId = m_pBuilding->getPartId();
-
-	tmpEStr.Format("partId: %ld", partId);
-	return tmpEStr;
 }
 
 bool CSpecificStructureObjectiveCondition::Read( FitIniFile* missionFile )
@@ -873,12 +850,6 @@ bool CAreaObjectiveCondition::Read( FitIniFile* missionFile )
 	return true;
 }
 
-EString CAreaObjectiveCondition::InstanceDescription() {
-	EString tmpEStr;
-	tmpEStr.Format("x: %.3f, y: %.3f, radius: %.3f", m_targetCenterX, m_targetCenterY, m_targetRadius);
-	return tmpEStr;
-}
-
 objective_status_type CMoveAnyUnitToArea::Status() 
 {
 	long numMovers = ObjectManager->getNumMovers();
@@ -1128,12 +1099,6 @@ objective_status_type CBooleanFlagIsSet::Status()
 	return OS_UNDETERMINED;
 }
 
-EString CBooleanFlagIsSet::InstanceDescription() {
-	EString tmpEStr;
-	tmpEStr.Format("flag name: %s, value: %d", m_flagID.Data(), m_value);
-	return tmpEStr;
-}
-
 bool CElapsedMissionTime::Read( FitIniFile* missionFile )
 {
 	long result = 0;
@@ -1149,12 +1114,6 @@ objective_status_type CElapsedMissionTime::Status() {
 	return OS_UNDETERMINED;
 }
 
-EString CElapsedMissionTime::InstanceDescription() {
-	EString tmpEStr;
-	tmpEStr.Format("%f seconds", m_time);
-	return tmpEStr;
-}
-
 bool CPlayBIK::Read( FitIniFile* missionFile )
 {
 	long result = 0;
@@ -1167,12 +1126,6 @@ bool CPlayBIK::Read( FitIniFile* missionFile )
 	m_pathname = tmpECStr2.Data();
 
 	return true;
-}
-
-EString CPlayBIK::InstanceDescription() {
-	EString tmpEStr;
-	tmpEStr.Format("%s", m_pathname.Data());
-	return tmpEStr;
 }
 
 int CPlayBIK::Execute()
@@ -1195,12 +1148,6 @@ bool CPlayWAV::Read( FitIniFile* missionFile )
 	return true;
 }
 
-EString CPlayWAV::InstanceDescription() {
-	EString tmpEStr;
-	tmpEStr.Format("%s", m_pathname.Data());
-	return tmpEStr;
-}
-
 int CPlayWAV::Execute()
 {
 	soundSystem->playDigitalStream(m_pathname.Data());
@@ -1215,12 +1162,6 @@ bool CDisplayTextMessage::Read( FitIniFile* missionFile )
 	if (NO_ERR != result) { return false; }
 	m_message = tmpECStr.Data();
 	return true;
-}
-
-EString CDisplayTextMessage::InstanceDescription() {
-	EString tmpEStr;
-	tmpEStr.Format("%s", m_message.Data());
-	return tmpEStr;
 }
 
 int CDisplayTextMessage::Execute()
@@ -1249,14 +1190,6 @@ static bool ESLoadString(int resourceID, EString &targetStr) {
 	return (!0);
 }
 
-EString CDisplayResourceTextMessage::InstanceDescription() {
-	EString resourceText;
-	ESLoadString(m_resourceStringID, resourceText);
-	EString tmpEStr;
-	tmpEStr.Format("%d: %s", m_resourceStringID, resourceText.Data());
-	return tmpEStr;
-}
-
 int CDisplayResourceTextMessage::Execute()
 {
 	EString resourceText;
@@ -1283,12 +1216,6 @@ bool CSetBooleanFlag::Read( FitIniFile* missionFile )
 	return true;
 }
 
-EString CSetBooleanFlag::InstanceDescription() {
-	EString tmpEStr;
-	tmpEStr.Format("flag name: %s, value: %d", m_flagID.Data(), m_value);
-	return tmpEStr;
-}
-
 int CSetBooleanFlag::Execute()
 {
 	Team::teams[Alignment()]->objectives.boolFlags.setElementValue(m_flagID, m_value);
@@ -1303,12 +1230,6 @@ bool CMakeNewTechnologyAvailable::Read( FitIniFile* missionFile )
 	if (NO_ERR != result) { return false; }
 	m_purchaseFilePathname = tmpECStr.Data();
 	return true;
-}
-
-EString CMakeNewTechnologyAvailable::InstanceDescription() {
-	EString tmpEStr;
-	tmpEStr.Format("%s", m_purchaseFilePathname.Data());
-	return tmpEStr;
 }
 
 int CMakeNewTechnologyAvailable::Execute()
@@ -1371,15 +1292,6 @@ bool C_RemoveStructure::Read( FitIniFile* missionFile )
 	}
 
 	return true;
-}
-
-EString C_RemoveStructure::InstanceDescription() {
-	EString tmpEStr;
-	Building * m_pBuilding = (Building *)ObjectManager->getByWatchID(m_pBuildingWID);
-	long partId = m_pBuilding->getPartId();
-
-	tmpEStr.Format("partId: %ld", partId);
-	return tmpEStr;
 }
 
 CObjectiveCondition *CObjective::new_CObjectiveCondition(condition_species_type conditionSpecies, int alignment) {

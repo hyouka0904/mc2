@@ -64,9 +64,6 @@
 #include"mission.h"
 #endif
 
-#ifndef GAMELOG_H
-#endif
-
 #include "../res/resource.h"
 //***************************************************************************
 

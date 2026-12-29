@@ -28,10 +28,6 @@
 #include"ablexec.h"
 #endif
 
-#ifndef DABLDBUG_H
-#include"dabldbug.h"
-#endif
-
 #ifndef ABLSCAN_H
 #include"ablscan.h"
 #endif
@@ -166,12 +162,6 @@ class ABLModule {
 		bool					initCalled;
 		SymTableNodePtr			prevState;
 		SymTableNodePtr			state;
-		WatchManagerPtr			watchManager;
-		BreakPointManagerPtr	breakPointManager;
-		bool					trace;
-		bool					step;
-		bool					traceEntry;
-		bool					traceExit;
 
 
 	public:
@@ -188,12 +178,6 @@ class ABLModule {
 			initCalled = false;
 			prevState = NULL;
 			state = NULL;
-			watchManager = NULL;
-			breakPointManager = NULL;
-			trace = false;
-			step = false;
-			traceEntry = false;
-			traceExit = false;
 		}
 
 
@@ -269,22 +253,6 @@ class ABLModule {
 
 		bool getOrderCallFlag (unsigned char dword, unsigned char bit) {
 			return((orderCallFlags[dword] & (1 << bit)) != 0);
-		}
-
-		WatchManagerPtr getWatchManager (void) {
-			return(watchManager);
-		}
-
-		BreakPointManagerPtr getBreakPointManager (void) {
-			return(breakPointManager);
-		}
-
-		bool getTrace (void) {
-			return(trace);
-		}
-
-		bool getStep (void) {
-			return(step);
 		}
 
 		long execute (ABLParamPtr paramList = NULL);

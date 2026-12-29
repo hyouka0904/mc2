@@ -33,9 +33,6 @@
 #include"dobjblck.h"
 #endif
 
-#ifndef DGAMELOG_H
-#endif
-
 #include<gameos.hpp>
 
 //***************************************************************************

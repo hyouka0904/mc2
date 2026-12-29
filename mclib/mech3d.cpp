@@ -54,10 +54,6 @@
 #include"utilities.h"
 #endif
 
-#ifndef CEVFX_H
-#include"cevfx.h"
-#endif
-
 #ifndef TXMMGR_H
 #include"txmmgr.h"
 #endif

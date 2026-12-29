@@ -31,10 +31,6 @@
 #include"ffile.h"
 #endif
 
-#ifndef BITFLAG_H
-#include"bitflag.h"
-#endif
-
 #ifndef CIDENT_H
 #include"cident.h"
 #endif
@@ -83,6 +79,8 @@
 #include"vport.h"
 #endif
 
+#include"vfx.h"
+
 #ifndef CELEMENT_H
 #include"celement.h"
 #endif
@@ -91,17 +89,7 @@
 #include"celine.h"
 #endif
 
-#ifndef CEPANE_H
-#include"cepane.h"
-#endif
-
-#ifndef CEPOLY_H
-#include"cepoly.h"
-#endif
-
-#ifndef CEVFX_H
 #include"cevfx.h"
-#endif
 
 #ifndef ABL_H
 #include"abl.h"
@@ -121,9 +109,6 @@
 
 #ifndef MSL_H
 #include"msl.h"
-#endif
-
-#ifndef DEBUGGING_H
 #endif
 
 #ifndef TERRAIN_H

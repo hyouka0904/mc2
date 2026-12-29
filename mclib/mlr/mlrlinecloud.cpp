@@ -103,7 +103,6 @@ void
 {
 	Check_Object(this);
 
-	Start_Timer(Transform_Time);
 	int i;
 
 	for(i=0;i<*usedNrOfVertices;i++)
@@ -115,7 +114,6 @@ void
 
 		(*transformedCoords)[i].Multiply(points[i], effectToClipMatrix);
 	}
-	Stop_Timer(Transform_Time);
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -85,10 +85,6 @@ void __stdcall gos_FindDirectoriesClose();
 // Get file size information (-1 if error)
 //
 DWORD __stdcall gos_FileSize( const char* FileName );
-//
-// Get current date/time information (only updates one per game logic)
-//
-__int64 __stdcall gos_GetTimeDate();
 
 //
 // Set file to read/write
