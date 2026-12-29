@@ -112,6 +112,7 @@
 //#endif
 
 #include "../res/resource.h"
+#include "unitorders.h"
 
 #include "net/gos_net.h"
 #include "gamesound.h"
@@ -679,36 +680,25 @@ void MultiPlayer::handleWeaponHitUpdate (NETPLAYER sender, MCMSG_WeaponHitUpdate
 // Player orders (client -> host)
 //***************************************************************************
 
-void MultiPlayer::sendPlayerOrder (TacticalOrderPtr tacOrder,
-								   bool needsSelection,
-								   long numMovers,
-								   MoverPtr* moverList,
-								   long numGroups,
-								   MoverGroupPtr* groupList,
-   								   bool queuedOrder) {
+void MultiPlayer::sendPlayerOrder (TacticalOrder& order, MoverPtr mover, bool queued) {
 
-	if (!tacOrder || !moverList)
+	if (mover->getNetRosterIndex() < 0)
 		return;
-	tacOrder->pack(NULL, NULL);
-	for (long i = 0; i < numMovers; i++) {
-		MoverPtr mover = moverList[i];
-		if (!mover || (mover->getNetRosterIndex() < 0))
-			continue;
-		MCMSG_PlayerOrder msg;
-		msg.commanderID = (char)commanderID;
-		msg.flags = queuedOrder ? 1 : 0;
-		if (!queuedOrder && (ControlGui::instance && ControlGui::instance->getMines()))
-			msg.flags |= 2;
-		msg.moverIndex = (unsigned char)mover->getNetRosterIndex();
-		msg.group = (unsigned short)turn;
-		Stuff::Vector3D wayPoint = tacOrder->getWayPoint(0);
-		msg.location[0] = wayPoint.x;
-		msg.location[1] = wayPoint.y;
-		msg.tacOrderChunk[0] = (unsigned int)tacOrder->data[0];
-		msg.tacOrderChunk[1] = (unsigned int)tacOrder->data[1];
-		sendMessage(MCGROUP_SERVER, &msg, sizeof(msg), true);
-		orderSentAt[msg.moverIndex] = SyncNow();
-	}
+	order.pack(NULL, NULL);
+	MCMSG_PlayerOrder msg;
+	msg.commanderID = (char)commanderID;
+	msg.flags = queued ? 1 : 0;
+	if (!queued && (ControlGui::instance && ControlGui::instance->getMines()))
+		msg.flags |= 2;
+	msg.moverIndex = (unsigned char)mover->getNetRosterIndex();
+	msg.group = (unsigned short)turn;
+	Stuff::Vector3D wayPoint = order.getWayPoint(0);
+	msg.location[0] = wayPoint.x;
+	msg.location[1] = wayPoint.y;
+	msg.tacOrderChunk[0] = (unsigned int)order.data[0];
+	msg.tacOrderChunk[1] = (unsigned int)order.data[1];
+	sendMessage(MCGROUP_SERVER, &msg, sizeof(msg), true);
+	orderSentAt[msg.moverIndex] = SyncNow();
 	// out now rather than with the next frame's network update
 	if (net)
 		net->flush();
@@ -759,19 +749,10 @@ void MultiPlayer::handlePlayerOrder (NETPLAYER sender, MCMSG_PlayerOrder* msg) {
 		wayPoint.z = land->getTerrainElevation(wayPoint);
 		order.setWayPoint(0, wayPoint);
 	}
-	order.pack(NULL, NULL);
 	// the client's orders of one frame form one group (see Mover::joinOrderGroup)
 	Mover::orderGroupOverride = ((unsigned long)(mover->getCommanderId() + 1) << 24) | msg->group;
-	if (msg->flags & 1) {
-		mover->getPilot()->setExecutingQueue(FALSE);
-		mover->getPilot()->addQueuedTacOrder(order);
-	}
-	else if (msg->flags & 2) {
-		mover->getPilot()->addQueuedTacOrder(order);
-		mover->getPilot()->setExecutingQueue(TRUE);
-	}
-	else
-		mover->handleTacticalOrder(order);
+	unitorders::CarryOut(mover, order, (msg->flags & 1) ? unitorders::WAY_POINT
+		: (msg->flags & 2) ? unitorders::QUEUED : unitorders::NOW);
 	Mover::orderGroupOverride = 0;
 	fastMoverUpdatesUntil = SyncNow() + 1.0;
 	// once per player, so the battle test sees a client's order arrive
@@ -793,7 +774,7 @@ void MultiPlayer::sendHoldPosition (void) {
 	msg.fireFromCurrentPos = (ControlGui::instance && ControlGui::instance->getFireFromCurrentPos()) ? 1 : 0;
 	for (long i = 0; i < Team::home->getRosterSize() && msg.numMovers < MAX_LOCAL_MOVERS; i++) {
 		MoverPtr mover = Team::home->getMover(i);
-		if (mover && mover->isSelected() && (mover->getCommander()->getId() == Commander::home->getId())
+		if (mover && unitorders::IsCommanded(mover)
 			&& (mover->getNetRosterIndex() > -1)) {
 			msg.moverIndex[msg.numMovers] = (unsigned char)mover->getNetRosterIndex();
 			msg.attackRange[msg.numMovers] = (char)mover->attackRange;
@@ -820,16 +801,7 @@ void MultiPlayer::handleHoldPosition (NETPLAYER sender, MCMSG_HoldPosition* msg)
 		if (!SenderOwnsMover(this, sender, mover) || !mover->getPilot())
 			continue;
 		mover->attackRange = msg->attackRange[i];
-		TacticalOrderPtr order = mover->getPilot()->getCurTacOrder();
-		if (order->code != TACTICAL_ORDER_NONE) {
-			order->attackParams.range = (FireRangeType)mover->attackRange;
-			if ((mover->attackRange == FIRERANGE_CURRENT) || msg->fireFromCurrentPos)
-				order->attackParams.pursue = false;
-			else
-				order->attackParams.pursue = true;
-			order->pack(NULL, NULL);
-			mover->handleTacticalOrder(*order);
-		}
+		unitorders::CarryOutRange(mover, msg->fireFromCurrentPos != 0);
 	}
 	fastMoverUpdatesUntil = SyncNow() + 1.0;
 }

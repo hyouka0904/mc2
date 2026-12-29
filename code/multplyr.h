@@ -1720,13 +1720,8 @@ class MultiPlayer {
 
 		void sendReinforcement (long vehicleID, long rosterIndex, const char pilotName[16], long commanderID, Stuff::Vector3D pos, unsigned char stage);
 
-		void sendPlayerOrder (TacticalOrderPtr tacOrder,
-							  bool needsSelection,
-							  long numMovers,
-							  MoverPtr* moverList,
-							  long numGroups = 0,
-							  MoverGroupPtr* groupList = NULL,
-  							  bool queuedOrder = false);
+		// Client: one unit's order to the host (called by unitorders.cpp only)
+		void sendPlayerOrder (TacticalOrder& order, MoverPtr mover, bool queued);
 
 		void sendHoldPosition (void);
 

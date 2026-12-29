@@ -99,6 +99,7 @@
 #endif
 
 #include "../res/resource.h"
+#include "unitorders.h"
 #include "coop/versus_game.h"
 #include "coop/resupply_game.h"
 #include "missiontutorial.h"
@@ -787,7 +788,7 @@ void MissionInterfaceManager::update (void)
 	for (long i=0;i<pTeam->getRosterSize();i++)
 	{
 		Mover* pMover = (Mover*)pTeam->getMover( i );
-		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId()  )
+		if ( unitorders::IsCommanded( pMover )  )
 		{
 			if ( pMover->maxMoveSpeed )
 			{
@@ -1201,7 +1202,7 @@ void MissionInterfaceManager::drawWayPointPaths()
    	for (long i=0;i<pTeam->getRosterSize();i++)
    	{
    		Mover* pMover = (Mover*)pTeam->getMover( i );
-   		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+   		if ( unitorders::IsCommanded( pMover ) )
    		{
    			pMover->updateDrawWaypointPath();
    		}
@@ -1347,7 +1348,7 @@ void MissionInterfaceManager::updateOldStyle( bool shiftDn, bool altDn, bool ctr
 					for (long i=0;i<pTeam->getRosterSize();i++)
 					{
 						Mover* pMover = (Mover*)pTeam->getMover( i );
-						if (pMover == target && pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId())
+						if (pMover == target && unitorders::IsCommanded( pMover ))
 							alreadyThere = true;
 					}
 					
@@ -1574,7 +1575,7 @@ void MissionInterfaceManager::updateAOEStyle(bool shiftDn, bool altDn, bool ctrl
 					for (long i=0;i<pTeam->getRosterSize();i++)
 					{
 						Mover* pMover = (Mover*)pTeam->getMover( i );
-						if (pMover == target && pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+						if (pMover == target && unitorders::IsCommanded( pMover ) )
 							alreadyThere = true;
 					}
 					
@@ -1617,7 +1618,7 @@ void MissionInterfaceManager::updateWaypoints (void)
    		for (long i=0;i<pTeam->getRosterSize();i++)
    		{
    			Mover* pMover = (Mover*)pTeam->getMover( i );
-   			if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+   			if ( unitorders::IsCommanded( pMover ) )
    			{
    				pMover->updateDrawWaypointPath();
    			}
@@ -1659,18 +1660,9 @@ int MissionInterfaceManager::update( bool leftClickedClick, bool rightClickedCli
 		for (long i = 0; i < pTeam->getRosterSize(); i++)
 		{
 			Mover* pMover = (Mover*)pTeam->getMover( i );
-			if ( pMover->isSelected() && !pMover->getPilot()->getExecutingTacOrderQueue() && pMover->getCommander()->getId() == Commander::home->getId() )
+			if ( unitorders::IsCommanded( pMover ) && !pMover->getPilot()->getExecutingTacOrderQueue() )
 			{
-				if (MPlayer && !MPlayer->isServer()) {
-					TacticalOrder tacOrder;
-					tacOrder.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_WAYPOINTS_DONE);
-					tacOrder.pack(NULL, NULL);					
-					MPlayer->sendPlayerOrder(&tacOrder, false, 1, &pMover);
-					}
-				else {
-					pMover->getPilot()->setExecutingQueue(true);
-					pMover->getPilot()->executeTacOrderQueue();
-				}
+				unitorders::StartWayPoints( pMover );
 			}
 		}
 		bRetVal = 1;
@@ -1789,7 +1781,7 @@ void MissionInterfaceManager::doAttack()
 		for (long i = 0; i < Team::home->getRosterSize(); i++)
 		{
 			Mover* pMover = (Mover*)Team::home->getMover( i );
-			if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+			if ( unitorders::IsCommanded( pMover ) )
 			{
 				if ((pMover->getObjectClass() == BATTLEMECH) && 
 					(pMover->getMoveType() == MOVETYPE_GROUND))
@@ -1826,24 +1818,11 @@ void MissionInterfaceManager::doAttack()
 	for (long i = 0; i < pTeam->getRosterSize(); i++)
 	{
 		Mover* pMover = (Mover*)pTeam->getMover( i );
-		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId())
+		if ( unitorders::IsCommanded( pMover ))
 		{
 			tacOrder.attackParams.range = (FireRangeType)pMover->attackRange;
-			if (pMover->attackRange == FIRERANGE_CURRENT)
-				tacOrder.attackParams.pursue = false;
-			else if (controlGui.getFireFromCurrentPos())
-				tacOrder.attackParams.pursue = false;
-			else
-				tacOrder.attackParams.pursue = true;
-			tacOrder.pack(NULL, NULL);
-
-			//---------------------------------------------------------------------
-			// Helper function--perhaps this should just be a part of the mover and
-			// group handleTacticalOrder() functions?
-			if (MPlayer && !MPlayer->isServer())
-				MPlayer->sendPlayerOrder(&tacOrder, false, 1, &pMover);
-			else
-				pMover->handleTacticalOrder(tacOrder);
+			tacOrder.attackParams.pursue = (pMover->attackRange != FIRERANGE_CURRENT) && !controlGui.getFireFromCurrentPos();
+			unitorders::Give( pMover, tacOrder );
 		}
 	}
 
@@ -2370,7 +2349,7 @@ bool MissionInterfaceManager::anySelectedWithoutAreaEffect (void)
 	for (long i = 0; i < pTeam->getRosterSize(); i++)
 	{
 		Mover* pMover = (Mover*)pTeam->getMover( i );
-		if ( pMover->isSelected() && pMover->hasNonAreaWeapon() && pMover->getCommander()->getId() == Commander::home->getId())
+		if ( unitorders::IsCommanded( pMover ) && pMover->hasNonAreaWeapon())
 		   	return true;
 	}
 
@@ -2390,7 +2369,7 @@ int MissionInterfaceManager::handleOrders( TacticalOrder& order)
 	if (order.code == TACTICAL_ORDER_JUMPTO_POINT) {
 		for (long i = 0; i < pTeam->getRosterSize(); i++) {
 			Mover* pMover = pTeam->getMover(i);
-			if (pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId())
+			if (unitorders::IsCommanded( pMover ))
 				numMovers++;
 		}
 		MoverGroup::calcJumpGoals(order.getWayPoint(0), numMovers, moveGoals, NULL);
@@ -2399,47 +2378,25 @@ int MissionInterfaceManager::handleOrders( TacticalOrder& order)
 	else if (order.code == TACTICAL_ORDER_MOVETO_POINT) {
 		for (long i = 0; i < pTeam->getRosterSize(); i++) {
 			Mover* pMover = pTeam->getMover(i);
-			if (pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId())
+			if (unitorders::IsCommanded( pMover ))
 				numMovers++;
 		}
 		MoverGroup::calcMoveGoals(order.getWayPoint(0), numMovers, moveGoals);
 		isMoveOrder = true;
 	}
 
+	const unitorders::When when = userInput->getKeyDown( WAYPOINT_KEY ) ? unitorders::WAY_POINT
+		: controlGui.getMines() ? unitorders::QUEUED : unitorders::NOW;
+
 	numMovers = 0;
 	for (long i = 0; i < pTeam->getRosterSize(); i++)
 	{
 		Mover* pMover = (Mover*)pTeam->getMover( i );
-		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+		if ( unitorders::IsCommanded( pMover ) )
 		{
-			//---------------------------------------------------------------------
-			// Helper function--perhaps this should just be a part of the mover and
-			// group handleTacticalOrder() functions?
-			if (isMoveOrder ) {
+			if ( isMoveOrder )
 				order.setWayPoint(0, moveGoals[numMovers++]);
-				order.pack(NULL, NULL);
-			}
-			if (MPlayer && !MPlayer->isServer()) {
-				MPlayer->sendPlayerOrder(&order, false, 1, &pMover, 0, NULL, userInput->getKeyDown(WAYPOINT_KEY));
-				}
-			else
-			{
-				order.attackParams.range = (FireRangeType)pMover->attackRange;
-				order.pack( NULL, NULL );
-				if ( userInput->getKeyDown( WAYPOINT_KEY ) ) // way point one
-				{
-					pMover->getPilot()->setExecutingQueue(FALSE);
-					pMover->getPilot()->addQueuedTacOrder(order);					
-				}
-				else if ( controlGui.getMines() )
-				{
-					pMover->getPilot()->addQueuedTacOrder(order);
-					pMover->getPilot()->setExecutingQueue(TRUE);
-				}
-				else
-					pMover->handleTacticalOrder(order);
-			}
-
+			unitorders::Give( pMover, order, when );
 		}
 	}
 
@@ -2752,7 +2709,7 @@ void MissionInterfaceManager::render (void)
 			for (long i=0;i<pTeam->getRosterSize();i++)
 			{
 				Mover* pMover = (Mover*)pTeam->getMover( i );
-				if ( pMover->isSelected()  && pMover->getCommander()->getId() == Commander::home->getId() )
+				if ( unitorders::IsCommanded( pMover ) )
 				{
 					pMover->drawWaypointPath();
 				}
@@ -3136,7 +3093,7 @@ bool MissionInterfaceManager::canJump()
 	while ((i<pTeam->getRosterSize()))
 	{
 		Mover* pMover = (Mover*)pTeam->getMover( i );
-		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+		if ( unitorders::IsCommanded( pMover ) )
 		{
 			if ( !pMover->canJump() )
 			{
@@ -3171,7 +3128,7 @@ bool MissionInterfaceManager::canJumpToWPos()
 		while ((i<pTeam->getRosterSize()))
 		{
 			Mover* pMover = (Mover*)pTeam->getMover( i );
-			if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+			if ( unitorders::IsCommanded( pMover ) )
 			{
 				if ( pMover->canJump() )
 				{
@@ -3447,7 +3404,7 @@ long MissionInterfaceManager::makeTargetCursor( bool lineOfSight, long moverCoun
 		for ( int i = 0; i < Team::home->getRosterSize(); i++ )
 		{
 			Mover* pMvr = Team::home->getMover( i );
-			if ( pMvr->isSelected() && pMvr->getCommander()->getId() == Commander::home->getId() )
+			if ( unitorders::IsCommanded( pMvr ) )
 			{
 				if ((pMvr->getObjectClass() == BATTLEMECH) &&
 					(pMvr->getMoveType() == MOVETYPE_GROUND))
@@ -4157,7 +4114,7 @@ bool MissionInterfaceManager::canRepair( GameObject* pMover )
 	for (long i = 0; i < pTeam->getRosterSize(); i++)
 	{
 		Mover* pTmpMover = (Mover*)pTeam->getMover( i );
-		if ( pTmpMover->isSelected() && pTmpMover->getCommander()->getId() == Commander::home->getId() )
+		if ( unitorders::IsCommanded( pTmpMover ) )
 		{
 			if ( !watchID )
 				watchID = pTmpMover->getWatchID();
@@ -4197,7 +4154,7 @@ bool MissionInterfaceManager::canRepairBay( GameObject* bay)
 		for (long i = 0; i < pTeam->getRosterSize(); i++)
 		{
 			Mover* pMover = (Mover*)pTeam->getMover( i );
-			if ( pMover->isSelected() && pMover->needsRefit() && pMover->getCommander()->getId() == Commander::home->getId() )
+			if ( unitorders::IsCommanded( pMover ) && pMover->needsRefit() )
 			{
 				return true;
 			}
@@ -4421,14 +4378,14 @@ int MissionInterfaceManager::teleport() {
 		long numMovers = 0;
 		for (long i = 0; i < pTeam->getRosterSize(); i++) {
 			Mover* mover = pTeam->getMover(i);
-			if (mover->isSelected() && mover->getCommander()->getId() == Commander::home->getId())
+			if (unitorders::IsCommanded( mover ))
 				numMovers++;
 		}
 		MoverGroup::calcMoveGoals(wPos, numMovers, moveGoals);
 		numMovers = 0;
 		for (int i = 0; i < pTeam->getRosterSize(); i++) {
 			Mover* mover = (Mover*)pTeam->getMover( i );
-			if (mover->isSelected() && mover->getCommander()->getId() == Commander::home->getId() )
+			if (unitorders::IsCommanded( mover ) )
 				((MoverPtr)mover)->setTeleportPosition(moveGoals[numMovers++]);
 		}
 		lastTime = gos_GetElapsedTime();
@@ -4509,7 +4466,7 @@ bool MissionInterfaceManager::selectionIsHelicopters( )
    	for (long i=0;i<pTeam->getRosterSize();i++)
    	{
    		Mover* pMover = (Mover*)pTeam->getMover( i );
-   		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+   		if ( unitorders::IsCommanded( pMover ) )
    		{
 			if ( pMover->getMoveType() != MOVETYPE_AIR )
 			{
@@ -4638,12 +4595,7 @@ void MissionInterfaceManager::doEject( GameObject* who )
 {
 	TacticalOrder tacOrder;
 	tacOrder.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_EJECT, true);
-	tacOrder.pack(NULL, NULL);
-	MoverPtr pMover = (MoverPtr)who;
-	if (MPlayer && !MPlayer->isServer())
-		MPlayer->sendPlayerOrder(&tacOrder, false, 1, &pMover);
-	else
-		pMover->handleTacticalOrder(tacOrder);
+	unitorders::Give( (Mover*)who, tacOrder );
 }
 
 bool MissionInterfaceManager::hotKeyIsPressed( int whichCommand )
@@ -4713,7 +4665,7 @@ void MissionInterfaceManager::doGuardTower()
 	for (long i = 0; i < Team::home->getRosterSize(); i++)
 	{
 		Mover* pMover = Team::home->getMover( i );
-		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId())
+		if ( unitorders::IsCommanded( pMover ))
 		{
 			pMover->suppressionFire = true;
 		}
@@ -4799,7 +4751,7 @@ long MissionInterfaceManager::calcRotation()
 	for (long i = 0; i < Team::home->getRosterSize(); i++)
 	{
 		Mover* pMover = Team::home->getMover( i );
-		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+		if ( unitorders::IsCommanded( pMover ) )
 		{
 			pos.x += pMover->getPosition().x;
 			pos.y += pMover->getPosition().y;

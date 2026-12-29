@@ -64,6 +64,9 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-29）
 
+- 架構整理（進行中，使用者 2026-12-29 指定；遊戲行為不變，六項依序、各自提交，不併 dev、不發測試版）：
+  1. 下令（完成）：`code/unitorders.*` 是唯一決定「本機執行還是送給主機」的地方。改前改後 24 場 bot 戰鬥的狀態雜湊、21 條操作流程的命令都相同；ctest 45/45、e2e 54/54。
+  2. LAN 測試情境　3. 武器結算　4. 新模式任務生命週期　5. 房間規則　6. 詢問玩家的對話框
 - 測試補齊、加速與清理舊碼（完成，尚未併入 dev）：
   - 清理：約 650 個檔案、8 萬行（沒人 include 的檔案、沒有建置會編的程式、原版除錯視窗／按鍵／紀錄檔、MSN Zone 大廳、鍵盤駕駛單位）。除錯鍵只剩 `keys.md` 列的幾組。
   - 新測試：流程 `script_functions`（每個任務腳本函式，含命令類）、`objective_types`、`mission_lost`、`campaign_variant`、`resolution_between`、`rejoin_failed`、`rejoin_declined`；聯機情境 `boot`；輸入腳本 `wheel`。
@@ -84,6 +87,6 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 下一步
 
-1. 問使用者是否併入 dev 並發測試版。
+1. 做完架構整理剩下的項目，再問使用者是否併入 dev 並發測試版。
 2. 等使用者的實機驗證結果或從 backlog 指定新功能。
 3. 使用者回報驗證清單的結果時優先修。

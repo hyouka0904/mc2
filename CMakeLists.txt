@@ -185,6 +185,7 @@ set(SOURCES
     "code/mptutorial.cpp"
     "code/missiontutorial.cpp"
     "code/botapi.cpp"
+    "code/unitorders.cpp"
     "code/replay.cpp"
     "code/optionsarea.cpp"
     "code/optionsscreenwrapper.cpp"

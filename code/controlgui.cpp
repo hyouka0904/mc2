@@ -35,6 +35,7 @@ controlGui.cpp			: Implementation of the controlGui component.
 
 #include "gos_script.h"
 #include "../res/resource.h"
+#include "unitorders.h"
 #include "platform_stdlib.h" // alloca
 
 #include"chatwindow.h"
@@ -1031,7 +1032,7 @@ void ControlGui::update( bool bPaused, bool bLOS )
 	{
 		Mover* pMover = (Mover*)pTeam->getMover( i );
 		
-		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+		if ( unitorders::IsCommanded( pMover ) )
 		{
 			{
 				bMineLayer &= ( (pMover->isMineLayer()) ? 1 : 0 );
@@ -1419,7 +1420,7 @@ void ControlGui::setRange( int Range )
 	for ( int i = 0; i < pTeam->getRosterSize(); ++i )
 	{
 		Mover* pMover = pTeam->getMover( i );
-		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+		if ( unitorders::IsCommanded( pMover ) )
 		{
 			pMover->attackRange = Range;
 			// only want to apply to future order
@@ -1435,7 +1436,7 @@ int		ControlGui::getCurrentRange()
 	for ( int i = 0; i < pTeam->getRosterSize(); ++i )
 	{
 		Mover* pMover = pTeam->getMover( i );
-		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+		if ( unitorders::IsCommanded( pMover ) )
 		{
 			if ( range != -1 && range != pMover->attackRange )
 			{
@@ -1645,17 +1646,9 @@ void ControlGui::handleClick( int ID )
 		for (long i = 0; i < Team::home->getRosterSize(); i++)
 		{
 			Mover* pMover = (Mover*)Team::home->getMover( i );
-			if ( pMover->isSelected() && pMover->isGuardTower() && pMover->getCommander()->getId() == Commander::home->getId())
+			if ( unitorders::IsCommanded( pMover ) && pMover->isGuardTower())
 			{
-				pMover->suppressionFire = bPress;
-				if (!bPress && MPlayer && !MPlayer->isServer())
-				{
-					//We send a TAC_ORDER_WAIT which will clear the suppression fire message.
-					TacticalOrder tacOrder;
-					tacOrder.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_WAIT);
-
-					MPlayer->sendPlayerOrder(&tacOrder, false, 1, &pMover);
-				}
+				unitorders::SetSuppressionFire( pMover, bPress );
 			}
 		}
 	}
@@ -1689,18 +1682,10 @@ void ControlGui::doStop()
 	for (long i = 0; i < pTeam->getRosterSize(); i++)
 	{
 		Mover* pMover = (Mover*)pTeam->getMover( i );
-		if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
+		if ( unitorders::IsCommanded( pMover ) )
 		{
 			tacOrder.attackParams.range = (FireRangeType)pMover->attackRange;
-			tacOrder.pack(NULL, NULL);
-
-			//---------------------------------------------------------------------
-			// Helper function--perhaps this should just be a part of the mover and
-			// group handleTacticalOrder() functions?
-			if (MPlayer && !MPlayer->isServer())
-				MPlayer->sendPlayerOrder(&tacOrder, false, 1, &pMover);
-			else
-				pMover->handleTacticalOrder(tacOrder);
+			unitorders::Give( pMover, tacOrder );
 		}
 	}
 
@@ -2214,17 +2199,7 @@ void ControlGui::setVehicleCommand( bool bSet )
 				bool bGuardTower = ( pMover->maxMoveSpeed ? 0 : 1 );
 				if ( bGuardTower )
 				{
-					pMover->suppressionFire = bSet;
-
-					if (!bSet && MPlayer && !MPlayer->isServer())
-					{
-						//We send a TAC_ORDER_WAIT which will clear the suppression fire message.
-						// Otherwise, this is handled when we doGuardTower if pressed.
-						TacticalOrder tacOrder;
-						tacOrder.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_WAIT);
-
-						MPlayer->sendPlayerOrder(&tacOrder, false, 1, &pMover);
-					}
+					unitorders::SetSuppressionFire( pMover, bSet );
 				}
 			}
 		}
@@ -2939,27 +2914,7 @@ void	ControlGui::toggleHoldPosition()
 	
 	soundSystem->playDigitalSample( LOG_SELECT );
 
-	if (MPlayer && !MPlayer->isServer())
-		MPlayer->sendHoldPosition();
-	else {
-		for (long i = 0; i < Team::home->getRosterSize(); i++) {
-			Mover* pMover = Team::home->getMover( i );
-			if ( pMover->isSelected() && pMover->getCommander()->getId() == Commander::home->getId() )
-			{
-				if (pMover->getPilot()->getCurTacOrder()->code != TACTICAL_ORDER_NONE) {
-					pMover->getPilot()->getCurTacOrder()->attackParams.range = (FireRangeType)pMover->attackRange;
-					if (pMover->attackRange == FIRERANGE_CURRENT)
-						pMover->getPilot()->getCurTacOrder()->attackParams.pursue = false;
-					else if (getFireFromCurrentPos())
-						pMover->getPilot()->getCurTacOrder()->attackParams.pursue = false;
-					else
-						pMover->getPilot()->getCurTacOrder()->attackParams.pursue = true;
-					pMover->getPilot()->getCurTacOrder()->pack(NULL, NULL);
-					pMover->handleTacticalOrder(*pMover->getPilot()->getCurTacOrder());
-				}
-			}
-		}
-	}
+	unitorders::ApplyRangeToCommanded( getFireFromCurrentPos() );
 }
 
 int ControlGui::updateChat()

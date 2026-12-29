@@ -4,7 +4,7 @@
 // (M8 A5). GameOS encodes and sends it (GameOS/gameos/bot/). Observing may
 // not change the game: only reads, no random numbers, objectives by their
 // resolved state. Orders go through the same code as the player's clicks
-// (missiongui.cpp handleOrders, controlgui.cpp doStop).
+// (unitorders.h).
 
 #include "botapi.h"
 
@@ -22,6 +22,7 @@
 #include "team.h"
 #include "terrain.h"
 #include "turret.h"
+#include "unitorders.h"
 #include "warrior.h"
 #include "coop/gamerules.h"
 #include "coop/fog.h"
@@ -255,19 +256,6 @@ Stuff::Vector3D groundPoint(float x, float y)
 	return p;
 }
 
-// One unit takes the order: locally, or through the host in a LAN client
-void give(MoverPtr m, TacticalOrder& order)
-{
-	order.pack(NULL, NULL);
-	if (MPlayer && !MPlayer->isServer()) {
-		MPlayer->sendPlayerOrder(&order, false, 1, &m);
-		return;
-	}
-	order.attackParams.range = (FireRangeType)m->attackRange;
-	order.pack(NULL, NULL);
-	m->handleTacticalOrder(order);
-}
-
 std::string order(int teamId, const gosBotOrder& o)
 {
 	if (!playing() || !ObjectManager)
@@ -329,7 +317,7 @@ std::string order(int teamId, const gosBotOrder& o)
 				mo.moveParams.wayPath.mode[0] = travel;
 			}
 			mo.moveParams.wait = false;
-			give(units[i], mo);
+			unitorders::Give(units[i], mo);
 		}
 		return "";
 	}
@@ -377,7 +365,7 @@ std::string order(int teamId, const gosBotOrder& o)
 	}
 	for (MoverPtr m : units) {
 		TacticalOrder mo = t;
-		give(m, mo);
+		unitorders::Give(m, mo);
 	}
 	return "";
 }
