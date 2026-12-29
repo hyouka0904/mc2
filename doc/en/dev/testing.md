@@ -8,6 +8,7 @@ Other test pages:
 - [Bots, replays and machine learning](bot.md): bot protocol, `mc2gym`, replays and the bot-driven e2e suites.
 - [LAN multiplayer](multiplayer.md#tests): the LAN scenarios.
 - [Command-line options](cmdline.md).
+- Looking at one feature in the running game: `.claude/skills/verify-mc2/` (written for coding agents, works by hand too): `drive.py run <recipe>` plays an input script off screen and leaves screenshots, log and saves in `build/verify/<recipe>/`.
 
 ## Automated tests
 

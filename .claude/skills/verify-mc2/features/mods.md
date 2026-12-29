@@ -1,0 +1,49 @@
+# Mods and Mod Studio
+
+A player turns mods on in Options > Mods and restarts. A modder makes them with the Mod Studio window or the `mc2mod` command line: copy game files into a mod, change them, check, package.
+
+## Sub-features
+
+- `mods-enable` ticks a mod, applies and asks to restart.
+- `mods-loaded` shows the mod's changes from the next start on.
+- `mods-make` creates a mod and copies a game file into it.
+- `mods-check` reports what is wrong with a mod.
+- `studio-open` shows a mod's file beside the game's own.
+- `studio-language` follows the system language or the Language menu.
+
+## How to get to it (user POV)
+
+- In the game: Options > Mods.
+- `mc2 -mods <dir>` or `mc2 -modpack <file>`.
+- Mod Studio: `mc2modstudio` next to the game; on Windows also the start menu.
+- `mc2mod <command>` in a terminal.
+
+## Driving it with drive.py
+
+Preconditions:
+
+- `game/mods/starter_kit.mc2mod` exists (`drive.py setup` makes it with the game folder); it is off by default.
+
+- **Turn a mod on.** Run `$V run mods-enable`. Frame 900 shows the kit ticked with `ON AFTER RESTART`, frame 1000 the question; `mods.cfg` appears in the user folder.
+- **See it.** Run `$V run mods-after`. Frame 500 is the main menu with a `MOD STARTER KIT` sign and changed button texts, frame 800 the list with `IN USE`; the log has `MODS: Load order (1 mods, last wins)`.
+- **Make a mod.** The four commands must exit 0 and `check` prints `ok:`:
+
+  ```bash
+  S=$PWD/build/verify/mod-studio; rm -rf "$S"; mkdir -p "$S"; T=build/out/tools
+  $T/mc2mod/mc2mod new "$S/mods" demo "Demo"
+  $T/mc2mod/mc2mod add game "$S/mods/demo" data/art/mcl_mm_1.tga
+  $T/mc2mod/mc2mod check "$S/mods/demo"
+  SDL_VIDEO_DRIVER=offscreen SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy MC2_USER_DIR="$S/User Data" \
+    $T/mc2modstudio/mc2modstudio --game game --mods "$S/mods" --open demo --select data/art/mcl_mm_1.tga \
+    --lang en --screenshot "$S/studio.png"
+  ```
+
+  `studio.png` shows the mod `demo`, its file, and `Original` beside `Mod`.
+- **Your mod in the game.** Run `$V run options-language --name my-mod --mods build/verify/mod-studio/mods` or your own script with `--mods`; the log lists `1. demo 0.1.0` under `MODS: Load order`. Run it once without `--mods` under another name to compare.
+- **Proof.** Both `sheet.png` files, `mods.cfg`, `studio.png`.
+
+## Gotchas
+
+- `--screenshot` starts the studio, draws a few frames and quits; it takes no clicks. Tabs come from options: `--text en`, `--fx PPC_Hit --fx-time 0.4`, `--import FILE`. For menu clicks use an Xvfb display and XTest.
+- `--screenshot` ignores the last game and mod of the settings but follows the language: pass `--lang`.
+- Mods whose files count as game part (stats, missions) must match between LAN players; pictures and sounds need not.

@@ -1,0 +1,29 @@
+# mc2_01: Esc menu > Quick Save, move the lance, Esc menu > Quick Load, Esc menu > Exit > Yes
+#: mission mc2_01
+#: frames 1900
+#: quits
+#: env MC2_TRACK_UNITS=2
+#: expect "Saved game"
+#: expect "Loaded game"
+#: expect-file savegame/testgame.ims
+1 move 300 200
+# the menu pauses the game and stays open after Quick Save: Esc again
+600 key Escape
+640 move 728 156
+650 click left
+700 key Escape
+# box-select, move order
+750 down left
+753 move 350 250
+756 move 560 420
+760 up left
+800 move 600 120
+810 click left
+1100 key Escape
+1140 move 728 182
+1150 click left
+1400 key Escape
+1440 move 728 262
+1450 click left
+1540 move 474 394
+1550 click left

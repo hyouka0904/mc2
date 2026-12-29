@@ -1,0 +1,6 @@
+# The next start (--user-from) comes up in the chosen language: main menu, Options
+#: user-from options-language
+#: frames 900
+#: expect "language: zh-TW"
+590 button 95
+690 button 202

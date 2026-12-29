@@ -1,0 +1,35 @@
+# Campaign
+
+The player starts the Carver V campaign, plays a mission, sees the results, and prepares the next one: mission selection, briefing, 'Mech bay, pilots, launch. The game saves by itself after each mission and Load Game goes on from there.
+
+## Sub-features
+
+- `campaign-new` starts mission 1 from the main menu.
+- `campaign-results` shows objectives, salvage and the pilot review.
+- `campaign-prepare` goes through mission selection, briefing, 'Mech bay and pilot screen.
+- `campaign-launch` starts the next mission with that lance.
+- `campaign-autosave` writes `savegame/After_Mission_mc2_01.fit`.
+- `campaign-load` lists that save and goes back to mission selection.
+
+## How to get to it (user POV)
+
+- Main menu > New Campaign > Carver V Campaign > Load.
+- Main menu > Load Game > a save > Load.
+- After a mission: Done, then Next on each screen; Back goes the other way.
+
+## Driving it with drive.py
+
+Preconditions:
+
+- None beyond the baseline.
+
+- **Win and go on.** Run `$V run campaign`. Frame 1700 is the pilot review, 1900 mission selection, 2100 the briefing, 2300 the 'Mech bay, 2500 the pilots, 3000 mission 2 with the lance on the ground. The run fails when the after-mission save is missing.
+- **Load it.** Run `$V run campaign-load`. Frame 700 lists `AFTER_MISSION_MC2_01`, frame 900 is mission selection with `REACQUISITION: BASE GEMINI`, frame 1300 its briefing.
+- **Proof.** Both `sheet.png` files and `build/verify/campaign/User Data/MechCommander2/savegame/After_Mission_mc2_01.fit`.
+
+## Gotchas
+
+- The recipe wins with the debug key Ctrl+Alt+Shift+W (`MC2_DEBUG_KEYS=1`). It proves the screens around a mission, not that the mission can be won.
+- Next is button 50 except on the salvage and pilot review screens, where the id is shared: click (710, 536).
+- On logistics screens System is button 57.
+- Old saves must keep loading: after a change to save code also run `scripts/run_flow_tests.py game --renderer gl --only old_campaign_save,old_quick_save`.

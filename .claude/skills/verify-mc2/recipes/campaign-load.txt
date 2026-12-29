@@ -1,0 +1,6 @@
+# Load Game lists the save the campaign run left and opens its mission 2 briefing
+#: user-from campaign
+#: frames 1300
+590 button 91
+700 button 7
+900 button 50

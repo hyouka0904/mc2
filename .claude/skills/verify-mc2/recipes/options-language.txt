@@ -1,0 +1,15 @@
+# Options > Gameplay: choose the Traditional Chinese pack, Accept, Restart now
+#: frames 1300
+#: quits
+#: expect "options: saved"
+#: expect "restart: would start"
+590 button 95
+# Gameplay tab
+690 button 202
+# the LANGUAGE button (drawn, no id): next language
+790 move 457 266
+800 click left
+# Accept, then Restart now in the question
+890 button 7
+990 move 498 398
+1000 click left
