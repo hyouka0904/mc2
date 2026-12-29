@@ -24,8 +24,8 @@ Preconditions:
 
 - `game/mods/starter_kit.mc2mod` exists (`drive.py setup` makes it with the game folder); it is off by default.
 
-- **Turn a mod on.** Run `$V run mods-enable`. Frame 900 shows the kit ticked with `ON AFTER RESTART`, frame 1000 the question; `mods.cfg` appears in the user folder.
-- **See it.** Run `$V run mods-after`. Frame 500 is the main menu with a `MOD STARTER KIT` sign and changed button texts, frame 800 the list with `IN USE`; the log has `MODS: Load order (1 mods, last wins)`.
+- **Turn a mod on or off.** Run `$V flow mods_tab`. Its user folder holds a blue and a red main menu mod. Frame 900 shows the blue one `OFF AFTER RESTART`, frame 2400 the question before the restart; `mods.cfg` has `blue_main_menu = off`.
+- **See it after the restart.** Run `$V flow mods_after_restart`: the main menu is red. `$V flow starter_kit` plays the kit: a `MOD STARTER KIT` sign and changed button texts.
 - **Make a mod.** The four commands must exit 0 and `check` prints `ok:`:
 
   ```bash
@@ -40,7 +40,7 @@ Preconditions:
 
   `studio.png` shows the mod `demo`, its file, and `Original` beside `Mod`.
 - **Your mod in the game.** Run `$V run options-language --name my-mod --mods build/verify/mod-studio/mods` or your own script with `--mods`; the log lists `1. demo 0.1.0` under `MODS: Load order`. Run it once without `--mods` under another name to compare.
-- **Proof.** Both `sheet.png` files, `mods.cfg`, `studio.png`.
+- **Proof.** The `sheet.png` files, `mods.cfg`, `studio.png`.
 
 ## Gotchas
 

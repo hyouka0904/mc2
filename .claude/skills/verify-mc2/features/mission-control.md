@@ -25,8 +25,9 @@ Preconditions:
 
 - `mc2_01`; its opening camera flight ends about frame 450.
 
-- **Orders.** Run `$V run mission-orders`. Frame 800 has the lance on its way, 1200 the support palette, 1300 the unit info tab, 1600 another part of the map. Run `grep '^\[track\] [0-9]* 1 0' build/verify/mission-orders/game.log`: unit 1 of team 0 moves away from (2368, -1941) and stands still after the Stop click at frame 876 (29 s).
+- **Orders.** Run `$V flow mission_commands`. Frame 700 is before the move order, 1000 has the lance up the slope and the support palette open, 1300 the unit info tab, 1500 another part of the map. The flow fails unless a unit got a move order and went 150 units.
 - **Save and load.** Run `$V run mission-save`. Frame 700 is the Esc menu, 1100 the lance at the runway, 1200 the lance back where it was saved; the log has `Saved game` and `Loaded game`, and `savegame/testgame.ims` exists. The run ends through Exit Game > Yes.
+- **Every key.** Run `$V flow hotkeys`; for the whole menu with Options inside a mission, `$V flow pause_menu`.
 - **Panel buttons.** Run (720, 492), Jump (768, 492), Guard (718, 535), Stop (770, 535), Fire from position (712, 577), Hold position (740, 577), menu (770, 456). Tabs: map (18, 405), support (78, 405), unit info (138, 405). Resting the pointer on one shows its name and key.
 - **Esc menu.** Quick Save (728, 156), Quick Load (728, 182), Options (728, 208), Abort Mission (728, 234), Exit Game (728, 262).
 - **Proof.** Both `sheet.png` files plus the `[track]` lines.
@@ -35,5 +36,6 @@ Preconditions:
 
 - `[track] <seconds> <unit> <team> <x> <y> order <n> ...` comes with `MC2_TRACK_UNITS=<seconds>`; without it a move is only visible in pictures.
 - The Esc menu stays open after Quick Save and the game stays paused: orders are taken but nothing moves until Esc.
+- `mission-save` differs from `pause_menu`: it moves the lance between save and load, so the pictures show it put back.
 - What a click does depends on what is under it: at the runway fence it is an attack. The line over the unit bar says which.
 - After a while in the mission the camera or units may differ from another build when game logic changed; give orders early.

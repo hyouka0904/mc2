@@ -4,8 +4,13 @@
 
   drive.py setup [--srcdata DIR]    build, make or refresh game/, language packs
   drive.py doctor                   read only: is build/ + game/ worth driving?
+  drive.py flow                     list the flows of scripts/run_flow_tests.py
+  drive.py flow NAME... [options]   play those, with a capture every 100 frames
   drive.py run RECIPE [options]     play one input script, headless
   drive.py clean                    stop what crashed runs left, drop user folders
+
+flow options: --every N, --renderer gl|gpu, --language CODE. Flows that go on
+from another one's saves bring it along.
 
 run options (each can also stand in the recipe as a line "#: option value"):
   --name NAME        evidence folder build/verify/NAME (default: the recipe's name)
@@ -28,6 +33,7 @@ Exit status 0: the run is clean and every expectation was met.
 
 import argparse
 import filecmp
+import glob
 import json
 import os
 import random
@@ -47,6 +53,7 @@ STAMP = os.path.join(OUT, ".setup")  # written before the last good build
 BINARIES = {"mc2": ["mc2"], "out/res/libmc2res_64.so": ["libmc2res.so", "libmc2res_64.so"]}
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 from log_checks import L10N_ERRORS, SANITIZER_ERRORS, SCRIPT_ERRORS  # noqa: E402
+from run_flow_tests import FLOWS  # noqa: E402
 from run_screenshot_tests import FAST_ARGS, prepare_user_dir, start_xvfb  # noqa: E402
 
 BAD = ("STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation", "input script: unknown key",
@@ -254,7 +261,57 @@ def run(argv):
     return 1 if problems else 0
 
 
+def flow(argv):
+    ap = argparse.ArgumentParser(prog="drive.py flow")
+    ap.add_argument("names", nargs="*")
+    ap.add_argument("--every", type=int, default=100)
+    ap.add_argument("--renderer", choices=("gl", "gpu"), default="gl")
+    ap.add_argument("--language")
+    args = ap.parse_args(argv)
+    if not args.names:
+        print("\n".join(FLOWS))
+        return 0
+    unknown = [n for n in args.names if n not in FLOWS]
+    if unknown:
+        sys.exit("unknown flows: %s (drive.py flow lists them)" % ", ".join(unknown))
+    if stale():
+        sys.exit("game/ does not have the program in build/: drive.py setup")
+    names = list(args.names)
+    for n in names:  # grows: a flow's saves may come from one that needs another
+        source = FLOWS[n].get("seed_from")
+        if source and source not in names:
+            names.append(source)
+    os.makedirs(OUT, exist_ok=True)
+    cmd = [sys.executable, os.path.join(REPO, "scripts", "run_flow_tests.py"), GAME, "--out", OUT,
+           "--only", ",".join(names), "--capture-every", str(args.every), "--renderer", args.renderer] + (
+        ["--language", args.language] if args.language else [])
+    # its own process group: clean can end the display and games with it
+    tests = subprocess.Popen(cmd, cwd=REPO, start_new_session=True)
+    pids = os.path.join(OUT, ".flows-%d.json" % tests.pid)
+    with open(pids, "w") as f:
+        json.dump([tests.pid, started(tests.pid)], f)
+    try:
+        status = tests.wait()
+    except KeyboardInterrupt:
+        os.killpg(tests.pid, signal.SIGKILL)
+        tests.wait()
+        status = 130
+    os.remove(pids)
+    for n in names:
+        if os.path.isdir(os.path.join(OUT, n)):
+            sheet(os.path.join(OUT, n))
+            print(os.path.join(OUT, n, "sheet.png"))
+    return status
+
+
 def clean(_args):
+    for pids in glob.glob(os.path.join(OUT, ".flows-*.json")):
+        with open(pids) as f:
+            pid, start = json.load(f)
+        if start and started(pid) == start:
+            os.killpg(pid, signal.SIGKILL)
+            print("stopped flow tests", pid)
+        os.remove(pids)
     for name in sorted(n for n in os.listdir(OUT) if n[0] != ".") if os.path.isdir(OUT) else []:
         pids = os.path.join(OUT, name, "pids.json")
         if os.path.exists(pids):
@@ -275,6 +332,8 @@ def clean(_args):
 def main():
     if len(sys.argv) > 2 and sys.argv[1] == "run" and "-h" not in sys.argv:
         return run(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "flow" and "-h" not in sys.argv:
+        return flow(sys.argv[2:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=("setup", "doctor", "clean"))
     ap.add_argument("--srcdata", default=os.path.join(os.path.dirname(REPO), "mc2srcdata"))

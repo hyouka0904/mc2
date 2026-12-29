@@ -30,10 +30,14 @@ Tools, build newer than the sources, `game/` holding that same build, game data,
 ## Drive
 
 ```bash
-$V run mission-orders                          # recipes/mission-orders.txt
+$V flow                                        # the scripted journeys of scripts/run_flow_tests.py
+$V flow campaign solo_mission                  # play some of them; their checks decide ok / FAIL
+$V run mission-save                            # recipes/mission-save.txt
 $V run my.txt --name try1 --frames 900 --every 50
 $V run options-language-after                  # goes on from the user folder of options-language
 ```
+
+Look for a flow first: about 45 cover nearly every screen, and `flow` plays them unchanged with a picture every 100 frames. Write a recipe only for what no flow does. When a change needs a lasting check, add or extend a flow in `scripts/run_flow_tests.py` (and its row in `doc/<lang>/dev/testing-game.md`), not a recipe.
 
 A recipe is an input script; lines starting `#:` are `run` options. Times are frames, 30 per second of game time. The full command list is in `GameOS/gameos/utils/input_script.h`; what you need most:
 
@@ -57,7 +61,7 @@ To write a script for a screen nobody mapped: get there, add `buttons`, run, `gr
 
 ## Evidence
 
-`build/verify/NAME/` (ignored by git): `sheet.png` (look at this first: every capture that changed, labelled by frame), `capture_NNNNNN.png` in full size, `game.log`, `input.txt`, `result.json` (commit, command, expectations, problems), and `User Data/MechCommander2/` with the saves and settings the game wrote. Running a name again replaces its folder.
+`build/verify/NAME/` (ignored by git): `sheet.png` (look at this first: every capture that changed, labelled by frame), `capture_NNNNNN.png` in full size, `game.log`, `input.txt`, `result.json` (`run` only: commit, command, expectations, problems), and `User Data/MechCommander2/` with the saves and settings the game wrote. Running a name again replaces its folder.
 
 What counts as proof:
 
@@ -83,4 +87,4 @@ Runs under different names can go side by side (own display, user folder and UDP
 
 ## Features
 
-[features/README.md](features/README.md) maps what players can do to recipes. After the check, run the matching automated suite (`scripts/run_e2e.py game --srcdata ../mc2srcdata --only 'flows-*'`, see `doc/en/dev/testing.md`): recipes here are for looking, the suites guard against regressions.
+[features/README.md](features/README.md) maps what players can do to recipes. After the check, run the matching automated suite (`scripts/run_e2e.py game --srcdata ../mc2srcdata --only 'flows-*'`, see `doc/en/dev/testing.md`): `flow` plays the same journeys for looking, the suites guard against regressions.

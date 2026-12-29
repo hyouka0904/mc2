@@ -1,0 +1,35 @@
+# Support
+
+In a mission the player spends resource points on the support palette: strikes from the air and vehicles flown in by a transport.
+
+## Sub-features
+
+- `support-airstrike` hits a spot the units see; an unseen spot gets a smaller, scattered strike.
+- `support-probe` shows an area for a while.
+- `support-vehicle` flies in fixed artillery, repair truck, scout 'copter or minelayer.
+- `support-repair` repairs a damaged 'Mech with the truck.
+- `support-recovery` puts a disabled 'Mech back under a pilot.
+
+## How to get to it (user POV)
+
+- In a mission, the support tab at the lower left (78, 405), then a button, then a place on the map.
+- Keypad `*` air strike, keypad `/` sensor probe.
+
+## Driving it with drive.py
+
+Preconditions:
+
+- `mc2_01`: 22000 points, every button enabled.
+
+- **Vehicles and a seen strike.** Run `$V flow support_units`. Frame 1000 has the artillery piece, 1600 the scout 'copter, 2200 the minelayer, 2600 the explosion that destroys the artillery; the points fall to 1000.
+- **Unseen strike and probe.** Run `$V flow airstrike`: the log has `small strike called (out of sight)` and `sensor strike called`.
+- **Repair and recovery.** Run `$V flow support_repair support_recovery`: the truck gets the repair order; the lost 'Mech has the new pilot `MEAT`.
+- **Proof.** The `sheet.png` files and the `[support]` and `[artillery]` lines.
+
+## Gotchas
+
+- Buttons: Airstrike (24, 458), Fixed Artillery (64, 458), Sensor Probe (104, 458), Repair Truck (144, 458), Scout 'Copter (24, 510), Minelayer (64, 510), Salvage Craft (104, 510), Cancel (144, 510).
+- One transport at a time: the palette is grey for about 500 frames after a call.
+- Vehicles need a place the lance sees. A script that leaves the pointer at the window's edge scrolls away from it: start with `1 move 300 200`.
+- Repair and recovery damage the 'Mech with a debug key first (Alt+6, Alt+0).
+- Laying mines and firing the artillery piece are not driven yet.

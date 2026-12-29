@@ -8,7 +8,7 @@
 - [Bot、重播與機器學習](bot.md)：bot 協定、`mc2gym`、重播，以及由 bot 玩的 e2e 測試。
 - [區網聯機](multiplayer.md#測試)：聯機情境。
 - [命令列參數](cmdline.md)。
-- 在執行中的遊戲裡看單一功能：`.claude/skills/verify-mc2/`（寫給 coding agent，也能手動用）。`drive.py run <腳本>` 在背景播放輸入腳本，截圖、log 和存檔留在 `build/verify/<腳本>/`。
+- 在執行中的遊戲裡看單一功能：`.claude/skills/verify-mc2/`（寫給 coding agent，也能手動用）。`drive.py flow <流程>` 或 `run <腳本>` 在背景播放，截圖、log 和存檔留在 `build/verify/<名稱>/`。
 
 ## 自動化測試
 

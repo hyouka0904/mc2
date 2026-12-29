@@ -22,14 +22,15 @@ Preconditions:
 
 - None beyond the baseline; `drive.py` and `run_net_test.py` give each room its own UDP port.
 
-- **Host alone.** Run `$V run lan-room`. Frame 1100 is the room `ROOM`, 1400 the open mode list, 1500 the tutorial question, 1600 the room in Co-op with 1500K C-Bills, 1900 the map list with only co-op maps.
+- **Host alone.** Run `$V flow mp_mode`. Frame 1400 is the open mode list, 1500 the tutorial question, 1600 the room in Co-op with 1500K C-Bills, 1900 the map list with only co-op maps.
 - **Two players.** Run `timeout 300 python3 scripts/run_net_test.py game --scenario battle --out build/verify/net-battle`. Exit code 0 and `PASS`; it plays host and client through the menus, compares both machines' units every second and prints the greatest distance. `host/` and `client/` each have `game.log`, `state.txt` and `input.txt`.
-- **Other situations.** `--scenario logistics|away|rejoin|reconnect|kick|abort|hostlost|coop|...`; each is described at the top of `scripts/run_net_test.py`. Whole co-op, roguelike and versus games: `scripts/run_coop_bot_test.py`, `scripts/run_versus_bot_test.py` (`doc/en/dev/bot.md`).
-- **Proof.** `build/verify/lan-room/sheet.png`; for two players both logs and state files, and the printed comparison.
+- **Other situations.** `--scenario logistics|away|rejoin|reconnect|kick|abort|hostlost|coop|...`; each is described at the top of `scripts/run_net_test.py`. Whole games of the new modes: [game-modes.md](game-modes.md).
+- **Proof.** `build/verify/mp_mode/sheet.png`; for two players both logs and state files, and the printed comparison.
 
 ## Gotchas
 
 - Room ids: Local Network 1000012, Host Game 1000201, Load Map 101, Map Info 121, Player Prefs 120, Prepare 221, Back 51, System 57. The mode box has no id of its own: (755, 72).
+- `mp_connection_back` and `mp_player_prefs` are flows for the connection screen and the player settings.
 - A room hosted alone proves no networking. Any change to messages or state needs a two-player run.
 - Two frame-scripted games drift apart on a busy machine: do not run `run_net_test.py` beside a build, or raise `--frame-pace`.
 - A scenario takes 10 to 80 seconds; always keep the `timeout`.
