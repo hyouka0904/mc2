@@ -82,7 +82,7 @@ TYPICAL = {"smoke-gl": 13, "smoke-gpu": 13, "shots-gl": 13, "shots-gpu": 15, "sh
            "net-battle": 31, "net-groupspeed": 31, "net-mission": 31, "net-hostlost": 30,
            "net-coop": 28, "net-logistics": 27, "net-away": 27, "net-genmap": 26, "net-abort": 25,
            "net-rejoin": 25, "net-solo": 24, "net-effects": 20, "net-gamemods": 18,
-           "net-tutorial": 16, "net-version": 11, "logic-steps": 40, "bot": 8, "replay": 60, "coop-bot": 75,
+           "net-tutorial": 16, "net-chat": 15, "net-support": 45, "net-version": 11, "logic-steps": 40, "bot": 8, "replay": 60, "coop-bot": 75,
            "gen-bot": 60, "gen-bot-defense": 30,
            "gen-bot-escort": 45, "gen-bot-salvage": 30, "gen-bot-recon": 30,
            "rogue-assault": 60, "rogue-defense": 30, "versus-bot": 45, "versus-solo": 25, "versus-hand": 40, "selfplay": 25, "modkit": 12, "fx": 25,

@@ -1307,7 +1307,8 @@ void MultiPlayer::setPlayerBaseColor (long commanderID, long colorIndex) {
 	if ((commanderID < 0) || (commanderID >= MAX_MC_PLAYERS))
 		return;
 	playerInfo[commanderID].baseColor[BASECOLOR_PREFERENCE] = (char)colorIndex;
-	setClosestColor(colorIndex, commanderID);
+	const long given = setClosestColor(colorIndex, commanderID);
+	fprintf(stderr, "[net] commander %ld asks for color %ld, gets %ld\n", commanderID, colorIndex, given);
 }
 
 //---------------------------------------------------------------------------
@@ -1820,6 +1821,9 @@ void MultiPlayer::addLocalChat (long commanderID, const char* text, bool hideNam
 
 	if (!text || !text[0])
 		return;
+	// (bug reports hold the log: the length, not the text)
+	if (!hideName)
+		fprintf(stderr, "[chat] commander %ld%s, %zu characters\n", commanderID, teamOnly ? " (not to all)" : "", strlen(text));
 	if (chatCount >= MAX_STORED_CHATS) {
 		for (long i = 0; i < MAX_STORED_CHATS - 1; i++) {
 			memcpy(currentChatMessages[i], currentChatMessages[i + 1], MAX_CHAT_LENGTH);

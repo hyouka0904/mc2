@@ -230,6 +230,7 @@ public:
 		int update( bool bLeftClick, bool bRightClick, int mouseX, int mouseY, GameObject* pTarget, bool bLOS ); // check for each key in the list
 		
 		void	updateVTol();
+		void finishRecovery (long commanderID);
 		
 		ControlGui *getControlGui (void)
 		{

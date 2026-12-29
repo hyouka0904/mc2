@@ -578,6 +578,7 @@ static void ApplyWorldEvent (MultiPlayer* mp, const NetWorldEvent& ev) {
 			if (!GameMap->inBounds(r, c))
 				break;
 			GameMap->setMine(r, c, mineState);
+			fprintf(stderr, "[mine] from the host: cell %ld %ld, state %ld\n", r, c, mineState);
 			if (mineState == 2) {
 				Stuff::Vector3D minePosition;
 				land->cellToWorld(r, c, minePosition);
@@ -1015,18 +1016,21 @@ void MultiPlayer::handleReinforcement (NETPLAYER sender, MCMSG_Reinforcement* ms
 			break;
 		case 2:
 			nextSpawnVehicle = (short)msg->vehicleID;
-			BringInReinforcement(msg->vehicleID, 255, cid, pos, true);
+			if (MoverPtr mover = BringInReinforcement(msg->vehicleID, 255, cid, pos, true))
+				reinforcements[cid][0] = mover->getNetRosterIndex();	// started when the VTOL is gone
 			nextSpawnVehicle = -1;
 			break;
 		case 3:
-			if (msg->rosterIndex < MAX_MULTIPLAYER_MOVERS) {
+			if ((msg->rosterIndex < MAX_MULTIPLAYER_MOVERS) && moverRoster[msg->rosterIndex]) {
 				reinforcements[cid][1] = msg->rosterIndex;
 				strncpy(reinforcementPilot[cid], msg->pilotName, sizeof(reinforcementPilot[cid]) - 1);
 				if (iface)
 					iface->beginVtol(msg->vehicleID, cid, &pos, moverRoster[msg->rosterIndex]);
 			}
 			break;
-		case 6:
+		case 5:
+			if (iface)
+				iface->finishRecovery(cid);
 			break;
 		default:
 			break;

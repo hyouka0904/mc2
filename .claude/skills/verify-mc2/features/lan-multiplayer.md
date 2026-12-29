@@ -9,6 +9,8 @@ One player hosts a room, picks mode, map and rules; others on the network find a
 - `lan-maps` lists only maps that fit the mode.
 - `lan-join` finds and joins a room from another game.
 - `lan-battle` plays the same battle on both machines.
+- `lan-chat` talks to everyone or whispers to one player in the room.
+- `lan-support` calls support units and recovers a fallen 'Mech in a LAN game.
 
 ## How to get to it (user POV)
 
@@ -24,6 +26,7 @@ Preconditions:
 
 - **Host alone.** Run `$V flow mp_mode`. Frame 1400 is the open mode list, 1500 the tutorial question, 1600 the room in Co-op with 1500K C-Bills, 1900 the map list with only co-op maps.
 - **Two players.** Run `timeout 300 python3 scripts/run_net_test.py game --scenario battle --out build/verify/net-battle`. Exit code 0 and `PASS`; it plays host and client through the menus, compares both machines' units every second and prints the greatest distance. `host/` and `client/` each have `game.log`, `state.txt` and `input.txt`.
+- **Chat, support units.** `--scenario chat` (room: base color, message to all, whisper, recipient list at (520, 591)) and `--scenario support` (minelayer and recovery team on `coop01`); captures in `client/`.
 - **Other situations.** `--scenario logistics|away|rejoin|reconnect|kick|abort|hostlost|coop|...`; each is described at the top of `scripts/run_net_test.py`. Whole games of the new modes: [game-modes.md](game-modes.md).
 - **Proof.** `build/verify/mp_mode/sheet.png`; for two players both logs and state files, and the printed comparison.
 

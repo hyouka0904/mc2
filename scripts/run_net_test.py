@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|reconnect|kick|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress|gamemods|groupspeed]
+                    [--scenario battle|logistics|version|away|rejoin|reconnect|kick|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress|gamemods|groupspeed|chat|support]
                     [--language CODE]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
@@ -101,6 +101,11 @@ different speeds (an Atlas and a faster Bushwacker), selects both and orders
 a run (F11). The host must cap the Bushwacker at the Atlas's speed, send the
 cap to the client, and both mechs must move at the same speed on both
 machines ([track] lines, MC2_TRACK_UNITS).
+--scenario chat: in the room the client takes another base color, says
+something to all and whispers to the host; the host whispers back, says
+something to all and leaves the room.
+--scenario support: on coop01, both on one team, the client's minelayer lays
+mines on its way, and its recovery team takes over the host's fallen 'Mech.
 --scenario version: the host pretends to be release 9.9.9 with another
 network protocol (MC2_NET_TEST_VERSION / MC2_NET_TEST_PROTOCOL). The client
 must list the room as incompatible, show the version dialog when Join is
@@ -124,7 +129,7 @@ from collections import defaultdict
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 from run_screenshot_tests import FAST_ARGS, FIXED_ARGS, start_xvfb  # noqa: E402
-from run_flow_tests import FORBIDDEN, MAIN_MENU_IDS, button, click, wait  # noqa: E402
+from run_flow_tests import FORBIDDEN, MAIN_MENU_IDS, button, click, key, wait  # noqa: E402
 from log_checks import l10n_problems  # noqa: E402
 
 HOST_NAME_EDIT = (297, 219)   # host dialog
@@ -158,6 +163,9 @@ ASSIGN_ID = 62                # pilot screen: assign
 RUN_BUTTON_ID = 5             # mission: run
 SUPPORT_TAB_ID = 14           # mission: control panel support tab
 AIR_STRIKE_ID = 100           # support tab: air strike button
+HOST_UNIT = 11                # support: the host's 'Mech on coop01 (track number)
+RECOVERY_ID = 106             # support tab: recovery team button
+MINELAYER_ID = 105            # support tab: minelayer button
 
 # Screen positions: list rows, terrain, and buttons whose id is shared
 FIRST_ROOM = (200, 116)       # LAN browser list
@@ -176,7 +184,7 @@ RUN = {"port": 27015, "args": FAST_ARGS, "language": None, "language_games": ()}
 # Every scenario; scripts/run_e2e.py runs them all
 SCENARIOS = ("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo",
              "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission", "genmap", "stress",
-             "gamemods", "groupspeed", "reconnect", "kick")
+             "gamemods", "groupspeed", "reconnect", "kick", "chat", "support")
 # the maps scripts/genmap_poc.py writes (--stress 120)
 NEEDS_GENERATED_MAPS = ("genmap", "stress")
 
@@ -195,7 +203,7 @@ CLIENT_FRAMES = 9500
 # gone; the frame counts above are only limits
 # frames of mission the client plays (they used to run from about frame 5500
 # to the end of the run)
-MISSION_PLAY_FRAMES = {"stress": 9500, "groupspeed": 3200,
+MISSION_PLAY_FRAMES = {"stress": 9500, "groupspeed": 3200, "support": 2600,
                        # these check the room, not the battle: a short mission
                        "away": 600, "logistics": 600, "coop": 600, "rejoin": 600}
 
@@ -397,7 +405,7 @@ def load_state(path):
 
 
 def check(host_dir, client_dir, host_status, client_status, logistics=False, away=False, rejoin=False,
-          abort=False, mission=False, client_order=False):
+          abort=False, mission=False, client_order=False, allies=False):
     problems = []
     host_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
     client_log = open(os.path.join(client_dir, "game.log"), errors="replace").read()
@@ -479,6 +487,8 @@ def check(host_dir, client_dir, host_status, client_status, logistics=False, awa
     if len(common) < 30:
         problems.append("only %d seconds of mission on both machines" % len(common))
         return problems
+    if allies:
+        return problems  # nobody meets an enemy
     # Each player must see the other's mech on screen once they meet.
     if not h_seen or not c_seen:
         problems.append("enemy mech never visible (host saw %s, client saw %s)"
@@ -761,6 +771,74 @@ def check_kick(host_dir, client_dir, host_status, client_status):
         problems.append("the host's mission ran only %d seconds" % (max(seconds) - min(seconds)))
     if seconds and len(seconds[max(seconds)]) < len(seconds[min(seconds)]):
         problems.append("units left the host's roster after the kick")
+    return problems
+
+
+# Room: the chat line's recipient box (code/chatwindow.cpp audienceRect), and
+# in its open list the row above it: the last player
+CHAT_TO = (520, 591)
+CHAT_TO_PLAYER = (520, 574)
+CHAT_TO_ALL = (520, 557)
+ROOM_PREFS_ID = 120           # room: Player prefs
+
+
+def say(frame, text):
+    """Enter into the chat line, the text, Enter to send it."""
+    return (["%d key Return" % frame] + ["%d key %s" % (frame + 10 + 5 * i, c) for i, c in enumerate(text)] +
+            ["%d key Return" % (frame + 20 + 5 * len(text))])
+
+
+def whisper(frame, text):
+    """Pick the other player in the recipient list, then type and send."""
+    return (click(frame, *CHAT_TO) + click(frame + 40, *CHAT_TO_PLAYER) +
+            ["%d key %s" % (frame + 70 + 5 * i, c) for i, c in enumerate(text)] +
+            ["%d key Return" % (frame + 80 + 5 * len(text))])
+
+
+def check_chat(host_dir, client_dir, host_status, client_status):
+    """Messages to everyone and whispers arrive in order on both sides, the
+    client's new color too, and the host's leaving is told to the client."""
+    problems = []
+    logs = {}
+    for name, d, status in (("host", host_dir, host_status), ("client", client_dir, client_status)):
+        logs[name] = open(os.path.join(d, "game.log"), errors="replace").read()
+        if status != 0:
+            problems.append("%s exit status %s" % (name, status))
+        problems += ["%s log has %r" % (name, b) for b in FORBIDDEN if b in logs[name]]
+        got = [(int(c), bool(p)) for c, p in re.findall(r"\[chat\] commander (\d+)( \(not to all\))?,", logs[name])]
+        want = [(1, False), (1, True), (0, True), (0, False)]
+        if got != want:
+            problems.append("%s: messages %s, expected %s (commander, whispered)" % (name, got, want))
+    colors = re.findall(r"\[net\] commander 1 asks for color (\d+), gets (\d+)", logs["host"])
+    shown = re.findall(r"\[prefs\] 'mech in colors (\d+),", logs["client"])
+    if not colors or colors[-1][0] != colors[-1][1] or shown[-1:] != [colors[-1][1]]:
+        problems.append("the client's color: asked for and given %s, 'Mech in Player prefs shown in %s" % (colors, shown))
+    if "mp: host lost dialog" not in logs["client"]:
+        problems.append("client: no dialog when the host left")
+    return problems
+
+
+def check_support(host_dir, client_dir):
+    """The client's minelayer lays its mines on the host and every one is told
+    to the client; the client's recovery team takes the host's fallen 'Mech
+    on both machines, and the host moves it by the client's order."""
+    logs = {name: open(os.path.join(d, "game.log"), errors="replace").read()
+            for name, d in (("host", host_dir), ("client", client_dir))}
+    laid = re.findall(r"\[mine\] laid at cell (\d+ \d+)", logs["host"])
+    got = re.findall(r"\[mine\] from the host: cell (\d+ \d+), state 1", logs["client"])
+    problems = []
+    if len(laid) < 3 or got != laid:
+        problems.append("mines laid on the host %s, told to the client %s" % (laid, got))
+    for name in logs:
+        if logs[name].count("[support] mech recovered") != 1:
+            problems.append("%s: the recovery team recovered %d 'Mechs, expected 1" %
+                            (name, logs[name].count("[support] mech recovered")))
+        track = re.findall(r"\[track\] \d+ %d \d+ (-?\d+) (-?\d+) .* cmd (\d+)" % HOST_UNIT, logs[name])
+        if not track or track[0][2] != "0" or track[-1][2] != "1":
+            problems.append("%s: the host's 'Mech did not change to commander 1" % name)
+        elif math.dist([int(v) for v in track[0][:2]], [int(v) for v in track[-1][:2]]) < 100:
+            problems.append("%s: the recovered 'Mech did not take the client's order" % name)
+    print("  support: %d mines laid, %d on the client" % (len(laid), len(got)))
     return problems
 
 
@@ -1319,9 +1397,9 @@ def main():
         # start alone, so every scenario waits for the client)
         readiness = (("ready", "not ready", "ready", "not ready", "ready") if args.scenario in ("logistics", "coop")
                      else ("ready",))
-        # battle: resource points for the client's air strike (+1000 a click)
+        # battle, support: resource points for the client's air strike (+1000 a click)
         rp_clicks = ([e for f in range(1150, 1350, 10) for e in button(f, RP_UP_ID)]
-                     if args.scenario == "battle" else [])
+                     if args.scenario in ("battle", "support") else [])
         # (the new modes may start alone: wait for the client to be ready)
         host_preparation = (host_room_script() + rp_clicks + click(1500, *START_GAME) +
                             prepare_mech(prepare_at) +
@@ -1423,6 +1501,14 @@ def main():
                       wait(f + 850, "[net] booted commander 1") + ["%d quit" % (f + 1700)])
             host, host_dir = start("host", script, 15000, game_dir, out, args.renderer, display,
                                    {"MC2_NET_TEST_CHARGE": "1"}, captures="%d" % (f + 460))
+        elif args.scenario == "chat":
+            # answer the client's whisper, say something to all, then leave
+            # the room by the System menu
+            script = (host_room_script() + wait(1500, "[chat] commander 1 (not to all)") + whisper(1600, "AYE") +
+                      click(1800, *CHAT_TO) + click(1840, *CHAT_TO_ALL) + ["1860 key B", "1865 key Y", "1880 key Return"] +
+                      button(2000, SYSTEM_ID) + button(2100, MENU_MAIN_ID) + button(2250, LEAVE_YES_ID) + ["2500 quit"])
+            host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display, {"MC2_NET_LOG": "2"},
+                                   captures="1590,1650,1850,1990")
         elif hostlost:
             # killed below once its mission runs (from about frame 9200)
             host, host_dir = start("host", host_preparation, 20000, game_dir, out, args.renderer, display, {})
@@ -1439,6 +1525,8 @@ def main():
                                    {"MC2_NET_TEST_VERSION": "9.9.9", "MC2_NET_TEST_PROTOCOL": "MC2NET-T"})
         else:
             env = {"MC2_NET_TEST_CHARGE": "1"}
+            if args.scenario == "support":
+                env = {"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": "coop01", "MC2_TRACK_UNITS": "1", "MC2_DEBUG_KEYS": "1"}
             if args.scenario == "ammo":
                 env.update({"MC2_GAME_MODE": "coop", "MC2_COOP_TEST_SUPPLY": str(TEST_SUPPLY_S),
                             "MC2_COOP_TEST_CALL_SUPPLY": str(TEST_CALL_S)})
@@ -1455,6 +1543,12 @@ def main():
                 env.update(STRESS_ENV)
                 frames = STRESS_HOST_FRAMES
             script = host_preparation + leave_after_client
+            if args.scenario == "support":
+                # the host's 'Mech falls (debug key Alt+0) for the client's recovery team
+                f = start_frame + 100
+                script = (host_preparation + wait(f, "[mine] laid") +
+                          ["%d point unit %d" % (f + 50, HOST_UNIT)] + key(f + 70, "0", ["Left Alt"]) +
+                          wait(f + 100, "[net] peer 0 disconnected") + ["%d quit" % (f + 130)])
             if args.scenario == "classic_ammo":
                 script = (host_room_script() + button(1300, UNLIMITED_AMMO_ID) + button(1320, FOG_OF_WAR_ID) +
                           script[len(host_room_script()):])
@@ -1488,6 +1582,13 @@ def main():
                       button(4800, SYSTEM_ID) + button(5100, SYSTEM_CLOSE_ID) + play_mission(5300, "away"))
             client, client_dir = start("client", script, 11000, game_dir, out, args.renderer, display, {},
                                        captures="3500,3600,3900,4600,5000")
+        elif args.scenario == "chat":
+            # a new base color (blue), a message to all, a whisper to the host
+            script = (join_room_script() + button(1700, ROOM_PREFS_ID) + click(1800, 418, 315) +
+                      click(1900, 730, 566) + say(2100, "HELLO") + whisper(2200, "PSST") +
+                      wait(2400, "mp: host lost dialog") + ["2500 quit"])
+            client, client_dir = start("client", script, 12000, game_dir, out, args.renderer, display, {},
+                                       captures="1890,2080,2230,2390,2450")
         elif abort:
             # Next on the stats screen once the host ended the mission, then
             # leave once back in the room
@@ -1558,10 +1659,26 @@ def main():
                     (190, "button %d" % SUPPORT_TAB_ID), (210, "button %d" % AIR_STRIKE_ID),
                     (230, "move %d %d" % CLIENT_STRIKE_AT), (240, "click left"),
                     (260, "keydown Tab"), (300, "keyup Tab")))
+            elif args.scenario == "support":
+                # a minelayer beside the lance lays mines (V) on its way
+                # across; the host's 'Mech (unit 11) falls, a recovery team
+                # puts it under this player's command, and it takes an order
+                script += play_mission(3500, "support", (
+                    (110, "button %d" % SUPPORT_TAB_ID), (130, "button %d" % MINELAYER_ID),
+                    (150, "move 330 330"), (160, "click left"), (190, "move 300 200"),
+                    (1000, "move 330 330"), (1010, "click left"), (1040, "key V"),
+                    (1060, "move 640 330"), (1070, "click left"),
+                    (1500, "move 20 405"), (1510, "click left"), (1540, "move 58 580"), (1550, "click left"),
+                    (1590, "button %d" % SUPPORT_TAB_ID), (1610, "button %d" % RECOVERY_ID),
+                    (1630, "point unit %d" % HOST_UNIT), (1645, "click left"), (1670, "move 300 200"),
+                    (2160, "point unit %d" % HOST_UNIT), (2175, "click left"),
+                    (2200, "move 300 200"), (2215, "click left")))
             else:
                 script += play_mission(3500, args.scenario)
-            client, client_dir = start("client", script, CLIENT_FRAMES, game_dir, out, args.renderer, display,
-                                       {"MC2_COOP_TEST_CALL_SUPPLY": str(TEST_CALL_S)} if args.scenario == "ammo" else {})
+            env = {"ammo": {"MC2_COOP_TEST_CALL_SUPPLY": str(TEST_CALL_S)},
+                   "support": {"MC2_TRACK_UNITS": "1"}}.get(args.scenario, {})
+            client, client_dir = start("client", script, CLIENT_FRAMES, game_dir, out, args.renderer, display, env,
+                                       captures="5200,5400,5600,5700,5800,6050" if args.scenario == "support" else None)
         if hostlost:
             # a crash, not a goodbye: the client only notices the silence
             state = os.path.join(host_dir, "state.txt")
@@ -1644,6 +1761,8 @@ def main():
         problems = check_version(host_dir, client_dir, statuses["host"], statuses["client"])
     elif hostlost:
         problems = check_hostlost(client_dir, statuses["client"])
+    elif args.scenario == "chat":
+        problems = check_chat(host_dir, client_dir, statuses["host"], statuses["client"])
     elif args.scenario == "kick":
         problems = check_kick(host_dir, client_dir, statuses["host"], statuses["client"])
     elif args.scenario == "reconnect":
@@ -1652,7 +1771,7 @@ def main():
         problems = check_groupspeed(host_dir, client_dir, statuses["host"], statuses["client"])
     else:
         problems = check(host_dir, client_dir, statuses["host"], statuses["client"], logistics, away, rejoin,
-                         abort, args.scenario in ("mission", "stress"), args.scenario == "battle")
+                         abort, args.scenario in ("mission", "stress"), args.scenario == "battle", args.scenario == "support")
         if args.scenario == "battle":
             problems += check_match_stats(client_dir) + check_room_mode(client_dir, 0)
         if coop:
@@ -1662,6 +1781,8 @@ def main():
             problems += check_ammo(host_dir, client_dir)
         if args.scenario == "classic_ammo":
             problems += check_classic_ammo(host_dir, client_dir)
+        if args.scenario == "support":
+            problems += check_support(host_dir, client_dir)
         if args.scenario == "mission":
             problems += check_mission(host_dir, client_dir)
         if args.scenario == "stress":

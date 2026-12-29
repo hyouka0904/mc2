@@ -923,6 +923,37 @@ void MissionInterfaceManager::update (void)
 	updateRollovers();
 }
 
+// The Karnov's 'Mech stands again, under a new pilot of the commander who
+// called for it (in multiplayer on every machine, when the host says so)
+void MissionInterfaceManager::finishRecovery (long commanderID)
+{
+	MoverPtr mech = mechToRecover[commanderID];
+	if (!mech || mechRecovered[commanderID] || mech->isDestroyed())
+		return;
+
+	//STAY in recover until its done.  I know it shouldn't be possible but trust me, its happening.
+	while (mech->recover() == false)
+		;
+
+	if (mech->isDisabled())
+	{
+		mech->setStatus(OBJECT_STATUS_SHUTDOWN,true);
+		mech->getSensorSystem()->broken = false;
+		mech->timeLeft = 1.0f;
+		mech->exploding = false;
+	}
+	char* newPilotName = NULL;
+	if (MPlayer)
+		newPilotName = MPlayer->reinforcementPilot[commanderID];
+	else
+		newPilotName = (char*)LogisticsData::instance->getBestPilot( mech->tonnage );
+
+	mission->tradeMover(mech, Commander::commanders[commanderID]->getTeam()->getId(), commanderID, newPilotName, "pbrain");
+	mechRecovered[commanderID] = true;
+	fprintf(stderr, "[support] mech recovered\n");
+	mech->getPilot()->orderPowerUp(true, ORDER_ORIGIN_SELF);
+}
+
 void MissionInterfaceManager::updateVTol()
 {
 	//We're probably going to use this alot!
@@ -982,19 +1013,13 @@ void MissionInterfaceManager::updateVTol()
 					//We should have set this when the helo was brought in.
 					// Let it takeoff now that the vtol is out of the way.
 					if (MPlayer) {
-						if ((vtolNum < 0) || (vtolNum >= MAX_MC_PLAYERS))
-							STOP(("updateVTOL: bad vtolNum"));
-						if (MPlayer->reinforcements[vtolNum][0] < 0)
-							STOP(("updateVTOL: bad reinforcement"));
-						MoverPtr mover = MPlayer->moverRoster[MPlayer->reinforcements[vtolNum][0]];
-						if (mover) {
+						// The host starts it; every machine hears of it
+						const long index = MPlayer->reinforcements[vtolNum][0];
+						if (MPlayer->isServer() && (index >= 0) && MPlayer->moverRoster[index]) {
 							TacticalOrder tacOrder;
 							tacOrder.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_POWERUP, true);
-							tacOrder.pack(NULL, NULL);					
-							if (!MPlayer->isServer())
-								MPlayer->sendPlayerOrder(&tacOrder, false, 1, &mover);
-							else
-								mover->handleTacticalOrder(tacOrder);
+							tacOrder.pack(NULL, NULL);
+							MPlayer->moverRoster[index]->handleTacticalOrder(tacOrder);
 						}
 						MPlayer->reinforcements[vtolNum][0] = -1;
 						}
@@ -1052,47 +1077,13 @@ void MissionInterfaceManager::updateVTol()
 				{
 					if (scenarioTime > vTolTime[vtolNum] + Mover::recoverTime)
 					{
-						bool doIt = true;
-						if (MPlayer)
+						if (!MPlayer)
+							finishRecovery(vtolNum);
+						else if ((commanderID == vtolNum) && (MPlayer->reinforcements[vtolNum][1] >= 0))
 						{
-							if (commanderID == vtolNum)
-							{
-								//--------------------------------------------------------
-								// This will get the other machines to enable the mover...
-								MPlayer->sendReinforcement(vehicleID[vtolNum], MPlayer->reinforcements[vtolNum][1], MPlayer->reinforcementPilot[vtolNum], vtolNum, vPos[vtolNum], 5);
-							}
-							else
-								doIt = false;
-						}
-						
-						if (doIt && !mechToRecover[vtolNum]->isDestroyed())
-						{
-							//Seems like we don't want to do this on every machine, do we?
-							// -fs
-
-							//STAY in recover until its done.  I know it shouldn't be possible but trust me, its happening.
-							while (((MoverPtr)mechToRecover[vtolNum])->recover() == false)
-								;
-
-							if (mechToRecover[vtolNum]->isDisabled())
-							{
-								mechToRecover[vtolNum]->setStatus(OBJECT_STATUS_SHUTDOWN,true);
-								mechToRecover[vtolNum]->getSensorSystem()->broken = false;
-								((MoverPtr)mechToRecover[vtolNum])->timeLeft = 1.0f;
-								((MoverPtr)mechToRecover[vtolNum])->exploding = false;
-							}
-							char* newPilotName = NULL;
-							if (MPlayer)
-								newPilotName = MPlayer->reinforcementPilot[vtolNum];
-							else
-								newPilotName = (char*)LogisticsData::instance->getBestPilot( mechToRecover[vtolNum]->tonnage );
-
-							mission->tradeMover(mechToRecover[vtolNum], Commander::commanders[vtolNum]->getTeam()->getId(), vtolNum, newPilotName, "pbrain");
-							mechRecovered[vtolNum] = true;
-							fprintf(stderr, "[support] mech recovered\n");
-							mechToRecover[vtolNum]->getPilot()->orderPowerUp(true, ORDER_ORIGIN_SELF);
-							if (MPlayer)
-								MPlayer->reinforcements[vtolNum][1] = -1;
+							// Asked once; every machine finishes the recovery when the host says so
+							MPlayer->sendReinforcement(vehicleID[vtolNum], MPlayer->reinforcements[vtolNum][1], MPlayer->reinforcementPilot[vtolNum], vtolNum, vPos[vtolNum], 5);
+							MPlayer->reinforcements[vtolNum][1] = -1;
 						}
 					}
 				}

@@ -19,6 +19,7 @@ extern bool FromMP;
 #include "bldng.h"
 #include "controlgui.h"
 #include "mech.h"
+#include "comndr.h"
 #include "mission.h"
 #include "mover.h"
 #include "objective.h"
@@ -365,6 +366,12 @@ static void ApplyRejoinUnit (MultiPlayer* mp, const NetRejoinUnit& u) {
 	MoverPtr mover = (u.index < MAX_MULTIPLAYER_MOVERS) ? mp->moverRoster[u.index] : NULL;
 	if (!mover)
 		return;
+	// a 'Mech some player's recovery team took over
+	if ((u.commanderID >= 0) && (u.commanderID < MAX_MC_PLAYERS) && (u.commanderID != mover->getCommanderId())
+		&& Commander::commanders[u.commanderID] && Commander::commanders[u.commanderID]->team) {
+		mission->tradeMover(mover, Commander::commanders[u.commanderID]->team->getId(), u.commanderID, NULL, NULL);
+		fprintf(stderr, "[net] rejoin: unit %d now of commander %d\n", u.index, u.commanderID);
+	}
 	Stuff::Vector3D pos;
 	pos.x = u.pos[0];
 	pos.y = u.pos[1];

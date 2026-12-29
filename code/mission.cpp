@@ -1577,7 +1577,7 @@ void Mission::tradeMover (MoverPtr mover, long newTeamID, long newCommanderID, c
 		MPlayer->removeFromLocalMovers(mover);
 		MPlayer->removeFromPlayerMoverRoster(mover);
 	}
-	if (newCommanderID > -1) 
+	if ((newCommanderID > -1) && pilotFileName)	// NULL: keep the pilot
 	{
 		char realPilotName[256];
 		strcpy(realPilotName,&(pilotFileName[MPlayer ? 4 : 3]));
