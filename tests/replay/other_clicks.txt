@@ -1,4 +1,5 @@
-# during a replay: other clicks must not reach the units
+# during a replay: other clicks must not reach the units, nor other
+# camera moves the game
 1 move 400 300
 600 move 265 520
 602 click left
@@ -6,4 +7,6 @@
 642 click left
 800 move 700 500
 802 click left
+900 keydown Up
+1000 keyup Up
 1500 quit

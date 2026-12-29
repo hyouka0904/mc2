@@ -27,7 +27,7 @@
 10. **一起下令**（F11）：全隊跑步時 Werewolf 跟著 Bushwacker 的速度。
 11. **中文輸入**（L4）：用注音或倉頡在玩家設定打玩家名稱（最多 8 個中文字，超過嗶一聲）；組字視窗在輸入框旁邊；進任務後開著輸入法按數字鍵選隊照常有效；數字鍵盤（Num Lock 開）能打數字。
 12. **錯誤訊息**：把遊戲目錄的 `misc.fst` 改名後啟動，跳出中文正常的「檔案遺失」說明，按確定後結束（測完改回來）。
-13. **重播**（M8 A2，dev 版）：命令提示字元在遊戲目錄跑 `mc2 -mission mc2_01 -record test.mc2replay`，用滑鼠玩一兩分鐘（移動、攻擊、按住 Ctrl 點航點、暫停再繼續）後離開；再跑 `mc2 -replay test.mc2replay -replay-check`，看單位照錄的動作走，到結尾自己關掉，最新日誌裡有「all matched」。把這個檔案附給我，我在 Linux 播一次，看跨平台是否一致。
+13. **重播**（M8 A2，dev 版）：命令提示字元在遊戲目錄跑 `mc2 -mission mc2_01 -record test.mc2replay`，用滑鼠玩一兩分鐘（移動、攻擊、按住 Ctrl 點航點、捲動旋轉縮放鏡頭、暫停再繼續）後離開；再跑 `mc2 -replay test.mc2replay -replay-check`，看單位照錄的動作走，到結尾自己關掉，最新日誌裡有「all matched」。把這個檔案附給我，我在 Linux 播一次，看跨平台是否一致。
 14. **錯誤回報包**（T1，dev 版）：選項 → 畫面 → 產生錯誤回報，按鈕顯示「已存到：mc2-report-…zip」，檔案出現在桌面（OneDrive 桌面也要對），解開有 `system.txt`、`logs/`、`settings/`。命令提示字元跑 `mc2 -report` 也印出路徑。
 15. **生成地圖預覽**（M4，dev 版）：命令提示字元在遊戲目錄跑 `mc2 -genmap 42 3 assault out`，`out` 裡有 `gen1_a0000002a_03.preview.tga`（用看圖軟體開），地形有山、道路連到各據點。再跑 `mc2 -mission gen1_a0000002a_03` 單人進這張地圖看**戰爭迷霧**（M4 G9）：機甲周圍是原本的亮度，走過的地方變暗，沒去過的地方全黑；小地圖同樣只顯示走過的路線；捲動畫面不卡。
 16. **特效預覽**（F17，test.109 起）：Mod Studio 的「特效」分頁播放 `PPC_Hit` 等特效，和遊戲（`mc2 -mission mc2_01` 用 PPC 打建築）比較，顏色、大小、速度要相近。再匯出一個特效，改 `effect.txt` 的 `red`、`green` 或 `start_count` 後存檔，預覽要跟著變；按「放進 Mod」和「啟動遊戲」，遊戲裡也是同樣的改變。

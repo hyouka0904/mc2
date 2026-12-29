@@ -6,6 +6,7 @@
 #include "gameos.hpp"
 #include "mc2_version.h"
 #include "mclib.h"
+#include "gamecam.h"
 #include "mission.h"
 #include "mover.h"
 #include "objmgr.h"
@@ -43,7 +44,7 @@ long g_lastTick = 0;      // recording: the last step begun and its state
 uint64_t g_lastHash = 0;
 
 struct Entry {
-	char kind = 0;  // o q x l p u h e
+	char kind = 0;  // o q x l r w c p u h e
 	long tick = 0;
 	uint32_t wid = 0;
 	long priority = 0;
@@ -65,6 +66,10 @@ long g_checks = 0;
 long g_diverged = -1;
 bool g_warnedSupport = false;
 bool g_finished = false;
+std::vector<uint32_t> g_camera;         // before the interface update
+std::vector<uint32_t> g_recordedCamera; // replay: what the player made of it this step
+bool g_freeCamera = false;              // replay: the viewer took the camera
+int g_width = 0, g_height = 0;          // replay: the recording's screen
 
 uint32_t bits(float f)
 {
@@ -98,9 +103,9 @@ template <class F> void visit(TacticalOrder& t, F&& f)
 	f(t.pointLocalMoverId); f(t.groupFlags); f(t.data[0]); f(t.data[1]);
 }
 
-std::vector<uint32_t> pack(const TacticalOrder& order)
+template <class Data> std::vector<uint32_t> pack(const Data& data)
 {
-	TacticalOrder t = order;
+	Data t = data;
 	std::vector<uint32_t> out;
 	visit(t, [&](auto& v) {
 		using T = std::decay_t<decltype(v)>;
@@ -112,7 +117,7 @@ std::vector<uint32_t> pack(const TacticalOrder& order)
 	return out;
 }
 
-bool unpack(const std::vector<uint32_t>& in, TacticalOrder& t)
+template <class Data> bool unpack(const std::vector<uint32_t>& in, Data& t)
 {
 	size_t i = 0;
 	bool ok = true;
@@ -137,6 +142,18 @@ bool unpack(const std::vector<uint32_t>& in, TacticalOrder& t)
 	return ok && i == in.size();
 }
 
+template <class F> void visit(CameraPose& c, F&& f)
+{
+	f(c.x); f(c.y); f(c.z); f(c.goalZ); f(c.shiftZ); f(c.rotation); f(c.worldRotation); f(c.tilt);
+	f(c.altitude); f(c.altitudeDesired); f(c.scaleFactor); f(c.fov); f(c.cosHalfFOV);
+	f(c.target); f(c.endMovie);
+}
+
+GameCamera* camera()
+{
+	return (GameCamera*)eye;
+}
+
 // The step an order given now is carried out in: during Mission::update
 // this step, between steps (a bot) the next one
 long orderTick()
@@ -151,6 +168,17 @@ void writeOrder(char kind, long tick, uint32_t wid, long priority, bool flag, co
 		fprintf(g_out, " %x", w);
 	fputc('\n', g_out);
 	fflush(g_out);
+}
+
+void readFields(char* p, std::vector<uint32_t>& fields)
+{
+	for (;;) {
+		while (*p == ' ')
+			p++;
+		if (!*p)
+			return;
+		fields.push_back((uint32_t)strtoul(p, &p, 16));
+	}
 }
 
 bool load(const char* path)
@@ -184,7 +212,8 @@ bool load(const char* path)
 				fprintf(stderr, "[replay] recorded with %s, this is %s: it may differ\n", p + 8, MC2_VERSION);
 			continue;
 		}
-		if (sscanf(p, "seed %x", &g_seed) == 1 || sscanf(p, "step %x", &g_step) == 1)
+		if (sscanf(p, "seed %x", &g_seed) == 1 || sscanf(p, "step %x", &g_step) == 1 ||
+		    sscanf(p, "screen %d %d", &g_width, &g_height) == 2)
 			continue;
 		Entry e;
 		e.kind = p[0];
@@ -197,17 +226,15 @@ bool load(const char* path)
 			e.wid = (uint32_t)strtoul(p, &p, 10);
 			e.priority = strtol(p, &p, 10);
 			e.flag = strtol(p, &p, 10) != 0;
-			for (;;) {
-				while (*p == ' ')
-					p++;
-				if (!*p)
-					break;
-				e.fields.push_back((uint32_t)strtoul(p, &p, 16));
-			}
+			readFields(p, e.fields);
+			break;
+		case 'c':
+			readFields(p, e.fields);
 			break;
 		case 'x':
 		case 'l':
 		case 'r':
+		case 'w':
 			e.wid = (uint32_t)strtoul(p, &p, 10);
 			e.flag = strtol(p, &p, 10) != 0;
 			break;
@@ -280,6 +307,13 @@ void apply(const Entry& e)
 			pilot->executeTacOrderQueue();
 			g_injecting = false;
 		}
+		break;
+	case 'w':
+		if (GameObjectPtr o = ObjectManager->get((GameObjectHandle)e.wid))
+			o->getWatchID();
+		break;
+	case 'c':
+		g_recordedCamera = e.fields;
 		break;
 	case 'p':
 		g_paused = e.flag;
@@ -402,11 +436,15 @@ void BeforeInterface()
 		return;
 	if (turn == 1) {
 		if (Recording()) {
-			fprintf(g_out, "step %x\n", bits(frameLength));
+			fprintf(g_out, "step %x\nscreen %d %d\n", bits(frameLength), (int)Environment.screenWidth,
+			        (int)Environment.screenHeight);
 		} else if (Replaying() && g_step && g_step != bits(frameLength)) {
 			fprintf(stderr, "[replay] recorded with logic steps of %.4f s, this game runs %.4f s: start it like the recording "
 			        "(with or without -fixedstep)\n", fromBits(g_step), frameLength);
 		}
+		if (Replaying() && g_width && (g_width != Environment.screenWidth || g_height != Environment.screenHeight))
+			fprintf(stderr, "[replay] recorded at %dx%d, this game runs at %dx%d: what is in view differs, so the game can\n",
+			        g_width, g_height, (int)Environment.screenWidth, (int)Environment.screenHeight);
 	}
 	if (Recording()) {
 		// every step: the end line repeats the last one
@@ -423,12 +461,42 @@ void BeforeInterface()
 		while (g_next < g_entries.size() && g_entries[g_next].tick == turn && !g_finished)
 			apply(g_entries[g_next++]);
 	}
+	g_camera = pack(camera()->getPose());
 	g_inInterface = true;
+}
+
+// What is in view changes the simulation (where shots start and hit, when a
+// withdrawing unit goes), so the camera the player moved is part of the game
+void interfaceMovedCamera()
+{
+	const std::vector<uint32_t> now = pack(camera()->getPose());
+	if (Recording() && now != g_camera) {
+		fprintf(g_out, "c %ld", turn);
+		for (uint32_t w : now)
+			fprintf(g_out, " %x", w);
+		fprintf(g_out, "\n");
+	}
+	if (!Replaying() || g_finished || g_freeCamera)
+		return;
+	const std::vector<uint32_t> recorded = g_recordedCamera.empty() ? g_camera : g_recordedCamera;
+	g_recordedCamera.clear();
+	if (now == recorded)
+		return;
+	if (!g_check && now != g_camera) {
+		g_freeCamera = true;
+		fprintf(stderr, "[replay] step %ld: the viewer moved the camera, the game can differ from here\n", turn);
+		return;
+	}
+	CameraPose pose;
+	if (unpack(recorded, pose))
+		camera()->setPose(pose);
 }
 
 void AfterInterface(bool p)
 {
 	g_inInterface = false;
+	if (g_started)
+		interfaceMovedCamera();
 	if (!Recording())
 		return;
 	if (p != g_livePaused) {
@@ -519,6 +587,19 @@ bool QueueRun(MechWarrior* pilot)
 		return g_injecting;
 	if (Recording() && !g_nested && pilot->getVehicle()) {
 		fprintf(g_out, "r %ld %u 0\n", orderTick(), (uint32_t)pilot->getVehicle()->getWatchID());
+		fflush(g_out);
+	}
+	return true;
+}
+
+bool GivesWatchId(GameObject* obj)
+{
+	if (!mission || !mission->isActive() || (g_inStep && !g_inInterface))
+		return true; // loading, or the simulation: the same in every game
+	if (Replaying())
+		return g_finished;
+	if (Recording()) {
+		fprintf(g_out, "w %ld %u 0\n", orderTick(), (uint32_t)obj->getHandle());
 		fflush(g_out);
 	}
 	return true;

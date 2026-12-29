@@ -4,16 +4,20 @@
 
     run_replay_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
 
-Records mc2_01 with -record and plays it back with -replay -replay-check,
+Records missions with -record and plays them back with -replay -replay-check,
 which quits with status 0 only when every state hash in the file matched:
 
   bot:      a bot (scripts/mc2bot.py) moves, attacks and stops units in
             fixed steps; the replay runs on its own. Every StepDone's state
             hash must also be the same in a second run with the same orders.
+  battle:   whole lances attack buildings and units on mc2_10 and mc2_02
+            (turrets, targets that get their watch id by the order, hits,
+            the end of the mission), drawn once per bot step when recorded
+            and at every step when replayed.
   gui:      the player clicks (tests/replay/orders.txt: select, move, queue
-            waypoints with Ctrl, pause and go on); the replay gets other
-            clicks (tests/replay/other_clicks.txt), which must not reach the
-            units.
+            waypoints with Ctrl, pause and go on, move the camera); the
+            replay gets other clicks and camera moves
+            (tests/replay/other_clicks.txt), which must not reach the game.
   realtime: the bot game without -fixedstep and -seed (logic steps of 1/60 s
             of real time, as players play).
   tampered: the gui recording with one order moved must report the step it
@@ -62,12 +66,47 @@ def check_log(path, problems, name):
     return text
 
 
-def bot_game(game_dir, work, name, args, display, renderer, record, timeout, steps):
-    """Plays mc2_01 with bot orders; returns (problems, state hashes)."""
+def dist(a, b):
+    return (a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2
+
+
+def battle_orders(obs):
+    """Every third unit attacks the nearest enemy building, the others the nearest enemy."""
+    alive = [u for u in obs["units"] if not u.get("destroyed") and not u.get("disabled")]
+    foes = [u for u in alive if u["contact"] != mc2bot.CONTACT_OWN]
+    buildings = [b for b in obs["buildings"] if b["team"] == 1 and not b.get("destroyed")]
+    orders = []
+    for i, u in enumerate(u for u in alive if u["contact"] == mc2bot.CONTACT_OWN):
+        targets = foes if i % 3 else buildings or foes
+        if targets:
+            target = min(targets, key=lambda t: dist(u, t))
+            orders.append(mc2bot.order([u["id"]], mc2bot.ATTACK, target=target["id"]))
+    return orders
+
+
+def play_battle(c, steps):
+    """Plays until `steps` or the mission's end; returns the state hashes."""
+    hashes, tick, last = [], 0, -1
+    while last < tick < steps:
+        if tick % 600 == 0:
+            c.orders(battle_orders(c.observe()))
+        last = tick
+        try:
+            tick, _ = c.step(min(150, steps - tick))
+        except mc2bot.Error as e:
+            if "the game has ended" not in str(e):
+                raise
+            break
+        hashes.append((tick, c.state_hash))
+    return hashes
+
+
+def bot_game(game_dir, work, name, args, display, renderer, record, timeout, steps, battle=None):
+    """Plays mc2_01 (or the mission `battle`) with bot orders; returns (problems, state hashes)."""
     problems, hashes = [], []
     port = random.randrange(26000, 28000)
     env = env_for(user_env(work, name, display), display, game_dir)
-    cmd = [os.path.join(game_dir, "mc2"), "-mission", "mc2_01"] + args + COMMON + \
+    cmd = [os.path.join(game_dir, "mc2"), "-mission", battle or "mc2_01"] + args + COMMON + \
           ["-renderer", renderer, "-bot-port", str(port)] + (["-record", record] if record else [])
     log = os.path.join(work, name + ".log")
     deadline = time.time() + timeout
@@ -84,6 +123,9 @@ def bot_game(game_dir, work, name, args, display, renderer, record, timeout, ste
                     time.sleep(0.2)
             plan = {steps // 3: "move", steps // 2: "attack", 2 * steps // 3: "stop"}
             tick, state = 0, {}
+            if battle:
+                hashes = play_battle(c, steps)
+                tick = steps
             while tick < steps:
                 nxt = min([t for t in plan if t > tick] + [steps])
                 tick, _ = c.step(nxt - tick)
@@ -182,10 +224,21 @@ def main():
         problems += p
         print("bot: %s" % r)
 
+        for mission in ("mc2_10", "mc2_02"):
+            rec = os.path.join(out, mission + ".mc2replay")
+            p, _ = bot_game(*g, mission + "-record", FIXED, display, args.renderer, rec, args.timeout, 1200, mission)
+            problems += p
+            p, r = replay(*g, mission + "-replay", FIXED, display, args.renderer, rec, args.timeout)
+            problems += p
+            print("battle %s: %s" % (mission, r))
+            # an older program did not write these: orders pointed at other targets
+            if mission == "mc2_10" and "w" not in kinds(rec):
+                problems.append("battle: no watch id lines in the recording")
+
         gui = os.path.join(out, "gui.mc2replay")
         problems += gui_game(*g, "gui-record", FIXED, display, args.renderer, gui,
                              os.path.join(ROOT, "tests", "replay", "orders.txt"), args.timeout)
-        missing = {"o", "q", "x", "r", "p", "h", "e"} - kinds(gui)
+        missing = {"o", "q", "x", "r", "c", "p", "h", "e"} - kinds(gui)
         if missing:
             problems.append("gui: the recording lacks %s lines" % sorted(missing))
         p, r = replay(*g, "gui-replay", FIXED, display, args.renderer, gui, args.timeout,

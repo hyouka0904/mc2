@@ -455,6 +455,47 @@ inline GameObjectPtr getCamObject (long partId, bool existsOnly)
 }
 
 //---------------------------------------------------------------------------
+CameraPose GameCamera::getPose (void)
+{
+	CameraPose pose;
+	pose.x = position.x;
+	pose.y = position.y;
+	pose.z = position.z;
+	pose.goalZ = goalPositionZ;
+	pose.shiftZ = cameraShiftZ;
+	pose.rotation = cameraRotation;
+	pose.worldRotation = worldCameraRotation;
+	pose.tilt = projectionAngle;
+	pose.altitude = cameraAltitude;
+	pose.altitudeDesired = cameraAltitudeDesired;
+	pose.scaleFactor = newScaleFactor;
+	pose.fov = camera_fov;
+	pose.cosHalfFOV = cosHalfFOV;
+	pose.target = targetObject ? targetObject->getHandle() : 0;
+	pose.endMovie = forceMovieEnd ? 1 : 0;
+	return pose;
+}
+
+//---------------------------------------------------------------------------
+void GameCamera::setPose (const CameraPose& pose)
+{
+	position.x = pose.x;
+	position.y = pose.y;
+	position.z = pose.z;
+	goalPositionZ = pose.goalZ;
+	cameraShiftZ = pose.shiftZ;
+	projectionAngle = pose.tilt;
+	setCameraRotation(pose.rotation,pose.worldRotation);
+	cameraAltitude = pose.altitude;
+	cameraAltitudeDesired = pose.altitudeDesired;
+	newScaleFactor = pose.scaleFactor;
+	camera_fov = pose.fov;
+	cosHalfFOV = pose.cosHalfFOV;
+	targetObject = pose.target ? ObjectManager->get(pose.target) : NULL;
+	forceMovieEnd = (pose.endMovie != 0);
+}
+
+//---------------------------------------------------------------------------
 long GameCamera::update (void)
 {
 	if (lookTargetObject != -1)

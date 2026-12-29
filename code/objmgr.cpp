@@ -96,6 +96,8 @@
 #include"mission.h"
 #endif
 
+#include"replay.h"
+
 #define BRIDGE_OBJTYPE				448
 #define MINE1						60
 #define MINE2						251
@@ -512,7 +514,7 @@ GroundVehiclePtr GameObjectManager::newVehicle (void) {
 
 void GameObjectManager::setWatchID (GameObjectPtr obj) {
 
-	if (obj->watchID == 0 && nextWatchID <= static_cast<unsigned long>(getMaxObjects())) {
+	if (obj->watchID == 0 && nextWatchID <= static_cast<unsigned long>(getMaxObjects()) && replay::GivesWatchId(obj)) {
 		watchList[nextWatchID] = obj;
 		obj->watchID = nextWatchID++;
 	}

@@ -14,16 +14,19 @@
 // random generator restarts from the recorded state when the mission loads,
 // so the same orders at the same steps give the same game. The file is text:
 // a header (version, mission, random state, step length), then one line per
-// order, queued order, queue switch or start, pause change and every 60
-// steps a hash of the state. Not recorded yet: support powers (air strikes, vehicles
-// from the support menu): using one marks the file, and a replay of it warns
-// that it can differ from there. Only single player missions started with
-// -mission.
+// order, queued order, queue switch or start, watch id given to a target,
+// camera the player moved (what is in view changes the simulation), pause
+// change and every 60 steps a hash of the state. A replay follows the recorded
+// camera until its viewer moves it (with -replay-check always). Not recorded
+// yet: support powers (air strikes, vehicles from the support menu): using one
+// marks the file, and a replay of it warns that it can differ from there. Only
+// single player missions started with -mission.
 #ifndef REPLAY_H
 #define REPLAY_H
 
 #include <stdint.h>
 
+class GameObject;
 class TacticalOrder;
 class Mover;
 class MechWarrior;
@@ -68,6 +71,12 @@ bool QueueRun(MechWarrior* pilot);
 // Support powers are not replayed: recording marks the file, a replay
 // blocks them. Returns false to block.
 bool SupportPower(const char* what);
+
+// GameObjectManager::setWatchID. An order at a building nothing has targeted
+// yet gives it the next watch id, and ids given later depend on that: those
+// given outside the simulation (by the player's input or a bot) are recorded.
+// Returns false to give none: a replay gives only the recorded ones there.
+bool GivesWatchId(GameObject* obj);
 
 // The simulation is paused for this step: the recorded pause during a replay
 bool SimPaused(bool live);

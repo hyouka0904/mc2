@@ -26,6 +26,21 @@
 #endif
 
 //---------------------------------------------------------------------------
+// What the player can change of the camera, for replays (replay.h)
+struct CameraPose
+{
+	float				x, y, z;
+	float				goalZ, shiftZ;
+	float				rotation, worldRotation;
+	float				tilt;
+	float				altitude, altitudeDesired;
+	float				scaleFactor;
+	float				fov, cosHalfFOV;
+	GameObjectHandle	target;			// the unit it follows, 0 = none
+	long				endMovie;		// the player skipped the scene
+};
+
+//---------------------------------------------------------------------------
 class GameCamera : public Camera
 {
 	//Data Members
@@ -96,6 +111,9 @@ class GameCamera : public Camera
 			{
 			}
 		}
+
+		CameraPose getPose (void);
+		void setPose (const CameraPose& pose);
 
 		void toggleCompass()
 		{
