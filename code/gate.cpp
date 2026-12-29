@@ -741,6 +741,7 @@ long Gate::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChunk)
 	if (damage >= type->getDamageLvl() && !isDestroyed())	
 	{
 		destroyGate();
+		fprintf(stderr, "[gate] destroyed at %.0f %.0f\n", position.x, position.y);
 	}
 		
 	return(NO_ERR);

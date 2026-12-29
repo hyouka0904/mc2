@@ -1252,6 +1252,27 @@ FLOWS["save_in_action"] = {
     "frames": 2900,
     "check": all_of(load_restores, mines_go_on, armor_drops(1, 5)),
 }
+def one_gate_falls(text):
+    """The strike takes the gate down once; the one after the load finds it down."""
+    n = text.count("[gate] destroyed at 64 -3904")
+    order = [text.find(t) for t in ("[gate] destroyed", "Saved game", "Loaded game")]
+    if n != 1 or -1 in order or order != sorted(order):
+        return ["the gate fell %d times, order of fall, save, load %s" % (n, order)]
+    return []
+
+
+# The minimap to the east gate of the player's base, an air strike on it,
+# Quick Save and Load, and the same strike again
+FLOWS["gate_destroyed"] = {
+    "args": ["-mission", "mc2_06"],
+    "script": ["1 move 300 200"] + click(530, 20, 405) + click(570, 83, 565) + button(600, 14) +
+              button(640, 100) + click(680, 578, 300) + ["700 move 300 200"] +
+              combo(1100, "X") + combo(1200, "Z") +
+              click(1350, 83, 565) + button(1400, 14) + button(1440, 100) + click(1480, 578, 300) +
+              ["1500 move 300 200"],
+    "frames": 1900,
+    "check": one_gate_falls,
+}
 # Without MC2_DEBUG_KEYS (as players run the game) the debug keys do
 # nothing, as in the original's release build
 FLOWS["debug_keys_off"] = {
