@@ -1542,7 +1542,10 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 				long objIndex = Terrain::objBlockInfo[terrainBlock].firstHandle;
 				for (long terrainObj = 0; terrainObj < numObjs; terrainObj++,objIndex++) 
 				{
+					// Not the turrets: they are all updated below. Here only those the
+					// camera sees would be, a second time: they turned twice as fast.
 					if (objList[objIndex] && 
+						(objList[objIndex]->getObjectClass() != TURRET) &&
 						(Terrain::objVertexActive[objList[objIndex]->getVertexNum()] || (turn < 3)) && 
 						objList[objIndex]->getExists())
 					{
