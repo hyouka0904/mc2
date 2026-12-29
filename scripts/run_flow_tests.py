@@ -1753,6 +1753,21 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     return problems
 
 
+def part_of(names, index, count):
+    """The index-th of count parts of the flows. Flows that go on from one
+    another (seed_from) stay together; chains go round in order of length."""
+    chains = OrderedDict()
+    for n in names:
+        root = n
+        while FLOWS[root].get("seed_from") in names:
+            root = FLOWS[root]["seed_from"]
+        chains.setdefault(root, []).append(n)
+    parts = [[] for _ in range(count)]
+    for chain in sorted(chains.values(), key=lambda c: -sum(FLOWS[n]["frames"] for n in c)):
+        min(parts, key=lambda p: sum(FLOWS[n]["frames"] for n in p)).extend(chain)
+    return parts[index - 1]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game_dir")
@@ -1760,6 +1775,7 @@ def main():
     ap.add_argument("--out", default=None, help="logs and captures (default: temporary)")
     ap.add_argument("--timeout", type=int, default=300, help="seconds per flow")
     ap.add_argument("--only", help="comma separated flow names")
+    ap.add_argument("--part", default="1/1", help="I/N: the I-th of N parts of the flows")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 2, help="flows at a time")
     ap.add_argument("--draw-every-frame", action="store_true",
                     help="draw the frames that are not captured too (slower)")
@@ -1776,6 +1792,7 @@ def main():
     if unknown:
         sys.exit("unknown flows: %s (known: %s)" % (", ".join(unknown), ", ".join(FLOWS)))
     names = [n for n in names if args.renderer in FLOWS[n].get("renderers", [args.renderer])]
+    names = part_of(names, *(int(x) for x in args.part.split("/")))
     fixed_args = FIXED_ARGS if args.draw_every_frame else FAST_ARGS
     # room for big_window_text's 1600x1200 window (others are 800x600)
     xvfb, display = start_xvfb("1600x1200")

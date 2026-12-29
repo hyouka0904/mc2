@@ -95,7 +95,7 @@ jobs:
             build/shaders_out/
 
       - name: Unit and tool tests
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure -j 4
 
       - name: No SDL2 / shared SDL3 left in the binaries; OpenGL only in the game
         run: |
@@ -186,12 +186,24 @@ jobs:
       - name: End-to-end tests (shard ${{ matrix.shard }} of 3)
         run: python3 scripts/run_e2e.py game --srcdata mc2srcdata --out e2e --shard ${{ matrix.shard }}/3
 
+      # 2.8 GB per shard, 100 seconds to upload: only when a test failed
       - name: Upload captures and logs
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-result-${{ matrix.shard }}
-          path: e2e/
+          compression-level: 1
+          path: |
+            e2e/
+            !e2e/**/install/
+            !e2e/**/*.burnin.tga
+
+      - name: Upload the logs
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-result-${{ matrix.shard }}
+          path: e2e/*.log
 
   build-windows:
     # MSVC, x64, Ninja. zlib / GLEW / FreeType from vcpkg as static libraries with
@@ -255,7 +267,7 @@ jobs:
           exit $status
 
       - name: Unit and tool tests
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure -j 4
 
       - name: Upload binaries
         uses: actions/upload-artifact@v4

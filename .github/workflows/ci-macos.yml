@@ -46,7 +46,7 @@ jobs:
           exit $status
 
       - name: Unit and tool tests
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure -j 4
 
       - name: Check the app bundle
         run: |

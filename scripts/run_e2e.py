@@ -12,7 +12,7 @@ changes:
 
   smoke-<r>        scripts/smoke_test.sh (real time, 10 s of mission mc2_01)
   shots-<r>        scripts/run_screenshot_tests.py (gpu: Vulkan validation)
-  flows-<r>        scripts/run_flow_tests.py
+  flows-<r>-<n>    scripts/run_flow_tests.py, in parts
   net-<scenario>   scripts/run_net_test.py (OpenGL; own UDP port each)
   net-<s>-lossy    the same with 100 ms lag and 3 % loss (LOSSY_SCENARIOS)
   bot, replay      scripts/run_bot_test.py, run_replay_test.py
@@ -49,7 +49,7 @@ maps that net-genmap and net-stress need (scripts/genmap_poc.py); without
 it, those scenarios use maps already in the game directory or are
 reported as skipped.
 
---only takes shell patterns (net-*, flows-gl). --shard I/N runs the I-th
+--only takes shell patterns (net-*, flows-gl-*). --shard I/N runs the I-th
 of N parts (1-based, balanced by the usual run time) so that CI can spread
 the jobs over machines. Each job writes <out>/<job>/ and <out>/<job>.log;
 the summary lists every job with its time, and the exit status is 1 if any
@@ -77,17 +77,22 @@ PY = sys.executable
 
 # Seconds each job usually takes on a CI runner (4 CPUs), to balance shards
 # and start the long ones first. Unknown jobs count as 50.
-TYPICAL = {"smoke-gl": 13, "smoke-gpu": 13, "shots-gl": 13, "shots-gpu": 15, "shots-zh-TW": 8,
-           "flows-gl": 58, "flows-gpu": 69, "net-stress": 49, "net-ammo": 36, "net-classic_ammo": 31,
-           "net-battle": 31, "net-groupspeed": 31, "net-mission": 31, "net-hostlost": 30,
-           "net-coop": 28, "net-logistics": 27, "net-away": 27, "net-genmap": 26, "net-abort": 25,
-           "net-rejoin": 25, "net-solo": 24, "net-effects": 20, "net-gamemods": 18,
-           "net-tutorial": 16, "net-chat": 15, "net-support": 45, "net-version": 11, "logic-steps": 40, "bot": 8, "replay": 60, "coop-bot": 75,
-           "gen-bot": 60, "gen-bot-defense": 30,
-           "gen-bot-escort": 45, "gen-bot-salvage": 30, "gen-bot-recon": 30,
-           "rogue-assault": 60, "rogue-defense": 30, "versus-bot": 45, "versus-solo": 25, "versus-hand": 40, "selfplay": 25, "modkit": 12, "fx": 25,
-           "net-battle-lossy": 35, "net-coop-lossy": 32, "net-reconnect-lossy": 40}
+TYPICAL = {"net-stress": 48, "coop-bot": 45, "gen-bot": 44, "versus-hand": 42, "rogue-assault": 41,
+           "replay": 39, "net-reconnect-lossy": 38, "net-reconnect": 37, "flows-gl-1": 35,
+           "flows-gl-2": 35, "flows-gl-3": 35, "flows-gpu-1": 35, "flows-gpu-2": 35, "flows-gpu-3": 35,
+           "versus-bot": 35, "gen-bot-escort": 33, "net-ammo": 30, "net-battle": 30,
+           "net-battle-lossy": 30, "net-mission": 30, "net-classic_ammo": 29, "net-groupspeed": 28,
+           "net-hostlost": 28, "net-coop": 27, "net-coop-lossy": 27, "net-genmap": 27,
+           "net-logistics": 26, "net-support": 26, "net-away": 25, "net-rejoin": 25, "versus-solo": 25,
+           "gen-bot-recon": 23, "net-kick": 23, "net-abort": 22, "net-solo": 22, "fx": 21,
+           "rogue-defense": 21, "selfplay": 19, "net-effects": 18, "net-gamemods": 17, "net-chat": 16,
+           "gen-bot-defense": 15, "gen-bot-salvage": 15, "net-tutorial": 15, "shots-gpu": 15,
+           "smoke-gl": 13, "smoke-gpu": 13, "net-version": 11, "logic-steps": 10, "shots-gl": 9,
+           "shots-zh-TW": 7, "bot": 6, "modkit": 5}
 
+
+# The flows of a renderer are this many jobs, so that shards can share them
+FLOW_PARTS = 3
 
 # Mesa's software renderers start a thread per CPU in every game; one each
 # keeps a job's CPU count true (the captures do not change)
@@ -140,9 +145,12 @@ def all_jobs(game_dir, out, renderers, smoke_seconds, frame_pace=3):
         if r == "gpu":
             shots.append("--gpu-validation")
         jobs.append(Job("shots-" + r, shots, cpus=2))
-        jobs.append(Job("flows-" + r, [PY, script("run_flow_tests.py"), game_dir, "--renderer", r,
-                                       "--out", os.path.join(out, "flows-" + r), "--jobs", "2"] +
-                        (["--language", code] if code else []), cpus=2))
+        for part in range(1, FLOW_PARTS + 1):
+            name = "flows-%s-%d" % (r, part)
+            jobs.append(Job(name, [PY, script("run_flow_tests.py"), game_dir, "--renderer", r,
+                                   "--part", "%d/%d" % (part, FLOW_PARTS),
+                                   "--out", os.path.join(out, name), "--jobs", "2"] +
+                            (["--language", code] if code else []), cpus=2))
     # drawing does not change the simulation (-logic-steps 1, 2, 3)
     jobs.append(Job("logic-steps", [PY, script("run_logic_steps_test.py"), game_dir,
                                     "--out", os.path.join(out, "logic-steps")]))
@@ -206,11 +214,12 @@ def all_jobs(game_dir, out, renderers, smoke_seconds, frame_pace=3):
 
 
 def shard(jobs, index, count):
-    """Greedy: longest first onto the least loaded shard."""
+    """Greedy: most work (seconds x CPUs) first onto the least loaded shard."""
+    work = lambda j: j.typical * j.cpus  # noqa: E731
     loads = [[0, []] for _ in range(count)]
-    for j in sorted(jobs, key=lambda j: (-j.typical, j.name)):
+    for j in sorted(jobs, key=lambda j: (-work(j), j.name)):
         least = min(loads, key=lambda l: l[0])
-        least[0] += j.typical
+        least[0] += work(j)
         least[1].append(j)
     return loads[index - 1][1]
 

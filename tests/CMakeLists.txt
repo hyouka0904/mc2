@@ -203,9 +203,15 @@ mc2_add_unit_test(unit_coopconfig
     INCLUDES ${CMAKE_SOURCE_DIR}/code/coop)
 target_compile_definitions(unit_coopconfig PRIVATE MC2_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
+# 700 maps: 103 seconds in a Debug build without this, 13 with it
+if(NOT MSVC)
+    set_source_files_properties(unit/test_mapgen.cpp ${CMAKE_SOURCE_DIR}/code/gen/mapgen.cpp
+        PROPERTIES COMPILE_OPTIONS -O2)
+endif()
 mc2_add_unit_test(unit_mapgen
     SOURCES unit/test_mapgen.cpp ${CMAKE_SOURCE_DIR}/code/gen/mapgen.cpp
-    INCLUDES ${CMAKE_SOURCE_DIR}/code)
+    INCLUDES ${CMAKE_SOURCE_DIR}/code
+    LIBS Threads::Threads)
 
 mc2_add_unit_test(unit_tutorial
     SOURCES unit/test_tutorial.cpp ${CMAKE_SOURCE_DIR}/code/coop/tutorial.cpp

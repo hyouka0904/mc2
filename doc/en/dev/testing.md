@@ -15,7 +15,7 @@ Other test pages:
 ### Unit and tool tests (CTest)
 
 ```bash
-ctest --test-dir build --output-on-failure
+ctest --test-dir build --output-on-failure -j 4
 ```
 
 | Test | What it covers |
@@ -61,11 +61,11 @@ then register it in `tests/CMakeLists.txt` with `mc2_add_unit_test(...)`.
 
 ```bash
 scripts/run_e2e.py game --srcdata mc2srcdata --out e2e      # everything, in parallel
-scripts/run_e2e.py game --only 'net-*,flows-gl'              # shell patterns
+scripts/run_e2e.py game --only 'net-*,flows-gl-*'              # shell patterns
 scripts/run_e2e.py game --list --shard 1/3                   # what CI's first shard runs
 ```
 
-`scripts/run_e2e.py` finds the suites by itself: the smoke run, the screenshot comparison and the UI flows for each renderer of `--renderers` (default `gl,gpu`), and every LAN scenario in `run_net_test.SCENARIOS`. A new flow or scenario therefore runs locally and in CI without editing a list (`classic_ammo` once existed without ever running in CI). The jobs share the CPUs (`--jobs`, default all; a LAN scenario counts as two). Each LAN scenario uses its own UDP port (`MC2_NET_TEST_PORT`), so scenarios can run side by side. `net-genmap` and `net-stress` need generated maps: with `--srcdata` they are written on one CPU in the background while the other jobs run, and only those two wait; without the maps the two are reported as skipped and the run fails. `--shard I/N` splits the jobs by their usual CI run time (`TYPICAL`). Every job leaves `<out>/<job>.log` and `<out>/<job>/`; a failed job's last 40 log lines are printed.
+`scripts/run_e2e.py` finds the suites by itself: the smoke run, the screenshot comparison and the UI flows for each renderer of `--renderers` (default `gl,gpu`), and every LAN scenario in `run_net_test.SCENARIOS`. A new flow or scenario therefore runs locally and in CI without editing a list (`classic_ammo` once existed without ever running in CI). The jobs share the CPUs (`--jobs`, default all; a LAN scenario counts as two). Each LAN scenario uses its own UDP port (`MC2_NET_TEST_PORT`), so scenarios can run side by side. `net-genmap` and `net-stress` need generated maps: with `--srcdata` they are written on one CPU in the background while the other jobs run, and only those two wait; without the maps the two are reported as skipped and the run fails. The flows of a renderer are three jobs (`flows-gl-1` ... `flows-gl-3`; `run_flow_tests.py --part I/N`, flows that go on from one another stay together). `--shard I/N` splits the jobs by their usual CI run time times their CPUs (`TYPICAL`). Every job leaves `<out>/<job>.log` and `<out>/<job>/`; a failed job's last 40 log lines are printed.
 
 Speed: the screenshot, flow and LAN scripts pass `-draw-captures-only`. The game still runs all of its drawing code every frame, but the renderer only draws (and presents) the captured frames. On Mesa software rendering, drawing was about 80% of a frame. Captures are byte-identical with and without the option (all golden images). `--draw-every-frame` turns it off. The LAN scripts also pass `-frame-pace 3`: host and client follow input scripts by frame number, and without a floor on the frame time a busy machine lets one game run far ahead of the other. In the two-player scenarios the host starts as soon as the client is ready (`[net] commander 1 ready`, in logistics and co-op after the client's whole ready / not ready sequence), the client leaves a set number of frames after its mission started (`MISSION_PLAY_FRAMES`) or once the last thing it checks happened, and the host quits once the client has said goodbye; the frame counts are only limits. The script's waits follow the log in order: wait k is met by the first line with its text after the line that met wait k-1, also when that line came before the script got there (lines the input script prints itself do not count). `run_e2e.py` sets `LP_NUM_THREADS=1`, so Mesa does not start a render thread per CPU in every game. On a 4-CPU machine the whole set takes about 8 minutes.
 
@@ -86,7 +86,7 @@ Test scripts take their ports below 32768. Above that Linux hands ports to outgo
 `.github/workflows/ci.yml` runs on every push / PR, except pushes that only change documentation (`*.md`, `doc/`; use "Run workflow" to force a run):
 
 1. Builds RelWithDebInfo and Debug and runs every CTest test (Linux, with a ccache compiler cache; RelWithDebInfo uploads its binaries before the unit tests so the e2e shards start sooner), and builds and runs the unit tests on Windows (MSVC with Ninja, an sccache compiler cache and cached vcpkg packages) and macOS (Apple Silicon, in the separate workflow "CI macOS" so a macOS runner that never comes does not fail CI);
-2. `e2e`, in three shards on three machines: restores the game data cached per upstream commit (fetched from LFS only on a miss), builds the data and the zh-TW patch, then runs `scripts/run_e2e.py --shard N/3` (smoke runs, screenshots, flows, every LAN scenario) and uploads captures, heat maps and logs.
+2. `e2e`, in three shards on three machines: restores the game data cached per upstream commit (fetched from LFS only on a miss), builds the data and the zh-TW patch, then runs `scripts/run_e2e.py --shard N/3` (smoke runs, screenshots, flows, every LAN scenario) and uploads the logs; captures and heat maps only when a test failed (2.8 GB a shard).
 
 The macOS job also checks the contents of `mc2.app` and runs `mc2 -version`; wrong output or a crash fails the step.
 

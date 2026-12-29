@@ -15,7 +15,7 @@
 ### 單元與工具測試（CTest）
 
 ```bash
-ctest --test-dir build --output-on-failure
+ctest --test-dir build --output-on-failure -j 4
 ```
 
 | 測試 | 內容 |
@@ -61,11 +61,11 @@ TEST(my_feature_works)
 
 ```bash
 scripts/run_e2e.py game --srcdata mc2srcdata --out e2e      # 全部，平行
-scripts/run_e2e.py game --only 'net-*,flows-gl'              # shell 樣式
+scripts/run_e2e.py game --only 'net-*,flows-gl-*'              # shell 樣式
 scripts/run_e2e.py game --list --shard 1/3                   # CI 第一組會跑哪些
 ```
 
-`scripts/run_e2e.py` 會自己找出所有測試：`--renderers`（預設 `gl,gpu`）每個繪圖後端的冒煙測試、截圖比對、UI 流程，以及 `run_net_test.SCENARIOS` 的每個聯機情境。所以新增流程或情境不用改任何清單，本機和 CI 都會跑到（`classic_ammo` 曾經存在卻從沒在 CI 跑過）。各項共用 CPU（`--jobs`，預設全部；一個聯機情境算兩個）。每個聯機情境用自己的 UDP 埠（`MC2_NET_TEST_PORT`），可以同時跑。`net-genmap` 和 `net-stress` 需要產生的地圖：有 `--srcdata` 時在背景佔一顆 CPU 產生，其他項目照常先跑，只有這兩項等它；沒有地圖時這兩項記為略過，整體算失敗。每項留下 `<out>/<項目>.log` 和 `<out>/<項目>/`，失敗時印出記錄檔最後 40 行。`--shard I/N` 依各項在 CI 上的一般耗時（`TYPICAL`）分組。
+`scripts/run_e2e.py` 會自己找出所有測試：`--renderers`（預設 `gl,gpu`）每個繪圖後端的冒煙測試、截圖比對、UI 流程，以及 `run_net_test.SCENARIOS` 的每個聯機情境。所以新增流程或情境不用改任何清單，本機和 CI 都會跑到（`classic_ammo` 曾經存在卻從沒在 CI 跑過）。各項共用 CPU（`--jobs`，預設全部；一個聯機情境算兩個）。每個聯機情境用自己的 UDP 埠（`MC2_NET_TEST_PORT`），可以同時跑。`net-genmap` 和 `net-stress` 需要產生的地圖：有 `--srcdata` 時在背景佔一顆 CPU 產生，其他項目照常先跑，只有這兩項等它；沒有地圖時這兩項記為略過，整體算失敗。每項留下 `<out>/<項目>.log` 和 `<out>/<項目>/`，失敗時印出記錄檔最後 40 行。每個繪圖後端的流程拆成三項（`flows-gl-1` 到 `flows-gl-3`；`run_flow_tests.py --part I/N`，前後相接的流程留在同一份）。`--shard I/N` 依各項在 CI 上的一般耗時（`TYPICAL`）乘上佔用的 CPU 數分組。
 
 速度：截圖、流程、聯機腳本都加 `-draw-captures-only`，遊戲每幀照樣跑完繪圖程式，但只有要截圖的幀真的畫出來、送上畫面（Mesa 軟體繪圖時，繪圖約佔一幀的 80%）。有沒有這個選項截圖都逐位元組相同（20 張基準圖），`--draw-every-frame` 可關掉。聯機腳本另加 `-frame-pace 3`：主機和客端按幀數執行輸入腳本，幀時間沒有下限的話，忙碌的機器上兩邊會差很多。兩人情境裡，主機等客端準備好（`[net] commander 1 ready`；logistics 和合作模式要等客端整串「準備好／沒準備」走完）就開局，客端在任務開始後跑固定幀數（`MISSION_PLAY_FRAMES`）或等到最後要檢查的事發生就離開，主機收到客端道別就結束；幀數只是上限。腳本的 wait 依序比對 log：第 k 個 wait 由「滿足第 k-1 個的那行」之後第一行含該文字的行滿足，即使那行在腳本走到之前就印出來了（輸入腳本自己印的行不算）。`run_e2e.py` 設 `LP_NUM_THREADS=1`，Mesa 不會在每個遊戲裡為每顆 CPU 開一條繪圖執行緒。4 核機器上全部約 8 分鐘。
 
@@ -86,7 +86,7 @@ python3 scripts/build_language_pack.py game --all   # 全部語言包；字型�
 `.github/workflows/ci.yml` 在每次 push / PR 時執行；只改文件（`*.md`、`doc/`）的 push 會跳過，要強制執行時在 Actions 頁面按「Run workflow」：
 
 1. 以 RelWithDebInfo 與 Debug 建置並執行全部 CTest 測試（Linux，ccache 編譯快取；RelWithDebInfo 先上傳執行檔再跑單元測試，端對端測試可以早點開始）；Windows（MSVC、Ninja、sccache 編譯快取、vcpkg 套件快取）與 macOS（Apple Silicon，在獨立的工作流程「CI macOS」，排不到 macOS runner 不會讓 CI 失敗）建置並執行單元測試；
-2. `e2e` 分三組在三台機器上跑：遊戲資料依上游 commit 快取（沒有快取時才用 LFS 下載），建置資料和繁中補丁，再執行 `scripts/run_e2e.py --shard N/3`（冒煙測試、截圖、流程、所有聯機情境），上傳截圖、熱度圖和記錄檔。
+2. `e2e` 分三組在三台機器上跑：遊戲資料依上游 commit 快取（沒有快取時才用 LFS 下載），建置資料和繁中補丁，再執行 `scripts/run_e2e.py --shard N/3`（冒煙測試、截圖、流程、所有聯機情境），上傳記錄檔；截圖和熱度圖只在測試失敗時上傳（每組 2.8 GB）。
 
 macOS job 另外檢查 `mc2.app` 的內容，並執行 `mc2 -version`，輸出不對或程式當掉時該步驟失敗。
 

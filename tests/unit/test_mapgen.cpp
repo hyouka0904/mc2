@@ -6,6 +6,7 @@
 #include "mc2test.h"
 #include "gen/mapgen.h"
 
+#include <future>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -74,11 +75,26 @@ static bool Reachable(const GeneratedMap& m, const Point& p)
 TEST(hundred_seeds_pass)
 {
 	int retries = 0;
-	for (int mode = 0; mode < NUM_MAP_MODES; mode++)
-		for (uint32_t seed = 1; seed <= 100; seed++) {
-			GeneratedMap m;
-			std::string why;
-			const bool ok = Generate(Spec(seed * 7919u, 1 + (int)(seed % 10), mode), m, &why);
+	// A seed's modes are generated at the same time (this is the longest unit
+	// test), then checked one after another
+	struct Made {
+		GeneratedMap map;
+		std::string why;
+		bool ok;
+	};
+	for (uint32_t seed = 1; seed <= 100; seed++) {
+		std::vector<std::future<Made>> made;
+		for (int mode = 0; mode < NUM_MAP_MODES; mode++)
+			made.push_back(std::async(std::launch::async, [=] {
+				Made r;
+				r.ok = Generate(Spec(seed * 7919u, 1 + (int)(seed % 10), mode), r.map, &r.why);
+				return r;
+			}));
+		for (int mode = 0; mode < NUM_MAP_MODES; mode++) {
+			const Made result = made[mode].get();
+			const GeneratedMap& m = result.map;
+			const std::string& why = result.why;
+			const bool ok = result.ok;
 			if (!ok)
 				fprintf(stderr, "seed %u mode %d: %s\n", seed, mode, why.c_str());
 			CHECK(ok);
@@ -141,6 +157,7 @@ TEST(hundred_seeds_pass)
 				tier1 += u.tier == 1 ? 1 : 0;
 			CHECK(tier1 >= 2);
 		}
+	}
 	fprintf(stderr, "%d maps, %d retries\n", 100 * NUM_MAP_MODES, retries);
 }
 
