@@ -154,6 +154,7 @@ LEAVE_YES_ID = 7              # "Leave the room?" dialog: Yes
 MAP_INFO_ID = 121             # room: Map Info
 MAP_INFO_CLOSE_ID = 7         # Map Info dialog: Close
 RP_UP_ID = 204                # room: resource points up arrow
+RP_FOR_MECHS_ID = 220         # room: RP for 'Mechs check box (host)
 UNLIMITED_AMMO_ID = 216       # room: Unlimited Ammo check box (host)
 LOADOUT_VIEW_ID = 5000  # room, new modes: commander 0's first 'Mech in the team's drops (mproommode.cpp)
 FOG_OF_WAR_ID = 223  # code/mpparameterscreen.cpp MP_FOG_OF_WAR (M4 G9: the original maps' option)
@@ -1268,7 +1269,10 @@ def check_classic_ammo(host_dir, client_dir):
         # the room's fog of war option on an original map reaches both machines
         if "[fog] on:" not in open(os.path.join(d, "game.log"), errors="replace").read():
             problems.append("%s: no fog of war although the room turned it on" % what)
-    if "[room] fog of war on" not in open(os.path.join(host_dir, "game.log"), errors="replace").read():
+    host_log = open(os.path.join(host_dir, "game.log"), errors="replace").read()
+    if not re.search(r"\[net\] commander \d gains \d+ resource points", host_log):
+        problems.append("host: nobody got resource points for a 'Mech")
+    if "[room] fog of war on" not in host_log:
         problems.append("host: the fog of war check box did not toggle")
     return problems
 
@@ -1593,6 +1597,7 @@ def main():
                           wait(f + 100, "[net] peer 0 disconnected") + ["%d quit" % (f + 130)])
             if args.scenario == "classic_ammo":
                 script = (host_room_script() + button(1300, UNLIMITED_AMMO_ID) + button(1320, FOG_OF_WAR_ID) +
+                          button(1340, RP_FOR_MECHS_ID) +
                           script[len(host_room_script()):])
             host, host_dir = start("host", script, frames, game_dir, out, args.renderer,
                                    display, env, captures="1350")

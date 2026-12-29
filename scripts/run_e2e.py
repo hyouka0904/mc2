@@ -77,15 +77,15 @@ PY = sys.executable
 
 # Seconds each job usually takes on a CI runner (4 CPUs), to balance shards
 # and start the long ones first. Unknown jobs count as 50.
-TYPICAL = {"net-stress": 48, "coop-bot": 45, "gen-bot": 44, "versus-hand": 42, "rogue-assault": 41,
-           "replay": 39, "net-reconnect-lossy": 38, "net-reconnect": 37, "flows-gl-1": 35,
-           "flows-gl-2": 35, "flows-gl-3": 35, "flows-gpu-1": 35, "flows-gpu-2": 35, "flows-gpu-3": 35,
+TYPICAL = {"net-stress": 48, "coop-bot": 58, "gen-bot": 44, "versus-hand": 42, "rogue-assault": 41,
+           "replay": 39, "net-reconnect-lossy": 38, "net-reconnect": 37, "flows-gl-1": 49,
+           "flows-gl-2": 38, "flows-gl-3": 50, "flows-gpu-1": 50, "flows-gpu-2": 41, "flows-gpu-3": 62,
            "versus-bot": 35, "gen-bot-escort": 33, "net-ammo": 30, "net-battle": 30,
            "net-battle-lossy": 30, "net-mission": 30, "net-classic_ammo": 29, "net-groupspeed": 28,
            "net-hostlost": 28, "net-coop": 27, "net-coop-lossy": 27, "net-genmap": 27,
            "net-logistics": 26, "net-support": 26, "net-away": 25, "net-rejoin": 25, "versus-solo": 25,
            "gen-bot-recon": 23, "net-kick": 23, "net-abort": 22, "net-solo": 22, "fx": 21,
-           "rogue-defense": 21, "selfplay": 19, "net-effects": 18, "net-gamemods": 17, "net-chat": 16,
+           "rogue-defense": 21, "selfplay": 19, "net-effects": 18, "net-gamemods": 17, "net-chat": 16, "net-boot": 14,
            "gen-bot-defense": 15, "gen-bot-salvage": 15, "net-tutorial": 15, "shots-gpu": 15,
            "smoke-gl": 13, "smoke-gpu": 13, "net-version": 11, "logic-steps": 10, "shots-gl": 9,
            "shots-zh-TW": 7, "bot": 6, "modkit": 5}

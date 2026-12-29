@@ -513,6 +513,7 @@ def host_room(frame=600):
 ROOM_PLAYER_PREFS_ID = 120   # room: player preferences
 MSG_MAINMENU_ID = 57         # player preferences: Main Menu
 INFO_COMMAND_ID = 9          # mission: the Info command
+MODIFY_MECH_ID = 55          # mech bay: Modify Mech
 FLOWS["mp_player_prefs"] = {
     "args": [],
     "env": {"MC2_NET_TEST_PORT": "0"},
@@ -1054,6 +1055,18 @@ def logistics_steps(*want):
         return [] if got == list(want) else ["'Mechs stored, deployed, piloted: %s (expected %s)" % (got, list(want))]
     return check
 
+
+# Losing a mission goes back to its briefing, and from there on to the drop;
+# on the way the mech lab is left by Accept with nothing changed
+FLOWS["mission_lost"] = {
+    "args": [],
+    "seed_from": "campaign",
+    "script": menu(600, "load") + button(710, LOAD_ACCEPT_ID) + button(910, NEXT_ID) +
+              button(1110, NEXT_ID) + button(1310, NEXT_ID) + button(1510, NEXT_ID) + combo(1900, "L") +
+              button(2150, NEXT_ID) + button(2300, MODIFY_MECH_ID) + button(2500, NEXT_ID) +
+              button(2700, NEXT_ID) + button(2850, NEXT_ID) + button(3000, INFO_COMMAND_ID),
+    "frames": 3050,
+}
 
 # Buying, selling, deploying and giving pilots, each by dragging and by the
 # buttons, and each taken back

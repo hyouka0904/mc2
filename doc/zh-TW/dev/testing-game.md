@@ -72,6 +72,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `solo_mission` | Solo Mission 要列出已完成的任務，選取後進入簡報；買一台機甲、加入部署、派駕駛員、出擊：任務裡玩家單位必須正好是那一台（`[track]`） |
 | `salvage` | 讀 `campaign` 留下的存檔，打贏第二關（第一個有戰利品的任務）：戰利品畫面（拿一台機甲）、任務報告、駕駛員升級、駕駛員檢視；必須寫出 `After_Mission_mc2_02.fit` |
 | `salvage_list` | 第二關先癱瘓兩台敵方機甲（除錯鍵）：戰利品清單要有兩台，拿一台會扣錢並放進倉庫（`[logistics]`） |
+| `mission_lost` | 用 `campaign` 存檔：第二關失敗後回到任務簡報，進機甲實驗室不做改動直接按 Accept，再出擊一次 |
 | `trade_and_drag` | 用 `campaign` 存檔的單人任務：買、賣、部署、收回、派駕駛員、收回駕駛員，各用拖放和按鈕做一次；`[logistics]`（庫存、部署、有駕駛員）必須照這個順序出現 |
 | `pilot_killed` | 有五處傷的駕駛員（測試 Mod `tests/fixtures/mods_pilot`）被命令彈射而陣亡，駕駛員檢視要列出來（`[pilots] killed in action`） |
 | `match_stats` | mc2_01：按住 Tab 出現局內數據面板、放開消失（F12）；按 Q 切換控制面板分頁 |

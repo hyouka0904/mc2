@@ -76,7 +76,7 @@ jobs:
           cmake --build build -j"$(nproc)"
           ccache --show-stats | head -20
 
-      # Before the unit tests, so the e2e shards start sooner
+      # (the e2e shards wait for the whole job, unit tests included)
       - name: Upload binaries
         if: matrix.build_type == 'RelWithDebInfo'
         uses: actions/upload-artifact@v4

@@ -72,6 +72,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `solo_mission` | Solo Mission must list completed missions; selecting one enters the briefing; buy a 'Mech, add it, give it a pilot, launch: the mission must hold exactly that one player unit (`[track]`) |
 | `salvage` | Load the `campaign` save, win mission 2 (the first with salvage): the salvage screen (take a 'mech), the debriefing, a pilot promotion and Pilot Review; `After_Mission_mc2_02.fit` must be written |
 | `salvage_list` | Mission 2 with two enemy 'Mechs disabled (debug keys): the salvage list has both; taking one costs its price and puts it in the storage (`[logistics]`) |
+| `mission_lost` | From the `campaign` save: lose the second mission, come back to its briefing, leave the mech lab by Accept with nothing changed, and drop again |
 | `trade_and_drag` | From the `campaign` save's solo mission: buy, sell, deploy, take back, give and take a pilot, each by dragging and by the buttons; the `[logistics]` lines (stored, deployed, with a pilot) must come in that order |
 | `pilot_killed` | A pilot with five wounds (test mod `tests/fixtures/mods_pilot`) is ordered to eject and dies; Pilot Review lists them (`[pilots] killed in action`) |
 | `match_stats` | mc2_01: holding Tab shows the match stats panel and releasing it hides it (F12); Q switches the control panel tab |

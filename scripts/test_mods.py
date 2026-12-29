@@ -30,8 +30,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PILOT = "mc2_01_pat2"          # a script of mc2_01 that one enemy unit has
 DONE = 40                      # global value that counts the scripts that are through
 
-# Calls that need an order's context (orders.abx, played by every AI unit)
-# and calls that would end the mission or the test itself
+# Calls that would end the mission or the test itself
 SKIP = {"setglobalvalue", "getmissionstatus"}
 # Only a pilot's script may call these; a mission's script has no pilot
 PILOT_ONLY = re.compile(
@@ -65,7 +64,7 @@ def functions():
 def calls(pilot):
     first, last = [], []
     for name, order, params, result, handler in functions():
-        if name in SKIP or order or (not pilot and PILOT_ONLY.match(handler)):
+        if name in SKIP or (not pilot and (order or PILOT_ONLY.match(handler))):
             continue
         variants = []
         for v in range(8 if "i" in params or "*" in params else 1):
@@ -99,6 +98,9 @@ def calls(pilot):
             own = {"selectobject": "me", "selectwarrior": "pilot", "selectcontact": None}[name]
             if own:
                 first.append("x = %s(%s)" % (name, own))
+    if not pilot:   # what a tutorial points at: a map marker, the resource points, the unit bar, a button
+        for what in ("-1, FALSE, FALSE", "21185, FALSE, FALSE", "31798, FALSE, FALSE", "5, TRUE, TRUE"):
+            first += ["b = animationcallout(%s, 0.1, 1)" % what] * 25      # one a frame: the last must be over
     if pilot:   # some calls again, about a building
         first += ["x = selectobject(building)"] + [c for c in first if re.search(r"= (get|is|has|set)", c)] + \
                  ["x = selectobject(me)"]
