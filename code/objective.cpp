@@ -1804,6 +1804,7 @@ objective_status_type CObjective::Status() {
 			m_resolved = true;
 			m_changedStatus = true;
 			m_resolvedStatus = OS_FAILED;
+			fprintf(stderr, "[objective] %s: failed\n", m_title.Data());
 			if (!IsHiddenTrigger()) {
 				soundSystem->playBettySample(BETTY_CANNOT_COMP_OBJ);
 			}
@@ -1817,6 +1818,7 @@ objective_status_type CObjective::Status() {
 			m_resolved = true;
 			m_changedStatus = true;
 			m_resolvedStatus = OS_SUCCESSFUL;
+			fprintf(stderr, "[objective] %s: done\n", m_title.Data());
 			if (!IsHiddenTrigger()) {
 				soundSystem->playBettySample(BETTY_OBJECTIVE_COMPLETE);
 			}

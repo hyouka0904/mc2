@@ -48,6 +48,8 @@ language pack (zh-TW, ...):
                  and up, run, jump, info, nav marker, force groups, hold,
                  attack modes, aimed shot; guard, power and attack point
                  orders must reach a unit
+  objective_types   every condition and action of mission objectives (test_mods.py)
+  script_functions  every function mission scripts can call (test_mods.py)
   rain_mission   mc2_10 (rain): the weather runs, quick save and load
   group_speed    mc2_01: the lance runs to one point; the faster Werewolf
                  keeps to the Bushwackers' speed
@@ -111,6 +113,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
+import test_mods  # noqa: E402
 from run_screenshot_tests import FAST_ARGS, FIXED_ARGS, start_xvfb  # noqa: E402
 from log_checks import L10N_ERRORS, SANITIZER_ERRORS, SCRIPT_ERRORS  # noqa: E402
 
@@ -1081,6 +1084,29 @@ FLOWS["rain_mission"] = {
     "expect": ["[weather] active: rain level 3.0", "Saved game", "Loaded game"],
 }
 
+# Every condition and action of mission objectives (a mission made for it by
+# test_mods.py), saved and loaded before they are met
+FLOWS["objective_types"] = {
+    "args": ["-mission", "mc2_16"],
+    "make_mod": "objective_types",
+    "script": ["1 move 512 300"] + combo(60, "X") + combo(110, "Z"),
+    "frames": 900,
+    "expect": ["Saved game", "Loaded game", "[objective] Destroy: done", "[objective] Capture or destroy: done",
+               "[objective] Dead or fled: done", "[objective] Move: done", "[objective] Guard: done",
+               "[objective] Fails: failed", "[objective] Capture a lost unit: failed",
+               "[objective] Capture a lost building: failed", "[objective] All: done"],
+}
+
+# Every function mission scripts can call, with sensible and with wrong values
+# (test_mods.py); a sensor strike tells that all calls are through
+FLOWS["script_functions"] = {
+    "args": ["-mission", "mc2_01"],
+    "make_mod": "script_functions",
+    "script": ["1 move 512 300"],
+    "frames": 1500,
+    "expect": ["[artillery] sensor strike called"],
+}
+
 # A newer release on a local server (MC2_UPDATE_URL): the main menu shows
 # the notice; clicking it opens the update dialog, Later closes it
 UPDATE_NOTICE = (117, 500)
@@ -1651,6 +1677,11 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
                 return ["%s has no single version stamp" % path]
             data = data.replace(old, b"00.06.01.0615\0")
             open(path, "wb").write(data)
+    args = list(flow["args"])
+    if "make_mod" in flow:
+        mods = os.path.join(work, "mods")
+        test_mods.write_mod(flow["make_mod"], mods, game_dir)
+        args += ["-mods", mods]
     script = os.path.join(work, "input.txt")
     with open(script, "w") as f:
         f.write("\n".join(flow["script"]) + "\n")
@@ -1687,7 +1718,7 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
                                                  flow.get("bad_sum", False))
         exe = os.path.join(install, "usr", "bin", "mc2")
         env["MC2_TEST_NO_RELAUNCH"] = "1"
-    cmd = ([exe] + flow["args"] + fixed_args +
+    cmd = ([exe] + args + fixed_args +
            ["-renderer", renderer, "-input-script", script, "-exit-after", str(frames),
             "-capture-frames", ",".join(map(str, captures)), "-capture-dir", work])
     server = None

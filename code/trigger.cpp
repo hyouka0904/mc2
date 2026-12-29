@@ -32,12 +32,30 @@ void TriggerAreaManager::destroy (void) {
 
 //---------------------------------------------------------------------------
 
+// The last cell whose tile, and the one after it, are on the largest map
+static long clampCell (long cell) {
+
+	const long last = MAX_MAP_CELL_WIDTH - 6;
+	return((cell < 0) ? 0 : ((cell > last) ? last : cell));
+}
+
+//---------------------------------------------------------------------------
+
+// Handles come from scripts
+static bool isHandle (long areaHandle) {
+
+	return((areaHandle > 0) && (areaHandle < MAX_TRIGGER_AREAS));
+}
+
+//---------------------------------------------------------------------------
+
 long TriggerAreaManager::add (long ULrow, long ULcol, long LRrow, long LRcol, long type, long param) {
 
-    gosASSERT(ULrow >= 0 && ULrow/3 + 1 < MAX_MAP_CELL_WIDTH/3);
-    gosASSERT(LRrow >= 0 && LRrow/3 + 1 < MAX_MAP_CELL_WIDTH/3);
-    gosASSERT(ULcol >= 0 && ULcol/3 + 1 < MAX_MAP_CELL_WIDTH/3);
-    gosASSERT(LRcol >= 0 && LRcol/3 + 1 < MAX_MAP_CELL_WIDTH/3);
+	// A script's area is cut to the map
+	ULrow = clampCell(ULrow);
+	ULcol = clampCell(ULcol);
+	LRrow = clampCell(LRrow);
+	LRcol = clampCell(LRcol);
 
     int i;
 	for (i = 1; i < MAX_TRIGGER_AREAS; i++)
@@ -70,7 +88,7 @@ long TriggerAreaManager::add (long ULrow, long ULcol, long LRrow, long LRcol, lo
 
 void TriggerAreaManager::remove (long areaHandle) {
 
-	if (triggerAreas[areaHandle].param == TRIGGER_AREA_NONE)
+	if (!isHandle(areaHandle) || (triggerAreas[areaHandle].param == TRIGGER_AREA_NONE))
 		return;
 
 	long tileDims[4];
@@ -90,14 +108,15 @@ void TriggerAreaManager::remove (long areaHandle) {
 
 void TriggerAreaManager::reset (long areaHandle) {
 
-	triggerAreas[areaHandle].hit = false;
+	if (isHandle(areaHandle))
+		triggerAreas[areaHandle].hit = false;
 }
 
 //---------------------------------------------------------------------------
 
 bool TriggerAreaManager::isHit (long areaHandle) {
 
-	if (triggerAreas[areaHandle].type == TRIGGER_AREA_NONE)
+	if (!isHandle(areaHandle) || (triggerAreas[areaHandle].type == TRIGGER_AREA_NONE))
 		return(false);
 	return(triggerAreas[areaHandle].hit);
 }

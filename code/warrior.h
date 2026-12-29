@@ -1292,19 +1292,21 @@ class MechWarrior {
 		}
 
 		void setIntegerMemory (long index, long val) {
-			memory[index].integer = val;
+			if ((index >= 0) && (index < NUM_MEMORY_CELLS))
+				memory[index].integer = val;
 		}
 
 		void setRealMemory (long index, float val) {
-			memory[index].real = val;
+			if ((index >= 0) && (index < NUM_MEMORY_CELLS))
+				memory[index].real = val;
 		}
 
 		long getIntegerMemory (long index) {
-			return(memory[index].integer);
+			return(((index >= 0) && (index < NUM_MEMORY_CELLS)) ? memory[index].integer : 0);
 		}
 
 		float getRealMemory (long index) {
-			return(memory[index].real);
+			return(((index >= 0) && (index < NUM_MEMORY_CELLS)) ? memory[index].real : 0);
 		}
 
 		void updateAttackerStatus (unsigned long attackerWID, float time);

@@ -94,6 +94,8 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `mission_commands` | mc2_01：框選、移動、跑步、三個指令頁、守衛、點小地圖、方向鍵捲動、停止；被追蹤的單位必須移動（`MC2_TRACK_UNITS`） |
 | `save_in_action` | mc2_01：布雷車佈雷中、空襲在路上時快速存檔再讀回：每個單位的位置和裝甲都要回到存檔時，布雷車接著用剩下的地雷，空襲要命中，地雷要會炸 |
 | `rain_mission` | 開啟非武器特效的 mc2_10（`"prefs"` 改掉複製來的 `minprefs.cfg` 其中一行）：下雨（log `[weather] active: rain level 3.0`），再 Quick Save、Quick Load |
+| `objective_types` | `scripts/test_mods.py` 產生的任務，八個目標用到每一種條件與動作（摧毀、佔領、死亡或逃離、移動、守衛、區域、旗標、計時）；存檔再載入，然後獲勝（`[objective] All: done`） |
+| `script_functions` | mc2_01 與一名駕駛員改用 `scripts/test_mods.py` 產生的腳本，用合理與錯誤的數值呼叫每一個腳本函式；全部呼叫完會發動一次感測器打擊，寫進 log |
 | `gate_destroyed` | mc2_06：空襲摧毀玩家基地的一座閘門；Quick Save、Quick Load 之後它仍是毀掉的（再炸一次不會又毀一次） |
 | `hotkeys` | mc2_01 選取部隊後：F1 快捷鍵表、Tab、羅盤、任務目標、鏡頭鍵、縮放、守衛、關機與開機、跑步、跳躍、資訊、導航點、編隊、原地待命、強制開火、射程攻擊、原地開火、瞄準射擊、彈射游標；被追蹤的單位必須收到守衛、關機、開機和攻擊地點命令。所有流程遇到 `input script: unknown key` 都會失敗，按鍵名稱打錯不會默默通過 |
 | `group_speed` | mc2_01：全隊一起跑到同一點；跑得比較快的 Werewolf 速度上限設成 Bushwacker 的速度（`[track]` 的 `cap`），和它們一樣快 |

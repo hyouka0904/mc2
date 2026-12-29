@@ -14,6 +14,7 @@
 #  unit_savelayout    in-mission save structures keep their sizes
 #  unit_netlayout     LAN wire structures match the protocol stamp
 #  env_vars           every MC2_* variable is listed in gos_env.h and read through gos_Env
+#  script_functions   functions of mission scripts take and give what they declare
 #  unit_coopconfig    new LAN modes' settings (data/coop)
 #  unit_foggrid       fog of war grid: marking, rows for clients (M4 G9)
 #  unit_mapgen        map generator: 200 seeds pass, determinism, golden
@@ -269,6 +270,8 @@ if(Python3_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_translations.py --self-test)
     add_test(NAME env_vars
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_env_vars.py ${CMAKE_SOURCE_DIR})
+    add_test(NAME script_functions
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_script_functions.py ${CMAKE_SOURCE_DIR})
     add_test(NAME shader_validation
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/validate_shaders.py ${CMAKE_SOURCE_DIR}/shaders)
     set_tests_properties(shader_validation PROPERTIES SKIP_RETURN_CODE 77)

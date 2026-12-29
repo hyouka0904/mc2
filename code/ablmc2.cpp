@@ -127,6 +127,14 @@ extern bool 			enemyDestroyed;
 extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, but look like they are taking damage!  Otherwise, I'd just use NOPAIN!!
 
 
+//***************************************************************************
+
+// The team a script names by its number; NULL when there is none
+static TeamPtr scriptTeam (long teamID) {
+
+	return(((teamID >= 0) && (teamID < MAX_TEAMS)) ? Team::teams[teamID] : NULL);
+}
+
 //*****************************************************************************
 // MISC AI
 //*****************************************************************************
@@ -143,7 +151,7 @@ long getMoversWithinRadius (MoverPtr* moverList, Stuff::Vector3D center, float r
 
 	TeamPtr team = NULL;
 	if (teamID > -1)
-		team = Team::teams[teamID];
+		team = scriptTeam(teamID);
 
 	long numValidMovers = 0;
 	if (getEnemies) {
@@ -338,8 +346,9 @@ inline MechWarriorPtr getWarrior (long warriorIndex) {
 
 	if (warriorIndex == -1)
 		return(CurWarrior);
-	else
+	else if ((warriorIndex >= 0) && (warriorIndex < MAX_WARRIORS))
 		return(MechWarrior::warriorList[warriorIndex]);
+	return(NULL);
 }
 
 //---------------------------------------------------------------------------
@@ -359,9 +368,9 @@ inline long getMovers (long partId, MoverPtr* list, bool existsOnly) {
 	if ((partId >= OBJ_ID_FIRST_COMMANDER) && (partId <= OBJ_ID_LAST_COMMANDER))
 		Fatal(3, " ABL.getMovers: bad id ");
 	else if ((partId >= OBJ_ID_FIRST_TEAM) && (partId <= OBJ_ID_LAST_TEAM)) {
-		TeamPtr team = Team::teams[partId - OBJ_ID_FIRST_TEAM];
+		TeamPtr team = scriptTeam(partId - OBJ_ID_FIRST_TEAM);
 		if (team)
-			numObjects = Team::teams[partId - OBJ_ID_FIRST_TEAM]->getRoster((GameObjectPtr*)list, existsOnly);
+			numObjects = team->getRoster((GameObjectPtr*)list, existsOnly);
 		}
 	else {
 		for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
@@ -503,8 +512,13 @@ void execSelectWarrior (void) {
 	if (CurWarrior)
 		curWarriorIndex = CurWarrior->getIndex();
 
-	CurWarrior = getWarrior(warriorIndex);
-	ABLi_pushInteger(curWarriorIndex);
+	MechWarriorPtr newWarrior = getWarrior(warriorIndex);
+	if (newWarrior) {
+		CurWarrior = newWarrior;
+		ABLi_pushInteger(curWarriorIndex);
+		}
+	else
+		ABLi_pushInteger(-1);
 }
 
 //*****************************************************************************
@@ -590,7 +604,7 @@ void execGetEnemyCount (void) {
 		// We have a group.  Act accordingly.
 		// Run through all objects fitting the group.
 		if ((objectId >= OBJ_ID_FIRST_TEAM) && (objectId <= OBJ_ID_LAST_TEAM)) {
-			TeamPtr team = Team::teams[objectId - OBJ_ID_FIRST_TEAM];
+			TeamPtr team = scriptTeam(objectId - OBJ_ID_FIRST_TEAM);
 			if (team)
 				result = SensorManager->getTeamSensor(team->getId())->numContacts;
 		}
@@ -1231,6 +1245,8 @@ void execSortWeapons (void) {
 	long valueList[50];
 	if (CurObject && CurObject->isMover())
 		((MoverPtr)CurObject)->sortWeapons(weaponList, valueList, listSize, sortType, true);
+
+	ABLi_pushInteger(0);
 }
 
 //*****************************************************************************
@@ -2002,8 +2018,9 @@ void execObjectChangeSides (void) {
 		}
 	else {
 		object = getObject(objectId);
-		if (object)
-			object->setTeam(Team::teams[newObjectSide]);
+		TeamPtr newTeam = scriptTeam(newObjectSide);
+		if (object && newTeam)
+			object->setTeam(newTeam);
 	}
 }
 
@@ -2281,7 +2298,7 @@ void execObjectStatusCount (void) {
 		else if ((objectId >= ClanStar0) && (objectId < ClanStar0 + MAX_MOVERGROUPS))
 			Commander::commanders[1]->getGroup(objectId - ClanStar0)->statusCount(tallyList);
 		else if ((objectId >= OBJ_ID_FIRST_TEAM) && (objectId <= OBJ_ID_LAST_TEAM)) {
-			TeamPtr team = Team::teams[objectId - OBJ_ID_FIRST_TEAM];
+			TeamPtr team = scriptTeam(objectId - OBJ_ID_FIRST_TEAM);
 			if (team)
 				team->statusCount(tallyList);
 		}
@@ -2401,7 +2418,7 @@ void execSetTimer (void) {
 	//		Returns: integer (ID of timer created)
 	
 	short timerNumber = ABLi_popInteger();
-	float duration = ABLi_popReal();
+	float duration = ABLi_popIntegerReal();
 
 	if (timerNumber < SCENARIO_TIMER_1 || timerNumber > SCENARIO_TIMER_8)
 		timerNumber = 0;
@@ -2524,6 +2541,8 @@ void execStopMusic(void) {
 
 	if (soundSystem)
 		soundSystem->stopABLMusic();
+
+	ABLi_pushInteger(0);
 }
 
 //*****************************************************************************
@@ -2590,6 +2609,8 @@ void execSetRadio (void) {
 		else
 			pilot->getRadio()->turnOff();
 	}
+
+	ABLi_pushInteger(0);
 }
 
 //*****************************************************************************
@@ -2776,7 +2797,7 @@ void execGetTerrainObjectPartID (void) {
 	long col = ABLi_popInteger();
 	
 	long partID = MIN_TERRAIN_PART_ID + row * MAX_MAP_CELL_WIDTH + col;
-	pushInteger(partID);
+	ABLi_pushInteger(partID);
 }	
 
 //*****************************************************************************
@@ -2997,8 +3018,8 @@ void execSetCurrentBRValue (void) {
 	//
 	//		Returns: None
 
-	long objectNum = tos->integer;
-	long newBRValue = tos->integer;
+	long objectNum = ABLi_popInteger();
+	long newBRValue = ABLi_popInteger();
 
 	//------------------------------------------------
 	// Code to make this work goes here
@@ -3120,6 +3141,8 @@ void execSetPilotWounds (void) {
 	// Code to make this work goes here
 	if (wounds > 6)
 		wounds = 6;
+	if (wounds < 0)
+		wounds = 0;
 		
 	GameObjectPtr obj = getObject(objectNum);
 	if (obj) {
@@ -3271,6 +3294,8 @@ void execSetObjectDamage (void) {
 				obj->handleWeaponHit(&shot);
 		}
 	}
+
+	ABLi_pushInteger(0);
 }	
 
 //*****************************************************************************
@@ -3303,7 +3328,7 @@ void execSetGlobalValue (void) {
 	//		Returns: nothing
 
 	long variableNum = ABLi_popInteger();
-	float value = ABLi_popReal();
+	float value = ABLi_popIntegerReal();
 
 	//------------------------------------------------
 	// Code to make this work goes here
@@ -3322,9 +3347,9 @@ void execSetObjectivePos (void) {
 	//		Returns: nothing
 
 	long variableNum = ABLi_popInteger();
-	float X = ABLi_popReal();
-	float Y = ABLi_popReal();
-	float Z = ABLi_popReal();
+	float X = ABLi_popIntegerReal();
+	float Y = ABLi_popIntegerReal();
+	float Z = ABLi_popIntegerReal();
 
 	mission->setObjectivePos(variableNum, X, Y, Z);
 }	
@@ -3457,8 +3482,10 @@ void execSetSalvage (void) {
 	ABLi_popInteger();
 	//long component = 
 	ABLi_popInteger();
+	//long quantity = 
+	ABLi_popInteger();
 
-	ABLi_pokeInteger(0);
+	ABLi_pushBoolean(false);
 }	
 
 //*****************************************************************************
@@ -3481,8 +3508,10 @@ void execSetSalvageStatus (void){
 
 	//long objectId = 
 	ABLi_popInteger();
+	//bool onList = 
+	ABLi_popBoolean();
 
-	ABLi_pokeBoolean(false);
+	ABLi_pushBoolean(false);
 }	
 
 //*****************************************************************************
@@ -3528,7 +3557,7 @@ void execSetRevealed (void) {
 	//		Returns: nothing
 	
 	long teamID = ABLi_popInteger();
-	float distance = ABLi_popReal();
+	float distance = ABLi_popIntegerReal();
 	float* coordList = ABLi_popRealPtr();
 	
 	Stuff::Vector3D position2;
@@ -3861,7 +3890,7 @@ void execCallStrike (void) {
 	GameObjectPtr target = getObject(targetId);
 
 	if (target)
-		IfaceCallStrike(strikeType, NULL, target, false);
+		IfaceCallStrike(strikeType, NULL, target, false, clanStrike);
 	else {
 		strikeLoc.z = land->getTerrainElevation(strikeLoc);
 		IfaceCallStrike(strikeType, &strikeLoc, NULL, false, clanStrike);
@@ -3988,8 +4017,10 @@ void execAddPrisoner (void) {
 	//long prisonId = 
 	ABLi_popInteger();
 
-	//GameObjectPtr prison = getObject(prisonId);
-	ABLi_pokeInteger(-1);
+	//long prisonerId = 
+	ABLi_popInteger();
+
+	ABLi_pushInteger(-1);
 
 }
 
@@ -4066,8 +4097,10 @@ void execIsGateOpen (void) {
 	//
 	//-----------------------------------------------------
 
+	//long gateID = 
+	ABLi_popInteger();
 
-	ABLi_pokeBoolean(false);
+	ABLi_pushBoolean(false);
 }
 
 //*****************************************************************************
@@ -4375,7 +4408,7 @@ void execGetRepairState (void) {
 	}
 	// make it a percentage...
 	cur *= 100;
-	ABLi_pokeInteger(cur / max);
+	ABLi_pokeInteger(max ? cur / max : 0);		// not a mover, or nothing left of it
 }
 
 //*****************************************************************************
@@ -4406,7 +4439,7 @@ void execIsTeamTargeting (void) {
 
 	bool targeting = false;
 	if ((teamId >= OBJ_ID_FIRST_TEAM) && (teamId <= OBJ_ID_LAST_TEAM)) {
-		TeamPtr team = Team::teams[teamId - OBJ_ID_FIRST_TEAM];
+		TeamPtr team = scriptTeam(teamId - OBJ_ID_FIRST_TEAM);
 		if (team)
 			targeting = team->isTargeting(targetId, exceptId);
 		}
@@ -4448,7 +4481,7 @@ void execIsTeamCapturing (void) {
 	unsigned long targetWID = target ? target->getWatchID(false) : 0;
 	if (targetWID) {
 		if ((teamId >= OBJ_ID_FIRST_TEAM) && (teamId <= OBJ_ID_LAST_TEAM)) {
-			TeamPtr team = Team::teams[teamId - OBJ_ID_FIRST_TEAM];
+			TeamPtr team = scriptTeam(teamId - OBJ_ID_FIRST_TEAM);
 			if (team)
 				targeting = ObjectManager->isTeamCapturing(team, targetWID);
 			}
@@ -4520,9 +4553,9 @@ void execIsServer (void) {
 	//-----------------------------------------------------
 
 	if (MPlayer && MPlayer->isServer())
-		pushInteger(1);
+		ABLi_pushBoolean(true);
 	else
-		pushInteger(0);
+		ABLi_pushBoolean(false);
 }
 
 //*****************************************************************************
@@ -5943,7 +5976,7 @@ void execSetMoveArea (void) {
 
 void execClearTacOrder (void) {
 
-	if (CurObject)
+	if (CurObject && CurObject->getPilot())
 		CurObject->getPilot()->clearCurTacOrder();
 }
 
@@ -6022,7 +6055,7 @@ void execSetGoalPlanning (void) {
 	bool setting = ABLi_popBoolean();
 
 	bool oldSetting = false;
-	if (CurObject) {
+	if (CurObject && CurObject->getPilot()) {
 		oldSetting = ((MoverPtr)CurObject)->getPilot()->getUseGoalPlan();
 		((MoverPtr)CurObject)->getPilot()->setUseGoalPlan(setting);
 		if (oldSetting != setting)
@@ -6038,7 +6071,7 @@ void execSetEject (void) {
 	bool setting = ABLi_popBoolean();
 
 	bool oldSetting = false;
-	if (CurObject) {
+	if (CurObject && CurObject->getPilot()) {
 		oldSetting = ((MoverPtr)CurObject)->getPilot()->getEscapesThruEjection();
 		((MoverPtr)CurObject)->getPilot()->setEscapesThruEjection(setting);
 	}
@@ -6052,7 +6085,7 @@ void execSetKeepMoving (void) {
 	bool setting = ABLi_popBoolean();
 
 	bool oldSetting = false;
-	if (CurObject) {
+	if (CurObject && CurObject->getPilot()) {
 		oldSetting = ((MoverPtr)CurObject)->getPilot()->getKeepMoving();
 		((MoverPtr)CurObject)->getPilot()->setKeepMoving(setting);
 	}
@@ -6401,7 +6434,7 @@ void initABL (void) {
 	ABLi_addFunction("setrealmemory", false, "ir", NULL, execSetRealMemory);
 	ABLi_addFunction("hasmovegoal", false, NULL, "b", execHasMoveGoal);
 	ABLi_addFunction("hasmovepath", false, NULL, "b", execHasMovePath);
-	ABLi_addFunction("sortweapons", false, "Ii", "i", execSortWeapons);
+	ABLi_addFunction("sortweapons", false, "Iii", "i", execSortWeapons);
 	ABLi_addFunction("getvisualrange", false, "i", "r", execGetVisualRange);
 	ABLi_addFunction("getunitmates", false, "iI", "i", execGetUnitMates);
 	ABLi_addFunction("gettacorder", false, "irI", "i", execGetTacOrder);

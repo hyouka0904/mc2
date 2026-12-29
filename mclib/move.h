@@ -1105,6 +1105,9 @@ class GlobalMap {
 					   long goalCol = -1);
 
 		long calcArea (long row, long col) {
+			// off the map (map edges, script values)
+			if ((row < 0) || (row >= height) || (col < 0) || (col >= width))
+				return(-1);
 			long areaId = areaMap[row * width + col];
 			if (areaId < 0)
 				return(-1);
