@@ -58,12 +58,13 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 - 測試前把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 改名 `libmc2res.so`）。
 - 容器重開後要重裝 glslang-tools、spirv-tools、spirv-cross、mesa-vulkan-drivers、libegl1、fonts-noto-cjk，否則 gpu 組和 zh-TW 組會失敗。
-- 看單一功能的實際畫面：`.claude/skills/verify-mc2/drive.py`（`setup`、`doctor`、`run <腳本>`、`clean`；功能地圖在該 skill 的 `features/`）。
+- 看單一功能的實際畫面：`.claude/skills/verify-mc2/drive.py`（`setup`、`doctor`、`flow <流程>` 播放既有流程測試、`run <腳本>`、`clean`；功能地圖在該 skill 的 `features/`）。
 - ASan＋UBSan 見 `doc/zh-TW/dev/testing.md`「記憶體與未定義行為檢查」（一次最多 3 個聯機情境）。
 - Blender 無介面測試：scratchpad 的 venv 裝 `pip install bpy` 即可（流程見 `doc/zh-TW/modding-tools.md`「用外部軟體修改」）。
 
-## 最近一次結果（2026-12-27）
+## 最近一次結果（2026-12-29）
 
+- 單人任務修正：出擊的是玩家買的機甲（原本旗標未初始化，會變成任務預設隊伍）；流程 `solo_mission` 加長到出擊，新增 `support_units`。e2e 的 flows、shots、replay、net-solo、coop-bot 全綠。
 - 文件分語言資料夾 `doc/en/`、`doc/zh-TW/` 已完成（4fd271e）。
 - Mod Studio 介面語言：預設跟隨系統（中文→繁中，其他→英文），選單「Language / 語言」可固定；沒有中文字型時用英文但不改設定。
 - 找 bug（到找不到為止）：壞特效檔 fuzz（ASan 實跑 30 多組）修掉無限遞迴、貼圖遮罩、空貼圖名、缺貼圖；工具讀檔 fuzz 1.4 萬次無記憶體錯誤；Windows 編譯修好（Assimp `/utf-8`、`mk_fx.cpp`）。e2e 47/47、CI（Linux、Windows）全綠（b1e1a3a）。

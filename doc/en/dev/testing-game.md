@@ -69,7 +69,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `exit` | Exit → Yes; the game must quit before the timeout |
 | `campaign` | New campaign → first mission (won instantly with the debug key Ctrl+Alt+Shift+W) → debriefing → mission selection → briefing → 'Mech bay → pilots → launch mission two; a campaign save must be left behind |
 | `load_game` | Load Game must list the save from `campaign`; loading it enters the logistics screens |
-| `solo_mission` | Solo Mission must list completed missions; selecting one enters the briefing, 'Mech bay and pilot screens |
+| `solo_mission` | Solo Mission must list completed missions; selecting one enters the briefing; buy a 'Mech, add it, give it a pilot, launch: the mission must hold exactly that one player unit (`[track]`) |
 | `salvage` | Load the `campaign` save, win mission 2 (the first with salvage): the salvage screen (take a 'mech), the debriefing, a pilot promotion and Pilot Review; `After_Mission_mc2_02.fit` must be written |
 | `match_stats` | mc2_01: holding Tab shows the match stats panel and releasing it hides it (F12); Q switches the control panel tab |
 | `debug_keys_off` | mc2_01: without `MC2_DEBUG_KEYS` (as players run the game) the in-mission save, load and win debug keys must do nothing |
@@ -96,6 +96,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `support_repair` | mc2_01: a lance mech is damaged with the debug key Alt+6 (the unit under the cursor), the support palette's repair truck flies in (log `[support] vehicle 182 called` / `arrived`) and, selected, gets the repair order on that mech (`TACTICAL_ORDER_REFIT` in `[track]`) |
 | `support_recovery` | mc2_01: a lance mech is disabled with Alt+0, the recovery team's Karnov picks it up and a new pilot takes it over (log `[support] vehicle 147 called`, `[support] mech recovered`) |
 | `airstrike` | mc2_01 support palette: an air strike and a sensor probe on terrain the lance cannot see yet (the air strike falls back to the small, scattered one); log `[artillery] ... called` and `[artillery] strike hit` |
+| `support_units` | mc2_01 support palette: fixed artillery, scout 'copter and minelayer flown in one after another (log `[support] vehicle 415 / 393 / 120 called`, `arrived`), then an air strike the lance can see (log `[artillery] large strike called`) |
 | `memory_missions`, `memory_rooms` | Five campaign missions / six LAN rooms in a row, back to the main menu each time (`MC2_MEM_REPORT` prints the C allocator's live bytes there); after the first rounds the total must stay within 64 KB per round. GL renderer only: SDL's Vulkan backend grows its descriptor pools for a while |
 
 `load_game` and `solo_mission` use the save left by `campaign`, so run them together with it or after it.
@@ -107,4 +108,5 @@ Bugs these flows caught (all fixed):
 - The whole user folder path was lower-cased, so every save failed on Linux.
 - The mouse was not restored after a failed load.
 - Pause menu buttons ignored clicks: the "was that a drag" check used the previous click's state, which was never initialized. The first click after a box selection was always swallowed.
+- Solo Mission dropped the mission's own lance instead of the bought one: the flag was never set.
 - Accept in the pause menu's Options crashed in a mission started with `-mission`.

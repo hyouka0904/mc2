@@ -1,6 +1,0 @@
-# The next start (--user-from) loads the mod
-#: user-from mods-enable
-#: frames 900
-#: expect "MODS: Load order (1 mods, last wins)"
-590 button 95
-690 button 204

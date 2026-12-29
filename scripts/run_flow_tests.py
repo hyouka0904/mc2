@@ -348,8 +348,6 @@ FLOWS["load_after_leaving"] = dict(FLOWS["main_menu"], frames=4100,
     script=FLOWS["main_menu"]["script"] + menu(2800, "load") + button(3000, LOAD_ACCEPT_ID) +
            button(3200, NEXT_ID) + button(3400, NEXT_ID) + button(3600, NEXT_ID) + button(3800, NEXT_ID),
     expect_files=[])
-# Solo mission lists the completed campaign mission; Accept opens its
-# briefing, then the 'mech bay and pilot screens
 # Mission 2 from the campaign save, won: the salvage screen (mission 2 is
 # the first with salvage), pilot review, a promotion with a specialty
 # skill, and the campaign saves after the mission
@@ -363,12 +361,27 @@ FLOWS["salvage"] = {
     "frames": 3600,
     "expect_files": ["savegame/After_Mission_mc2_02.fit"],
 }
+
+
+def one_player_mech(text):
+    """[track] lines: the player has the one 'Mech the script bought."""
+    units = {f[2] for f in (l.split() for l in text.splitlines()) if len(f) > 6 and f[0] == "[track]" and f[3] == "0"}
+    return [] if len(units) == 1 else ["%d player units in the mission (expected 1)" % len(units)]
+
+
+# Solo mission lists the completed campaign mission; Accept opens its
+# briefing. The lance is empty: buy a 'Mech, add it to the deployment, give
+# it a pilot, launch
 FLOWS["solo_mission"] = {
     "args": [],
     "seed_from": "campaign",
+    "env": {"MC2_TRACK_UNITS": "1"},
     "script": menu(600, "solo") + click(710, 720, 560) + button(1010, NEXT_ID) +
-              button(1210, NEXT_ID) + click(1410, *NEXT),
-    "frames": 1900,
+              button(1200, 54) + button(1400, 52) + button(1500, NEXT_ID) +   # buy, Accept
+              button(1700, 52) + button(1800, NEXT_ID) +                      # add
+              button(2000, 62) + button(2100, NEXT_ID),                       # assign, Launch
+    "frames": 2900,
+    "check": one_player_mech,
 }
 # Multiplayer connection type: Back returns to the main menu; System > Back
 # to main menu goes straight there (no room to leave yet)
@@ -710,6 +723,21 @@ FLOWS["airstrike"] = {
     "frames": 1300,
     "expect": ["[artillery] small strike called (out of sight)",
                "[artillery] sensor strike called", "[artillery] strike hit"],
+}
+
+# The rest of the support palette, one after another (the transport must have
+# left): fixed artillery, scout 'copter, minelayer, then an air strike the
+# lance can see, on the artillery piece
+FLOWS["support_units"] = {
+    "args": ["-mission", "mc2_01"],
+    "script": ["1 move 300 200"] + click(600, 78, 405) +           # support tab
+              click(660, 64, 458) + click(700, 250, 330) +
+              click(1200, 24, 510) + click(1250, 420, 200) +
+              click(1750, 64, 510) + click(1800, 520, 330) +
+              click(2300, 24, 458) + click(2350, 330, 330),
+    "frames": 2800,
+    "expect": ["[support] vehicle %d %s" % (v, what) for v in (415, 393, 120) for what in ("called", "arrived")] +
+              ["[artillery] large strike called\n", "[artillery] strike hit"],
 }
 
 # The only campaign mission with weather (rain from the start), with a quick

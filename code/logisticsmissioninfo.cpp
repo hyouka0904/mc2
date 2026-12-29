@@ -695,7 +695,7 @@ void LogisticsMissionInfo::setSingleMission( const char* missionFileName )
 
 	currentStage = 0;
 
-	MissionInfo* pInfo = new MissionInfo;
+	MissionInfo* pInfo = new MissionInfo();	// value-initialized: no stale flags
 	groups[0].infos.Append( pInfo );
 
 	groups[0].operationFileName = "MCL_CM_Op1_1.fit";
@@ -720,6 +720,9 @@ void LogisticsMissionInfo::setSingleMission( const char* missionFileName )
 	pInfo->fileName = missionName;
 	pInfo->completed = 0;
 	pInfo->playMissionSelection = 0;
+	// the lance the player bought drops, not the mission's own (unset, it
+	// was whatever the memory held)
+	pInfo->playLogistics = true;
 	pInfo->playPurchasing = true;
 	pInfo->playSalvage = 0;
 	pInfo->playPilotPromotion = 0;

@@ -69,7 +69,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `exit` | Exit → Yes，遊戲要在時限前自行結束 |
 | `campaign` | 新戰役 → 第一關（用除錯鍵 Ctrl+Alt+Shift+W 直接過關）→ 結算 → 選關 → 簡報 → 機甲庫 → 駕駛員 → 出擊第二關；要留下戰役存檔 |
 | `load_game` | Load Game 要列出 `campaign` 留下的存檔，讀檔後進入後勤畫面 |
-| `solo_mission` | Solo Mission 要列出已完成的任務，選取後進入簡報、機甲庫、駕駛員畫面 |
+| `solo_mission` | Solo Mission 要列出已完成的任務，選取後進入簡報；買一台機甲、加入部署、派駕駛員、出擊：任務裡玩家單位必須正好是那一台（`[track]`） |
 | `salvage` | 讀 `campaign` 留下的存檔，打贏第二關（第一個有戰利品的任務）：戰利品畫面（拿一台機甲）、任務報告、駕駛員升級、駕駛員檢視；必須寫出 `After_Mission_mc2_02.fit` |
 | `match_stats` | mc2_01：按住 Tab 出現局內數據面板、放開消失（F12）；按 Q 切換控制面板分頁 |
 | `debug_keys_off` | mc2_01：不設 `MC2_DEBUG_KEYS`（玩家的情況）按任務中存檔、讀檔、直接獲勝的除錯鍵，都不能有反應 |
@@ -96,12 +96,14 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `support_repair` | mc2_01：用除錯鍵 Alt+6 打傷游標下的一台己方機甲，支援面板叫維修車飛進場（log `[support] vehicle 182 called`／`arrived`），選取維修車後對那台機甲下修理命令（`[track]` 出現 `TACTICAL_ORDER_REFIT`） |
 | `support_recovery` | mc2_01：用 Alt+0 讓一台己方機甲失去行動能力，回收小隊的 Karnov 把它吊回來，由新駕駛員接手（log `[support] vehicle 147 called`、`[support] mech recovered`） |
 | `airstrike` | mc2_01 的支援面板：對部隊還看不到的地方叫空襲和感應探測（空襲改成較小、會散開的那種）；log `[artillery] ... called` 和 `[artillery] strike hit` |
+| `support_units` | mc2_01 的支援面板：依序叫固定火砲、偵察直升機、布雷車（log `[support] vehicle 415 / 393 / 120 called`、`arrived`），再對部隊看得到的地方叫空襲（log `[artillery] large strike called`） |
 | `memory_missions`、`memory_rooms` | 連打 5 場戰役任務／連開 6 次聯機房間，每次回主選單（`MC2_MEM_REPORT` 在那裡印出 C 配置器的存活量）；前幾輪之後，每輪增加不能超過 64 KB。只用 GL 繪圖：SDL 的 Vulkan 後端會先逐漸加大描述子池 |
 
 `load_game` 和 `solo_mission` 會用到 `campaign` 留下的存檔，所以要和它一起跑，或排在它之後。
 
 這些流程曾經抓到的問題（都已修正）：
 
+- 單人任務出擊的是任務預設隊伍，不是玩家買的機甲：旗標從沒設定。
 - 顯示卡名稱很長時，選項畫面的文字換行陷入無窮迴圈。
 - 在選項畫面按 Accept，解析度就被改掉：SDL3 回報的色深是 24，設定檔存的是 32，比對不到時清單選了第一項。
 - 使用者目錄的路徑被整個轉成小寫，在 Linux 上存檔全部失敗。
