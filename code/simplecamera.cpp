@@ -305,11 +305,6 @@ void SimpleCamera::setMech(const char* fileName, long baseColor, long highlight1
 
     // sebi, do not see how this object cannot be on a heap..
     // so delete unconditionally
-    /*
-	// moving this to above the spot where we create the appearancetypelist
-	if ( appearanceTypeList && appearanceTypeList->pointerCanBeDeleted(pObject) )
-		delete pObject;
-        */
 	// sebi: added this conition ecause  appearanceTypeList used inside destructor
 	if (appearanceTypeList)
 		delete pObject;
@@ -380,10 +375,6 @@ void SimpleCamera::setVehicle(const char* fileName,long base, long highlight, lo
 	
     // sebi, do not see how this object cannot be on a heap..
     // so delete unconditionally
-    /*
-	if ( appearanceTypeList && appearanceTypeList->pointerCanBeDeleted(pObject) )
-		delete pObject;
-        */
   
 	// sebi: added this conition ecause  appearanceTypeList used inside destructor
 	if (appearanceTypeList)
@@ -450,10 +441,6 @@ void SimpleCamera::setComponent(const char* fileName )
 	
     // sebi, do not see how this object cannot be on a heap..
     // so delete unconditionally
-    /*
-	if ( appearanceTypeList && appearanceTypeList->pointerCanBeDeleted(pObject) )
-		delete pObject;
-        */
 
 	// sebi: added this conition ecause  appearanceTypeList used inside destructor
 	if (appearanceTypeList)

@@ -648,25 +648,6 @@ void OptionsGraphics::init(long xOffset, long yOffset)
         numResolutionModes++;
     }
 
-    /*
-	for ( int i = IDS_RESOLUTION0; i < IDS_RESOLUTION9 + 1; i++ )
-	{
-		if ( 1!=gos_GetMachineInformation( gos_Info_ValidMode, 
-			Environment.FullScreenDevice, 
-			resModes[i-IDS_RESOLUTION0].xRes, 
-			resModes[i-IDS_RESOLUTION0].yRes,
-			resModes[i-IDS_RESOLUTION0].bitDepth) )
-		{
-			availableMode[i-IDS_RESOLUTION0] = false;
-		}
-		else
-		{
-			char cstr[256];
-			cLoadString (i, cstr, 255 );
-			resolutionList.AddItem( cstr, 0xffffffff );
-		}
-	}
-    */
 
 	file.close();
 
@@ -700,11 +681,6 @@ void OptionsGraphics::init(long xOffset, long yOffset)
 
 		//If we are a Voodoo 2, we may be a 4/8 or a 4/4.  Try allowing a 4/4 to run
 		// and see what happens!!  NO good has come of this!
-		/*
-		if ((gos_GetMachineInformation(gos_Info_GetDeviceVendorID,i) == 0x121a) &&
-			(gos_GetMachineInformation(gos_Info_GetDeviceDeviceID,i) == 0x0002))
-			minTextureRam = 4096000;
-		*/
 
 		if (gos_GetMachineInformation(gos_Info_GetDeviceLocalMemory, i) >= minTextureRam)
 		{
@@ -919,52 +895,6 @@ void OptionsGraphics::end()
             prefs.bitDepth = 32;
         }
 
-        /*
-		for ( int i = IDS_RESOLUTION0; i < IDS_RESOLUTION9 + 1; i++ )
-		{
-			if (availableMode[i-IDS_RESOLUTION0])
-				actualSel++;
-
-			if (actualSel == sel)
-			{
-				switch (resModes[i-IDS_RESOLUTION0].xRes)
-				{
-					case 640:
-						prefs.resolution = 0;
-						break;
-
-					case 800:
-						prefs.resolution = 1;
-						break;
-	
-					case 1024:
-						prefs.resolution = 2;
-						break;
-
-					case 1280:
-						prefs.resolution = 3;
-						break;
-
-					case 1600:
-						prefs.resolution = 4;
-						break;
-				}
-
-				switch (resModes[i-IDS_RESOLUTION0].bitDepth)
-				{
-					case 16:
-						prefs.bitDepth = 0;
-						break;
-	
-					case 32:
-						prefs.bitDepth = 1;
-						break;
-				}
-
-				break;
-			}
-		}
-        */
 	}
 
     delete[] resolutionModes;
@@ -1001,16 +931,6 @@ void OptionsGraphics::reset(const CPrefs& newPrefs)
     if ( index != -1 )
         resolutionList.SelectItem( index );
 
-    /*
-	if (availableMode[1])
-	{
-		resolutionList.SelectItem( newPrefs.resolution * 2 + newPrefs.bitDepth );
-	}
-	else	//Assume there are no 32-bit modes available.  Not ideal, but all we can do
-	{
-		resolutionList.SelectItem( newPrefs.resolution );
-	}
-    */
 }
 
 //*************************************************************************************************

@@ -97,15 +97,6 @@ bool
 
 	Check_Object(this);
 return		SpinningCloud__Specification::IsDataValid(fix_data);
-/*
-	m_size.m_ageCurve.SetCurve(1.0f);
-	m_size.m_seeded = false;
-	m_size.m_seedCurve.SetCurve(1.0f);
-
-	m_angularity.m_ageCurve.SetCurve(1.0f);
-	m_angularity.m_seeded = false;
-	m_angularity.m_seedCurve.SetCurve(1.0f);
-*/
 }
 
 //------------------------------------------------------------------------------

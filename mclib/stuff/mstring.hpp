@@ -528,12 +528,7 @@ namespace Stuff {
 		{
 			memcpy(&r, stringText + 4 * i, sizeof(r));
 // sebi: !NB            
-#ifndef LINUX_BUILD
-			_asm mov ecx, i
-			_asm ror r, cl
-#else
             r = r >> (i & 31);
-#endif
 			ret += (unsigned)r;
 		}
 

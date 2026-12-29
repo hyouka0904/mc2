@@ -375,18 +375,6 @@ void MPSetupXScreen::update()
 	helpTextID = 0;
 	helpTextHeaderID = 0;
 
-	/*
-	for ( int i = 0; i < buttonCount; i++ )
-	{
-		buttons[i].update();
-		if ( buttons[i].pointInside( userInput->getMouseX(), userInput->getMouseY() )
-			&& userInput->isLeftClick() )
-		{
-			handleMessage( buttons[i].getID(), buttons[i].getID() );
-		}
-
-	}
-	*/
 
 	insigniaDropList.update();
 	unitNameComboBox.update();

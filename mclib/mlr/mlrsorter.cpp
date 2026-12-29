@@ -4,9 +4,7 @@
 
 #include"mlrheaders.hpp"
 
-#ifdef CalDraw
 	GOSVertexPool *ToBeDrawnPrimitive::allVerticesToDraw;
-#endif
 
 MLRSorter::ClassData*
 	MLRSorter::DefaultData = NULL;
@@ -38,9 +36,6 @@ void
 {
 	Start_Timer(GOS_Draw_Time);
 
-#ifdef LAB_ONLY
-	if(dontSeeMe == true)
-#endif
 	{
 		if(texture2==0)
 		{
@@ -70,9 +65,6 @@ void
 {
 	Start_Timer(GOS_Draw_Time);
 
-#ifdef LAB_ONLY
-	if(dontSeeMe == true)
-#endif
 	{
 		WORD newIndicies[4096];
 		long startIndex = 0;
@@ -114,9 +106,6 @@ void
 	Verify(texture2==0);
 	Start_Timer(GOS_Draw_Time);
 
-#ifdef LAB_ONLY
-	if(dontSeeMe == true)
-#endif
 	{
 
 		GOSVertex pArray[32*3];
@@ -174,9 +163,6 @@ void
 {
 	Start_Timer(GOS_Draw_Time);
 
-#ifdef LAB_ONLY
-	if(dontSeeMe == true)
-#endif
 	{
 		if(texture2==0)
 		{
@@ -211,9 +197,6 @@ void
 		}
 	}
 
-#ifdef LAB_ONLY
-	if(dontSeeMe == true)
-#endif
 	{
 		gos_DrawLines( (GOSVertex *)vertices, numVertices);
 	}
@@ -309,7 +292,6 @@ int
 }
 
 
-#ifdef CalDraw
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
 ToBeDrawnPrimitive::ToBeDrawnPrimitive()
@@ -325,7 +307,6 @@ ToBeDrawnPrimitive::ToBeDrawnPrimitive()
 	}
 	nrOfActiveLights = 0;
 }
-#endif
 
 //#############################################################################
 //############################    MLRSorter    ################################
@@ -368,7 +349,6 @@ MLRSorter::MLRSorter(ClassData *class_data, MLRTexturePool *tp):
 	gos_PushCurrentHeap(StaticHeap);
 	rawDrawData.SetLength(Limits::Max_Number_Primitives_Per_Frame);
 
-#ifdef CalDraw
 	for(int i=0;i<MLRState::PriorityCount;i++)
 	{
 		lastUsedInBucketNotDrawn[i] = 0;
@@ -376,7 +356,6 @@ MLRSorter::MLRSorter(ClassData *class_data, MLRTexturePool *tp):
 	}
 
 	drawData.SetLength(Limits::Max_Number_Primitives_Per_Frame);
-#endif
 	gos_PopCurrentHeap();
 }
 
@@ -402,14 +381,12 @@ void
 {
 	lastUsedRaw = 0;
 
-#ifdef CalDraw
 	for(int i=0;i<MLRState::PriorityCount;i++)
 	{
 		lastUsedInBucketNotDrawn[i] = 0;
 	}
 
 	lastUsedDraw = 0;
-#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -595,7 +572,6 @@ SortData *
 	return NULL;
 }
 
-#ifdef CalDraw
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
 void
@@ -606,7 +582,6 @@ void
 	priorityBucketsNotDrawn[priority][lastUsedInBucketNotDrawn[priority]++] = &drawData[lastUsedDraw];
 	lastUsedDraw++;
 }
-#endif
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //

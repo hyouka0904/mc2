@@ -21,11 +21,6 @@
 #undef USE_TRACE_LOG					// logging functions
 #undef USE_EVENT_STATISTICS      // event statistics
 
-#if defined(LAB_ONLY) && !defined(NO_ANALYSIS)
-	#define USE_TIME_ANALYSIS
-	#define USE_TRACE_LOG
-	#define USE_EVENT_STATISTICS
-#endif
 
 #define Verify(c) ((void)0)
 #define Warn(c) ((void)0)

@@ -14,9 +14,6 @@
 #include "toolos.hpp"
 #endif
 
-#ifndef LINUX_BUILD
-#include"crtdbg.h"
-#endif
 
 #include"coop/coopmission.h"
 #include "coop/versus_game.h"

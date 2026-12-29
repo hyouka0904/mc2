@@ -295,13 +295,8 @@ namespace Stuff {
 				{
 					Check_Pointer(this); Check_Object(&v1); Check_Object(&v2);
 					Verify(this != &v1); Verify(this != &v2);
-					#if defined(LEFT_HANDED_COORDINATES)
-						x = v2.y*v1.z - v2.z*v1.y; y = v2.z*v1.x - v2.x*v1.z;
-						z = v2.x*v1.y - v2.y*v1.x; return *this;
-					#else
 						x = v1.y*v2.z - v1.z*v2.y; y = v1.z*v2.x - v1.x*v2.z;
 						z = v1.x*v2.y - v1.y*v2.x; return *this;
-					#endif
 				}
 
 		Vector3D&
@@ -314,17 +309,10 @@ namespace Stuff {
 					Check_Pointer(this); 
 					Check_Object(&p1); Check_Object(&p2); Check_Object(&p3);
 					Verify(this != &p1); Verify(this != &p2); Verify(this != &p3);
-					#if defined(LEFT_HANDED_COORDINATES)
-						x = (p3.y - p2.y)*(p1.z - p2.z) - (p3.z - p2.z)*(p1.y - p2.y);
-						y = (p3.z - p2.z)*(p1.x - p2.x) - (p3.x - p2.x)*(p1.z - p2.z);
-						z = (p3.x - p2.x)*(p1.y - p2.y) - (p3.y - p2.y)*(p1.x - p2.x);
-						return *this;
-					#else
 						x = (p1.y - p2.y)*(p3.z - p2.z) - (p1.z - p2.z)*(p3.y - p2.y);
 						y = (p1.z - p2.z)*(p3.x - p2.x) - (p1.x - p2.x)*(p3.z - p2.z);
 						z = (p1.x - p2.x)*(p3.y - p2.y) - (p1.y - p2.y)*(p3.x - p2.x);
 						return *this;
-					#endif
 				}
 
 		Vector3D&

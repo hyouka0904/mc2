@@ -55,11 +55,6 @@
 // MetaWare support
 //
 
-#ifdef __HIGHC__
-#define  _CC(_REVERSE_PARMS | _NEAR_CALL)
-#pragma Global_aliasing_convention("_%r");
-#pragma Align_members(1)
-#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -78,9 +73,6 @@ typedef unsigned long  ULONG;
 typedef unsigned char  BYTE;
 
 // sebi
-//#ifndef WIN32
-//typedef unsigned		  WORD;
-//#endif
 
 typedef signed   long  LONG;
 typedef          float FLOAT;
@@ -266,25 +258,6 @@ VFX_RECT;
 // Hardware-specific VFX DLL functions
 //
 
-/*
-extern VFX_DESC *  (*VFX_describe_driver)(void);
-extern void  (*VFX_init_driver)(void);
-extern void  (*VFX_shutdown_driver)(void);
-extern void  (*VFX_wait_vblank)(void);
-extern void  (*VFX_wait_vblank_leading)(void);
-extern void  (*VFX_area_wipe)(LONG x0, LONG y0, LONG x1, LONG y1, 
-   LONG color);
-extern void  (*VFX_window_refresh)(WINDOW *target, LONG x0, LONG y0,
-   LONG x1, LONG y1);
-extern void  (*VFX_window_read)(WINDOW *destination, LONG x0, LONG y0,
-   LONG x1, LONG y1);
-extern void  (*VFX_pane_refresh)(PANE *target, LONG x0, LONG y0,
-   LONG x1, LONG y1);
-extern void  (*VFX_DAC_read)(LONG color_number, VFX_RGB *triplet);
-extern void  (*VFX_DAC_write)(LONG color_number, VFX_RGB *triplet);
-extern void  (*VFX_bank_reset)(void);
-extern void  (*VFX_line_address)(LONG x, LONG y, UBYTE **addr, ULONG *nbytes);
-*/
 
 //
 // Device-independent VFX API functions (VFXC.C)
@@ -453,10 +426,6 @@ extern void VFX_illuminate_polygon(PANE *pane, FIXED16 dither_amount,
 // MetaWare support
 //
 
-#ifdef __HIGHC__
-#pragma Global_aliasing_convention();
-#pragma Align_members(4)
-#endif
 
 #ifdef WIN32
 #pragma pack()

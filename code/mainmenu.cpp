@@ -7,14 +7,9 @@ MainMenu.cpp			: Implementation of the MainMenu component.
 \*************************************************************************************************/
 
 #include "gos_env.h"
-#ifdef LINUX_BUILD
 #include "platform_windows.h"
 struct DDSURFACEDESC2 {
 };
-#else
-#include<windows.h>
-#include<ddraw.h>
-#endif
 #include"mainmenu.h"
 #include "gos_language.h"
 #include"mclib.h"

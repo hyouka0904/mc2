@@ -810,25 +810,6 @@ void ControlGui::renderPlayerStatus(float xDelta)
 	}
 
 
-/*	long xLocs[4] = {	mpStats[0].getPlayerHeadingX(),
-						mpStats[0].getRankingX(),
-						mpStats[0].getKillsX(),
-						mpStats[0].getLossesX()
-					};
-	long textIDs[4] = { IDS_MP_STATS_PLAYER_NAME,
-						IDS_MP_STATS_SCORE,
-						IDS_MP_STATS_KILLS,
-						IDS_MP_STATS_LOSSES
-						};
-
-	char text[256];
-	for ( i = 0; i < 4; i++ )
-	{
-		cLoadString( textIDs[i], text, 255 );
-
-		drawShadowText( 0xffffffff, 0xff000000, missionResultsFont.getTempHandle(), 
-			xLocs[i] + OBJECTIVEHEADERLEFT, OBJECTIVESTOP, 1, text, 0, 1 );
-	}*/
 
 
 }

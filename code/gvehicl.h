@@ -47,11 +47,6 @@
 #include"mechclass.h"
 #endif
 
-#ifdef USE_ELEMENTALS
-#ifndef DELEMNTL_H
-#include<delemntl.h>
-#endif
-#endif
 
 extern float metersPerWorldUnit;
 
@@ -435,15 +430,9 @@ class GroundVehicle : public Mover {
 			destroy();
 		}
 
-#ifdef USE_SALVAGE
-		virtual bool isCaptureable (long capturingTeamID) {
-			return ((getFlag(OBJECT_FLAG_CAPTURABLE) || (salvage != NULL)) && (getTeamId() != capturingTeamID) && !isDestroyed());
-		}
-#else
 		virtual bool isCaptureable (long capturingTeamID) {
 			return (getFlag(OBJECT_FLAG_CAPTURABLE) && (getTeamId() != capturingTeamID) && !isDestroyed());
 		}
-#endif
 		
 		virtual void handleStaticCollision (void);
 

@@ -1343,26 +1343,6 @@ void MPParameterScreen::update()
 
 
 	// load up my own icon and send out to everyone else....
-/*	MC2Player* pPlayer = MPlayer->getPlayerInfo( MPlayer->commanderID );
-
-	if ( pPlayer && !MPlayer->insigniaList[MPlayer->commanderID])
-	{
-
-		FullPathFileName path;
-		path.init( "data\\multiplayer\\insignia\\", pPlayer->insigniaFile, ".tga" );
-
-		File file;
-		if ( NO_ERR == file.open( path ) )
-		{
-			long size = file.getLength();
-
-			unsigned char* pData = new unsigned char[size];
-
-			file.read( pData, size );
-			MPlayer->sendPlayerInsignia( (char*)pPlayer->insigniaFile, pData, size );
-			MPlayer->insigniaList[MPlayer->commanderID] = 1;
-		}
-	}*/
 
 
 	if ( MPlayer->launchedFromLobby )
@@ -1844,18 +1824,6 @@ void MPParameterScreen::update()
 
 
 
-	/*
-	for ( int i = 0; i < buttonCount; i++ )
-	{
-		buttons[i].update();
-		if ( buttons[i].pointInside( userInput->getMouseX(), userInput->getMouseY() )
-			&& userInput->isLeftClick() )
-		{
-			handleMessage( buttons[i].getID(), buttons[i].getID() );
-		}
-
-	}
-	*/
 }
 
 GUID			MPParameterScreen::getGUIDFromFile( const char* pNewMapName)
@@ -2739,18 +2707,6 @@ void aStyle2TextListItem::render()
 		color = animGroup.getCurrentColor( animGroup.getState() );
 	}
 
-/*	if (aListItem::SELECTED == getState())
-	{
-		color = 0.33 * ((unsigned long)normalColor) + 0.67 * ((unsigned long)0xffffffff);
-	}
-	else if (aListItem::HIGHLITE == getState())
-	{
-		color = 0.67 * ((unsigned long)normalColor) + 0.33 * ((unsigned long)0xffffffff);
-	}
-	else
-	{
-		color = normalColor;
-	}*/
 	aTextListItem::setColor((unsigned long)color);
 
 	aTextListItem::render();

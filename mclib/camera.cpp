@@ -837,25 +837,6 @@ unsigned long Camera::inverseProject (Stuff::Vector2DOf<long> &screenPos, Stuff:
 		Stuff::Vector3D tmpWorld;
 		Stuff::Vector4D tmpScreen;
 		
-		/*for ( int column = 0; column < land->realVerticesMapSide; column += land->realVerticesMapSide - 1 )
-		{
-			for ( int row = 0; row < land->realVerticesMapSide; ++row )
-			{
-				tmpWorld.x = land->tileColToWorldCoord[column];
-				tmpWorld.y = land->tileRowToWorldCoord[row];
-				tmpWorld.z = land->getTerrainElevation( row, column );
-
-				projectZ( tmpWorld, tmpScreen );
-				
-				float tmpDis = (tmpScreen.x - screenPos.x) * (tmpScreen.x - screenPos.x ) + (tmpScreen.y - screenPos.y) * (tmpScreen.y - screenPos.y );
-				if ( tmpDis < dis )
-				{
-					closeRow = row;
-					closeCol = column;
-					dis = tmpDis;
-				}
-			}
-		}*/
 
 		for ( int column = 0; column < land->realVerticesMapSide; column ++ )
 		{
@@ -979,8 +960,6 @@ void Camera::updateGoalPosition (Stuff::Vector3D &pos)
 		Stuff::Vector3D posDiff;
 		posDiff.Subtract(goalPosition,pos);
 		//sebi
-		//posDiff /= goalPosTime;
-		//posDiff *= frameLength;
 		posDiff *= frameLength / goalPosTime;
 		goalPosTime -= frameLength;
 

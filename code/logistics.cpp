@@ -13,7 +13,6 @@
 #include"logistics.h"
 #endif
 
-#ifndef TEST_SHELL
 #ifndef MISSION_H
 #include"mission.h"
 #endif
@@ -55,7 +54,6 @@ extern CPrefs prefs;
 #include"gamecam.h"
 #endif
 
-#endif /*TEST_SHELL*/
 
 #ifndef SOUNDS_H
 #include"sounds.h"
@@ -800,18 +798,6 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 		}
 	}
 
-/*	if (MPlayer) {
-		if (MPlayer->isHost())
-			MPlayer->serverCID = MPlayer->commanderID;
-		else {
-			for (long i = 0; i < MAX_MC_PLAYERS; i++)
-				if (MPlayer->serverPlayer && (MPlayer->playerList[i].player == MPlayer->serverPlayer))
-					MPlayer->serverCID = MPlayer->playerList[i].commanderID;
-			if (MPlayer->serverCID == -1)
-				STOP(("Logistics.beginMission: bad serverCID"));
-		}
-	}
-*/
 	mission->missionInterface->initMechs();
 
 	eye->activate();
@@ -842,7 +828,6 @@ int _stdcall Logistics::beginMission(void*, int, void*[])
 int Logistics::DoBeginMission()
 {
 
-#ifndef TEST_SHELL
 //---------------------------
 // Networking startup code...
 
@@ -851,7 +836,6 @@ if (!MPlayer) {
 	soundSystem->playBettySample(BETTY_NEW_CAMPAIGN);
 }
 
-#endif	//TEST_SHELL
 
 	return 0;
 

@@ -206,9 +206,6 @@ int
 		if (theAnd != 0)
 		{
 			testList[i] = 0;
-#ifdef LAB_ONLY
-			Set_Statistic(PolysClippedButOutside, PolysClippedButOutside+1);
-#endif
 		}
 		else if (theOr == 0)
 		{
@@ -219,9 +216,6 @@ int
 			(*visibleIndexedVertices)[index1] = 1;
 			(*visibleIndexedVertices)[index2] = 1;
 
-#ifdef LAB_ONLY
-			Set_Statistic(PolysClippedButInside, PolysClippedButInside+1);
-#endif
 		}
 
 		//
@@ -243,9 +237,6 @@ int
 			bool firstIsIn;
 			if (theOr.GetNumberOfSetBits() == 1)
 			{
-#ifdef LAB_ONLY
-				Set_Statistic(PolysClippedButOnePlane, PolysClippedButOnePlane+1);
-#endif
 				for(k=j;k<j+3;k++)
 				{
 					k0 = index[k];
@@ -370,19 +361,11 @@ int
 						// most cards do that anyway
 						//----------------------------------------------------------
 						//
-		#if COLOR_AS_DWORD
-						(*clipExtraColors)[clipped_index] = Color_DWORD_Lerp (
-							colors[k0],
-							colors[k1],
-							a
-						);
-		#else
 						(*clipExtraColors)[clipped_index].Lerp(
 							colors[k0],
 							colors[k1],
 							a
 						);
-		#endif
 						//
 						//-----------------------------------------------------
 						// If there are texture uv's, we need to lerp them in a
@@ -412,19 +395,11 @@ int
 						// most cards do that anyway
 						//----------------------------------------------------------
 						//
-		#if COLOR_AS_DWORD
-						(*clipExtraColors)[clipped_index] = Color_DWORD_Lerp (
-							colors[k1],
-							colors[k0],
-							a
-						);
-		#else
 						(*clipExtraColors)[clipped_index].Lerp(
 							colors[k1],
 							colors[k0],
 							a
 						);
-		#endif
 						//
 						//-----------------------------------------------------
 						// If there are texture uv's, we need to lerp them in a
@@ -460,9 +435,6 @@ int
 			//
 			else
 			{
-#ifdef LAB_ONLY
-				Set_Statistic(PolysClippedButGOnePlane, PolysClippedButGOnePlane+1);
-#endif
 				ClipData2 srcPolygon, dstPolygon;
 				int dstBuffer = 1;
 
@@ -515,19 +487,6 @@ int
 				MLRClippingState theNewOr(0);
 				int loop = 4;
 
-#if HUNT_CLIP_ERROR
-				for(k=0;k<srcPolygon.length;k++)
-				{
-					DEBUG_STREAM << setiosflags( ios::scientific) << setprecision(20) 
-						<< srcPolygon.coords[k].x << " "
-						<< srcPolygon.coords[k].y << " "
-						<< srcPolygon.coords[k].z << " "
-						<< srcPolygon.coords[k].w << '\n';
-				}
-#endif
-#if HUNT_CLIP_ERROR
-					DEBUG_STREAM << "TheOriginalOR: " << hex << theOr.GetClippingState() << dec << '\n';
-#endif
 
 				do
 				{
@@ -541,9 +500,6 @@ int
 							// Clip each vertex against the plane
 							//-----------------------------------
 							//
-	#if HUNT_CLIP_ERROR
-							DEBUG_STREAM << l << ": " << '\n';
-	#endif
 							for(k=0;k<srcPolygon.length;k++)
 							{
 
@@ -563,13 +519,6 @@ int
 
 									dstPolygon.coords[dstPolygon.length] = 
 										srcPolygon.coords[k];
-	#if HUNT_CLIP_ERROR
-									DEBUG_STREAM << k << " goes " << setiosflags( ios::scientific) << setprecision(20) 
-										<< srcPolygon.coords[k].x << " "
-										<< srcPolygon.coords[k].y << " "
-										<< srcPolygon.coords[k].z << " "
-										<< srcPolygon.coords[k].w << '\n';
-	#endif
 
 
 									dstPolygon.clipPerVertex[dstPolygon.length] = 
@@ -639,14 +588,6 @@ int
 										a
 									);
 
-	#if HUNT_CLIP_ERROR
-									DEBUG_STREAM << "True " << a << " " << k << " " << k1 << " we get " << dstPolygon.length << '\n';
-									DEBUG_STREAM << setiosflags( ios::scientific) << setprecision(20) 
-										<< dstPolygon.coords[dstPolygon.length].x << " "
-										<< dstPolygon.coords[dstPolygon.length].y << " "
-										<< dstPolygon.coords[dstPolygon.length].z << " "
-										<< dstPolygon.coords[dstPolygon.length].w << '\n';
-	#endif
 									DoClipTrick(dstPolygon.coords[dstPolygon.length], l);
 
 
@@ -656,19 +597,11 @@ int
 									// most cards do that anyway
 									//----------------------------------------------------------
 									//
-			#if COLOR_AS_DWORD
-									dstPolygon.colors[dstPolygon.length] = Color_DWORD_Lerp(
-										srcPolygon.colors[k],
-										srcPolygon.colors[k1],
-										a
-									);
-		#else
 									dstPolygon.colors[dstPolygon.length].Lerp(
 										srcPolygon.colors[k],
 										srcPolygon.colors[k1],
 										a
 									);
-		#endif
 									//
 									//-----------------------------------------------------
 									// If there are texture uv's, we need to lerp them in a
@@ -698,14 +631,6 @@ int
 									a
 								);
 
-	#if HUNT_CLIP_ERROR
-									DEBUG_STREAM << "False " << a << " " << k << " " << k1 << " we get " << dstPolygon.length << '\n';
-									DEBUG_STREAM << setiosflags( ios::scientific) << setprecision(20) 
-										<< dstPolygon.coords[dstPolygon.length].x << " "
-										<< dstPolygon.coords[dstPolygon.length].y << " "
-										<< dstPolygon.coords[dstPolygon.length].z << " "
-										<< dstPolygon.coords[dstPolygon.length].w << '\n';
-	#endif
 
 								DoClipTrick(dstPolygon.coords[dstPolygon.length], l);
 
@@ -716,19 +641,11 @@ int
 								// most cards do that anyway
 								//----------------------------------------------------------
 								//
-		#if COLOR_AS_DWORD
-								dstPolygon.colors[dstPolygon.length] = Color_DWORD_Lerp(
-									srcPolygon.colors[k1],
-									srcPolygon.colors[k],
-									a
-								);
-		#else
 								dstPolygon.colors[dstPolygon.length].Lerp(
 									srcPolygon.colors[k1],
 									srcPolygon.colors[k],
 									a
 								);
-		#endif
 								//
 								//-----------------------------------------------------
 								// If there are texture uv's, we need to lerp them in a
@@ -788,9 +705,6 @@ int
 					{
 						theNewOr |= srcPolygon.clipPerVertex[k];
 					}
-#if HUNT_CLIP_ERROR
-					DEBUG_STREAM << "TheOR: " << hex << theNewOr.GetClippingState() << dec << '\n';
-#endif
 
 					theOr = theNewOr;
 				} while (theNewOr != 0 && loop--);
@@ -811,19 +725,9 @@ int
 				// Move the most recent polygon into the clip buffer
 				//--------------------------------------------------
 				//
-#if HUNT_CLIP_ERROR
-				DEBUG_STREAM << "Final: " << srcPolygon.length << '\n';
-#endif
 				for(k=0;k<srcPolygon.length;k++)
 				{
 					int clipped_index = myNumberUsedClipVertex + k;
-#if HUNT_CLIP_ERROR
-					DEBUG_STREAM << setiosflags( ios::scientific) << setprecision(20) 
-						<< srcPolygon.coords[k].x << " "
-						<< srcPolygon.coords[k].y << " "
-						<< srcPolygon.coords[k].z << " "
-						<< srcPolygon.coords[k].w << '\n';
-#endif
 
 					(*clipExtraCoords)[clipped_index] = srcPolygon.coords[k];
 
@@ -833,9 +737,6 @@ int
 				}
 
 				numberVerticesPerPolygon = srcPolygon.length;
-#if HUNT_CLIP_ERROR
-				DEBUG_STREAM << "---" << '\n';
-#endif
 			
 				(*clipExtraLength)[myNumberUsedClipLength] = numberVerticesPerPolygon;
 #ifdef _ARMOR
@@ -878,14 +779,6 @@ int
 				j
 			);
 
-#ifdef LAB_ONLY
-			if(gShowClippedPolys)
-			{
-				gos_vertices[numGOSVertices].argb = 0xff0000ff;
-				gos_vertices[numGOSVertices].u = 0.0f;
-				gos_vertices[numGOSVertices].v = 0.0f;
-			}
-#endif
 
 			numGOSVertices++;
 		}
@@ -935,39 +828,6 @@ int
 					j, j+k+1, j+k
 				);
 
-#ifdef LAB_ONLY
-				if(gShowClippedPolys)
-				{
-					if((*clipExtraLength)[i] & 0x8000)
-					{
-						gos_vertices[numGOSVertices].argb = 0xffff0000;
-						gos_vertices[numGOSVertices].u = 0.0f;
-						gos_vertices[numGOSVertices].v = 0.0f;
-
-						gos_vertices[numGOSVertices+1].argb = 0xffff0000;
-						gos_vertices[numGOSVertices+1].u = 0.0f;
-						gos_vertices[numGOSVertices+1].v = 0.0f;
-
-						gos_vertices[numGOSVertices+2].argb = 0xffff0000;
-						gos_vertices[numGOSVertices+2].u = 0.0f;
-						gos_vertices[numGOSVertices+2].v = 0.0f;
-					}
-					else
-					{
-						gos_vertices[numGOSVertices].argb = 0xffff9999;
-						gos_vertices[numGOSVertices].u = 0.0f;
-						gos_vertices[numGOSVertices].v = 0.0f;
-
-						gos_vertices[numGOSVertices+1].argb = 0xffff9999;
-						gos_vertices[numGOSVertices+1].u = 0.0f;
-						gos_vertices[numGOSVertices+1].v = 0.0f;
-
-						gos_vertices[numGOSVertices+2].argb = 0xffff9999;
-						gos_vertices[numGOSVertices+2].u = 0.0f;
-						gos_vertices[numGOSVertices+2].v = 0.0f;
-					}
-				}
-#endif
 
 
 				Verify((vt->GetLastIndex() + 3 + numGOSIndices) < vt->GetLength());
@@ -983,9 +843,6 @@ int
 
 			j += stride;
 		}
-#if HUNT_CLIP_ERROR
-		DEBUG_STREAM << "***" << endl << endl;
-#endif
 
 	}
 	vt->Increase(numGOSVertices);

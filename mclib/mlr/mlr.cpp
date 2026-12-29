@@ -183,8 +183,6 @@ void
 
 	MLRLookUpLight::InitializeClass();
 
-#if FOG_HACK
-#endif
 
 	gos_PopCurrentHeap();
 

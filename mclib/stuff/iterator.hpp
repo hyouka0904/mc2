@@ -16,11 +16,7 @@ namespace Stuff {
 	typedef int CollectionSize;
     // sebi
 	typedef int IteratorPosition;
-#ifndef LINUX_BUILD
-	class _declspec(novtable) Iterator
-#else
 	class Iterator
-#endif
 		#if defined(_ARMOR)
 			: public Stuff::Signature
 		#endif

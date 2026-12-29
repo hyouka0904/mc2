@@ -63,14 +63,6 @@
 	{
 		activeLine = NextActiveLine++;
 		bitFlag = (NextBit < 32) ? 1 << NextBit++ : 0;
-		#if defined(USE_ACTIVE_PROFILE)
-			DEBUG_STREAM << name << " used trace line "
-			 << static_cast<int>(activeLine) << "!\n";
-			if (!IsLineValidImplementation(activeLine))
-			{
-				STOP(("Invalid active trace line!"));
-			}
-		#endif
 
 		BitTrace::ResetTrace();
 	}
@@ -101,9 +93,6 @@
 			TraceManager::Instance->activeBits &= ~bitFlag;
 		#endif
 
-		#if defined(USE_ACTIVE_PROFILE)
-			ClearLineImplementation(activeLine);
-		#endif
 	}
 
 	#if defined(USE_TIME_ANALYSIS)
@@ -142,9 +131,6 @@
 			Check_Object(this);
 
 			SPEW((GROUP_STUFF_TRACE, "%4f%% CPU+", (usage*100.0f)));
-			#if defined(USE_ACTIVE_PROFILE)
-			SPEW((GROUP_STUFF_TRACE, " (active on line %d)", static_cast<int>(activeLine)));
-			#endif
 		}
 
 	#endif
@@ -158,9 +144,6 @@
 
 		if (!traceUp++)
 		{
-			#if defined(USE_ACTIVE_PROFILE)
-				SetLineImplementation(activeLine);
-			#endif
 
 			TraceManager::Instance->activeBits |= bitFlag;
 
@@ -229,9 +212,6 @@
 				}
 			#endif
 
-			#if defined(USE_ACTIVE_PROFILE)
-				ClearLineImplementation(activeLine);
-			#endif
 		}
 	}
 
@@ -634,25 +614,6 @@
 
 	#endif
 
-	#if defined(USE_ACTIVE_PROFILE)
-
-		void
-			TraceManager::SetLineImplementation(BYTE)
-		{
-		}
-
-		void
-			TraceManager::ClearLineImplementation(BYTE)
-		{
-		}
-
-		bool
-			TraceManager::IsLineValidImplementation(BYTE)
-		{
-			return true;
-		}
-
-	#endif
 
 #endif
 

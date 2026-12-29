@@ -4,9 +4,6 @@
 
 #include"mlrheaders.hpp"
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	BitTrace *MLR_I_MT_PMesh_Clip;
-#endif
 
 //#############################################################################
 //###### MLRIndexedPolyMesh with no color no lighting two texture layer  ######
@@ -50,10 +47,6 @@ void
 		(*extraMultiTexCoords)[i].SetLength(Limits::Max_Number_Vertices_Per_Mesh);
 	}
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		MLR_I_MT_PMesh_Clip = new BitTrace("MLR_I_MT_PMesh_Clip");
-		Register_Object(MLR_I_MT_PMesh_Clip);
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -76,10 +69,6 @@ void
 	delete DefaultData;
 	DefaultData = NULL;
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		Unregister_Object(MLR_I_MT_PMesh_Clip);
-		delete MLR_I_MT_PMesh_Clip;
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -339,18 +328,11 @@ void
 
 #define CLASSNAME MLR_I_MT_PMesh
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	#define SET_MLR_PMESH_CLIP() MLR_I_MT_PMesh_Clip->Set()
-	#define CLEAR_MLR_PMESH_CLIP() MLR_I_MT_PMesh_Clip->Clear()
-#else
 	#define SET_MLR_PMESH_CLIP()
 	#define CLEAR_MLR_PMESH_CLIP()
-#endif
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //	This include contains follwing functions:
-//	void MLR_I_MT_PMesh::TransformNoClip(Matrix4D*, GOSVertexPool*);
-//	int MLR_I_MT_PMesh::Clip(MLRClippingState, GOSVertexPool*);
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #include<mlr/mlrprimitiveclipping.hpp>

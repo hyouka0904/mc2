@@ -2798,9 +2798,6 @@ void execSetObjectActive(void) {
 		for (long i = 0; i < numObjects; i++)
 			if (moverList[i]->getAwake() != active) {
 				moverList[i]->setAwake(active); // was object1 (always NULL here)
-#ifdef USE_IFACE
-				theInterface->ActivateMech(moverList[i]->getPartId());
-#endif
 				numActivated++;
 			}
 		}
@@ -2808,9 +2805,6 @@ void execSetObjectActive(void) {
 		object1 = getObject(objectId1);
 		if (object1 && (object1->getAwake() != active)) {
 			object1->setAwake(active);
-#ifdef USE_IFACE
-			theInterface->ActivateMech(object1->getPartId());
-#endif
 			numActivated++;
 		}
 	}
@@ -3557,26 +3551,6 @@ void execSetSalvage (void) {
 	ABLi_popInteger();
 
 	ABLi_pokeInteger(0);
-#ifdef USE_SALVAGE
-	GameObjectPtr obj = getObject(objectId);
-	if (obj) {
-		SalvageItemPtr tmpSalvage = object->getSalvage();
-		SalvageItemPtr newSalvage = new SalvageItem;
-
-		if (newSalvage) {
-			ABLi_pokeInteger(1);
-			newSalvage->itemID = component;
-			newSalvage->numItems = itemCount;
-			while (tmpSalvage && tmpSalvage->next)
-				tmpSalvage = tmpSalvage->next;
-
-			if (object->getSalvage())
-				tmpSalvage->next = newSalvage;
-			else
-				object->setSalvage(newSalvage);
-		}
-	}
-#endif
 }	
 
 //*****************************************************************************
@@ -3601,15 +3575,6 @@ void execSetSalvageStatus (void){
 	ABLi_popInteger();
 
 	ABLi_pokeBoolean(false);
-#ifdef USE_SALVAGE
-	GameObjectPtr obj = getObject(objectId);
-	if (obj && TACMAP && (object->isMover() || object->isBuilding())) {
-		if (on)
-			ABLi_pokeBoolean(TACMAP->AddSalvage(object));
-		else
-			ABLi_pokeBoolean(TACMAP->RemoveSalvage(object));
-	}
-#endif
 }	
 
 //*****************************************************************************
@@ -3641,9 +3606,6 @@ void execSetAnimation (void) {
 
 	GameObjectPtr obj = getObject(objectId);
 	if (obj && obj->isBuilding()) {
-#ifdef USE_BUILDING_APPR
-		((BuildingPtr)building)->setAnimState(newState, newSubState);
-#endif
 	}
 }	
 
@@ -3709,18 +3671,6 @@ void execGetSalvage (void) {
 
 	GameObjectPtr obj = getObject(objectId);
 	if (obj) {
-#ifdef USE_SALVAGE
-		SalvageItemPtr tmpSalvage = object->getSalvage();
-		while (tmpSalvage && itemCount > 0)
-		{
-			*tmpItems = tmpSalvage->itemID;
-			*tmpQuantities = tmpSalvage->numItems;
-			tmpItems++;
-			tmpQuantities++;
-			tmpSalvage = tmpSalvage->next;
-			itemCount--;
-		}
-#endif
 	}
 }
 
@@ -3952,11 +3902,6 @@ void execSetBuildingName (void) {
 
 	GameObjectPtr obj = getObject(objectId);
 	if (obj) {
-#ifdef USE_RESOURCE_STRINGS
-		char tmpString[255];
-		cLoadString(thisInstance,newName+languageOffset,tmpString,254);
-		obj->setName(tmpString);
-#endif
 	}
 }
 
@@ -4093,14 +4038,6 @@ void execOrderLoadElementals (void) {
 	//long carrierId = 
 	ABLi_popInteger();
 
-#ifdef USE_ELEMENTALS
-	GameObjectPtr carrior = NULL;
-	if (CurObject && CurObject->getObjectClass() == ELEMENTAL)
-		carrier = getObject(carrierID);
-
-	if (carrier && carrier->getObjectClass() == GROUNDVEHICLE && ((GroundVehiclePtr) carrier)->elementalCarrier)
-		CurObject->getPilot()->orderLoadIntoCarrier(ORDER_ORIGIN_COMMANDER, carrier);
-#endif
 }
 
 //*****************************************************************************
@@ -4122,10 +4059,6 @@ void execOrderDeployElementals (void) {
 	//long params = 
 	ABLi_popInteger();
 
-#ifdef USE_ELEMENTALS
-	if (CurObject && CurObject->getObjectClass() == GROUNDVEHICLE && ((GroundVehiclePtr) CurObject)->elementalCarrier)
-		CurObject->getPilot()->orderDeployElementals(ORDER_ORIGIN_COMMANDER, params);
-#endif
 }
 
 //***************************************************************************
@@ -4150,43 +4083,6 @@ void execAddPrisoner (void) {
 	//GameObjectPtr prison = getObject(prisonId);
 	ABLi_pokeInteger(-1);
 
-#ifdef USE_PRISONS
-	if (prison && prison->isBuilding() && mission)
-	{
-		for (i=1; i<=scenario->getNumWarriors(); i++)
-		{
-			prisoner = scenario->getWarrior(i);
-			if (prisoner && prisoner->getIndex() == prisonerID)
-				break;
-			prisoner = NULL;
-		}
-		if (prisoner)
-		{
-			if (prison->getObjectClass() == BUILDING)
-			{
-			BuildingPtr bPrison = (BuildingPtr) prison;
-				
-				for (i=0; i<MAX_PRISONERS; i++)
-					if (bPrison->prisoners[i] == NULL)
-					{
-						bPrison->prisoners[i] = prisoner;
-						result = 0;
-					}
-			}
-			if (prison->getObjectClass() == TREEBUILDING)
-			{
-			TreeBuildingPtr tPrison = (TreeBuildingPtr) prison;
-				
-				for (i=0; i<MAX_PRISONERS; i++)
-					if (tPrison->prisoners[i] == NULL)
-					{
-						tPrison->prisoners[i] = prisoner;
-						result = 0;
-					}
-			}
-		}
-	}
-#endif
 }
 
 //*****************************************************************************
@@ -4206,11 +4102,6 @@ void execLockGateOpen (void) {
 	//long gateID = 
 	ABLi_popInteger();
 
-#ifdef USE_GATES
-	GameObjectPtr obj = getObject(gateID);
-	if (obj && obj->getObjectClass() == GATE)
-		((GatePtr) obj)->setLockedOpen();
-#endif
 }
 
 //***************************************************************************
@@ -4230,11 +4121,6 @@ void execLockGateClosed (void) {
 	//long gateID = 
 	ABLi_popInteger();
 
-#ifdef USE_GATES
-	GameObjectPtr obj = getObject(gateID);
-	if (obj && obj->getObjectClass() == GATE)
-		((GatePtr) obj)->setLockedClose();
-#endif
 }
 
 //*****************************************************************************
@@ -4254,11 +4140,6 @@ void execReleaseGateLock (void) {
 	//long gateID = 
 	ABLi_popInteger();
 
-#ifdef USE_GATES
-	GameObjectPtr obj = getObject(gateID);
-	if (obj && obj->getObjectClass() == GATE)
-		((GatePtr) obj)->releaseLocks();
-#endif
 }
 
 //*****************************************************************************
@@ -4279,11 +4160,6 @@ void execIsGateOpen (void) {
 
 
 	ABLi_pokeBoolean(false);
-#ifdef USE_GATES
-	GameObjectPtr obj = getObject(objectId);
-	if (obj && (obj->getObjectClass() == GATE))	{
-		ABLi_pokeBoolean(((GatePtr)object)->opened);
-#endif
 }
 
 //*****************************************************************************
@@ -4687,16 +4563,6 @@ void execSendMessage (void) {
 		//------------------------------------
 		// We must be server if we got here...
 		MPlayer->addMissionScriptMessageChunk(CurMultiplayCode, CurMultiplayParam);
-#ifdef DEBUG_MISSION_SCRIPT
-		if (NumMissionScriptMessages == MAX_MISSION_MSGS) {
-			DebugMissionScriptMessages();
-			Assert(false, NumMissionScriptMessages, " Way too many Mission Script Messages! ");
-		}
-		MissionScriptMessageLog[NumMissionScriptMessages][0] = execLineNumber;
-		MissionScriptMessageLog[NumMissionScriptMessages][1] = CurMultiplayCode;
-		MissionScriptMessageLog[NumMissionScriptMessages][2] = CurMultiplayParam;
-		NumMissionScriptMessages++;
-#endif
 	}
 }
 

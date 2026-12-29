@@ -676,11 +676,7 @@ void languageDirective (void) {
 			// What's the current module's directory?
 			char fullPath[255];
 			long curChar = strlen(SourceFiles[0]);
-#ifdef LINUX_BUILD
             const char path_separator = '/';
-#else
-            const char path_separator = '\\';
-#endif
 			while ((curChar > -1) && (SourceFiles[0][curChar] != path_separator))
 				curChar--;
 			if (curChar == -1)
@@ -1090,8 +1086,6 @@ void getSpecial (void) {
 	tokenp++;
 
 	switch (curChar) {
-//		case '^':
-//			break;
 		case '*':
 			curToken = TKN_STAR;
 			getChar();
@@ -1135,10 +1129,6 @@ void getSpecial (void) {
 // NOTE: For now, let's use the BEGIN and END keywords instead of braces.
 // If popular demand is to get rid of the begin/end keywords and switch
 // to braces, we can do so...
-//		case '{':
-//			break;
-//		case '}':
-//			break;
 		case ',':
 			curToken = TKN_COMMA;
 			getChar();

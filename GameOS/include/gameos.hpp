@@ -41,9 +41,6 @@
 #pragma warning( disable: 4514 )					// Unreferenced inline function
 #endif
 
-#ifdef _ICECAP
-#include "icecap.h"
-#endif
 
 #include<inttypes.h>
 #include <cstdarg> // va_list
@@ -3334,20 +3331,8 @@ struct gos_CycleData
 ///////////////////////////// EVENT LOGGING MACROS ////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-#ifdef LAB_ONLY		// debug, armor, or profile
-
-#define LOG_REF(refobj,reftype,refname) static GosLogRef refobj(GosLogRef::reftype,refname,__FILE__,__LINE__)
-#define LOG_BLOCK(funcname)											\
-LOG_REF(gosLogFuncRef,logEnter,funcname);							\
-GosLogFuncScope gosLogFuncScope( gosLogFuncRef );
-
-#define LOG_START_CHECK												\
-GosEventLog::LogStartPoint();
-
-#else	// retail
 #define LOG_BLOCK(funcname)												
 #define LOG_START_CHECK {;}
-#endif
 
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////// CLASSES FOR GOS MACRO USE ONLY //////////////////////

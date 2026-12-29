@@ -49,13 +49,6 @@ enum TexAddressMode {
     TAM_COUNT
 };
 
-/*extern const int tex_filter_mode_nearest;
-extern const int tex_filer_mode_linear;
-extern const int tex_filter_mode_nearest_mipmap_nearest;
-extern const int tex_filter_mode_nearest_mipmap_linear;
-extern const int tex_filter_mode_linear_mipmap_nearest;
-extern const int tex_filter_mode_linear_mipmap_linear;
-*/
 
 enum TexFilterMode {
     TFM_NONE = 0,

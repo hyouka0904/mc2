@@ -135,11 +135,6 @@ void GoalManager::init (void) {
 	goalObjects = NULL;
 	goalObjectPool = NULL;
 
-#ifdef USE_REGION_MAP
-	for (long r = 0; r < GameMap->height; r++)
-		for (long c = 0; c < GameMap->width; c++)
-			regionMap[r][c] = -1;
-#endif
 	numRegions = 0;
 
 	fillStack = NULL;
@@ -167,11 +162,6 @@ void GoalManager::clear (void) {
 	for (long i = 0; i < goalObjectPoolSize; i++)
 		goalObjectPool[i].used = false;
 
-#ifdef USE_REGION_MAP
-	for (long r = 0; r < GameMap->height; r++)
-		for (long c = 0; c < GameMap->width; c++)
-			regionMap[r][c] = -1;
-#endif
 	numRegions = 0;
 }
 
@@ -234,7 +224,6 @@ bool GoalManager::fillWallGateRegion (long row, long col, long region) {
 
 bool GoalManager::fillRegion (long row, long col, long region) {
 
-#if 1
 
 		
 	if (GameMap->getWall(row, col) || GameMap->getGate(row, col))
@@ -288,35 +277,6 @@ bool GoalManager::fillRegion (long row, long col, long region) {
 		}
 	}
 	return(true);
-#else
-	if ((row < 0) || (row >= GameMap->height) || (col < 0) || (col >= GameMap->width))
-		return(false);
-
-	//----------------------------------------------------------------------
-	// If we hit a bridge cell, politely stop expanding this area into it...
-	long overlay = GameMap->getOverlay(row, col);
-	if ((overlay == OVERLAY_WATER_BRIDGE_EW) || (overlay == OVERLAY_WATER_BRIDGE_NS))
-		return(false);
-
-	if (GameMap->getWall(row, col) || GameMap->getGate(row, col))
-		return(false);
-
-	if (!GameMap->getPassable(row, col)) {
-		regionMap[row][col] = -2;
-		return(false);
-	}
-
-	regionMap[row][col] = region;
-	for (long dir = 0; dir < 4; dir ++) {
-		long adjR = row + adjCell[dir][0];
-		long adjC = col + adjCell[dir][1];
-		if ((adjR >= 0) && (adjR < GameMap->height) && (adjC >= 0) && (adjC < GameMap->width))
-			if (regionMap[adjR][adjC] == -1)
-				fillRegion(adjR, adjC, region);
-	}
-	
-	return(true);
-#endif
 }
 
 //------------------------------------------------------------------------------------------
@@ -329,17 +289,6 @@ void GoalManager::calcRegions (void) {
 		for (long c = 0; c < GameMap->width; c++)
 			if (regionMap[r][c] == -1) {
 				recurseCount = 0;
-				#ifdef USE_OVERLAYS
-				long overlay = GameMap->getOverlay(r, c);
-				if (overlay == OVERLAY_WATER_BRIDGE_NS) {
-					if (fillNorthSouthBridgeArea(r, c, numAreas))
-						numAreas++;
-					}
-				else if (overlay == OVERLAY_WATER_BRIDGE_EW) {
-					if (fillEastWestBridgeArea(r, c, numAreas))
-						numAreas++;
-					}
-				#endif
 				if (GameMap->getWall(r, c) || GameMap->getGate(r, c)) {
 					if (fillWallGateRegion(r, c, numRegions))
 						numRegions++;
@@ -362,31 +311,8 @@ void GoalManager::build (void) {
 	// First, get the list of walls...
 	GameObjectPtr wallObjects[MAX_WALL_OBJECTS];
 	(void)(ObjectManager->getSpecificObjects(BUILDING, BUILDING_SUBTYPE_WALL, wallObjects, MAX_WALL_OBJECTS));
-/*	short cellList[MAX_CELL_COORDS];
-	for (long i = 0; i < numWalls; i++) {
-		cellList[0] = MAX_CELL_COORDS;
-		long numCells = wallObjects[i]->appearance->markMoveMap(true, NULL, false, cellList);
-		for (long j = 0; j < numCells; j++)
-			GameMap->setWall(cellList[j*2], cellList[j*2+1], true);
-	}
-
-	//--------------------------------------------------
-	// Close all gates, before calcing the region map...
-	for (i = 0; i < ObjectManager->getNumGates(); i++) {
-		GatePtr gate = ObjectManager->getGate(i);
-		gate->getAppearance()->markMoveMap(false, NULL);
-	}
-*/
 
 
-/*
-	//--------------------------------------
-	// Now, open the gates (for the game)...
-	for (i = 0; i < ObjectManager->getNumGates(); i++) {
-		GatePtr gate = ObjectManager->getGate(i);
-		gate->getAppearance()->markMoveMap(true, NULL);
-	}
-*/
 	free(fillStack);
 	fillStack = NULL;
 	fillStackIndex = 0;
@@ -394,21 +320,6 @@ void GoalManager::build (void) {
 
 //---------------------------------------------------------------------------
 
-/*
-long GoalManager::setControl (ObstaclePtr controller, ObstaclePtr controllee) {
-
-	if (controller && controllee) {
-		controllee->parent = controller;
-		controllee->prev = NULL;
-		controllee->next = controller->controls;
-		controllee->controls = NULL;
-		controller->controls->prev = controllee;
-		controller->controls = controllee;
-	}
-
-	return(0);
-}
-*/
 //---------------------------------------------------------------------------
 
 GoalObjectPtr GoalManager::addRegion (GoalObjectPtr parent, GoalLinkType linkType, char* name, long minRow, long minCol, long maxRow, long maxCol) {
@@ -437,19 +348,11 @@ GoalObjectPtr GoalManager::addObject (GoalObjectPtr parent, GoalLinkType linkTyp
 
 //---------------------------------------------------------------------------
 
-/*
-void GoalManager::setControlMap (long row, long col, GoalObjectPtr controller) {
-
-	controlMap[row][col] = controller->id;
-}
-*/
 //---------------------------------------------------------------------------
 
 GoalObjectPtr GoalManager::calcGoal (int startCell[2], int goalCell[2]) {
 
 	//No Warnings!
-	//ObstaclePtr startObstacle = &obstaclePool[controlMap[startCell[0]][startCell[1]]];
-	//ObstaclePtr goalObstacle = &obstaclePool[controlMap[goalCell[0]][goalCell[1]]];
 
 	/* DO SEARCH HERE */
 

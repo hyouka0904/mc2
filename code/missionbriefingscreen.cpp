@@ -279,21 +279,6 @@ long	MissionBriefingScreen::getMissionTGA( const char* missionName )
 	path.init( missionPath, missionName, ".pak" );
 
     // sebi: check that file was removed? NB!
-#ifndef LINUX_BUILD
-	if ( 1 == fileExists( path ) )
-	{
-
-		// big hack here for some reason we can open files while they're being transferred.
-		HANDLE hFile = CreateFile( path, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, 0 );
-
-		int error = GetLastError();
-
-		if ( hFile == INVALID_HANDLE_VALUE )
-			return 0;
-
-		CloseHandle( hFile );
-	}
-#endif
 
 	// read the tga out of the pak file
 	PacketFile file;
@@ -600,12 +585,6 @@ void MissionBriefingScreen::addObjectiveButton( float fX, float fY, int count, i
 	}
 }
 
-/*int MissionBriefingScreen::addLBItem( FitIniFile& file, const char* itemName, unsigned long color, int ID)
-{
-	char buffer[1024];
-	file.readIdString( itemName, buffer, 1023 );
-	return addLBItem( buffer, color, ID);
-}*/
 
 int MissionBriefingScreen::addLBItem( const char* text, unsigned long color, int ID)
 {

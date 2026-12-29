@@ -101,12 +101,6 @@ char Debugger::message[512];
 
 extern bool			takeScreenShot;
 
-#ifdef USE_IFACE
-
-extern aTextObject* ABLDebuggerIn;
-extern ScrollingTextWindow* ABLDebuggerOut;
-
-#endif
 
 //***************************************************************************
 // WATCH MANAGER class
@@ -1203,61 +1197,6 @@ void Debugger::debugMode (void) {
 	sprintStatement(message);
 	print(message);
 
-#ifdef USE_IFACE
-	debugCommand = true;
-	while (debugCommand) {
-		//----------------------------------------------------------
-		// Since MSWindows is locked out, we must Unlock the screen,
-		// peek for MSWindows messages, then relock it.
-		QueryPerformanceCounter((LARGE_INTEGER*)&startTime);
-		bool result;
-		do {
-			MSG	msg;
-			result = PeekMessage(&msg,NULL,0,0,PM_REMOVE);
-			if (result)	{
-				if (msg.message == WM_QUIT)	{
-					debugCommand = false;
-					halt = false;
-					trace = false;
-					step = false;
-					traceEntry = false;
-					traceExit = false;
-					break;
-					}
-				else {
-					TranslateMessage(&msg);
-					DispatchMessage(&msg);
-				}
-			}
-		} while (result);
-
-		 // make sure we lock the screen for a valid ptr before we go to the user routines.
-		if (applicationActive) {
-			UpdateDisplay(takeScreenShot);
-			takeScreenShot = false;
-			QueryPerformanceCounter((LARGE_INTEGER*)&stopTime);	
-
-			if (MPlayer) {
-				MPlayer->processReceiveList();
-			}
-
-			// Insert our message loop here....
-			// and jump to the users idle
-			//			.
-			//			.
-			//			.
-			//
-			//
-			//
-			// finished with our user loop...
-			CheckMouse();
-		}
-
-		prevStart = startTime;
-		L_INTEGER totalTime = stopTime - startTime;
-		frameRate =  (float)countsPerSecond / (float)totalTime ;
-	}
-#endif
 }
 
 //---------------------------------------------------------------------------

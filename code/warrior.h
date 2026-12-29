@@ -73,11 +73,6 @@
 #include"dgoal.h"
 #endif
 
-#ifdef USE_MOVERGROUPS
-#ifndef DGROUP_H
-#include"dgroup.h"
-#endif
-#endif
 
 #ifndef DGAMELOG_H
 #include"dgamelog.h"
@@ -1251,12 +1246,6 @@ class MechWarrior {
 			return (specialtySkills[19] == 1);
 		}
 
-		/*			CUT~!!!!!!!!!
-		bool isDeadeye (void)
-		{
-			return (specialtySkills[23] == 1);
-		}
-		*/
 
 		bool isSharpShooter (void)
 		{

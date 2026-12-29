@@ -1405,9 +1405,6 @@ void TerrainColorMap::getScaledColorMap (MemoryPtr bfr, long dWidth)
 			result = colorMapFile.open(colorMapName);
 			if (result != NO_ERR)
 			{
-#if defined(DEBUG) || defined(PROFILE)
-				PAUSE(("Unable to open Terrain Color Map %s.  Press Continue",colorMapName));
-#endif
 				return;
 			}
 		}

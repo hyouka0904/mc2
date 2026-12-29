@@ -44,17 +44,7 @@
 #include"weaponbolt.h"
 #endif
 
-#ifdef USE_DEBRIS
-#ifndef DEBRIS_H
-#include"debris.h"
-#endif
-#endif
 
-#ifdef USE_JETS
-#ifndef JET_H
-#include<jet.h>
-#endif
-#endif
 
 #ifndef TACORDR_H
 #include"tacordr.h"
@@ -104,11 +94,6 @@
 #include"unitdesg.h"
 #endif
 
-#ifdef USE_ELEMENTALS
-#ifndef ELEMNTL_H
-#include<elemntl.h>
-#endif
-#endif
 
 #ifndef CONTACT_H
 #include"contact.h"
@@ -233,10 +218,6 @@ long MechHitSectionTable[NUM_ATTACKSOURCES] = {
 
 #define GestureGoalFallenBackward		8
 
-#ifdef USEHEAT
-HeatEffectEntryPtr HeatEffectTable = NULL;
-long			   NumHeatLevels = 0;
-#endif
 
 #define NUM_DAMAGE_SPOTS		3
 
@@ -386,21 +367,6 @@ float MechClassWeights[NUM_MECH_CLASSES] =
 	100.0
 };
 
-#ifdef USEHEAT
-float HeatCheckFrequency = 10.0;
-float StandUpHeat = 15.0;
-float BodyStateHeat[NUM_MECH_STATES] = {
-	0.0,	// Parked
-	0.0,	// Standing
-	0.15,	// Walking
-	0.3,	// Running
-	0.15,	// Reverse
-	0.1,	// Limping
-	0.75,	// Jumping
-	0.0,	// Fallen Forward
-	0.0		// Fallen Backward
-};
-#endif
 
 char MechHitLocationTable[NUM_MECH_HIT_SECTIONS * NUM_MECH_HIT_ARCS * NUM_MECH_ARMOR_LOCATIONS] = {
 	30,  20,  25,  25,   0,   0,   0,   0,   0,   0,   0,	// Top Front
@@ -458,14 +424,6 @@ long MechPilotCheckTerrainEffect[64] = {
 	0, 0, 0, 0, 0, 0, 0, 0
 };
 
-#ifdef USEHEAT
-long HeatInjuryTable[2][2] = {
-	{15, 1},
-	{26, 2}
-};
-float heatSinkEfficiency = 1.0;
-long heatShutdown = 30;
-#endif
 
 extern long AimedFireAbort;
 extern long AimedFireHitTable[3];
@@ -491,9 +449,6 @@ GameObjectPtr BadGuy = NULL;
 extern DebuggerPtr debugger;
 
 //#define USE_MECHDEBUGFILE
-#ifdef USE_MECHDEBUGFILE
-UserFile* MechDebugFile = NULL;
-#endif
 
 extern bool ShowMovers;
 extern void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker, GameObjectPtr target);
@@ -778,35 +733,11 @@ bool BattleMechType::handleCollision (GameObjectPtr collidee, GameObjectPtr coll
 
 				//------------------------------------
 				// Adjust my velocity and direction...
-				/*
-				frame_of_ref workFrame = collidee->getFrame();
-				float turnAround = 90.0;
-				workFrame.rotate_about_k(turnAround);
-				collidee->setFrame(workFrame);
-				*/
 				collidee->rotate(90.0);
 				
 				//--------------------------------------------------------------------------
 				// Check to be sure at least one is moving.  If not, move them apart!!!
 				// They must be moved at least extentRadius1 + extentRadius2 apart!!
-/*
-				vector_3d collideeVel = collidee->getVelocity();
-				float collideeSpeed = collideeVel.magnitude();
-				if (collideeSpeed <= mechCollisionThreshold)
-				{
-					float extentRadius1 = collider->getObjectType()->getExtentRadius();
-					extentRadius1 += extentRadius;
-
-					//------------------------------
-					// Find vector to move collidee
-					vector_3d cPosition = collidee->getPosition();
-					vector_3d direction = cPosition - collider->getPosition();
-					direction.normalize();
-					direction *= extentRadius1;
-					cPosition += direction;
-					collidee->setPosition(cPosition);
-				}
-*/
 				((MoverPtr)collidee)->bounceToAdjCell();
 
 				//---------------------------------------------
@@ -874,24 +805,6 @@ bool BattleMechType::handleCollision (GameObjectPtr collidee, GameObjectPtr coll
 				//--------------------------------------------------------------------------
 				// Check to be sure at least one is moving.  If not, move them apart!!!
 				// They must be moved at least extentRadius1 + extentRadius2 apart!!
-/*
-				vector_3d collideeVel = collidee->getVelocity();
-				float collideeSpeed = collideeVel.magnitude();
-				if (collideeSpeed <= mechCollisionThreshold)
-				{
-					float extentRadius1 = collider->getObjectType()->getExtentRadius();
-					extentRadius1 += extentRadius;
-
-					//------------------------------
-					// Find vector to move collidee
-					vector_3d cPosition = collidee->getPosition();
-					vector_3d direction = cPosition - collider->getPosition();
-					direction.normalize();
-					direction *= extentRadius1;
-					cPosition += direction;
-					collidee->setPosition(cPosition);
-				}
-*/
 				//---------------------------------------------
 				// Administer the damage from this collision...
 				if (jumpCollision) 
@@ -1052,14 +965,6 @@ bool BattleMechType::handleDestruction (GameObjectPtr collidee, GameObjectPtr co
 		for (long i=0;i<mech->numBodyLocations;i++)		//Blow all of the components.  NO SALVAGE!!
 			mech->destroyBodyLocation(i);
 
-#ifdef USE_MOODMUSIC
-		//------------------------------------
-		// What heroic music should be played?
-		if (collidee->getAlignment() == Team::home->getAlignment())
-			friendlyDestroyed = true;
-		else
-			enemyDestroyed = true;
-#endif
 		if (CombatLog) {
 			char s[1024];
 			sprintf(s, "[%.2f] mech.destroyed HD: [%05ld]%s", scenarioTime, mech->getPartId(), mech->getName());
@@ -1156,10 +1061,6 @@ void BattleMech::init (bool create) {
 
 	numArmorLocations = NUM_MECH_ARMOR_LOCATIONS;
 
-#ifdef USEHEAT
-	heatDissipation = 0.0;
-	heatCheckTime = 0.0;
-#endif
 
 	chassisClass = MECH_CLASS_LIGHT;
 	chassisBR = 0;
@@ -1198,10 +1099,6 @@ void BattleMech::init (bool create) {
 
 	pivotTurnRate = 0.0;
 
-#ifdef USE_JETS
-	jumpJets[0] = NULL;
-	jumpJets[1] = NULL;
-#endif
 
 	maxWeaponDamage = 0.0;
 	longName[0] = '\0';
@@ -1223,17 +1120,6 @@ void BattleMech::init (bool create) {
 	for (long l = 0; l < 6; l++)
 		rotateValues[l] = 0;
 
-#ifdef USE_MECHDEBUGFILE
-	if (!MechDebugFile) {
-		MechDebugFile = UserFile::getNewFile();
-		if (!MechDebugFile)
-			Fatal(0, " Couldn't create Mech Debug File ");
-		long err = MechDebugFile->open("mech.dbg");
-		if (err)
-			Fatal(0, " Couldn't open Mech Debug File ");
-		MechDebugFile->write("Name           Target Turn Rot   RelFacing torsoRot newRot torsoRelFacing turnRate");
-	}
-#endif
 }
 
 //----------------------------------------------------------------------------------
@@ -2540,11 +2426,6 @@ void BattleMech::resetComponents (long totalComponents, long *componentList)
 						sensor = spaceData;
 						//Sensor already defined in the first component pass.
 						// Not possible to replace sensors or EW components in logistics now!!
-						/*
-						sensorSystem = SensorManager->newSensor();
-						sensorSystem->setOwner(this);
-						sensorSystem->setRange(MasterComponent::masterList[inventory[sensor].masterID].getSensorRange());
-						*/
 						break;
 
 					case COMPONENT_FORM_HEATSINK:
@@ -2746,29 +2627,6 @@ long BattleMech::init (FitIniFile* mechFile) {
 	if (result != NO_ERR)
 		notMineYet = true;		//We weren't written by logistics.  I.E. Not mine Yet.
 		
-#ifdef USEHEAT
-	result = mechFile->seekBlock("HeatSinks");
-	if (result != NO_ERR)
-		return(result);
-
-	result = mechFile->readIdUChar("HeatSinkType", heatSinkType);
-	if (result != NO_ERR)
-		return(result);
-
-	result = mechFile->readIdUChar("ExtraHeatSinks", extraHeatSinks);
-	if (result != NO_ERR)
-		return(result);
-
-	unsigned char heat = 0;
-	result = mechFile->readIdUChar("HeatBuildUp", heat);
-	if (result != NO_ERR)
-		return(result);
-	heat = (float)heat;
-
-	disabledHeatSinks = 0;
-	curLegHeatSinks = 0;
-	heatDissipation = calcHeatDissipation();
-#endif
 
 	result = mechFile->seekBlock("Engine");
 	if (result != NO_ERR)
@@ -2966,9 +2824,6 @@ long BattleMech::init (FitIniFile* mechFile) {
 		inventory[curItem].ammoIndex = -1;
 		inventory[curItem].readyTime = 0.0;
 		inventory[curItem].bodyLocation = 255;
-#ifdef USEHEAT
-		inventory[curItem].heatPerSec = 0.0;
-#endif
 
 		//---------------------------------------------------------------
 		// If the component is a JumpJet, increment our jump jet count...
@@ -3054,9 +2909,6 @@ long BattleMech::init (FitIniFile* mechFile) {
 		inventory[curItem].disabled = false;
 		inventory[curItem].readyTime = 0.0;
 		inventory[curItem].bodyLocation = 255;
-#ifdef USEHEAT
-		inventory[curItem].heatPerSec = 0.0;
-#endif
 
 		curItem++;
 	}
@@ -3257,11 +3109,6 @@ long BattleMech::init (FitIniFile* mechFile) {
 		}
 	}
 
-#ifdef USEHEAT
-	//---------------------------
-	// Calc the leg heat sinks...
-	curLegHeatSinks = calcHeatSinks(MECH_BODY_LOCATION_RLEG, true) + calcHeatSinks(MECH_BODY_LOCATION_LLEG, true);
-#endif
 
 	//------------------------------------------------------------------------------
 	// Now that we've loaded inventory, let's set aside which weapon has the longest
@@ -3305,21 +3152,6 @@ long BattleMech::write (FilePtr mechFile) {
 
 //---------------------------------------------------------------------------
 
-#ifdef USEHEAT
-long BattleMech::calcHeatSinks (long location, bool calcCurrent) {
-
-	//--------------------------------------------------
-	// IMPORTANT: This needs to be properly implemented!
-	long tally = 0;
-	for (long item = 0; item < numOther; item++) {
-		if (MasterComponent::masterList[inventory[item].masterID].getForm() == COMPONENT_FORM_HEATSINK)
-			if (inventory[item].bodyLocation == location)
-				if (!calcCurrent || !inventory[item].disabled)
-					tally++;
-	}
-	return(tally);
-}
-#endif
 
 //------------------------------------------------------------------------------------------
 
@@ -3453,154 +3285,11 @@ void BattleMech::pilotingCheck (unsigned long situation, float modifier) {
 
 bool BattleMech::canPowerUp (void)
 {
-#ifdef USEHEAT
-	long heatIndex = (long)heat;
-
-	if (heatIndex > 0)
-	{
-		if (heatIndex >= NumHeatLevels)
-			heatIndex = NumHeatLevels - 1;
-
-		//-------------------------------------------
-		// Check if we've cooled enough to restart...
-		if (heatIndex >= heatShutdown)
-			return(false);
-	}
-#endif
 	return(true);
 }
 
 //-------------------------------------------------------------------------------------------
 
-#ifdef USEHEAT
-void BattleMech::updateHeat (void)
-{
-	float heatChange = 0.0;
-
-	if (!isDisabled()) {
-		if (((MechActor*)appearance)->currentGestureId == GestureGetUp)
-			heatChange += (StandUpHeat * frameLength);
-		else
-			heatChange += (BodyStateHeat[getBodyState()] * frameLength);
-
-		//----------------------------------------
-		// Engine damage may cause heat buildup...
-		long numEngineHits = getInventoryDamage(engine);
-		if (numEngineHits > 2)
-			numEngineHits = 2;
-		heatChange += (numEngineHits * 0.6 * frameLength);
-	}
-
-	//--------------------------------------------
-	// The terrain we're in may affect our heat...
-	long terrainHere = GameMap->getTerrain(position);
-	switch (terrainHere) {
-		case TILE_WATER/*_SHALLOW*/: {
-			float heatSinkEffect = (curLegHeatSinks * -0.15);
-			if (heatSinkType == HEATSINK_TYPE_DOUBLE)
-				heatSinkEffect *= 2.0;
-			if (heatSinkEffect < -0.9)
-				heatSinkEffect = -0.9;
-			heatChange += heatSinkEffect;
-		}
-		break;
-	}
-
-	//---------------------
-	// Apply weapon heat...
-	for (long weaponIndex = numOther; weaponIndex < (numOther + numWeapons); weaponIndex++)
-		if (inventory[weaponIndex].readyTime > scenarioTime) {
-			//------------------------------------------
-			// Weapon is recycling, so apply the heat...
-			heatChange += coop::WeaponHeat(getWatchID(), inventory[weaponIndex].heatPerSec * frameLength, inventory[weaponIndex].masterID);
-		}
-
-	//-------------------------------------------------------------------
-	// Now, apply the dissipation amount (never allowing heat to go below
-	// zero, of course)...
-	heatChange -= (heatDissipation * frameLength * heatSinkEfficiency);
-
-	heat += heatChange;
-	if (heat < 0.0)
-		heat = 0.0;
-
-	long heatIndex = (long)heat;
-
-	if (!isDisabled()) {
-		if (inventory[lifeSupport].disabled) {
-			if (heatIndex >= HeatInjuryTable[1][0])
-				pilot->injure(HeatInjuryTable[1][1] * frameLength, true);
-			else if (heatIndex >= HeatInjuryTable[0][0])
-				pilot->injure(HeatInjuryTable[0][1] * frameLength, true);
-		}
-	}
-
-	//-------------------------------------------------------------------------
-	// Now, let's make a HEAT CHECK.
-	// NOTE: Disabled vehicles CAN still overheat and explode...
-	if ((heatCheckTime < scenarioTime) && !isDisabled())
-	{
-		if (heatIndex >= NumHeatLevels)
-			heatIndex = NumHeatLevels - 1;
-
-		if (heatIndex == 0)
-		{
-			if (status == OBJECT_STATUS_SHUTDOWN)
-			{
-				if (pilot->getCurTacOrder()->code != TACTICAL_ORDER_POWERDOWN)
-					startUp();
-			}
-		}
-		else if (heatIndex > 0)
-		{
-			if (status == OBJECT_STATUS_SHUTDOWN)
-			{
-				if ((pilot->getCurTacOrder()->code != TACTICAL_ORDER_POWERDOWN) && (pilot->getCurTacOrder()->code != TACTICAL_ORDER_POWERUP))
-				{
-					//-------------------------------------------
-					// Check if we've cooled enough to restart...
-					if (canPowerUp())
-						startUp();
-				}
-			}
-			else
-			{
-				if ((status != OBJECT_STATUS_DISABLED) && !canPowerUp())
-				{
-					//-------------
-					// Shut Down...
-					shutDown();
-					pilot->triggerAlarm(PILOT_ALARM_OVERHEAT, heatIndex);
-				}
-
-				//----------------------------------------------------------------------------------
-				// This can't happen here this way.  No randoms!!!!!!!!!!!!!
-				// This should set a flag a in ControlData to inform the update to blow the ammo!!
-				// In this way, we can still play network MechCommander.
-				if (RandomNumber(100) < HeatEffectTable[heatIndex - 1].ammoExplosionChance)
-				{
-					long numExplodables = 0;
-					long ammoList[100];
-					for (long ammoIndex = numOther + numWeapons; ammoIndex < (numOther + numWeapons + numAmmos); ammoIndex++)
-					{
-						if (!inventory[ammoIndex].disabled)
-							ammoList[numExplodables++] = ammoIndex;
-					}
-
-					if (numExplodables > 0)
-					{
-						MechControlDataPtr mechCtrlData = (MechControlDataPtr)(control->controlData);
-						mechCtrlData->blowAmmo = true;
-						mechCtrlData->ammoLocation = ammoList[RandomNumber(numExplodables)];
-					}
-				}
-			}
-		}
-
-		heatCheckTime += HeatCheckFrequency;
-	}
-}
-#endif
 
 //-------------------------------------------------------------------------------------------
 
@@ -3733,32 +3422,6 @@ bool BattleMech::updateJump (void) {
 			soundSystem->playDigitalSample(JUMPJETS,getPosition(),true);
 		}
 		
-		/*
-		//---------------------------------------------
-		float turnRate = 0.0;
-		float relFacing = relFacingTo(jumpGoal);
-		if ((relFacing < -2.0) || (relFacing > 2.0)) 
-		{
-			//-----------------------------------------------
-			// We can and will shift facing to destination...
-			turnRate = -relFacing * frameLength;
-			float maxRate = tonnageTurnRate[long(tonnage)] * frameLength;
-			if (turnRate < 0.0f)
-				maxRate = -maxRate;
-
-			if (turnRate > 0.0f)
-			{
-				if (maxRate > turnRate)
-					maxRate = turnRate;
-			}
-			else if (turnRate < 0.0f)
-			{
-				if (maxRate < turnRate)
-					maxRate = turnRate;
-			}
-						
-		}
-		*/
 		
 		// Do not rotate mech anymore in the jumps!
 		// Mech's velocity take it right to point.
@@ -4498,25 +4161,6 @@ void BattleMech::updateTorso (float newRotatePerSec)
 		}
 		control.settings.mech.rotateTorso = turnRate;
 	}
-/*
-	if (target && CombatLog) {
-		static char moveStateChar[NUM_MOVESTATES] = {' ', ' ', ' ', '*', '*', '*'};
-		static char s[512];
-		sprintf(s, "TORSO ROTATE: %-15s %-06d %-05d %-5c, relF = %-06d    torR = %06d   nRot = %06d torRF = %06d(%06d) turnR = %06d",
-			getName(),
-			target->getWatchID(),
-			turn,
-			moveStateChar[getMoveState()],
-			(long)rotateValues[0],
-			(long)rotateValues[1],
-			(long)rotateValues[2],
-			(long)rotateValues[3],
-			(long)rotateValues[4],
-			(long)rotateValues[5]);
-		CombatLog->write(s);
-		CombatLog->write(" ");
-	}
-*/
 }
 
 //---------------------------------------------------------------------------
@@ -4895,37 +4539,6 @@ bool BattleMech::netUpdateMovePath (float& newRotate, char& newThrottleSetting, 
 							newGestureStateGoal = MECH_STATE_REVERSE;
 							//--------------------------
 							// Keep moving in reverse...
-							/*
-							if ((relFacingToWayPt < -5.0) || (relFacingToWayPt > 5.0)) 
-							{
-								//-----------------------------------------------
-								// We can and will shift facing to destination...
-								float maxRate = dyn->maxMechYawRate;
-								if (relFacingToWayPt < 0.0)
-									newTurnRate = maxRate*frameLength;
-								else
-									newTurnRate = -maxRate*frameLength;
-								
-								relFacingToWayPt = -(relFacingToWayPt + 180.0);
-								if (relFacingToWayPt > 0.0)
-									relFacingToWayPt = -(relFacingToWayPt - 180.0);
-								
-								if ((newTurnRate > 0.0) && (newTurnRate > relFacingToWayPt))
-									newTurnRate = relFacingToWayPt;
-								else if ((newTurnRate > 0.0) && (newTurnRate < relFacingToWayPt))
-									newTurnRate = relFacingToWayPt;
-								else
-								{
-									if (newGestureStateGoal == MECH_STATE_WALKING) {
-										//------------------------------------
-										// Try to attain current goal speed...
-										newThrottleSetting = pilot->calcMoveSpeedThrottle(getBodyState(), data->throttleSetting);
-									}
-								}
-									
-								newMechYaw = newTurnRate;
-							}
-							*/
 							
 							if (relFacingToWayPt < 0)
 								newRotate = -(relFacingToWayPt + 180.0);
@@ -5168,50 +4781,19 @@ Stuff::Vector3D BattleMech::getPositionFromHS (long nodeId)
 
 //----------------------------------------------------------------------------------
 
-#ifdef PROFILE
-extern long srCtrlUpd;
-extern long srApprUpd;
-extern long srDyneUpd;
-extern long srWeapUpd;
-extern long srObjtUpd;
-#endif
 
-//L_INTEGER startCk;
-//L_INTEGER endCk;
 
 #define JUMP_FX		454
 //---------------------------------------------------------------------------
 
 void BattleMech::createJumpFX (void) {
 
-#ifdef USE_JETS
-	if (!jumpJets[0] && !jumpJets[1])
-	{
-		jumpJets[0] = (JetPtr)createObject(JUMP_FX);
-		jumpJets[0]->setOwner(this);
-		
-		jumpJets[1] = (JetPtr)createObject(JUMP_FX);
-		jumpJets[1]->setOwner(this);
-		
-		craterManager->addCrater(SCORCHMARKS,position,0);
-	}
-#endif
 }	
 
 //---------------------------------------------------------------------------
 
 void BattleMech::endJumpFX (void) {
 
-#ifdef USE_JETS
-	if (jumpJets[0] || jumpJets[1])
-	{
-		delete jumpJets[0];
-		jumpJets[0] = NULL;
-		
-		delete jumpJets[1];
-		jumpJets[1] = NULL;
-	}
-#endif
 }	
 
 //---------------------------------------------------------------------------
@@ -5293,12 +4875,6 @@ bool BattleMech::crashAvoidanceSystem (void) {
 				// Since we're practically there, let's just kill the current move orders
 				// and let the pilot's movementDecision update decide whether a new
 				// one should be set...
-				/*
-				pilot->setMoveWayPath(ORDER_CURRENT, NULL, 0);
-				for (long i = 0; i < 2; i++)
-					pilot->clearMovePath(ORDER_CURRENT, i);
-				pilot->setMoveGlobalPath(ORDER_CURRENT, NULL, 0);
-				*/
 				pilot->rethinkPath(0);
 				control.brake();
 				}
@@ -5649,9 +5225,6 @@ long BattleMech::update (void)
 
 	if (!isDestroyed() && !isDisabled())
 	{
-		#ifdef MC_PROFILE
-		QueryPerformanceCounter(startCk);
-		#endif
 
 		//Be damned sure our legs are marked correctly!!
 		calcLegStatus();
@@ -5706,14 +5279,7 @@ long BattleMech::update (void)
 			shutDownThisFrame = false;
 		}
 		
-		#ifdef MC_PROFILE
-		QueryPerformanceCounter(endCk);
-		srCtrlUpd += (endCk.LowPart - startCk.LowPart);
-		#endif
 
-		#ifdef MC_PROFILE
-		QueryPerformanceCounter(startCk);
-		#endif
 
 
 		bool emergencyStop = false;
@@ -5730,11 +5296,6 @@ long BattleMech::update (void)
 				ramTarget->updatePathLock(true);
 		}
 
-		#ifdef MC_PROFILE
-		QueryPerformanceCounter(endCk);
-
-		srDyneUpd += (endCk.LowPart - startCk.LowPart);
-		#endif
 
 		//--------------------------------------------------------------------
 		// At this point, the other updates have completed, its time to
@@ -5748,9 +5309,6 @@ long BattleMech::update (void)
 		// the terrain.  So, whenever you want a position derived from
 		// a velocity, multiply velocity by worldUnitsPerMeter.
 
-		#ifdef MC_PROFILE
-		QueryPerformanceCounter(startCk);
-		#endif
 
 		if (teleportPosition.x > -999990.0) {
 			setPosition(teleportPosition);
@@ -5846,15 +5404,7 @@ long BattleMech::update (void)
 			position.z = MapData::waterDepth;
 
 
-		#ifdef MC_PROFILE
-		QueryPerformanceCounter(endCk);
-
-		srObjtUpd += (endCk.LowPart - startCk.LowPart);
-		#endif
 		
-		#ifdef MC_PROFILE
-		QueryPerformanceCounter(startCk);
-		#endif
 
 		bool inView = appearance->recalcBounds();
 		if (inView)
@@ -5880,17 +5430,7 @@ long BattleMech::update (void)
 				setTangible(true);
 		}
 
-		#ifdef MC_PROFILE
-		QueryPerformanceCounter(endCk);
 
-		srApprUpd += (endCk.LowPart - startCk.LowPart);
-		#endif
-
-		#ifdef MC_PROFILE
-		QueryPerformanceCounter(endCk);
-
-		srObjtUpd += (endCk.LowPart - startCk.LowPart);
-		#endif
 		
 		if (getDebugFlag(OBJECT_DFLAG_DISABLE))
 			disable(DEBUGGER_DEATH);
@@ -6591,20 +6131,7 @@ bool BattleMech::handleEjection (void) {
 		// If we aren't already disabled, we are now...
 		disable(EJECTION_DEATH);
 
-#ifdef USE_IFACE
-		//------------------------------------------------------
-		// The interface needs to know I'm not around anymore...
-		theInterface->RemoveMech(getPartId());
-#endif
 
-#ifdef USE_MOODMUSIC
-		//------------------------------------
-		// What heroic music should be played?
-		if (alignment == homeTeam->getAlignment())
-			friendlyDestroyed = true;
-		else
-			enemyDestroyed = true;
-#endif
 	}
 
 	return(true);
@@ -6702,13 +6229,6 @@ bool BattleMech::hitInventoryItem (long itemIndex, bool setupOnly) {
 				disable(ENGINE_DEATH);
 				break;
 			case COMPONENT_FORM_HEATSINK:
-#ifdef USEHEAT
-				if ((inventory[itemIndex].bodyLocation == MECH_BODY_LOCATION_LLEG) || (inventory[itemIndex].bodyLocation == MECH_BODY_LOCATION_RLEG))
-					curLegHeatSinks--;
-				disabledHeatSinks++;
-				heatDissipation = calcHeatDissipation();
-				damageHotSpot = 1;
-#endif
 				break;
 			case COMPONENT_FORM_WEAPON:
 			case COMPONENT_FORM_WEAPON_ENERGY:
@@ -7286,14 +6806,6 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 			for (long i=0;i<numBodyLocations;i++)		//Blow all of the components.  NO SALVAGE!!
 				destroyBodyLocation(i);
 	
-	#ifdef USE_MOODMUSIC
-			//------------------------------------
-			// What heroic music should be played?
-			if (collidee->getAlignment() == Team::home->getAlignment())
-				friendlyDestroyed = true;
-			else
-				enemyDestroyed = true;
-	#endif
 			if (CombatLog) {
 				char s[1024];
 				sprintf(s, "[%.2f] helicopter.destroyed: [%05ld]%s", scenarioTime, getPartId(), getName());
@@ -7721,18 +7233,6 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 			
 		//We did this in calcWeaponsStatus.  Do we really need to do it again??!
 		// I have decided NO as of now!
-		/*
-		if (getWeaponIndirectFire(weaponIndex))
-		{
-			if (!getTeam()->teamLineOfSight(target->getPosition()))
-				return(4);
-		}
-		else
-		{
- 			if (!lineOfSight(target))
-				return(4);
-		}
-		*/
 		
 		distanceToTarget = distanceFrom(target->getPosition());
 	}
@@ -7740,18 +7240,6 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 	{
 		//We did this in calcWeaponsStatus.  Do we really need to do it again??!
 		// I have decided NO as of now!
-		/*
-		if (getWeaponIndirectFire(weaponIndex))
-		{
-			if (!getTeam()->teamLineOfSight(*targetPoint))
-				return(4);
-		}
-		else
-		{
-			if (!lineOfSight(*targetPoint))
-				return(4);
-		}
-		*/
 
  		distanceToTarget = distanceFrom(*targetPoint);
 	}

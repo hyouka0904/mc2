@@ -67,7 +67,6 @@ MemoryBlockBase::MemoryBlockBase(
 	// the next blockMemory block, initializing this link to NULL
 	//-------------------------------------------------------------------------
 	//
-	#if !defined(MEMORY_VERIFY)
 		blockMemory =
 			Cast_Pointer(
 				MemoryBlockHeader*,
@@ -88,7 +87,6 @@ MemoryBlockBase::MemoryBlockBase(
 		Check_Pointer(firstHeaderRecord);
 		freeRecord = firstHeaderRecord;
 		deletedRecord = NULL;
-	#endif
 
 	//
 	//--------------------------------------------------------------------------
@@ -123,7 +121,6 @@ MemoryBlockBase::MemoryBlockBase(
 //
 MemoryBlockBase::~MemoryBlockBase()
 {
-#if !defined(MEMORY_VERIFY)
 	//
 	//------------------------------------------------------------------------
 	// Find the address of the first record block, then delete blocks until we
@@ -147,7 +144,6 @@ MemoryBlockBase::~MemoryBlockBase()
 		delete block;
 		block = next_block;
 	}
-#endif
 
 	//
 	//------------------------------------------------------------------------
@@ -195,9 +191,6 @@ Unlink:
 void*
 	MemoryBlockBase::Grow()
 {
-	#if defined(MEMORY_VERIFY)
-		STOP(("MemoryBlockBase::Grow() not available!\n"));
-	#endif
 	//
 	//------------------------------------------------------------------------
 	// If we have freeRecord space left in the firstHeaderRecord record block,
@@ -258,7 +251,6 @@ void*
 void
 	MemoryBlockBase::UsageReport()
 {
-#if !defined(MEMORY_VERIFY)
 	SPEW((GROUP_STUFF_MEMORY, " #Bytes  #Rcds  #Dels  #Free Use% Name"));
 	SPEW((GROUP_STUFF_MEMORY, "------- ------ ------ ------ ---- -------------------------------"));
 	MemoryBlockBase *block = firstBlock;
@@ -305,7 +297,6 @@ void
 	}
 	while (block != firstBlock);
 	SPEW((GROUP_STUFF_MEMORY, ""));
-#endif
 }
 
 //
@@ -315,10 +306,6 @@ void
 void
 	MemoryBlockBase::CollapseBlocks()
 {
-	#if defined(LAB_ONLY)
-		SPEW((GROUP_STUFF_MEMORY, "MemoryBlock statistics prior to collapsing..."));
-		UsageReport();
-	#endif
 	MemoryBlockBase *block = firstBlock;
 	do
 	{
@@ -337,7 +324,6 @@ void
 void
 	MemoryBlockBase::Collapse()
 {
-#if !defined(MEMORY_VERIFY)
 	//
 	//---------------------------------------
 	// count up the number of deleted records
@@ -545,7 +531,6 @@ Real_Block:
 			Cast_Pointer(BYTE*, last_real_block) + sizeof(*last_real_block);
 		freeRecord = firstHeaderRecord + blockSize;
 	}
-#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ MemoryBlock ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -561,9 +546,6 @@ void*
 	MemoryBlock::New()
 {
 	void *result;
-	#if defined(MEMORY_VERIFY)
-		result = new(blockHeap) char[recordSize];
-	#else
 		//
 		//----------------------------------------------------------------------
 		// If we have a deletedRecord record, go ahead and reuse it, updating the next
@@ -582,7 +564,6 @@ void*
 		{
 			result = Grow();
 		}
-	#endif
 
 	//
 	//----------------------------------------------------------------------
@@ -614,9 +595,6 @@ void
 		void* where
 	)
 {
-	#if defined(MEMORY_VERIFY)
-		delete where;
-	#else
 		//
 		//--------------------------------------------------------------------
 		// If we are in debug2 mode, check to see if the deletedRecord region really
@@ -625,76 +603,6 @@ void
 		//
 		Check_Object(this);
 
-		#if defined(MEMORY_BLOCK_VERIFY)
-
-			//
-			//--------------------------------------------------------------------
-			// Make sure the address of this record is not already in the deletion
-			// chain
-			//--------------------------------------------------------------------
-			//
-			void *record;
-			for (
-				record = deletedRecord;
-				record;
-				record = *Cast_Pointer(BYTE**, record)
-			)
-			{
-				if (record == where)
-				{
-					break;
-				}
-			}
-			Verify(!record);
-
-			//
-			//------------------------------------------------------------------
-			// Find the address of the first record block, then check each block
-			// until we come to the end of the chain
-			//------------------------------------------------------------------
-			//
-			unsigned
-				offset;
-			MemoryBlockHeader*
-				block = blockMemory;
-
-			while (block)
-			{
-
-				//
-				//---------------------------------------------------------------
-				// If the record is in this block and is positioned correctly, go
-				// ahead and break as we have found a legal place within a block
-				//---------------------------------------------------------------
-				//
-				Check_Object(block);
-				offset =
-					static_cast<unsigned>(
-						Cast_Pointer(BYTE*, where) - Cast_Pointer(BYTE*, block + 1)
-					);
-				if (offset < block->blockSize)
-				{
-					Verify(!(offset % recordSize));
-					break;
-				}
-
-				//
-				//---------------------
-				// Go to the next block
-				//---------------------
-				//
-				block = block->nextBlock;
-			}
-			Verify(block);
-
-			//
-			//-----------------------------------------------------------
-			// Now make sure that the address is not in our future region
-			//-----------------------------------------------------------
-			//
-			Verify(block->nextBlock || offset < freeRecord-firstHeaderRecord);
-
-		#endif
 
 		//
 		//----------------------------------------------------------------------
@@ -705,7 +613,6 @@ void
 		//
 		*Cast_Pointer(BYTE**, where) = deletedRecord;
 		deletedRecord = Cast_Pointer(BYTE*, where);
-	#endif
 }
 
 //
@@ -715,9 +622,6 @@ void
 void*
 	MemoryBlock::operator[](size_t index)
 {
-	#if defined(MEMORY_VERIFY)
-		STOP(("MemoryBlock::operator[] not available!\n"));
-	#endif
 
 	//
 	//------------------------------------------------------------------

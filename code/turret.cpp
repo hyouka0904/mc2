@@ -71,18 +71,12 @@
 #include "../res/resource.h"
 //***************************************************************************
 
-//extern float worldUnitsPerMeter;
-//extern bool useSound;
-//extern BOOL useOldProject;
-//extern BOOL drawExtents;
 
 extern float WeaponRange[NUM_FIRERANGES];
 extern float WeaponRanges[NUM_WEAPON_RANGE_TYPES][2];
 extern float WeaponFireModifiers[NUM_WEAPONFIRE_MODIFIERS];
 extern float MaxVisualRadius;
 
-//extern long ClusterSizeSRM;
-//extern long ClusterSizeLRM;
 //extern float				MaxVisualRadius;
 //extern float				MetersPerCell;
 

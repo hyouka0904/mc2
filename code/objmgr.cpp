@@ -87,11 +87,6 @@
 #include"gate.h"
 #endif
 
-#ifdef USE_ELEMENTALS
-#ifndef ELEMNTL_H
-#include"elemntl.h"
-#endif
-#endif
 
 #ifndef COLLSN_H
 #include"collsn.h"
@@ -116,19 +111,11 @@
 
 //---------------------------------------------------------------------------
 // Static Globals
-#if 1	// ids can be 8 long, INCLUDING TERMINATOR!!!!!
 char DEFAULT_LIST_ID[] = "DEFAULT";
 char CLANMECH_LIST_ID[] = "CLANMEC";
 char ISMECH_LIST_ID[] = "ISMECH";
 char ICON_LIST_ID[] = "ICONS";
 char WEAPON_LIST_ID[] = "WEAPON";
-#else
-char DEFAULT_LIST_ID[] = "DEFAULT!";
-char CLANMECH_LIST_ID[] = "CLANMECH";
-char ISMECH_LIST_ID[] = "ISMECH";
-char ICON_LIST_ID[] = "ICONS";
-char WEAPON_LIST_ID[] = "WEAPON";
-#endif
 //long ObjectQueue::objectsInList = 0;
 
 extern long* usedBlockList;			//Trust ME~~!!!!!!!!!!!!!!!!!!!!!!!!
@@ -141,13 +128,6 @@ extern GameObjectPtr MoverRoster[MAX_MOVER_PART_ID - MIN_MOVER_PART_ID + 1];
 extern bool MaxObjectsDrawn;
 extern bool drawOldWay;
 
-/*
-ObjectQueuePtr objectList = NULL;
-ObjectQueueNodePtr clanMechList = NULL;
-ObjectQueueNodePtr innerSphereMechList = NULL;
-ObjectQueueNodePtr iconList = NULL;
-ObjectQueueNodePtr weaponList = NULL;
-*/
 
 #define	VISIBLE_THRESHOLD	1
 
@@ -380,18 +360,6 @@ void GameObjectManager::setNumObjects (long nMechs,
 	//--------------------------------------------------------------
 	// For now, we'll use an array of pointers due to the irritating
 	// 'new' for arrays problem...
-#ifdef USE_ELEMENTALS
-	if (numElementals > 0) {
-		elementals = (ElementalPtr*)ObjectTypeManager::objectCache->Malloc(sizeof(ElementalPtr) * numElementals);
-		if (!elementals)
-			Fatal(numElementals, " GameObjectManager.setNumObjects: cannot malloc elementals ");
-		for (i = 0; i < numElementals; i++) {
-			elementals[i] = new Elemental;
-			elementals[i]->setHandle(curHandle);
-			objList[curHandle++] = elementals[i];
-		}
-	}
-#endif
 
 	//--------------------------------------------------------------
 	// For now, we'll use an array of pointers due to the irritating
@@ -646,19 +614,6 @@ void GameObjectManager::tradeMover (MoverPtr mover, long newTeamID, long newComm
 
 //---------------------------------------------------------------------------
 
-#ifdef USE_ELEMENTALS
-
-ElementalPtr GameObjectManager::addElemental (void) {
-
-	if (numMechs < maxMechs) {
-		elementals[numElementals]->setExists(true);
-		setPartId(elementals[numElementals], -1, -1, -1);
-		return(elementals[numElementals++]);
-	}
-	return(NULL);
-}
-
-#endif
 
 //---------------------------------------------------------------------------
 
@@ -1492,13 +1447,6 @@ void GameObjectManager::render (bool terrain, bool movers, bool other) {
 					vehicles[i]->render();
 		}
 
-#ifdef USE_ELEMENTALS
-		if (elementals) {
-			for (long i = 0; i < numElementals; i++)
-				if (elementals[i] && elementals[i]->getExists())
-					elementals[i]->render();
-		}
-#endif
 	}
 
 	if (other) {
@@ -1619,13 +1567,6 @@ void GameObjectManager::renderShadows (bool terrain, bool movers, bool other) {
 				if (vehicles[i] && vehicles[i]->getExists())
 					vehicles[i]->renderShadows();
 		}
-#ifdef USE_ELEMENTALS
-		if (elementals) {
-			for (long i = 0; i < numElementals; i++)
-				if (elementals[i] && elementals[i]->getExists())
-					elementals[i]->renderShadows();
-		}
-#endif
 	}
 
 	if (other) {
@@ -1641,49 +1582,17 @@ void GameObjectManager::renderShadows (bool terrain, bool movers, bool other) {
 }
 
 //---------------------------------------------------------------------------
-#ifdef LAB_ONLY
-extern __int64 MCTimeTerrainObjectsUpdate;
-extern __int64 MCTimeMechsUpdate;
-extern __int64 MCTimeVehiclesUpdate;
-extern __int64 MCTimeTurretsUpdate;
-
-extern __int64 MCTimeTerrainObjectsTL;
-extern __int64 MCTimeMechsTL;
-extern __int64 MCTimeVehiclesTL;
-extern __int64 MCTimeTurretsTL;
-
-extern __int64 MCTimeAllElseUpdate;
-__int64 MCTimeCaptureListUpdate		= 0;
-extern __int64 MCTimeTransformandLight;
-extern __int64 MCTimeAnimationandMatrix;
-extern __int64 MCTimePerShapeTransform;
-
-unsigned long bldgCount = 0;
-#endif
 
 void GameObjectManager::update (bool terrain, bool movers, bool other) 
 {
 	//----------------------------
 	// Now, update game objects...
-	#ifdef LAB_ONLY
-	__int64 x;
-	x=GetCycles();
-	#endif
 	
 	updateCaptureList();
 	
-	#ifdef LAB_ONLY
-	x=GetCycles()-x;
-	MCTimeCaptureListUpdate = x;
-	
-	x=GetCycles(); 
-	#endif
 	
  	if (terrain && renderObjects) 
 	{
-		#ifdef LAB_ONLY
-		bldgCount = 0;
-		#endif
 		
 		//First Update all of the Special Buildings.
 		// They will mark themselves updated and not re-update below.
@@ -1691,21 +1600,12 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 		{
 			if (specialBuildings[spBuilding] && specialBuildings[spBuilding]->getExists()) 
 			{
-			#ifdef LAB_ONLY
-				bldgCount++;
-				MCTimeAnimationandMatrix =
-				MCTimePerShapeTransform =
-				MCTimeTransformandLight = 0;
-			#endif
 				if (!specialBuildings[spBuilding]->update()) 
 				{
 					//-----------------------------------------
 					// Update failed, so it no longer exists...
 					specialBuildings[spBuilding]->setExists(false);
 				}
-			#ifdef LAB_ONLY
-				MCTimeTerrainObjectsTL += MCTimeTransformandLight;
-			#endif
 			}
 		}
 
@@ -1716,21 +1616,12 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 		{
 			if (gates[nGates] && gates[nGates]->getExists()) 
 			{
-			#ifdef LAB_ONLY
-				bldgCount++;
-				MCTimeAnimationandMatrix =
-				MCTimePerShapeTransform =
-				MCTimeTransformandLight = 0;
-			#endif
 				if (!gates[nGates]->update()) 
 				{
 					//-----------------------------------------
 					// Update failed, so it no longer exists...
 					gates[nGates]->setExists(false);
 				}
-			#ifdef LAB_ONLY
-				MCTimeTerrainObjectsTL += MCTimeTransformandLight;
-			#endif
 			}
 		}
 		
@@ -1746,13 +1637,6 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 						(Terrain::objVertexActive[objList[objIndex]->getVertexNum()] || (turn < 3)) && 
 						objList[objIndex]->getExists())
 					{
-			#ifdef LAB_ONLY
-				bldgCount++;
-				
-				MCTimeAnimationandMatrix =
-				MCTimePerShapeTransform =
-				MCTimeTransformandLight = 0;
-			#endif
 						
 						if (!objList[objIndex]->update()) 
 						{
@@ -1761,27 +1645,17 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 							objList[objIndex]->setExists(false);
 						}
 						
-			#ifdef LAB_ONLY
-				MCTimeTerrainObjectsTL += MCTimeTransformandLight;
-			#endif
 					}
 				}
 			}
 		}
 	}
 
-	#ifdef LAB_ONLY
-	x=GetCycles()-x;
-	MCTimeTerrainObjectsUpdate = x;
-	#endif
 	
  	if (movers) {
 		static MoverPtr removeList[MAX_MOVERS];
 		long numRemoved = 0;
 		
-		#ifdef LAB_ONLY
-		x=GetCycles();
-		#endif
 		
 		if (mechs)
 		{
@@ -1790,28 +1664,14 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 				MoverPtr mover = mechs[i];
 				if (mover && mover->getExists()) 
 				{
-			#ifdef LAB_ONLY
-				MCTimeAnimationandMatrix =
-				MCTimePerShapeTransform =
-				MCTimeTransformandLight = 0;
-			#endif
 					if (!mover->update())
 						mover->setExists(false);
-			#ifdef LAB_ONLY
-				MCTimeMechsTL += MCTimeTransformandLight;
-			#endif
 					if (mover->getFlag(OBJECT_FLAG_REMOVED))
 						removeList[numRemoved++] = mover;
 				}
 			}
 		}
 
-		#ifdef LAB_ONLY
-		x=GetCycles()-x;
-		MCTimeMechsUpdate = x;
-		
-		x=GetCycles(); 
-		#endif
 	
 		if (vehicles)
 		{
@@ -1820,26 +1680,14 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 				MoverPtr mover = vehicles[i];
 				if (mover && mover->getExists()) 
 				{
-			#ifdef LAB_ONLY
-				MCTimeAnimationandMatrix =
-				MCTimePerShapeTransform =
-				MCTimeTransformandLight = 0;
-			#endif
 					if (!mover->update())
 						mover->setExists(false);
-			#ifdef LAB_ONLY
-				MCTimeVehiclesTL += MCTimeTransformandLight;
-			#endif
 					if (mover->getFlag(OBJECT_FLAG_REMOVED))
 						removeList[numRemoved++] = mover;
 				}
 			}
 		}
 			
-		#ifdef LAB_ONLY
-		x=GetCycles()-x;
-		MCTimeVehiclesUpdate = x;
-		#endif
 		
 		for (long i = 0; i < numRemoved; i++)
 			mission->removeMover(removeList[i]);
@@ -1848,10 +1696,6 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 	if (other) {
 		//---------------------------------------
 		// All other objects should be updated...
-		#ifdef LAB_ONLY
-		__int64 x;
-		x=GetCycles();
-		#endif
 	
 		if (turrets) 
 		{
@@ -1859,26 +1703,12 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 			{
 				if (turrets[i] && turrets[i]->getExists()) 
 				{
-			#ifdef LAB_ONLY
-				MCTimeAnimationandMatrix =
-				MCTimePerShapeTransform =
-				MCTimeTransformandLight = 0;
-			#endif
 					if (!turrets[i]->update())
 						turrets[i]->setExists(false);
-			#ifdef LAB_ONLY
-				MCTimeTurretsTL += MCTimeTransformandLight;
-			#endif
 				}
 			}
 		}
 		
-		#ifdef LAB_ONLY
-		x=GetCycles()-x;
-		MCTimeTurretsUpdate = x;
-		
-		x=GetCycles(); 
-		#endif
 		
 		if (weapons) {
 			for (long i=0;i<numWeapons;i++) {
@@ -1916,10 +1746,6 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 			}
 		}
 		
-		#ifdef LAB_ONLY
-		x=GetCycles()-x;
-		MCTimeAllElseUpdate = x;
-		#endif
 	}
 }
 
@@ -2893,23 +2719,7 @@ void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool o
 			}
 		}
 		
-/*		if (weapons) {
-			for (long i=0;i<numWeapons;i++) {
-				if (weapons[i] && weapons[i]->getExists()) {
-					if (!weapons[i]->update())
-						weapons[i]->setExists(false);
-				}
-			}
-		}*/
 
-		/*if (carnage) {
-			for (long i = 0; i < numCarnage; i++) {
-				if (carnage[i] && carnage[i]->getExists()) {
-					if (!carnage[i]->update())
-						carnage[i]->setExists(false);
-				}
-			}
-		}*/
 
 		if (lights) 
 		{

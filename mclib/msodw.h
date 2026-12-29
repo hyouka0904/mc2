@@ -52,17 +52,6 @@
 #define DW_FILESEP_Y(X)          DW_FILESEP_X(X)
 #define DW_FILESEP               DW_FILESEP_Y(DW_FILESEPA)
 
-#ifdef DEBUG
-enum // AssertActionCodes
-{
-	DwAssertActionFail = 0,
-	DwAssertActionDebug,
-	DwAssertActionIgnore,
-	DwAssertActionAlwaysIgnore,
-	DwAssertActionIgnoreAll,
-	DwAssertActionQuit,
-};	
-#endif
 
 //  Caller is the app that has experienced an exception and launches DW
 
@@ -119,87 +108,6 @@ enum  // EDwBehaviorFlags
 	fDwUseHKLM              = 0x00000100,   // DW reg from HKLM instead of HKCU
 };
 
-#ifndef LINUX_BUILD
-typedef struct _DWSharedMem
-{
-	DWORD dwSize;               // should be set to size of DWSharedMem
-	DWORD pid;                  // Process Id of caller
-	DWORD tid;                  // Id of excepting thread
-	DWORD_PTR eip;              // EIP of the excepting instruction
-	PEXCEPTION_POINTERS pep;    // Exception pointers given to the callee's
-	                            // exception handler
-	HANDLE hEventDone;          // event DW signals when done
-	                            // caller will also signal this if it things
-								// DW has hung and restarts itself 
-	HANDLE hEventNotifyDone;    // App sets when it's done w/ notifcation phase
-	HANDLE hEventAlive;         // heartbeat event DW signals per EVENT_TIMEOUT
-	HANDLE hMutex;              // to protect the signaling of EventDone  
-	HANDLE hProc;               // handle to the calling process (! in Assert)
-	
-	DWORD bfDWBehaviorFlags;    // controls caller-specific behaviors
-	
-	DWORD msoctdsResult;      // result from crash-time dialog
-	BOOL fReportProblem;      // did user approve reporting?
-	DWORD bfmsoctdsOffer;     // bitfield of user choices to offer
-	                          // note that you must specify two of:
-							  // Quit, Restart, Recover, Ignore
-							  // The Debug choice is independent
-	DWORD bfmsoctdsNotify;    // bitfield of user choices for which the
-	                          // app wants control back instead of simply being
-							  // terminated by DW.  The app will then be
-							  // responsible for pinging DW (if desired) with
-							  // hEventAlive and for notify DW it's ok to
-							  // terminate the app w/ hEventDone       
-
-	DWORD bfmsoctdsLetRun;    // bitfield of user choices for which the
-	                          // app wants control back instead of being
-							  // terminated by DW.  DW can then safely ignore
-							  // the app and exit.
-
-	int iPingCurrent;         // current count for the recovery progress bar
-	int iPingEnd;             // index for the end of the recovery progress bar
-	
-	char szFormalAppName[DW_APPNAME_LENGTH];   // the app name for display to user (ie "Microsoft Word")
-	char szInformalAppName[DW_APPNAME_LENGTH]; // the app name for display to user (ie "Word")
-	char szModuleFileName[DW_MAX_PATH];        // The result of GetModuleFileNameA(NULL)
-	WCHAR wzErrorMessage[DW_MAX_ERROR_CWC];    // Error message to show user.
-	
-	char szServer[DW_MAX_SERVERNAME];  // name of server to try by default
-	char szLCIDKeyValue[DW_MAX_PATH];  // name of key value DWORD containing the
-	                                   // PlugUI LCID, if this string fails to
-									   // be a valid key-value, DW will use the
-									   // system LCID, and if it can't find
-									   // an intl dll for that, will fall
-									   // back on US English (1033)
-	char szPIDRegKey[DW_MAX_PATH];     // name of the key that holds the PID
-	                                   // can be used by the Server for
-									   // spoof-detection
-	
-	char szRegSubPath[DW_MAX_REGSUBPATH]; // path to the key to contian the DW
-	                                      // registry hive from both
-									      // HKCU\Software and
-									      // HKCU\Software\Policies (for policy)
-	
-	WCHAR wzDotDataDlls[DW_MAX_PATH];  // contains the list of DLLs, terminated
-	                                   // by '\0' characters, that DW will
-									   // collect the .data sections into the
-									   // full minidump version
-									   // e.g. "mso9.dll\0outllib.dll\0"
-	WCHAR wzAdditionalFile[1024];      // File list, seperated by DW_FILESEP
-	                                   // each of these files gets added to the
-									   // cab at upload time
-
-	char szBrand[DW_APPNAME_LENGTH];   // passed as a param to Privacy Policy link
-#ifdef DEBUG
-	// for Assert communication
-	DWORD dwTag;                       // [in] AssertTag
-	char szFile[DW_MAX_PATH];          // [in] File name of the assert
-	int line;                          // [in] Line number of the assert
-	char szAssert[DW_MAX_ASSERT_CCH];  // [in] Sz from the assert
-	int AssertActionCode;              // [out] action code to take
-#endif
-} DWSharedMem;
-#endif // LINUX_BUILD
 
 #pragma pack(pop, msodw_h)
 #endif // MSODW_H

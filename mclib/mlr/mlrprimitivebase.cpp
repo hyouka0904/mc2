@@ -54,11 +54,7 @@ DynamicArrayOf<Vector4D>
 DynamicArrayOf<Vector2DScalar>
 	*MLRPrimitiveBase::clipExtraTexCoords;
 
-#if COLOR_AS_DWORD
-DynamicArrayOf<DWORD>
-#else
 DynamicArrayOf<RGBAColor>
-#endif
     // sebi baseuse it is defined in base class!
 	//*MLR_I_C_PMesh::clipExtraColors;
 	*MLRPrimitiveBase::clipExtraColors;
@@ -96,11 +92,7 @@ void
 	Register_Object(clipExtraTexCoords);
 
 	clipExtraColors = new DynamicArrayOf<
-#if COLOR_AS_DWORD
-		DWORD
-#else
 		RGBAColor
-#endif
 	> (Limits::Max_Number_Primitives_Per_Frame);
 	Register_Object(clipExtraColors);
 
@@ -360,9 +352,6 @@ void
 		(*transformedCoords)[i].Multiply(coords[i], *mat);
 	}
 
-	#ifdef LAB_ONLY
-		Set_Statistic(TransformedVertices, TransformedVertices+len);
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

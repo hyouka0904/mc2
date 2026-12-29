@@ -4,9 +4,6 @@
 
 #include"mlrheaders.hpp"
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	BitTrace *MLR_I_L_DT_PMesh_Clip;
-#endif
 
 //#############################################################################
 //######## MLRIndexedPolyMesh with color and lighting two texture layer  ######
@@ -31,10 +28,6 @@ void
 		);
 	Register_Object(DefaultData);
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		MLR_I_L_DT_PMesh_Clip = new BitTrace("MLR_I_L_DT_PMesh_Clip");
-		Register_Object(MLR_I_L_DT_PMesh_Clip);
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -46,10 +39,6 @@ void
 	delete DefaultData;
 	DefaultData = NULL;
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		Unregister_Object(MLR_I_L_DT_PMesh_Clip);
-		delete MLR_I_L_DT_PMesh_Clip;
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -175,11 +164,7 @@ void
 //
 void
 	MLR_I_L_DT_PMesh::SetColorData(
-#if COLOR_AS_DWORD
-		const DWORD *data,
-#else
 		const RGBAColor *data,
-#endif
 		int dataSize
 	)
 {
@@ -197,11 +182,7 @@ void
 //
 void
 	MLR_I_L_DT_PMesh::PaintMe(
-#if COLOR_AS_DWORD
-		const DWORD *paintMe
-#else
 		const RGBAColor *paintMe
-#endif
 		
 	)
 {
@@ -211,19 +192,10 @@ void
 
 	int k, len = litColors.GetLength();
 
-#if COLOR_AS_DWORD
-	DWORD argb = GOSCopyColor(paintMe);
-
-	for(k=0;k<len;k++)
-	{
-		litColors[k] = argb;
-	}
-#else
 	for(k=0;k<len;k++)
 	{
 		litColors[k] = *paintMe;
 	}
-#endif
 	// set the to use colors to the original colors ...
 	// only lighting could overwrite this;
 	actualColors = &litColors;
@@ -235,18 +207,11 @@ void
 
 #define CLASSNAME MLR_I_L_DT_PMesh
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	#define SET_MLR_PMESH_CLIP() MLR_I_L_DT_PMesh_Clip->Set()
-	#define CLEAR_MLR_PMESH_CLIP() MLR_I_L_DT_PMesh_Clip->Clear()
-#else
 	#define SET_MLR_PMESH_CLIP()
 	#define CLEAR_MLR_PMESH_CLIP()
-#endif
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //	This include contains follwing functions:
-//	void MLR_I_L_DT_PMesh::TransformNoClip(Matrix4D*, GOSVertexPool*);
-//	int MLR_I_L_DT_PMesh::Clip(MLRClippingState, GOSVertexPool*);
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #include<mlr/mlrprimitiveclipping.hpp>

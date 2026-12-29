@@ -63,70 +63,6 @@ MLRShape::MLRShape(
 			case 2:
 			{
 				STOP(("Lower than version 3 is not supported anymore !"));
-/*
-				MLRPrimitive *pt_old;
-
-				RegisteredClass::ClassID class_id;
-				*stream >> class_id;
-				MLRPrimitive::ClassData* class_data =
-					Cast_Object(MLRPrimitive::ClassData*, FindClassData(class_id));
-				pt_old = (*class_data->primitiveFactory)(stream, version);
-				Register_Object(pt_old);
-
-				int i, nr, test;
-
-				if(pt_old->GetReferenceState().GetLightingMode() == MLRState::LightingOffMode)
-				{
-					test = 0;
-				}
-				else
-				{
-					test = 2;
-				}
-
-#if COLOR_AS_DWORD
-				DWORD* colors;
-#else
-				RGBAColor *colors, testColor(1.0f, 1.0f, 1.0f, 1.0f);
-#endif
-				Cast_Pointer(MLRIndexedPolyMesh*, pt_old)->GetColorData(&colors, &nr);
-
-				for(i=0;i<nr;i++)
-				{
-#if COLOR_AS_DWORD
-					if(colors[i] != 0xffffffff)
-#else
-					if(colors[i] != testColor)
-#endif
-					{
-						break;
-					}
-				}
-				if(i<nr)
-				{
-					test |= 1;
-				}
-
-				switch (test)
-				{
-					case 0:
-						pt = new MLR_I_PMesh;
-
-						Cast_Pointer(MLR_I_PMesh*, pt)->Copy(Cast_Pointer(MLRIndexedPolyMesh*, pt_old));
-					break;
-					case 1:
-						pt = new MLR_I_C_PMesh;
-
-						Cast_Pointer(MLR_I_C_PMesh*, pt)->Copy(Cast_Pointer(MLRIndexedPolyMesh*, pt_old));
-					break;
-					default:
-						pt = new MLR_I_L_PMesh;
-
-						Cast_Pointer(MLR_I_L_PMesh*, pt)->Copy(Cast_Pointer(MLRIndexedPolyMesh*, pt_old));
-					break;
-				}
-				pt_old->DetachReference();
-*/
 			}
 			break;
 			default:
@@ -583,61 +519,6 @@ int
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/*
-void
-	MLRShape::Transform(Matrix4D *mat)
-{
-	Check_Object(this); 
-
-	 int i;
-
-	for(i=0;i<numPrimitives;i++)
-	{
-		Check_Object(allPrimitives[i]);
-
-		allPrimitives[i]->Transform(mat);
-	}
-}
-
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-void
-	MLRShape::Transform()
-{
-	Check_Object(this); 
-
-	 int i;
-
-	for(i=0;i<numPrimitives;i++)
-	{
-		Check_Object(allPrimitives[i]);
-
-		allPrimitives[i]->Transform(&shapeToClipMatrix);
-	}
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
-int
-	MLRShape::Clip(MLRClippingState clippingFlags, GOSVertexPool *vp)
-{
-	Check_Object(this); 
-
-	int i, ret = 0;
-
-	gos_GetViewport( &ViewportScalars::MulX, &ViewportScalars::MulY, &ViewportScalars::AddX, &ViewportScalars::AddY );
-
-	for(i=0;i<numPrimitives;i++)
-	{
-		Check_Object(allPrimitives[i]);
-
-		ret += allPrimitives[i]->Clip(clippingFlags, vp);
-	}
-
-	return ret;
-}
-*/
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //

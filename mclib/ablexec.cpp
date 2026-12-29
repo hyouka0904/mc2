@@ -499,8 +499,6 @@ void allocLocal (TypePtr typePtr) {
 				break;
 // NOTE: We currently are not supporting sub ranges, until
 // we really want 'em...
-//			case FRM_SUBRANGE:
-//				break;
 			case FRM_ARRAY:
 				char* ptr = (char*)ABLStackMallocCallback(typePtr->size);
 				if (!ptr)
@@ -526,10 +524,6 @@ void freeLocal (SymTableNodePtr idPtr) {
 			case VAR_TYPE_NORMAL:
 				itemPtr = stackFrameBasePtr + idPtr->defn.info.data.offset;
 				break;
-//			case VAR_TYPE_ETERNAL:
-//				break;
-//			case VAR_TYPE_STATIC:
-//				break;
 		}
 		if (!itemPtr)
 			runtimeError(0);

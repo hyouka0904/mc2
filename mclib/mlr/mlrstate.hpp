@@ -566,17 +566,8 @@ namespace MidLevelRenderer {
 		static float
 			maxUV;
 
-#ifdef OLDFOG
-		unsigned int
-			fogColor;
-		Stuff::Scalar
-			fogDensity,
-			nearFog,
-			farFog;
-#else
 	public:
 		static unsigned int
 			fogColor;
-#endif
 	};
 }

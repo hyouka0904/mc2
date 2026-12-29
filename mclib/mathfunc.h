@@ -132,18 +132,7 @@ inline float mc2_atan2 (float f1, float f2)
 	//f2 is always assumed positive here!!!
 	if (f2 > Stuff::SMALL)
 	{
-#ifndef LINUX_BUILD
-		__asm
-		{
-			fld f1
-			fld f2
-			fpatan
-			fabs
-			fstp result
-		}
-#else
         result = atan2f(f1, f2);
-#endif
 	}
 	
 	return result;

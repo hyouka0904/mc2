@@ -13,9 +13,7 @@
 #include "font3d.hpp"
 #include "gos_font.h"
 
-#ifdef LINUX_BUILD
 #include <cstdarg>
-#endif
 
 #include "platform_stdlib.h"
 #include "platform_str.h"
@@ -2374,15 +2372,6 @@ void gosRenderer::drawText(const char* text) {
     if(beforeDrawCall()) return;
 
     const int count = (int)strlen(text);  
-/*
-    if(text_->getNumVertices() + count > text_->getCapacity()) {
-        applyRenderStates();
-        gosRenderMaterial* mat = 
-            curStates_[gos_State_Texture]!=0 ? basic_tex_material_ : basic_material_;
-        text_->draw(mat);
-        text_->rewind();
-    } 
-*/
 
     gosASSERT(text_->getNumVertices() + 6 * count <= text_->getVertexCapacity());
 

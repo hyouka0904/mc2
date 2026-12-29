@@ -49,11 +49,6 @@
 #include"movemgr.h"
 #endif
 
-#ifdef USE_MECHS
-#ifndef MECH_H
-#include"mech.h"
-#endif
-#endif
 
 #ifndef GVEHICL_H
 #include"gvehicl.h"
@@ -95,11 +90,6 @@
 #include"bldng.h"
 #endif
 
-#ifdef USE_ELEMENTALS
-#ifndef ELEMNTL_H
-#include"elemntl.h"
-#endif
-#endif
 
 #define	TESTING_WITH_PLAYER	1
 
@@ -137,9 +127,6 @@ BldgAppearance*		MechWarrior::wayPointMarkers[3] =
 GoalManager* MechWarrior::goalManager = NULL;
 
 extern float scenarioTime;
-#ifdef USE_SCENARIO
-extern turn;
-#endif
 
 float FireOddsTable[NUM_FIREODDS] = {
 	20.0,
@@ -299,9 +286,6 @@ long TacOrderQueuePos = 0;
 extern long	SimpleMovePathRange;
 extern long AttitudeEffectOnMovePath[NUM_ATTITUDES][3];
 extern char AttitudeEffect[NUM_ATTITUDES][6];
-#ifdef USE_TEAMS
-extern TeamPtr homeTeam;
-#endif
 //extern GlobalMapPtr GlobalMoveMap[2];
 extern MoverGroupPtr CurGroup;
 extern GameObjectPtr CurObject;
@@ -500,28 +484,6 @@ int32_t TargetPriorityList::calcTarget (MechWarriorPtr pilot, Stuff::Vector3D lo
 				//---------------------------------------------------
 				//HACK! For now, we will not target unarmed movers...
 				list[i].params[2] += CONTACT_CRITERIA_ARMED;
-				/*
-				if (!obj) {
-					// select best gameobject that fits params
-					if (list[i].params[2]) {
-						// for now, just returns the closest contact...
-						long contactList[MAX_MOVERS];
-						long numContacts = CurObject->getContacts(contactList, list[i].params[2], CONTACT_SORT_DISTANCE);
-						float smallestDistance = 999999.0;
-						for (long i = 0; i < numContacts; i++) {
-							GameObjectPtr contact = ObjectManager->get(contactList[i]);
-							float dist = pilot->getVehicle()->distanceFrom(contact->getPosition());
-							if (dist < smallestDistance) {
-								obj = contact;
-								smallestDistance = dist;
-							}
-						}
-						}
-					else {
-						Fatal(0, " TargetPriorityList.calcTarget: bad criteria for mover target ");
-					}
-				}
-				*/
 				if (obj) 
 				{
 					if (pilot->getVehicle()->distanceFrom(obj->getPosition()) < list[i].params[1]) 
@@ -858,8 +820,6 @@ void MechWarrior::init (bool create) {
 		skillRank[i] = 0.0;
 		skillPoints[i] = 0.0;
         //sebi: WTF??? ORIG BUG FIX
-		//originalSkills[NUM_SKILLS] = 0;
-		//startingSkills[NUM_SKILLS] = 0;
         // maybe like this
 		originalSkills[i] = 0;
 		startingSkills[i] = 0;
@@ -1227,13 +1187,6 @@ void MoveOrders::init (void) {
 	speedVelocity = 0.0;
 	speedState = MECH_STATE_WALKING;
 	speedThrottle = 100;
-/*
-	moveOrders[which].zone.angle[0] = 45.0;
-	moveOrders[which].zone.angle[1] = 90.0;
-	moveOrders[which].zone.range[0] = 60.0;
-	moveOrders[which].zone.range[1] = 90.0;
-	moveOrders[which].pattern = MOVE_PATTERN_DIRECT;
-*/		
 	goalType = MOVEGOAL_NONE;
 	goalObjectWID = 0;
 	goalObjectPosition.Zero();
@@ -1352,12 +1305,6 @@ bool limitFrequency = true;
 			radioLog.lastMessageType = (RadioMessageType) message;
 		}
 		//According to Derek this never happens.  ONLY your pilots speak!!
-		/*
-		else if (MPlayer && MPlayer->isServer() && propogateIfMultiplayer) 
-		{
-			getVehicle()->addRadioChunk(CHUNK_SEND, (unsigned char)message);
-		}
-		*/
 	}
 }
 
@@ -1388,8 +1335,6 @@ void MechWarrior::clear (void) {
 		skillRank[i] = 0.0;
 		skillPoints[i] = 0.0;
         //sebi: WTF???
-		//originalSkills[NUM_SKILLS] = 0;
-		//startingSkills[NUM_SKILLS] = 0;
 		originalSkills[i] = 0;
 		startingSkills[i] = 0;
 	}
@@ -1806,11 +1751,6 @@ void MechWarrior::updateClientOrderQueue (long curTacOrderId) {
 		long compareResult = compareTacOrderId(nextTacOrder.getId(), curTacOrderId);
 		if (compareResult < 0) {
 			removeQueuedTacOrder(&nextTacOrder);
-			/*
-			char s[256];
-			sprintf(s, "%s - removed tacorder, %d remaining\n", getName(), numTacOrdersQueued);
-			OutputDebugString(s);
-			*/
 			}
 		else
 			return;
@@ -1852,10 +1792,6 @@ long MechWarrior::getMainGoal (GameObjectPtr& obj, Stuff::Vector3D& location, fl
 
 MoverGroupPtr MechWarrior::getGroup (void) {
 
-#ifdef USE_GROUPS
-	if (getVehicle())
-		return(getVehicle()->getGroup());
-#endif
 	return(NULL);
 }
 
@@ -1863,10 +1799,6 @@ MoverGroupPtr MechWarrior::getGroup (void) {
 
 MoverPtr MechWarrior::getPoint (void) {
 
-#ifdef USE_GROUPS
-	if (getGroup())
-		return(getGroup()->getPoint());
-#endif
 	return(NULL);
 }
 
@@ -2141,9 +2073,6 @@ long MechWarrior::runBrain (void) {
 	curEventID = 0;
 	curEventTrigger = 0;
 	brain->execute();
-#ifdef LAB_ONLY
-	__int64 startTime = GetCycles();
-#endif
 	//--------------------------------------------------------------
 	// Well, we'll just set it every frame so it doesn't screw up :)
 	setUseGoalPlan(!MPlayer && (getCommander() != Commander::home));
@@ -2164,9 +2093,6 @@ long MechWarrior::runBrain (void) {
 			clearCurTacOrder();
 		}
 	}
-#ifdef LAB_ONLY
-	MCTimeRunBrainUpdate += (GetCycles() - startTime);
-#endif
 
 	CurGroup = NULL;
 	CurObject = NULL;
@@ -2534,16 +2460,6 @@ void MechWarrior::rethinkPath (unsigned long strategy) {
 		else {
 			//----------------------------------------------------------------
 			// Not even on our last local path, so we may want to try again...
-/*			if (moveOrders[ORDER_CURRENT].yieldState == 5) {
-				// We've tried enough. Just kill it...
-				clearMoveOrders(ORDER_CURRENT);
-				if (curTacOrder.isMoveOrder() || curTacOrder.isWayPathOrder())
-					clearCurTacOrder();
-				triggerAlarm(PILOT_ALARM_NO_MOVEPATH, MOVEPATH_ERR_EARLY_STOP);
-				}
-			else {
-				moveOrders[ORDER_CURRENT].yieldState++;
-*/
 				moveOrders.path[0]->numSteps = 0;
 				//-----------------------------------------------
 				// If you got here, you care about pathlocking...
@@ -2722,13 +2638,6 @@ void MechWarrior::requestMovePath (long selectionIndex, unsigned long moveParams
 }
 
 //---------------------------------------------------------------------------
-#ifdef LAB_ONLY
-extern __int64 MCTimePath1Update;
-extern __int64 MCTimePath2Update;
-extern __int64 MCTimePath3Update;
-extern __int64 MCTimePath4Update;
-extern __int64 MCTimePath5Update;
-#endif
 long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 
  	MoverPtr myVehicle = getVehicle();
@@ -2850,9 +2759,6 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 				result = myVehicle->calcMoveGoal(target, myVehicle->moveCenter, myVehicle->moveRadius, goal, selectionIndex, goal, lastGoalPathSize, lastGoalPath, moveParams);
 			else
 				result = myVehicle->calcMoveGoal(target, goal, -1.0, goal, selectionIndex, goal, lastGoalPathSize, lastGoalPath, moveParams);
-#ifdef LAB_ONLY
-			MCTimePath1Update += (GetCycles() - startTime);
-#endif
 			if (result != NO_ERR) {
 				LastMoveCalcErr = MOVEPATH_ERR_NO_VALID_GOAL;
 				triggerAlarm(PILOT_ALARM_NO_MOVEPATH, LastMoveCalcErr);
@@ -2966,9 +2872,6 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 				moveParams |= MOVEPARAM_AVOID_PATHLOCKS;
 			startTime = GetCycles();
 			long numSteps = myVehicle->calcMovePath(moveOrders.path[pathNum], MOVEPATH_SIMPLE, start, goal, NULL, moveParams | MOVEPARAM_STATIONARY_MOVERS);
-#ifdef LAB_ONLY
-			MCTimePath2Update += (GetCycles() - startTime);
-#endif
 			if (ramObject && ramObject->isMover())
 				((MoverPtr)ramObject)->updatePathLock(true);
 			myVehicle->updatePathLock(true);
@@ -3053,9 +2956,6 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 																			  posCellC,
 																			  goalCellR,
 																			  goalCellC);
-#ifdef LAB_ONLY
-				MCTimePath3Update += (GetCycles() - startTime);
-#endif
 				GlobalMoveMap[myVehicle->getMoveLevel()]->useClosedAreas = false;
 			}
 			if (numSteps == -1) {
@@ -3166,9 +3066,6 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 			}
 			numSteps = myVehicle->calcMovePath(
                     moveOrders.path[pathNum], start, thruArea, goalDoor, moveOrders.globalGoalLocation, &goal, globalStep->goalCell, moveParams | MOVEPARAM_STATIONARY_MOVERS);
-#ifdef LAB_ONLY
-			MCTimePath4Update += (GetCycles() - startTime);
-#endif
 			if (ramObject && ramObject->isMover())
 				((MoverPtr)ramObject)->updatePathLock(true);
 			myVehicle->updatePathLock(true);
@@ -3189,9 +3086,6 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 				moveParams |= MOVEPARAM_AVOID_PATHLOCKS;
 			startTime = GetCycles();
 			numSteps = myVehicle->calcMovePath(moveOrders.path[pathNum], MOVEPATH_COMPLEX, start, goal, globalStep->goalCell, moveParams | MOVEPARAM_STATIONARY_MOVERS);
-#ifdef LAB_ONLY
-			MCTimePath5Update += (GetCycles() - startTime);
-#endif
 			if (ramObject && ramObject->isMover())
 				((MoverPtr)ramObject)->updatePathLock(true);
 			myVehicle->updatePathLock(true);
@@ -3690,63 +3584,7 @@ Stuff::Vector3D MechWarrior::calcWithdrawGoal (float withdrawRange) {
 
 	Stuff::Vector3D escapeVector;
 
-#ifdef USE_TEAMS
-
-	//------------------------------------------------------------------------------
-	// Should also check against allied team, if the clan team is
-	// withdrawing (but will fix after we know this first works with just one team:)
-	if ((teamId == 	INNER_SPHERE_TEAM_ID) || (teamId == ALLIED_TEAM_ID))
-		escapeVector = GetClanTeam->calcEscapeVector((MoverPtr(BaseObjectPtr(vehicle))), withdrawRange);
-	else
-		escapeVector = GetInnerSphereTeam->calcEscapeVector((MoverPtr(BaseObjectPtr(vehicle))), withdrawRange);
-
-	MoverPtr myVehicle = (MoverPtr(BaseObjectPtr(vehicle)));
-	Assert(myVehicle != NULL, 0, " Warrior has NULL Vehicle ");
-	if (escapeVector.magnitude() == 0.0)
-		return(myVehicle->getPosition());
-
-	//-------------------------------------------------------------------------
-	// Let's just go as far as we can in this direction (if not far, then we're
-	// screwed, for now. Perhaps we should go berserk, and just attack the closest
-	// enemy if they're near. Otherwise, ask player for help? Or, we could scan
-	// a few other directions for possible escape)...
-	//-------------------------------------------------------------
-	// First, we need to calc the delta vector--how much we extend
-	// the ray everytime we check the map cell for clear placement.
-	float cellLength = Terrain::MetersPerCell;
-	cellLength *= 0.5;
-	escapeVector *= cellLength;
-
-	Stuff::Vector3D curPoint = myVehicle->getPosition();
-	Stuff::Vector3D curRay = curPoint - myVehicle->getPosition();
-	float rayLength = curRay.magnitude() * metersPerWorldUnit;
-	long lastTileRow, lastTileCol;
-	GameMap->worldToMapTilePos(curPoint, lastTileRow, lastTileCol);
-
-	while (rayLength < withdrawRange) {
-		long tileRow, tileCol;
-		GameMap->worldToMapTilePos(curPoint, tileRow, tileCol);
-		if ((tileRow != lastTileRow) || (tileCol != lastTileCol)) {
-			if (!GameMap->inBounds(tileRow, tileCol))
-				break;
-			MapTile tile = GameMap->getTile(tileRow, tileCol);
-			if (tile.isFullyBlocked())
-				break;
-			//----------------------------------------------------
-			// We've entered a new tile, so record where we are...
-			lastTileRow = tileRow;
-			lastTileCol = tileCol;
-		}
-		
-		curPoint += escapeVector;
-		curRay = curPoint - myVehicle->getPosition();
-		rayLength = curRay.magnitude() * metersPerWorldUnit;
-	}
-
-	return(curPoint);
-#else
 	return(getVehicle()->getPosition());
-#endif
 }
 
 //---------------------------------------------------------------------------
@@ -3754,40 +3592,6 @@ Stuff::Vector3D MechWarrior::calcWithdrawGoal (float withdrawRange) {
 bool MechWarrior::movingOverBlownBridge (void) {
 
 	if (getMovePath()) {
-#ifdef USE_BRIDGES
-		//-------------------------------------
-		// If on a blown bridge, return true...
-		MoverPtr myVehicle = getVehicle();
-		long tileRow = 0, tileCol = 0, cellRow = 0, cellCol = 0;
-		myVehicle->getTileCellPosition(tileRow, tileCol, cellRow, cellCol);
-		long overlay = GameMap->getOverlayType(tileRow, tileCol);
-		if (OverlayIsBridge[overlay]) {
-			long bridgeArea = GlobalMoveMap->calcArea(tileRow, tileCol);
-			if (GlobalMoveMap->isClosedArea(bridgeArea))
-				return(true);
-		}
-		//-----------------------------------------------------
-		// If SR path will cross a blown bridge, return true...
-		long bridgeArea = getMovePath()->crossesBridge(-1, 3);
-		if (bridgeArea > -1)
-			if (GlobalMoveMap->isClosedArea(bridgeArea))
-				return(true);
-		//-----------------------------------------------------
-		// If LR path will cross a blown bridge, return true...
-		if (moveOrders.pathType == MOVEPATH_COMPLEX) {
-			long curGlobalStep = moveOrders.curGlobalStep;
-			long numGlobalSteps = moveOrders.numGlobalSteps;
-			for (long i = curGlobalStep; i < numGlobalSteps; i++) {
-				long thruArea = moveOrders.globalPath[i].thruArea;
-				if (GlobalMoveMap->isBridgeArea(thruArea)) {
-					if (GlobalMoveMap->isClosedArea(thruArea))
-						return(true);
-					}
-				else
-					return(false);
-			}
-		}
-#endif
 	}
 	return(false);
 }
@@ -3823,14 +3627,6 @@ bool MechWarrior::movementDecisionTree (void) {
 			MoverPtr myVehicle = getVehicle();
 			int cellRow = 0, cellCol = 0;
 			myVehicle->getCellPosition(cellRow, cellCol);
-			#ifdef USE_OVERLAYS
-			long overlay = GameMap->getOverlay(cellRow, cellCol);
-			if (OverlayIsBridge[overlay]) {
-				long bridgeArea = GlobalMoveMap->calcArea(tileRow, tileCol);
-				if (GlobalMoveMap->isClosedArea(bridgeArea))
-					onBlownBridge = true;
-			}
-			#endif
 			bool reroute = onBlownBridge || (RandomNumber(100) < 75);
 			if (getMovePath()) {
 				long bridgeArea = getMovePath()->crossesBridge(-1, 3);
@@ -4648,11 +4444,6 @@ long MechWarrior::checkAlarms (void) {
 				case PILOT_ALARM_HIT_BY_WEAPONFIRE:
 					handleHitByWeaponFire();
 					break;
-#ifdef USEHEAT
-				case PILOT_ALARM_OVERHEAT:
-					handleOverHeat();
-					break;
-#endif
 
 				case PILOT_ALARM_DAMAGE_TAKEN_RATE:
 					handleDamageTakenRate();
@@ -4776,8 +4567,6 @@ void MechWarrior::updateActions (void) {
 	movementDecisionTree();
 }
 
-//extern L_INTEGER startCk;
-//extern L_INTEGER endCk;
 //extern long		 srWAblUpd;
 //---------------------------------------------------------------------------
 
@@ -6244,22 +6033,6 @@ long MechWarrior::orderAttackObject (bool unitOrder, long origin, GameObjectPtr 
 	if (origin == ORDER_ORIGIN_COMMANDER)
 		setGeneralTacOrder(tacOrder);
 
-	/*
-	if (GameSystemWindow) {
-		char debugStr[200];
-		GameSystemWindow->print("");
-		GameSystemWindow->print("-----------------------------------");
-		sprintf(debugStr, "%s:", name);
-		GameSystemWindow->print(debugStr);
-		sprintf(debugStr, "Longest Range Weapon = %s (%.4f)",
-			MasterComponentList[(MoverPtr(BaseObjectPtr(vehicle)))->inventory[(MoverPtr(BaseObjectPtr(vehicle)))->longestRangeWeapon].masterID].getName(),
-			MasterComponentList[(MoverPtr(BaseObjectPtr(vehicle)))->inventory[(MoverPtr(BaseObjectPtr(vehicle)))->longestRangeWeapon].masterID].getWeaponLongRange());
-		GameSystemWindow->print(debugStr);
-		sprintf(debugStr, "Optimal Range = %.4f", (MoverPtr(BaseObjectPtr(vehicle)))->optimalRange);
-		GameSystemWindow->print(debugStr);
-		GameSystemWindow->print("-----------------------------------");
-	}
-	*/
 
 	return(TACORDER_FAILURE);
 }
@@ -6309,22 +6082,6 @@ long MechWarrior::orderAttackPoint (bool unitOrder, long origin, Stuff::Vector3D
 	if (origin == ORDER_ORIGIN_COMMANDER)
 		setGeneralTacOrder(tacOrder);
 	
-	/*
-	if (GameSystemWindow) {
-		char debugStr[200];
-		GameSystemWindow->print("");
-		GameSystemWindow->print("-----------------------------------");
-		sprintf(debugStr, "%s:", name);
-		GameSystemWindow->print(debugStr);
-		sprintf(debugStr, "Longest Range Weapon = %s (%.4f)",
-			MasterComponentList[(MoverPtr(BaseObjectPtr(vehicle)))->inventory[(MoverPtr(BaseObjectPtr(vehicle)))->longestRangeWeapon].masterID].getName(),
-			MasterComponentList[(MoverPtr(BaseObjectPtr(vehicle)))->inventory[(MoverPtr(BaseObjectPtr(vehicle)))->longestRangeWeapon].masterID].getWeaponLongRange());
-		GameSystemWindow->print(debugStr);
-		sprintf(debugStr, "Optimal Range = %.4f", (MoverPtr(BaseObjectPtr(vehicle)))->optimalRange);
-		GameSystemWindow->print(debugStr);
-		GameSystemWindow->print("-----------------------------------");
-	}
-	*/
 
 	return(TACORDER_FAILURE);
 }
@@ -6428,11 +6185,6 @@ long MechWarrior::orderGetFixed (long origin, GameObjectPtr target, unsigned lon
 
 	if (!target || (target->getObjectClass() != TREEBUILDING && target->getRefitPoints() <= 0.0))
 		return(TACORDER_SUCCESS);
-#ifdef USE_BUILDINGS
-	if ((getVehicle()->getObjectClass() == BATTLEMECH && ((TreeBuildingPtr) target)->mechBay == false) ||
-		(getVehicle()->getObjectClass() == GROUNDVEHICLE && ((TreeBuildingPtr) target)->mechBay == true))
-		return(TACORDER_SUCCESS);
-#endif
 
 	bool run = ((params & TACORDER_PARAM_RUN) != 0);
 
@@ -6454,13 +6206,6 @@ long MechWarrior::orderGetFixed (long origin, GameObjectPtr target, unsigned lon
 
 long MechWarrior::orderLoadIntoCarrier (long origin, GameObjectPtr target, unsigned long params) {
 
-#ifdef USE_ELEMENTALS
-	if ((getVehicle()->getObjectClass() != ELEMENTAL) ||
-		!target ||
-		(target->getObjectClass() != GROUNDVEHICLE) ||
-		(((GroundVehiclePtr) target)->elementalCarrier == false))
-		return(TACORDER_SUCCESS);
-#endif
 
 	bool run = ((params & TACORDER_PARAM_RUN) != 0);
 
@@ -6482,10 +6227,6 @@ long MechWarrior::orderLoadIntoCarrier (long origin, GameObjectPtr target, unsig
 
 long MechWarrior::orderDeployElementals (long origin, unsigned long params) {
 
-#ifdef USE_ELEMENTALS
-	if ((getVehicle()->getObjectClass() != GROUNDVEHICLE) || (((GroundVehiclePtr)getVehicle())->elementalCarrier == false))
-		return(TACORDER_SUCCESS);
-#endif
 
 	bool run = ((params & TACORDER_PARAM_RUN) != 0);
 
@@ -6535,10 +6276,6 @@ long MechWarrior::handleTargetOfWeaponFire (void) {
 
 
 	//GameObjectPtr myVehicle = getVehicle();
-#ifdef USE_IFACE
-	if (myVehicle)
-		theInterface->ObjectAttacked(myVehicle->getPartId());
-#endif
 	
 	return(NO_ERR);
 }
@@ -6848,39 +6585,6 @@ long MechWarrior::handleNoMovePath (void) {
 
 long MechWarrior::handleGateClosing (void) {
 
-/*
-	//------------------------------------------------------------
-	// Do this here for now... but, we may want to put it into the
-	// player brain instead and allow kamikazee pilots :)
-	for (long i = 0; i < alarm[PILOT_ALARM_GATE_CLOSING].numTriggers; i++) {
-		long gateTileRow = alarm[PILOT_ALARM_GATE_CLOSING].trigger[i] / MAX_MAPWIDTH;
-		long gateTileCol = alarm[PILOT_ALARM_GATE_CLOSING].trigger[i] % MAX_MAPWIDTH;
-		long overlayType = GameMap->getOverlayType(gateTileRow, gateTileCol);
-		bool check = true;
-		if (alignment == CLANS)
-			check = ((overlayType == OVERLAY_GATE_IS_NS_CLOSED) || (overlayType == OVERLAY_GATE_IS_EW_CLOSED));
-		else
-			check = ((overlayType == OVERLAY_GATE_CLAN_NS_CLOSED) || (overlayType == OVERLAY_GATE_IS_EW_CLOSED));
-		if (check && getMovePath()) {
-			long firstStep = getMovePath()->crossesTile(-1, 100, gateTileRow, gateTileCol);
-			if (firstStep > 1) {
-				setMoveWayPath(0);
-				for (long i = 0; i < 2; i++)
-					clearMovePath(i);
-				setMoveState(MOVESTATE_FORWARD);
-				setMoveStateGoal(MOVESTATE_FORWARD);
-				setMoveYieldTime(-1.0);
-				setMoveYieldState(0);
-				setMoveWaitForPointTime(-1.0);
-				setMoveTimeOfLastStep(-1.0);
-				setMoveTwisting(false);
-				setMoveGlobalPath(NULL, 0);
-				PathManager->remove(this);
-				break;
-			}
-		}
-	}
-*/
 	return(NO_ERR);
 }
 
@@ -7581,23 +7285,6 @@ long MechWarrior::calcTacOrder (long goalAction,
 			if (numBlockers > 0) {
 				//-----------------------------------------------------
 				// Why is it blocked, and can we do something about it?
-				/*
-				if ((origin == ORDER_ORIGIN_SELF) && (numBlockers > 3)) {
-					TacticalOrder alarmTacOrder;
-					alarmTacOrder.init(orderOrigin,  TACTICAL_ORDER_ATTACK_OBJECT);
-					alarmTacOrder.playerSubOrder = true;
-					alarmTacOrder.targetWID = target->getWatchID();
-					alarmTacOrder.attackParams.type = ATTACK_TO_DESTROY;
-					alarmTacOrder.attackParams.method = ATTACKMETHOD_RANGED;
-					alarmTacOrder.attackParams.aimLocation = -1;
-					alarmTacOrder.attackParams.range = FIRERANGE_OPTIMAL;
-					alarmTacOrder.attackParams.pursue = true;
-					alarmTacOrder.attackParams.obliterate = false;
-					alarmTacOrder.moveParams.wayPath.mode[0] = newestTacOrder.moveParams.wayPath.mode[0];
-					warrior->setAlarmTacOrder(alarmTacOrder, 255);
-					}
-				else {
-				*/
 				GameObjectPtr curTarget = getLastTarget();
 				long blockerToAttack = -1;
 				for (long i = 0; i < numBlockers; i++)
@@ -8043,7 +7730,6 @@ void MechWarrior::copyFromData (MechWarriorData &data)
 	warriorBrainHandle = data.warriorBrainHandle;
 }
 
-#define USE_ABL_LOAD
 //---------------------------------------------------------------------------
 void MechWarrior::init (MechWarriorData data)
 {
@@ -8052,7 +7738,6 @@ void MechWarrior::init (MechWarriorData data)
 	//First, copy all of the data to the class.
 	copyFromData(data);
 
-#ifdef USE_ABL_LOAD
 	//Set the brain Pointer from the Handle.
 	// NOT IMPLEMENTED BY GLENNDOR YET!!!!!!!!!
 	if (warriorBrainHandle > -1) 
@@ -8068,21 +7753,6 @@ void MechWarrior::init (MechWarriorData data)
 	{
 		brain = NULL;
 	}
-#else
-	long numErrors, numLinesProcessed;
-	FullPathFileName brainFileName;
-
-	brainFileName.init(warriorPath, brainStr, ".abl");
-
-	if (brainStr[0])
-	{
-		long moduleHandle = ABLi_preProcess(brainFileName, &numErrors, &numLinesProcessed);
-		gosASSERT(moduleHandle >= 0);
-
-		long error = setBrain(moduleHandle);
-		gosASSERT(error == 0);
-	}
-#endif
 
 	//Set anything else.
 	movePathRequest = NULL;

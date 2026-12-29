@@ -1098,20 +1098,16 @@ long File::readLine (MemoryPtr buffer, long maxLength)
 			while( i<maxLength && buffer[i]!='\r' && buffer[i]!='\n')
 				i++;
 
-#if 1
             int skipChar = 0;
             // skip next \n;
             if(i<maxLength && buffer[i]=='\r')
                 skipChar = 1;
-#endif
 
 			buffer[i++]=0;
 
 			logicalPosition+=i;
 
-#if 1
 			logicalPosition+=skipChar;
-#endif
 
 
 			seek(logicalPosition);

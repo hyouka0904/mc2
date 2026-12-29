@@ -2002,15 +2002,6 @@ void Mech3DAppearance::debugUpdate (long whichOne)
 	//-----------------------------------------
 	// Take slope being walked on into account.
 	// Use for ground vehicles for sure.
-	/*
-	Stuff::Vector3D currentNormal = land->getTerrainNormal(debugMechActorPosition);
-	float angle = angle_from(velocity,currentNormal);
-	if (angle != 90.0)
-	{
-		float hillFactor = cos(angle * DEGREES_TO_RADS) * velMag;
-		velMag += hillFactor;
-	}
-	*/
 
 	velocity *= velMag * worldUnitsPerMeter;
 
@@ -2619,12 +2610,6 @@ long Mech3DAppearance::render (long depthFixup)
 					shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
 					shapeOrigin.BuildTranslation(wakePos);
 							
-					/*
-					Stuff::UnitQuaternion effectRot;
-					effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-					localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-					localResult.Multiply(localToWorld,shapeOrigin);
-					*/
 		
  					drawInfo.m_parentToWorld = &shapeOrigin;
 					if (!MLRVertexLimitReached)
@@ -2632,110 +2617,6 @@ long Mech3DAppearance::render (long depthFixup)
 				}
 			}
 				   
-#ifdef DRAW_BOX
-			//---------------------------------------------------------
-			// Render the Bounding Box to see if it is OK.
-			Stuff::Vector3D nodeCenter = mechShape->GetRootNodeCenter();
-
-			Stuff::Vector3D boxCoords[8];
-			boxCoords[0].x = position.x + mechType->typeUpperLeft.x;
-			boxCoords[0].y = position.y + mechType->typeUpperLeft.y;
-			boxCoords[0].z = position.z + mechType->typeUpperLeft.z;
-
-			boxCoords[1].x = position.x + mechType->typeUpperLeft.x;
-			boxCoords[1].y = position.y + mechType->typeLowerRight.y;
-			boxCoords[1].z = position.z + mechType->typeUpperLeft.z;
-
-			boxCoords[2].x = position.x + mechType->typeLowerRight.x;
-			boxCoords[2].y = position.y + mechType->typeUpperLeft.y;
-			boxCoords[2].z = position.z + mechType->typeUpperLeft.z;
-
-			boxCoords[3].x = position.x + mechType->typeLowerRight.x;
-			boxCoords[3].y = position.y + mechType->typeLowerRight.y;
-			boxCoords[3].z = position.z + mechType->typeUpperLeft.z;
-
-			boxCoords[4].x = position.x + mechType->typeLowerRight.x;
-			boxCoords[4].y = position.y + mechType->typeLowerRight.y;
-			boxCoords[4].z = position.z + mechType->typeLowerRight.z;
-
-			boxCoords[5].x = position.x + mechType->typeLowerRight.x;
-			boxCoords[5].y = position.y + mechType->typeUpperLeft.y;
-			boxCoords[5].z = position.z + mechType->typeLowerRight.z;
-
-			boxCoords[6].x = position.x + mechType->typeUpperLeft.x;
-			boxCoords[6].y = position.y + mechType->typeLowerRight.y;
-			boxCoords[6].z = position.z + mechType->typeLowerRight.z;
-
-			boxCoords[7].x = position.x + mechType->typeUpperLeft.x;
-			boxCoords[7].y = position.y + mechType->typeUpperLeft.y;
-			boxCoords[7].z = position.z + mechType->typeLowerRight.z;
-			
- 			Stuff::Vector4D screenPos[8];
-			for (long i=0;i<8;i++)
-			{
-				eye->projectZ(boxCoords[i],screenPos[i]);
-			}
-			
-			{
-				LineElement newElement(screenPos[0],screenPos[1],XP_WHITE,NULL,-1);
-				newElement.draw();
-			}
-			
-			{
-				LineElement newElement(screenPos[0],screenPos[4],XP_WHITE,NULL,-1);
-				newElement.draw();
-			}
-			
-			{
-				LineElement newElement(screenPos[0],screenPos[3],XP_WHITE,NULL,-1);
-				newElement.draw();
-			}
-			
-			{
-				LineElement newElement(screenPos[5],screenPos[4],XP_WHITE,NULL,-1);
-				newElement.draw();
-			}
-			
-			{
-				LineElement newElement(screenPos[5],screenPos[6],XP_WHITE,NULL,-1);
-				newElement.draw();
-			}
-			
-			{
-				LineElement newElement(screenPos[5],screenPos[3],XP_WHITE,NULL,-1);
-				newElement.draw();
-			}
-			
-			{
-				LineElement newElement(screenPos[2],screenPos[3],XP_WHITE,NULL,-1);
-				newElement.draw();
-			}
-			
-			{
-				LineElement newElement(screenPos[2],screenPos[6],XP_WHITE,NULL,-1);
-				newElement.draw();
-			}
-			
-			{
-				LineElement newElement(screenPos[2],screenPos[1],XP_WHITE,NULL,-1);
-				newElement.draw();
-			}
-			
-			{
-				LineElement newElement(screenPos[7],screenPos[1],XP_WHITE,NULL,-1);
-				newElement.draw();
-			}
-			
-			{
-				LineElement newElement(screenPos[7],screenPos[6],XP_WHITE,NULL,-1);
-				newElement.draw();
-			}
-			
-			{
-				LineElement newElement(screenPos[7],screenPos[4],XP_WHITE,NULL,-1);
-				newElement.draw();
-			}
-#endif					
 		}
 		
 		if ((sensorLevel > 0) && (sensorLevel < 5))
@@ -2862,10 +2743,6 @@ long Mech3DAppearance::renderShadows (void)
 }
 
 bool oneMechPlease = false;
-#ifdef LAB_ONLY
-__int64 MCTimeAnimationCalc = 0;
-__int64 x;
-#endif
 
 //-----------------------------------------------------------------------------
 void Mech3DAppearance::setObjStatus (long oStatus)
@@ -2969,9 +2846,6 @@ void Mech3DAppearance::setObjStatus (long oStatus)
 //-----------------------------------------------------------------------------
 void Mech3DAppearance::updateGeometry (void)
 {
-	#ifdef LAB_ONLY
-	x=GetCycles();
-	#endif
 	//Always override with our local instance.
 	mechShape->SetTextureHandle(0,localTextureHandle);
 	
@@ -3628,12 +3502,6 @@ void Mech3DAppearance::updateGeometry (void)
  		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
 		shapeOrigin.BuildTranslation(wakePos);
 				
-		/*
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
-		*/
 		
  		Stuff::OBB boundingBox;
 		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
@@ -3646,10 +3514,6 @@ void Mech3DAppearance::updateGeometry (void)
 		}
 	}
 	 
-	#ifdef LAB_ONLY
-	x=GetCycles()-x;
-	MCTimeAnimationCalc += x;
-	#endif
 }	
 
 #ifdef _DEBUG
@@ -4802,12 +4666,6 @@ void Mech3DAppearance::playEjection (void)
  		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
 		shapeOrigin.BuildTranslation(wakePos);
 				
-		/*
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
-		*/
 			
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 

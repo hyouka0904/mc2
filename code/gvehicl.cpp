@@ -64,11 +64,6 @@
 #include"sounds.h"
 #endif
 
-#ifdef USE_ELEMENTALS
-#ifndef ELEMNTL_H
-#include<elemntl.h>
-#endif
-#endif
 
 #ifndef MULTPLYR_H
 #include"multplyr.h"
@@ -210,9 +205,6 @@ extern long hitLevel[2];
 
 extern GameLog* CombatLog;
 
-#ifdef USEHEAT
-extern float HeatCheckFrequency;
-#endif
 
 extern long ClusterSizeSRM;
 extern long ClusterSizeLRM;
@@ -750,9 +742,6 @@ void GroundVehicle::init (bool create) {
 
 	deadByCrushed = false;
 	
-#ifdef USE_SMOKE
-	dmgSmoke = NULL;
-#endif
 
 	pathLocks = true;
 	
@@ -2416,16 +2405,7 @@ Stuff::Vector3D GroundVehicle::getPositionFromHS (long nodeId)
 	return(hsPos);
 }
 
-#ifdef PROFILE
-extern long srCtrlUpd;
-extern long srApprUpd;
-extern long srDyneUpd;
-extern long srWeapUpd;
-extern long srObjtUpd;
-#endif
 
-//extern L_INTEGER startCk;
-//extern L_INTEGER endCk;
 
 //----------------------------------------------------------------------------------
 void GroundVehicle::disable (unsigned long cause)
@@ -2433,14 +2413,6 @@ void GroundVehicle::disable (unsigned long cause)
 	Mover::disable(cause);
 	timeLeft = 0.0;
 	
-#ifdef USE_SMOKE
-	dmgSmoke = (SmokePtr)createObject(450);
-	if (dmgSmoke)
-	{
-		dmgSmoke->setOwner(this);
-		dmgSmoke->setOwnerPosition(position);
-	}
-#endif
 }	
 
 //----------------------------------------------------------------------------------
@@ -2539,12 +2511,6 @@ bool GroundVehicle::crashAvoidanceSystem (void) {
 				// Since we're practically there, let's just kill the current move orders
 				// and let the pilot's movementDecision update decide whether a new
 				// one should be set...
-				/*
-				pilot->setMoveWayPath(ORDER_CURRENT, NULL, 0);
-				for (long i = 0; i < 2; i++)
-					pilot->clearMovePath(ORDER_CURRENT, i);
-				pilot->setMoveGlobalPath(ORDER_CURRENT, NULL, 0);
-				*/
 				pilot->rethinkPath(0);
 				control.brake();
 				}
@@ -3154,36 +3120,6 @@ long GroundVehicle::update (void)
 
 			//------------------------------------------------------------
 			//Throw the vehicle up into the air and spin it for coolness.
-			/*
-			if ((dAcc.z == 0.0) && !deadByCrushed)
-			{
-				//Calc initial Velocity, rotation and set Acceleration to down in World.
-				long xlatBase = 12.0f + 50.0 / tonnage / 2.0f;
-				long upBase = 25.0f + 100.0 / tonnage;
-				long rotBase = 25.0f + 100.0 / tonnage;
-				dVel.x = RandomNumber(xlatBase * 2.0) - xlatBase;
-				dVel.y = RandomNumber(xlatBase * 2.0) - xlatBase;
-				dVel.z = RandomNumber(upBase) + upBase;
-				
-				dRVel.x = RandomNumber(rotBase * 2.0) - rotBase;
-				dRVel.y = RandomNumber(rotBase * 2.0) - rotBase;
-				dRVel.z = RandomNumber(rotBase * 2.0) - rotBase;
-				
-				dRot.Zero();
-				
-				dAcc.x = dVel.x * 0.1f;
-				dAcc.y = dVel.y * 0.1f;
-				dAcc.z = dVel.z * 0.5f;
-				dAcc.Negate(dAcc);
-				
-				dRacc.x = dRVel.x * 0.1f;
-				dRacc.y = dRVel.y * 0.1f;
-				dRacc.z = dRVel.z * 0.1f;
-				dRacc.Negate(dRacc);
-				
-				dTime = 4.0f;
-			}
-			*/
 			
 			//-----------------------------------------------------------------
 			// Create a Marine with the Vehicle Brain to run away from vehicle
@@ -3196,9 +3132,6 @@ long GroundVehicle::update (void)
 	}
 	else if (getAwake() && !isDisabled())
 	{
-		#ifdef MC_PROFILE
-		QueryPerformanceCounter(startCk);
-		#endif
 
 		//-----------------------------------------------------
 		// Not destroyed nor disabled yet, so update our LOS...
@@ -3210,44 +3143,18 @@ long GroundVehicle::update (void)
 	else if (isDisabled() && timeLeft)
 	{
 		if (!startDisabled) {
-#ifdef USE_SMOKE
-			if (dmgSmoke)
-			{
-				dmgSmoke->setOwner(this);
-				dmgSmoke->setOwnerPosition(position);
-				dmgSmoke->setOwnerVelocity(velocity);
-				dmgSmoke->update();
-				timeLeft -= frameLength;
-				if (timeLeft <= -30.0)
-				{
-					delete dmgSmoke;
-					dmgSmoke = NULL;
-				}
-			}
-#endif
 		}
 	}
 	
 	((ObjectAppearance*)appearance)->pilotNameID = IDS_NOPILOT;
 	control.update(this);
 	
-	#ifdef MC_PROFILE
-	QueryPerformanceCounter(endCk);
-	srCtrlUpd += (endCk.LowPart - startCk.LowPart);
-	#endif
 
-	#ifdef MC_PROFILE
-	QueryPerformanceCounter(startCk);
-	#endif
 
 	bool emergencyStop = false;
 	if (!isDisabled())
 		emergencyStop = crashAvoidanceSystem();
 
-	#ifdef MC_PROFILE
-	QueryPerformanceCounter(endCk);
-	srDyneUpd += (endCk.LowPart - startCk.LowPart);
-	#endif
 
 	//--------------------------------------------------------------------
 	// At this point, the other updates have completed, its time to
@@ -3261,9 +3168,6 @@ long GroundVehicle::update (void)
 	// the terrain.  So, whenever you want a position derived from
 	// a velocity, multiply velocity by worldUnitsPerMeter.
 
-	#ifdef MC_PROFILE
-	QueryPerformanceCounter(startCk);
-	#endif
 
 	float velMag = 0.0;
 	if (!emergencyStop)
@@ -3286,11 +3190,6 @@ long GroundVehicle::update (void)
 		pilot->orderMoveToPoint (false, true, ORDER_ORIGIN_PLAYER, location, -1, TACORDER_PARAM_RUN);
 	}
 
-	#ifdef MC_PROFILE
-	QueryPerformanceCounter(endCk);
-	srApprUpd += (endCk.LowPart - startCk.LowPart);
-	QueryPerformanceCounter(startCk);
-	#endif
 
 	if (teleportPosition.x > -999990.0) {
 		setPosition(teleportPosition);
@@ -3630,11 +3529,6 @@ long GroundVehicle::update (void)
 	long blockNumber = float2long(xCoord) + (float2long(yCoord) * Terrain::blocksMapSide);
 	addMoverToList(blockNumber);
 
-		#ifdef MC_PROFILE
-		QueryPerformanceCounter(endCk);
-
-		srObjtUpd += (endCk.LowPart - startCk.LowPart);
-		#endif
 
 	if (getDebugFlag(OBJECT_DFLAG_DISABLE))
 		disable(DEBUGGER_DEATH);
@@ -4296,18 +4190,6 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 			
 		//We did this in calcWeaponsStatus.  Do we really need to do it again??!
 		// I have decided NO as of now.
-		/*
-		if (getWeaponIndirectFire(weaponIndex))
-		{
-			if (!getTeam()->teamLineOfSight(target->getPosition()))
-				return(4);
-		}
-		else
-		{
-			if (!lineOfSight(target))
-				return(4);
-		}
-		*/
  			
 		distanceToTarget = distanceFrom(target->getPosition());
 	}
@@ -4315,18 +4197,6 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 	{
 		//We did this in calcWeaponsStatus.  Do we really need to do it again??!
 		// I have decided NO
-		/*
-		if (getWeaponIndirectFire(weaponIndex))
-		{
-			if (!getTeam()->teamLineOfSight(*targetPoint))
-				return(4);
-		}
-		else
-		{
-			if (!lineOfSight(*targetPoint))
-				return(4);
-		}
-		*/
  			
 		distanceToTarget = distanceFrom(*targetPoint);
 	}

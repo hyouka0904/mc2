@@ -3339,19 +3339,6 @@ void TerrainQuad::drawDebugCellLine (void)
 							if (cellDebugValue)
 								color = debugColors[cellDebugValue];
 						}
-/*						else if (curCell->getPathlock())
-						{
-								color = XP_YELLOW;
-						}
-						else if (!curCell->getLineOfSight())
-						{
-					 		color = XP_BLUE;
-						}
-						else if (!curCell->getPassable())
-						{
-							color = SB_RED;
-						}
-*/
 						{
 							LineElement newElement(pos1,pos2,color,NULL);
 							newElement.draw();

@@ -17,11 +17,9 @@
 #include"warrior.h"
 #endif
 
-#ifndef VIEWER
 #ifndef CONTROLGUI_H
 #include"controlgui.h"
 #endif 
-#endif
 
 //---------------------------------------------------------------------------
 GameSoundSystem *soundSystem = NULL;
@@ -469,9 +467,7 @@ void GameSoundSystem::update (void)
 				if (currentMessage->pilot)
 				{
 					currentMessage->pilot->clearMessagePlaying();
-#ifndef VIEWER
 					ControlGui::instance->endPilotVideo();
-#endif
 				}
 
 				removeCurrentMessage();
@@ -495,13 +491,11 @@ void GameSoundSystem::update (void)
 		if (!currentMessage && !messagesInQueue)		//It is now possible for ALL remaining messages to go away because the pilot/mech died!
 			return;
 
-#ifndef VIEWER
 		if ( currentMessage->movieCode )
 		{
 			ControlGui::instance->playPilotVideo( 
 				currentMessage->pilot, currentMessage->movieCode );
 		}
-#endif
 
 		if (currentMessage->noise[currentFragment])
 		{

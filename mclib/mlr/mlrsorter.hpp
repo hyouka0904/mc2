@@ -66,10 +66,8 @@ namespace MidLevelRenderer {
 	class MLRPrimitiveBase;
 
 
-#define CalDraw	
 
 
-#ifdef CalDraw
 	struct ToBeDrawnPrimitive {
 		ToBeDrawnPrimitive();
 
@@ -87,7 +85,6 @@ namespace MidLevelRenderer {
 
 		int	nrOfActiveLights;
 	};
-#endif
 
 	//##########################################################################
 	//#########################    MLRSorter    ################################
@@ -168,7 +165,6 @@ namespace MidLevelRenderer {
 			SetFarClipReciprocal(Stuff::Scalar fcr)
 				{ Check_Object(this); farClipReciprocal = fcr*(1.0f-Stuff::SMALL); }
 
-#ifdef CalDraw
 		ToBeDrawnPrimitive*
 			GetCurrentTBDP()
 				{ Check_Object(this); return &drawData[lastUsedDraw]; }
@@ -177,7 +173,6 @@ namespace MidLevelRenderer {
 				{ Check_Object(this); Verify(index<lastUsedDraw); return &drawData[index]; }
 		void
 			IncreaseTBDPCounter();
-#endif
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Testing
@@ -196,12 +191,10 @@ namespace MidLevelRenderer {
 		int
 			lastUsedInBucketNotDrawn[MLRState::PriorityCount];
 
-#ifdef CalDraw
 		int lastUsedDraw;
 		Stuff::DynamicArrayOf<ToBeDrawnPrimitive> drawData; // Max_Number_Primitives_Per_Frame
 		Stuff::DynamicArrayOf<ToBeDrawnPrimitive*>  //, Max_Number_Primitives_Per_Frame + Max_Number_ScreenQuads_Per_Frame
 			priorityBucketsNotDrawn[MLRState::PriorityCount];
-#endif
 
 		Stuff::Scalar
 			farClipReciprocal;

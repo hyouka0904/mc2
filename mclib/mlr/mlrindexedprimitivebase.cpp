@@ -225,9 +225,6 @@ void
 		(*transformedCoords)[i].Multiply(coords[i], *mat);
 	}
 	
-	#ifdef LAB_ONLY
-		Set_Statistic(TransformedVertices, TransformedVertices+len);
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

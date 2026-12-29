@@ -12,13 +12,6 @@ wchar_t* StringDupSafe(const wchar_t* s);
 int StringToLower(const char* const szPath, char* szLowerPath, int nLen);
 
 int StringToLowerSafe(const char* const szPath, char* szLowerPath, int nLen);
-/*
-char* WStringToString(const wchar_t* wstring, char* string, int stringMaxLen);
-char* WStringToString(const wchar_t* wstring);
-wchar_t* StringToWString(const char* string, wchar_t* wstring, int wstringMaxLen);
-wchar_t* StringToWString(const char* string);
-BOOL CopyToStaticString(char *szStaticString, int32 iStaticStringLen, const char *szSource);
-*/
 
 const char* StringGetExtention(const char* pstr);
 

@@ -275,11 +275,6 @@ void SalvageMechScreen::update()
 	for ( int i = 0; i < buttonCount; i++ )
 	{
 		buttons[i].update();
-/*		if ( buttons[i].pointInside( userInput->getMouseX(), userInput->getMouseY() )
-			&& userInput->isLeftClick() )
-		{
-			handleMessage( aMSG_DONE, aMSG_DONE );
-		}*/
 
 	}
 

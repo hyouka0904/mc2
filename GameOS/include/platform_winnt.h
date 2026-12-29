@@ -1,7 +1,6 @@
 #ifndef _WINNT_H
 #define _WINNT_H
 
-#ifdef LINUX_BUILD
 
 #ifdef __cplusplus
 extern "C" {
@@ -53,18 +52,6 @@ typedef void *HANDLE;
 #define __ptr64
 #endif
 typedef void* __ptr64 PVOID64;
-/*
-#ifndef _WCHAR_T_DEFINED
-#define _WCHAR_T_DEFINED
-#ifndef _WCHAR_T_
-#define _WCHAR_T_
-#undef __need_wchar_t
-#ifndef __cplusplus
-typedef unsigned short wchar_t;
-#endif
-#endif
-#endif
-*/
 
 typedef wchar_t WCHAR;
 typedef WCHAR *PWCHAR,*LPWCH,*PWCH,*NWPSTR,*LPWSTR,*PWSTR;
@@ -213,6 +200,5 @@ typedef struct _SECURITY_ATTRIBUTES {
 #endif
 
 
-#endif // LINUX_BUILD
 
 #endif

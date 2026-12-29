@@ -114,11 +114,7 @@ MLRLightMap::MLRLightMap(MLRTexture *tex) :
 	state.SetTextureHandle(tex->GetTextureHandle());
 	state.SetRenderDeltaMask(MLRState::TextureMask);
 
-#ifdef OLDFOG
-	state.SetFogMode(MLRState::DisableFogMode);
-#else
 	state.SetFogMode(0);
-#endif
 
 	state.SetZBufferCompareOn();
 	state.SetZBufferWriteOff();
@@ -350,9 +346,6 @@ void
 
 						if (theOr.GetNumberOfSetBits() == 1)
 						{
-#ifdef LAB_ONLY
-							Set_Statistic(PolysClippedButOnePlane, PolysClippedButOnePlane+1);
-#endif
 							for(k=0;k<stride;k++)
 							{
 								int clipped_index = numberVerticesPerPolygon;
@@ -529,9 +522,6 @@ void
 						//
 						else
 						{
-			#ifdef LAB_ONLY
-							Set_Statistic(PolysClippedButGOnePlane, PolysClippedButGOnePlane+1);
-			#endif
 
 
 							ClipData2 srcPolygon, dstPolygon;
@@ -892,9 +882,6 @@ void
 
 						if (theOr.GetNumberOfSetBits() == 1)
 						{
-#ifdef LAB_ONLY
-							Set_Statistic(PolysClippedButOnePlane, PolysClippedButOnePlane+1);
-#endif
 							for(k=0;k<stride;k++)
 							{
 								int clipped_index = numberVerticesPerPolygon;
@@ -1086,9 +1073,6 @@ void
 						//
 						else
 						{
-			#ifdef LAB_ONLY
-							Set_Statistic(PolysClippedButGOnePlane, PolysClippedButGOnePlane+1);
-			#endif
 
 
 							ClipData2 srcPolygon, dstPolygon;
@@ -1514,10 +1498,6 @@ MLRShape*
 
 				*stream >> color;
 
-#if COLOR_AS_DWORD
-				DWORD argb = 0xffffffff;
-				argb = GOSCopyColor(&color);
-#endif
 
 				coords = (Stuff::Point3D *)stream->GetPointer();
 				stream->AdvancePointer(stride*sizeof(Stuff::Point3D));
@@ -1528,11 +1508,7 @@ MLRShape*
 				{
 					ctmesh->SetClipCoord(coords[i], numGOSVertices);
 					ctmesh->SetClipTexCoord(texCoords[i], numGOSVertices);
-#if COLOR_AS_DWORD
-					ctmesh->SetClipColor(argb, numGOSVertices);
-#else
 					ctmesh->SetClipColor(color, numGOSVertices);
-#endif
 				}
 			}
 			break;
@@ -1561,11 +1537,7 @@ MLRShape*
 				{
 					ctmesh->SetClipCoord(coords[i], numGOSVertices);
 					ctmesh->SetClipTexCoord(texCoords[i], numGOSVertices);
-#if COLOR_AS_DWORD
-					#error not implemented yet
-#else
 					ctmesh->SetClipColor(colors[i], numGOSVertices);
-#endif
 				}
 			}
 			break;

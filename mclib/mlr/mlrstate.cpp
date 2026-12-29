@@ -11,10 +11,8 @@
 int MLRState::systemFlags;
 float MLRState::maxUV;
 
-#ifndef OLDFOG
 	unsigned int
 		MLRState::fogColor;
-#endif
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
@@ -39,12 +37,6 @@ MLRState::MLRState()
 	processState = processDeltaMask = 0;
 	processPermissionMask = 0xFFFFFFFF;
 
-#ifdef OLDFOG
-	fogColor = 0xffffffff;
-	fogDensity = 0.0f;
-	nearFog = 1.0f;
-	farFog = 100.0f;
-#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -61,10 +53,6 @@ MLRState::MLRState(const MLRState& mState)
 	processDeltaMask = mState.processDeltaMask;
 	processPermissionMask = mState.processPermissionMask;
 
-#ifdef OLDFOG
-	nearFog = mState.nearFog;
-	farFog = mState.farFog;
-#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -100,9 +88,6 @@ void
 	*stream << renderState << renderDeltaMask << renderPermissionMask;
 	*stream << processState << processDeltaMask << processPermissionMask;
 
-#if OLDFOG
-	*stream << nearFog << farFog << fogDensity << fogColor;
-#endif
 
 	if (renderState&TextureMask)
 	{
@@ -138,21 +123,14 @@ void
 	*stream >> processState >> processDeltaMask >> processPermissionMask;
 	
 
-#ifdef OLDFOG
-		*stream >> nearFog >> farFog;
-#else
 	if(version < 6)
 	{
 		Scalar dummy;
 		*stream >> dummy >> dummy;
 	}
-#endif
 
 	if (version > 3)
 	{
-#ifdef OLDFOG
-		*stream >> fogDensity >> fogColor;
-#else
 		if(version < 6)
 		{
 			int dummy1;
@@ -160,14 +138,9 @@ void
 
 			*stream >> dummy2 >> dummy1;
 		}
-#endif
 	}
 	else
 	{
-#ifdef OLDFOG
-		fogDensity = 0.0f;
-		fogColor = 0;
-#endif
 		if (renderDeltaMask & FogMask)
 			renderDeltaMask |= FogMask;
 		renderState &= ~(TextureWrapMask|SpecularMask);
@@ -220,33 +193,6 @@ MLRState&
 	processDeltaMask = slave.processDeltaMask & master.processPermissionMask;
 	processState = (master.processState&~processDeltaMask) | (slave.processState&processDeltaMask);
 
-#ifdef OLDFOG
-	unsigned fog_mode = renderDeltaMask & FogMask;
-	if (fog_mode)
-	{
-		fogDensity = slave.fogDensity;
-		nearFog = slave.nearFog;
-		farFog = slave.farFog;
-		
-		if ((renderState&fog_mode) == OverrideFogAndColorMode)
-		{
-			fogColor = slave.fogColor;
-		}
-		else
-		{
-			nearFog = master.nearFog;
-			farFog = master.farFog;
-			fogColor = master.fogColor;
-		}
-	}
-	else
-	{
-		fogColor = master.fogColor;
-		fogDensity = master.fogDensity;
-		nearFog = master.nearFog;
-		farFog = master.farFog;
-	}
-#endif
 
 	return *this;
 }

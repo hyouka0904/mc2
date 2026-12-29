@@ -207,109 +207,6 @@ void
 
 	worldToCameraMatrix.Invert(cameraToWorldMatrix);
 
-#ifdef LAB_ONLY
-
-	if(gShowBirdView)
-	{
-		static YawPitchRange Camera_Direction(-Pi_Over_6, 0.0f, 15.0f);
-		static Vector2DOf<Scalar> Camera_Shift(0.0f, 0.0f);
-		static LinearMatrix4D birdsEye = LinearMatrix4D::Identity;
-
-		//
-		//---------------
-		// Read the mouse
-		//---------------
-		//
-		int
-			x_delta,
-			y_delta;
-		DWORD
-			buttons;
-		gos_GetMouseInfo(NULL, NULL, &x_delta, &y_delta, NULL, &buttons);
-		Scalar
-			x_speed = x_delta * 0.01f,
-			y_speed = y_delta * 0.01f;
-
-		//
-		//------------------------------------------------------
-		// If the left Ctrl button is held down, move the camera
-		//------------------------------------------------------
-		//
-		gosEnum_KeyStatus status = gos_GetKeyStatus(KEY_LCONTROL);
-		if (status != KEY_FREE && status != KEY_RELEASED)
-		{
-			Camera_Direction.pitch += y_speed;
-			Camera_Direction.yaw -= x_speed;
-		}
-
-		//
-		//------------------------------------------------------
-		// If the left Shift button is held down, pan the camera
-		//------------------------------------------------------
-		//
-		status = gos_GetKeyStatus(KEY_LSHIFT);
-		if (status != KEY_FREE && status != KEY_RELEASED)
-		{
-			Camera_Shift.x += x_speed;
-			Camera_Shift.y += y_speed;
-		}
-
-		//
-		//----------------------------------------------------------------
-		// If the left Alt button is held down, zoom the camera in and out
-		//----------------------------------------------------------------
-		//
-		status = gos_GetKeyStatus(KEY_LMENU);
-		if (status != KEY_FREE && status != KEY_RELEASED)
-		{
-			Camera_Direction.range *= 1.0f + 3.0f*y_speed;
-
-			Camera_Direction.range = Camera_Direction.range > 0.0f ? Camera_Direction.range : 0.0f;
-		}
-
-		//
-		//----------------------
-		// Set the camera matrix
-		//----------------------
-		//
-		birdsEye.BuildRotation(
-			EulerAngles(Camera_Direction.pitch, Camera_Direction.yaw, 0.0f)
-		);
-		UnitVector3D
-			world_left,
-			world_up;
-		birdsEye.GetLocalLeftInWorld(&world_left);
-		birdsEye.GetLocalUpInWorld(&world_up);
-		Point3D translation(Camera_Direction);
-		translation.AddScaled(translation, world_left, Camera_Shift.x);
-		translation.AddScaled(translation, world_up, Camera_Shift.y);
-		birdsEye.BuildTranslation(translation);
-
-		LinearMatrix4D worldToBird = LinearMatrix4D::Identity;
-
-		worldToBird.Multiply(worldToCameraMatrix, birdsEye);
-		worldToCameraMatrix = worldToBird;
-
-//	push the far clip out
-
-		Scalar near_clip, far_clip, left_clip, right_clip,	top_clip, bottom_clip;
-		Matrix4D birdToClip;
-
-		cameraToClip.GetPerspective(&near_clip, &far_clip, &left_clip, &right_clip,	&top_clip, &bottom_clip);
-		
-		birdToClip.SetPerspective(
-			near_clip,
-			far_clip+2*Camera_Direction.range,
-			left_clip,
-			right_clip,
-			top_clip,
-			bottom_clip
-		);
-
-		worldToClipMatrix.Multiply(worldToCameraMatrix, birdToClip);
-	}
-	else
-#endif
 
 	worldToClipMatrix.Multiply(worldToCameraMatrix, cameraToClip);
 
@@ -320,64 +217,10 @@ void
 
 	allVerticesToDraw.Reset();
 
-#ifdef CalDraw
 	ToBeDrawnPrimitive::allVerticesToDraw = &allVerticesToDraw;
-#endif
 
 	MLRPrimitiveBase::InitializeDraw();
 
-#ifdef LAB_ONLY
-	if(gShowBirdView)
-	{
-
-		DrawShapeInformation drawShapeInfo;
-
-		Scalar near_clip, far_clip, left_clip, right_clip,	top_clip, bottom_clip;
-		RGBAColor fruCol(0.0f, 0.5f, 0.0f, 0.5f);
-		MLRState fruState;
-
-		cameraToClip.GetPerspective(&near_clip, &far_clip, &left_clip, &right_clip,	&top_clip, &bottom_clip);
-
-		drawShapeInfo.shape = new MLRShape(1);
-		Register_Object(drawShapeInfo.shape);
-
-		fruState.SetTextureHandle(0);
-		fruState.SetRenderDeltaMask(MLRState::TextureMask);
-
-#ifdef OLDFOG
-		fruState.SetFogMode(MLRState::DisableFogMode);
-#else
-		fruState.SetFogMode(0);
-#endif
-
-		fruState.SetZBufferCompareOn();
-		fruState.SetZBufferWriteOn();
-		fruState.SetBackFaceOff();
-		fruState.SetWireFrameMode(MLRState::WireFrameAddMode);
-
-		fruState.SetFilterMode(MLRState::BiLinearFilterMode);
-		fruState.SetAlphaMode(MLRState::AlphaInvAlphaMode);
-		fruState.SetPriority(MLRState::PriorityCount-1);
-
-		MLRPrimitiveBase *primitive = 
-			CreateIndexedViewFrustrum_Color_NoLit(
-				near_clip, far_clip, left_clip,	right_clip,	top_clip, bottom_clip, fruCol, &fruState
-			);
-
-		drawShapeInfo.shape->Add(primitive);
-
-		drawShapeInfo.clippingFlags.SetClippingState(0x3f);
-
-		drawShapeInfo.shapeToWorld = &cameraToWorldMatrix;
-		drawShapeInfo.worldToShape = &worldToCameraMatrix;
-
-		DrawShape(&drawShapeInfo);
-
-		drawShapeInfo.shape->DetachReference();
-
-		gos_SetRenderState(	gos_State_Fog, 0);
-	}
-#endif
 
 	gos_PopCurrentHeap();
 
@@ -431,20 +274,6 @@ void
 
 	gos_GetViewport( &ViewportScalars::MulX, &ViewportScalars::MulY, &ViewportScalars::AddX, &ViewportScalars::AddY );
 
-#ifdef LAB_ONLY
-	if(gShowBirdView)
-	{
-		dInfo->clippingFlags = 0x3f;
-#ifdef OLDFOG
-		dInfo->state.SetFogMode(MLRState::DisableFogMode);
-#else
-		dInfo->state.SetFogMode(0);
-#endif
-		dInfo->state.SetRenderPermissionMask (
-			dInfo->state.GetRenderPermissionMask() & ~MLRState::FogMask
-		);
-	}
-#endif
 
 	for(i=0;i<shape->numPrimitives;i++)
 	{
@@ -517,24 +346,6 @@ void
 					}
 				}
 
-#ifdef LAB_ONLY
-				Set_Statistic(Number_Of_Primitives, Number_Of_Primitives+1);
-
-				if(primitive->IsDerivedFrom(MLRIndexedPrimitiveBase::DefaultData))
-				{
-					Point3D *coords;
-					unsigned short *indices;
-					int nr;
-
-					(Cast_Pointer(MLRIndexedPrimitiveBase*, primitive))->GetIndexData(&indices, &nr);
-					NumAllIndices += nr;
-
-					primitive->GetCoordData(&coords, &nr);
-					NumAllVertices += nr;
-
-					Set_Statistic(Index_Over_Vertex_Ratio, (Scalar)NumAllIndices/(Scalar)NumAllVertices);
-				}
-#endif
 				if(nrOfLightMaps)
 				{
 					MLRLightMap::DrawLightMaps(sorter);
@@ -591,12 +402,6 @@ void
 
 	gos_GetViewport( &ViewportScalars::MulX, &ViewportScalars::MulY, &ViewportScalars::AddX, &ViewportScalars::AddY );
 
-#ifdef LAB_ONLY
-	if(gShowBirdView)
-	{
-		dInfo->clippingFlags = 0x3f;
-	}
-#endif
 
 	for(i=0;i<shape->numPrimitives;i++)
 	{
@@ -623,9 +428,6 @@ void
 						sorter->AddPrimitive(primitive);
 					}
 					
-					#ifdef LAB_ONLY
-						Set_Statistic(Number_Of_Primitives, Number_Of_Primitives+1);
-					#endif
 				}
 			}
 		}
@@ -642,9 +444,6 @@ void
 				sorter->AddPrimitive(primitive);
 			}
 			
-			#ifdef LAB_ONLY
-				Set_Statistic(Number_Of_Primitives, Number_Of_Primitives+1);
-			#endif
 		}
 	}
 //
@@ -665,12 +464,6 @@ void
 	Check_Object(dInfo);
 	Check_Object(dInfo->effect);
 
-#ifdef LAB_ONLY
-	if(gShowBirdView)
-	{
-		dInfo->clippingFlags = 0x3f;
-	}
-#endif
 
 	dInfo->effect->SetEffectToClipMatrix(dInfo->effectToWorld, &worldToClipMatrix);
 	gos_GetViewport( &ViewportScalars::MulX, &ViewportScalars::MulY, &ViewportScalars::AddX, &ViewportScalars::AddY );

@@ -592,10 +592,6 @@ int		LogisticsVariant::getMaxHeat() const
 // if you pass in -1's for x and y, we'll figure out where it can go, and return where it went
 int LogisticsVariant::canAddComponent( LogisticsComponent* pComponent, long& x, long& y ) const
 {
-	/*  weight no longer matters
-	int weight = getWeight();
-	if ( weight + pComponent->getWeight() > chassis->maxWeight )
-		return COMPONENT_TOO_HEAVY;*/
 
 	if ( getHeat() + pComponent->getHeat() > getMaxHeat() )
 		return COMPONENT_TOO_HOT;

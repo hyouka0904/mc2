@@ -225,14 +225,6 @@ float SensorSystem::getRange (void)
 {
 	float result = range;
 
-	/*		NO More recon specialist
-	if (owner && owner->isMover())
-	{
-		MoverPtr mover = (MoverPtr)owner;
-		if (mover->pilot && mover->pilot->isReconSpecialist())
-			result += range * 0.2f;
-	}
-	*/
 	
 	return result;
 }
@@ -1304,10 +1296,6 @@ void SensorSystemManager::updateEcmEffects (void) {
 
 void SensorSystemManager::updateSensors (void) 
 {
-	/*
-	for (long i = 0; i < Team::numTeams; i++)
-		teamSensors[i]->update();
-	*/
 	
 	//Let's try one team per frame update!!
 	if (Team::teams[teamToUpdate] == Team::home)
@@ -1336,12 +1324,6 @@ void SensorSystemManager::addEcm (GameObjectPtr owner, float range) {
 
 float SensorSystemManager::getEcmEffect (GameObjectPtr victim) {
 
-	/*		ECM stealths the mech carrying it.  Period.
-	for (long i = 0; i < numEcms; i++)
-		if (!victim->isFriendly(ecms[i].owner))
-			if (ecms[i].owner->distanceFrom(victim->getPosition()) <= ecms[i].range)
-				return(0.5);
-	*/
 	return(1.0);
 }
 

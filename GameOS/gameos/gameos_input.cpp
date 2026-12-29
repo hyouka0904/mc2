@@ -43,12 +43,6 @@ void __stdcall gos_GetMouseInfo( float* pXPosition, float* pYPosition, int* pXDe
 	// as percentage of screen size
     
     // sebi: I do not like this percentage style and it does not work good, so
-    /*
-    if(pXDelta)
-        *pXDelta = (int)(100.0f * clamp(mi->rel_x_ / w, -1.0f, 1.0f));
-    if(pYDelta)
-        *pYDelta = (int)(100.0f * clamp(mi->rel_y_ / h, -1.0f, 1.0f));
-        */
     if(pXDelta)
         *pXDelta = (int)(clamp(mi->rel_x_, -w, w));
     if(pYDelta)

@@ -4,9 +4,6 @@
 
 #include"mlrheaders.hpp"
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	BitTrace *MLR_I_PMesh_Clip;
-#endif
 
 #define UV_TEST 0
 
@@ -38,10 +35,6 @@ void
 		);
 	Register_Object(DefaultData);
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		MLR_I_PMesh_Clip = new BitTrace("MLR_I_PMesh_Clip");
-		Register_Object(MLR_I_PMesh_Clip);
-	#endif
 
 	lightMapUVs = new DynamicArrayOf<Vector2DScalar>(Limits::Max_Number_Vertices_Per_Polygon);
 	Register_Object(lightMapUVs);
@@ -65,10 +58,6 @@ void
 	delete DefaultData;
 	DefaultData = NULL;
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		Unregister_Object(MLR_I_PMesh_Clip);
-		delete MLR_I_PMesh_Clip;
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -102,42 +91,6 @@ MLR_I_PMesh::MLR_I_PMesh(ClassData *class_data):
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/*
-void
-	MLR_I_PMesh::Copy(MLRIndexedPolyMesh *polyMesh)
-{
-	Check_Pointer(this);
-	Verify(gos_GetCurrentHeap() == Heap);
-
-	int len;
-	unsigned short *_index;
-	Point3D *_coords;
-	Vector2DScalar *_texCoords;
-	unsigned char *_lengths;
-
-	polyMesh->GetCoordData(&_coords, &len);
-	SetCoordData(_coords, len);
-
-	polyMesh->GetIndexData(&_index, &len);
-	SetIndexData(_index, len);
-
-	polyMesh->GetSubprimitiveLengths(&_lengths);
-	SetSubprimitiveLengths(_lengths, polyMesh->GetNumPrimitives());
-
-	facePlanes.SetLength(GetNumPrimitives());
-	testList.SetLength(GetNumPrimitives());
-
-	FindFacePlanes();
-
-	polyMesh->GetTexCoordData(&_texCoords, &len);
-	SetTexCoordData(_texCoords, len);
-
-	referenceState = polyMesh->GetReferenceState();
-
-	visibleIndexedVerticesKey = false;
-	visibleIndexedVertices.SetLength(coords.GetLength());
-}
-*/
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
@@ -377,9 +330,6 @@ void
 		}
 		
 		v4d->Multiply(*p3d, *mat);
-#ifdef LAB_ONLY
-		Set_Statistic(TransformedVertices, TransformedVertices+1);
-#endif
 
 		cs->Clip4dVertex(v4d);
 //
@@ -387,29 +337,6 @@ void
 // I claims all vertices are in. lets check it. who knows
 //--------------------------------------------------------
 //
-#ifdef LAB_ONLY
-		if( (*cs)==0)
-		{
-#if defined(_ARMOR)
-			if(ArmorLevel > 3)
-			{
-//
-//--------------------------------------------------------
-// I claims all vertices are in. lets check it. who knows
-//--------------------------------------------------------
-//
-				Verify(v4d->x >= 0.0f && v4d->x <= v4d->w );
-				Verify(v4d->y >= 0.0f && v4d->y <= v4d->w );
-				Verify(v4d->z >= 0.0f && v4d->z <= v4d->w );
-			}
-#endif
-			Set_Statistic(NonClippedVertices, NonClippedVertices+1);
-		}
-		else
-		{
-			Set_Statistic(ClippedVertices, ClippedVertices+1);
-		}
-#endif
 	}
 	Stop_Timer(Transform_Time);
 }
@@ -420,18 +347,11 @@ void
 
 #define CLASSNAME MLR_I_PMesh
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	#define SET_MLR_PMESH_CLIP() MLR_I_PMesh_Clip->Set()
-	#define CLEAR_MLR_PMESH_CLIP() MLR_I_PMesh_Clip->Clear()
-#else
 	#define SET_MLR_PMESH_CLIP()
 	#define CLEAR_MLR_PMESH_CLIP()
-#endif
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //	This include contains follwing functions:
-//	void MLR_I_PMesh::TransformNoClip(Matrix4D*, GOSVertexPool*);
-//	int MLR_I_PMesh::Clip(MLRClippingState, GOSVertexPool*);
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #include<mlr/mlrprimitiveclipping.hpp>
@@ -496,7 +416,6 @@ bool
 		return false;
 	}
 
-#if 1
 	Scalar sign = -1.0f;
 	if( 
 		((*lightMapUVs)[1][0]-(*lightMapUVs)[0][0]) * ((*lightMapUVs)[stride-1][1]-(*lightMapUVs)[0][1]) >
@@ -505,7 +424,6 @@ bool
 	{
 		sign = 1.0f;
 	}
-#endif
 
 	for(k0=0;k0<stride;k0++)
 	{
@@ -734,7 +652,6 @@ void
 					}
 				}
 
-#if 1
 				if(	
 					tooBig == 0 &&
 					behindCount == 0 && 
@@ -759,85 +676,6 @@ void
 		//				DEBUG_STREAM << k << " " << lightMapUVs[k][0] << " " << lightMapUVs[k][0] << "\n";
 					}
 				}
-#else
-				if(tooBig != 0)
-				{
-					lightMap->SetPolygonMarker(1);
-					lightMap->AddUShort(stride);
-
-					for(k=0;k<stride;k++)
-					{
-						lightMap->AddCoord(coords[index[k+j]]);
-					}
-					for(k=0;k<stride;k++)
-					{
-						lightMap->AddColor(RGBAColor(0.0f, 0.0f, 0.5f, 1.0f));
-					}
-					for(k=0;k<stride;k++)
-					{
-						lightMap->AddUVs(0.5f, 0.5f);
-		//				DEBUG_STREAM << k << " " << lightMapUVs[k][0] << " " << lightMapUVs[k][0] << "\n";
-					}
-				} 
-				else if(behindCount != 0)
-				{
-					lightMap->SetPolygonMarker(1);
-					lightMap->AddUShort(stride);
-
-					for(k=0;k<stride;k++)
-					{
-						lightMap->AddCoord(coords[index[k+j]]);
-					}
-					for(k=0;k<stride;k++)
-					{
-						lightMap->AddColor(RGBAColor(0.5f, 0.0f, 0.0f, 1.0f));
-					}
-					for(k=0;k<stride;k++)
-					{
-						lightMap->AddUVs(0.5f, 0.5f);
-		//				DEBUG_STREAM << k << " " << lightMapUVs[k][0] << " " << lightMapUVs[k][0] << "\n";
-					}
-				} 
-				else	if(behindCount == 0 && (lm == true || CheckForBigTriangles(&lightMapUVs, stride) == true) )
-				{
-					lightMap->SetPolygonMarker(1);
-					lightMap->AddUShort(stride);
-
-					for(k=0;k<stride;k++)
-					{
-						lightMap->AddCoord(coords[index[k+j]]);
-					}
-					for(k=0;k<stride;k++)
-					{
-						lightMap->AddColor(lightMapSqFalloffs[k], lightMapSqFalloffs[k], lightMapSqFalloffs[k], 1.0f);
-					}
-					for(k=0;k<stride;k++)
-					{
-						lightMap->AddUVs(lightMapUVs[k][0]+0.5f, lightMapUVs[k][1]+0.5f);
-		//				DEBUG_STREAM << k << " " << lightMapUVs[k][0] << " " << lightMapUVs[k][0] << "\n";
-					}
-
-				}
-				else if(CheckForBigTriangles(&lightMapUVs, stride) == false)
-				{
-					lightMap->SetPolygonMarker(1);
-					lightMap->AddUShort(stride);
-
-					for(k=0;k<stride;k++)
-					{
-						lightMap->AddCoord(coords[index[k+j]]);
-					}
-					for(k=0;k<stride;k++)
-					{
-						lightMap->AddColor(errorColor);
-					}
-					for(k=0;k<stride;k++)
-					{
-						lightMap->AddUVs(0.5f, 0.5f);
-		//				DEBUG_STREAM << k << " " << lightMapUVs[k][0] << " " << lightMapUVs[k][0] << "\n";
-					}
-				}
-#endif
 			}
 		}
 		break;

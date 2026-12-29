@@ -289,16 +289,6 @@ int
 
 			theOr |= (*clipPerVertex)[k];
 
-#ifdef LAB_ONLY
-			if(*cs==0)
-			{
-				Set_Statistic(NonClippedVertices, NonClippedVertices+1);
-			}
-			else
-			{
-				Set_Statistic(ClippedVertices, ClippedVertices+1);
-			}
-#endif
 		}
 
 		theAnd = theOr = 0;		//ASSUME NO CLIPPING NEEDED FOR MC2.  Its just not done here!
@@ -346,17 +336,6 @@ int
 			);
 			gos_vertices[numGOSVertices + 5].argb = tmpColor;
 
-#ifdef LAB_ONLY
-			if(gShowClippedPolys)
-			{
-				for(l=0;l<6;l++)
-				{
-					gos_vertices[numGOSVertices+l].argb = 0xff0000ff;
-					gos_vertices[numGOSVertices+l].u = 0.0f;
-					gos_vertices[numGOSVertices+l].v = 0.0f;
-				}
-			}
-#endif
 			numGOSVertices += 6;
 
 			ret++;
@@ -777,22 +756,6 @@ int
 					j, j+k+1, j+k,
 					true
 				);
-#ifdef LAB_ONLY
-				if(gShowClippedPolys)
-				{
-					gos_vertices[numGOSVertices].argb = 0xffff0000;
-					gos_vertices[numGOSVertices].u = 0.0f;
-					gos_vertices[numGOSVertices].v = 0.0f;
-
-					gos_vertices[numGOSVertices+1].argb = 0xffff0000;
-					gos_vertices[numGOSVertices+1].u = 0.0f;
-					gos_vertices[numGOSVertices+1].v = 0.0f;
-
-					gos_vertices[numGOSVertices+2].argb = 0xffff0000;
-					gos_vertices[numGOSVertices+2].u = 0.0f;
-					gos_vertices[numGOSVertices+2].v = 0.0f;
-				}
-#endif
 				numGOSVertices += 3;
 			}
 			j += stride;

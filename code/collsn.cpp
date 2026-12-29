@@ -452,7 +452,6 @@ void CollisionSystem::checkObjects (void)
 	// Reset the Collision Alerts
 	globalCollisionAlert->purgeRecords();
 	
-#if 1
 
 	GameObjectPtr* objList = NULL;
 	long numCollidables = ObjectManager->getCollidableList(objList);
@@ -469,55 +468,6 @@ void CollisionSystem::checkObjects (void)
 		}
 	}
 
-#else	
-	//---------------------------------------------------------
-	// Convert to Glenn's Magical New Object System!
-	ObjectQueueNodePtr objList = objectList->getHeadList(); 		//Start with the default list.
-	ObjectNodePtr objNode = NULL;
-	unsigned long objectsPerList[MAX_LISTS_TO_CHECK] = 
-	{
-		0,0,0
-	};
-	
-	while (objList && (currentList < MAX_LISTS_TO_CHECK))
-	{
-		//----------------------------------------------------
-		// if getObjectType returns NULL we are a baseObject.
-		// Something like the sun or terrain.  DO NOT CHECK!!
-		// We cast as a GameObject and that will seriously
-		// mess up if we are just a baseObject!
-		if (objNode && objNode->getObjectType() != NULL)
-		{
-			result = collisionGrid->add((GameObjectPtr)objNode);
-			objectsPerList[currentList]++;
-			
-			//----------------------------------------------------------
-			// This can only happen if we are out of nodes.
-			// Just break out of loop and check what we have, cause
-			// no more are getting added!  We should probably Inform
-			// the debug crowd of this!!
-			gosASSERT(result == NO_ERR);
-				
-			//-----------------------------------------------------
-			//-- For right now, just explosions and artillery
-			//-- Movers need a revised check for the code to work.
-			//-- Code is in.  Away we go.
-			objNode->handleStaticCollision();
-			
-			objNode = objNode->next;
-		}
-		else
-		{
-			objNode = objList->head;
-		}
-		
-		if (objNode == NULL)
-		{
-			objList = objList->next;
-			currentList++;
-		}
-	}
-#endif
 	
 	collisionGrid->createGrid();
 }

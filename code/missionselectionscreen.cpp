@@ -84,31 +84,6 @@ void MissionSelectionScreen::render(int xOffset, int yOffset )
 	LogisticsScreen::render( xOffset, yOffset );
 	if ( !xOffset && !yOffset )
 	{
-		/*
-		gos_VERTEX v[4];
-
-		for( int i = 0; i < 4; i++ )
-		{
-			v[i].argb = 0xffffffff;
-			v[i].frgb = 0;
-			v[i].rhw = .5;
-			v[i].u = 0.f;
-			v[i].v = 0.f;
-			v[i].x = rects[VIDEO_RECT].left()+1 + xOffset;
-			v[i].y = rects[VIDEO_RECT].top()+1 + yOffset;
-			v[i].z = 0.f;
-		}
-
-		v[2].x = v[3].x = v[0].x + rects[VIDEO_RECT].width()-2;
-		v[2].y = v[1].y = v[0].y + rects[VIDEO_RECT].height()-2;
-
-		v[2].u = v[3].u = 1.0f;
-		v[2].v = v[1].v = 1.0f;
-
-		gos_SetRenderState( gos_State_Texture,  videoTexture );
-		gos_DrawQuads( v, 4 );
-		gos_SetRenderState( gos_State_Texture,  0 );
-		*/
 
 		if (bMovie)
 			bMovie->render();

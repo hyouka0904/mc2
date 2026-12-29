@@ -12,9 +12,6 @@
 #ifndef HEAP_H
 #define HEAP_H
 
-#ifdef LINUX_BUILD
-#define USE_GOS_HEAP
-#endif
 
 
 //---------------------------------------------------------------------------
@@ -94,11 +91,6 @@ class HeapManager
 		unsigned long   		committedSize;
 		unsigned long			whoMadeMe;
 
-//		BOOL	VMQuery (PVOID pvAddress, PVMQUERY pVMQ);
-//		LPCTSTR GetMemStorageText (DWORD dwStorage);
-//		LPTSTR	GetProtectText (DWORD dwProtect, LPTSTR szBuf, BOOL fShowFlags);
-//		void	ConstructRgnInfoLine (PVMQUERY pVMQ, LPTSTR szLine, int nMaxLen);
-//		void	ConstructBlkInfoLine (PVMQUERY pVMQ, LPTSTR szLine, int nMaxLen);
 
 	public:
 		HeapManagerPtr			nxt;
@@ -184,11 +176,7 @@ class UserHeap : public HeapManager
 	public:
 	
 		UserHeap (void);
-#ifdef USE_GOS_HEAP
 		long init (unsigned long memSize, const char *heapId = NULL, bool useGOS = true);
-#else
-		long init (unsigned long memSize, const char *heapId = NULL, bool useGOS = false);
-#endif
 		
 		~UserHeap (void);
 		void destroy (void);
@@ -208,11 +196,7 @@ class UserHeap : public HeapManager
 
 		bool heapReady (void)
 		{
-#ifdef USE_GOS_HEAP
             return gosHeap;
-#else
-			return (heapSize != 0);
-#endif
 		}
 
 		void setMallocFatals (bool fatalFlag)

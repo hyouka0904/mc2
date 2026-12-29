@@ -323,13 +323,6 @@ float MoveMap::distanceFloat[DISTANCE_TABLE_DIM][DISTANCE_TABLE_DIM];
 int MoveMap::distanceInt[DISTANCE_TABLE_DIM][DISTANCE_TABLE_DIM];
 int MoveMap::forestCost = 50;
 
-#ifdef LAB_ONLY
-__int64 MCTimeCalcPath1Update = 0;
-__int64 MCTimeCalcPath2Update = 0;
-__int64 MCTimeCalcPath3Update = 0;
-__int64 MCTimeCalcPath4Update = 0;
-__int64 MCTimeCalcPath5Update = 0;
-#endif
 
 static const char* typeString[] = {
     "normal area",
@@ -753,9 +746,6 @@ void MOVE_cleanup (void) {
 		delete PathFindMap[SIMPLE_PATHMAP];
 		PathFindMap[SIMPLE_PATHMAP] = NULL;
 	}
-#ifdef DEBUG_GLOBALMAP_BUILD
-	GameLog::cleanup();
-#endif
 }
 
 //---------------------------------------------------------------------------
@@ -923,8 +913,6 @@ long MissionMap::init (long cellHeight, long cellWidth, long curPlanet, MissionM
 					case SPECIAL_LAND_BRIDGE:
 						setBuildLandBridge(row, col, true);
 						break;
-					//case SPECIAL_FOREST:
-					//	break;
 				}
 			}
 	else {
@@ -1031,24 +1019,6 @@ void MissionMap::placeTerrainObject(long objectClass,
 
 long MissionMap::getOverlayWeight (long cellR, long cellC, long moverOverlayWeightClass, long moverRelation) {
 
-/*
-	if (overlay) {
-		long* overlayWeightTable = &OverlayWeightTable[moverOverlayWeightClass * NUM_OVERLAY_TYPES * MAPCELL_DIM * MAPCELL_DIM];
-		if ((overlayType >= OVERLAY_GATE_CLAN_NS_OPEN) && (overlayType <= OVERLAY_GATE_IS_EW_CLOSED)) {
-			overlayType = GateOverlayTable[moverRelation][overlayType - OVERLAY_GATE_CLAN_NS_OPEN];
-			if (overlayType == -1)
-				return(COST_BLOCKED * 2);
-			else {
-				long overlayCostIndex = OverlayWeightIndex[overlayType] + cellR * MAPCELL_DIM + cellC;
-				return(overlayWeightTable[overlayCostIndex]);
-			}
-			}
-		else {
-			long overlayCostIndex = OverlayWeightIndex[overlayType] + cellR * MAPCELL_DIM + cellC;
-			return(overlayWeightTable[overlayCostIndex]);
-		}
-	}
-*/
   return(0);
 }
 
@@ -1314,9 +1284,6 @@ void GlobalMap::init (long w, long h) {
 	doors = NULL;
 	doorBuildList = NULL;
 	pathExistsTable = NULL;
-#ifdef USE_PATH_COST_TABLE
-	pathCostTable = NULL;
-#endif
 	blank = false;
 }
 
@@ -1369,12 +1336,7 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 		//---------------------------------------------------------
 		// Bad version map, so return number of packets but bail...
 		badLoad = true;
-#ifdef USE_PATH_COST_TABLE
-		pathCostTable = NULL;
-		return(14 + numDoorInfos + (numDoors + NUM_DOOR_OFFSETS) * 2);
-#else
 		return(13 + numDoorInfos + (numDoors + NUM_DOOR_OFFSETS) * 2);
-#endif
 	}
 
 	areaMap = (short*)systemHeap->Malloc(sizeof(short) * height * width);
@@ -1514,11 +1476,7 @@ long GlobalMap::write (PacketFilePtr packetFile, long whichPacket) {
 	for (long i = 0; i < numAreas; i++)
 		if (areas[i].numDoors)
 			numDrInfos++;
-#ifdef USE_PATH_COST_TABLE
-		long numPackets = 14 + numDrInfos + (numDoors + NUM_DOOR_OFFSETS) * 2;
-#else
 		long numPackets = 13 + numDrInfos + (numDoors + NUM_DOOR_OFFSETS) * 2;
-#endif
 
 	if (!packetFile)
 		return(numPackets);
@@ -1656,15 +1614,6 @@ long GlobalMap::write (PacketFilePtr packetFile, long whichPacket) {
 	if (numberL != numDoorLinks)
 		PAUSE(("Number of DoorLinks Calculated does not match numDoorLinks"));
 
-#ifdef USE_PATH_COST_TABLE
-	if (blank)
-		calcPathCostTable();
-	else
-		initPathCostTable();
-	result = packetFile->writePacket(whichPacket++, (unsigned char*)pathCostTable, numAreas * numAreas);
-	if (result <= 0)
-		Fatal(result, " GlobalMap.write: Unable to write doors packet ");
-#endif
 	return(numPackets);
 }
 
@@ -1724,9 +1673,6 @@ void GlobalMap::calcSpecialAreas (MissionMapCellInfo* mapData) {
 						specialAreas[ID].cells[specialAreas[ID].numCells][1] = c;
 						specialAreas[ID].numCells++;
 						break;
-					//case SPECIAL_FOREST:
-					//	areaMap[r * width + c] = ID;
-					//	break;
 				}
 			}
 		}
@@ -1936,12 +1882,6 @@ void GlobalMap::calcAreas (void) {
 
 void GlobalMap::calcCellsCovered (void) {
 
-/*	for (long r = 0; r < height; r++)
-		for (long c = 0; c < width; c++) {
-			long area = areaMap[r * width + c];
-			if (areas[area].type
-		}
-*/
 }
 
 //------------------------------------------------------------------------------------------
@@ -1993,14 +1933,6 @@ void GlobalMap::beginDoorProcessing (void) {
 
 void GlobalMap::addDoor (long area1, long area2, long row, long col, long length, long dir) {
 
-	/*
-	if (area1 > area2) {
-		long savedArea = area1;
-		area1 = area2;
-		area2 = savedArea;
-		dir = (dir + 2) % 4;
-	}
-	*/
 
 	//-------------------------------------------------------
 	// First, make sure the door isn't already in the list...
@@ -2013,16 +1945,6 @@ void GlobalMap::addDoor (long area1, long area2, long row, long col, long length
 	}
 
 	if (newDoor) {
-		/*
-		if (area1 > area2) {
-			//-----------------------------
-			// Smaller area number first...
-			long savedArea1 = area1;
-			area1 = area2;
-			area2 = savedArea1;
-			dir = (dir + 2) % 4;
-		}
-		*/
 		doorBuildList[numDoors].row = row;
 		doorBuildList[numDoors].col = col;
 		doorBuildList[numDoors].length = length;
@@ -2350,14 +2272,6 @@ long GlobalMap::calcLinkCost (long startDoor, long thruArea, long goalDoor) {
 	//-------------------------------------------------------------------------
 	// If there is no path, find out why! In theory, this should never occur...
 	if (newPath.numSteps == 0) {
-		/*
-		File* pathDebugFile = new File;
-		pathDebugFile->create("movemap1.dbg");
-		PathFindMap->writeDebug(pathDebugFile);
-		pathDebugFile->close();
-		delete pathDebugFile;
-		pathDebugFile = NULL;
-		*/
 		//--------------------------------------------------------------------------
 		// If the cost is 1, then our start and goal cells are the same. Thus, there
 		// is a path, it's just REALLY short :)
@@ -2478,7 +2392,6 @@ long GlobalMap::getPathCost (int startArea, int goalArea, bool withSpecialAreas,
 	if (startArea == goalArea)
 		return(1);
 
-#if 1
 	GlobalPathStep path[MAX_GLOBAL_PATH];
 	if (withSpecialAreas)
 		useClosedAreas = true;
@@ -2488,214 +2401,10 @@ long GlobalMap::getPathCost (int startArea, int goalArea, bool withSpecialAreas,
 	useClosedAreas = false;
 	confidence = GLOBAL_CONFIDENCE_GOOD;
 	return(cost);
-#else
-	calcedPathCost = false;
-	unsigned char data = pathCostTable[startArea * numAreas + goalArea];
-	if (withSpecialAreas) {
-		unsigned char cost = (data & 0x0C) >> 2;
-		if (data & GLOBAL_FLAG_SPECIAL_IMPOSSIBLE) {
-			cost = 0;
-			confidence = GLOBAL_CONFIDENCE_GOOD;
-			}
-		else if (data & GLOBAL_FLAG_SPECIAL_CALC) {
-			if (calcIt) {
-				GlobalPathStep path[MAX_GLOBAL_PATH];
-				useClosedAreas = true;
-				calcPath(startArea, goalArea, path);
-				useClosedAreas = false;
-				cost = getPathCost(startArea, goalArea, true, confidence, false);
-				calcedPathCost = true;
-				confidence = GLOBAL_CONFIDENCE_GOOD;
-				}
-			else
-				confidence = GLOBAL_CONFIDENCE_BAD;
-			}
-		else
-			confidence = GLOBAL_CONFIDENCE_GOOD;
-		return(cost);
-		}
-	else {
-		unsigned char cost = (data & 0x03);
-		if (data & GLOBAL_FLAG_SPECIAL_IMPOSSIBLE) {
-			cost = 0;
-			confidence = GLOBAL_CONFIDENCE_GOOD;
-			}
-		else if (data & GLOBAL_FLAG_NORMAL_CLOSES) {
-			if (calcIt) {
-				GlobalPathStep path[MAX_GLOBAL_PATH];
-				calcPath(startArea, goalArea, path);
-				cost = getPathCost(startArea, goalArea, false, confidence, false);
-				calcedPathCost = true;
-				confidence = GLOBAL_CONFIDENCE_GOOD;
-				}
-			else if (cost)
-				confidence = GLOBAL_CONFIDENCE_BAD;
-			else
-				confidence = GLOBAL_CONFIDENCE_GOOD;
-			}
-		else if (data & GLOBAL_FLAG_NORMAL_OPENS) {
-			if (calcIt) {
-				GlobalPathStep path[MAX_GLOBAL_PATH];
-				calcPath(startArea, goalArea, path);
-				cost = getPathCost(startArea, goalArea, false, confidence, false);
-				calcedPathCost = true;
-				confidence = GLOBAL_CONFIDENCE_GOOD;
-				}
-			else
-				confidence = GLOBAL_CONFIDENCE_AT_LEAST;
-			}
-		else
-			confidence = GLOBAL_CONFIDENCE_GOOD;
-		return(cost);
-	}
-	return(0);
-#endif
 }
 
 //---------------------------------------------------------------------------
 
-#if USE_PATH_COST_TABLE
-
-void GlobalMap::setPathFlag (long startArea, long goalArea, unsigned char flag, bool set) {
-
-	long index = startArea * numAreas + goalArea;
-	pathCostTable[index] &= (flag ^ 0xFF);
-	if (set)
-		pathCostTable[index] |= flag;
-}
-
-//---------------------------------------------------------------------------
-
-long GlobalMap::getPathFlag (long startArea, long goalArea, unsigned char flag) {
-
-	return(pathCostTable[startArea * numAreas + goalArea] & flag);
-}
-
-//---------------------------------------------------------------------------
-
-void GlobalMap::setPathCost (long startArea, long goalArea, bool withSpecialAreas, unsigned char cost) {
-
-	if (cost > 0) {
-		if (cost < 6) 
-			cost = 1;
-		else if (cost < 11)
-			cost = 2;
-		else
-			cost = 3;
-	}
-	long index = startArea * numAreas + goalArea;
-	if (withSpecialAreas) {
-		pathCostTable[index] &= 0xF3;
-		cost <<= 2;
-		}
-	else
-		pathCostTable[index] &= 0xFC;
-	pathCostTable[index] |= cost;
-}
-
-//------------------------------------------------------------------------------------------
-
-void GlobalMap::initPathCostTable (void) {
-
-	if (pathCostTable) {
-		systemHeap->Free(pathCostTable);
-		pathCostTable = NULL;
-	}
-
-	long oldNumAreas = numAreas;
-
-	pathCostTable = (unsigned char*)systemHeap->Malloc(numAreas * numAreas);
-	gosASSERT(pathCostTable != NULL);
-
-	for (long startArea = 0; startArea < numAreas; startArea++)
-		for (goalArea = 0; goalArea < numAreas; goalArea++) {
-			setPathCost(startArea, goalArea, false, 0);
-			setPathCost(startArea, goalArea, true, 0);
-			setPathFlag(startArea, goalArea, GLOBAL_FLAG_SPECIAL_IMPOSSIBLE, false);
-			setPathFlag(startArea, goalArea, GLOBAL_FLAG_SPECIAL_CALC, true);
-			setPathFlag(startArea, goalArea, GLOBAL_FLAG_NORMAL_OPENS, true);
-			setPathFlag(startArea, goalArea, GLOBAL_FLAG_NORMAL_CLOSES, true);
-		}
-	closes = false;
-	opens = false;
-
-	numAreas = oldNumAreas;
-}
-
-//------------------------------------------------------------------------------------------
-
-void GlobalMap::resetPathCostTable (void) {
-
-	if (!pathCostTable)
-		return;
-
-	if (!closes && !opens)
-		return;
-
-	for (long startArea = 0; startArea < numAreas; startArea++)
-		for (goalArea = 0; goalArea < numAreas; goalArea++) {
-			setPathFlag(startArea, goalArea, GLOBAL_FLAG_NORMAL_OPENS, opens);
-			setPathFlag(startArea, goalArea, GLOBAL_FLAG_NORMAL_CLOSES, closes);
-		}
-	closes = false;
-	opens = false;
-
-}
-
-//------------------------------------------------------------------------------------------
-
-void GlobalMap::calcPathCostTable (void) {
-
-	if (pathCostTable) {
-		systemHeap->Free(pathCostTable);
-		pathCostTable = NULL;
-	}
-	pathCostTable = (unsigned char*)systemHeap->Malloc(numAreas * numAreas);
-	gosASSERT(pathCostTable != NULL);
-
-	for (long i = 0; i < numAreas; i++)
-		openArea(i);
-
-	GlobalPathStep globalPath[MAX_GLOBAL_PATH];
-	for (long startArea = 0; startArea < numAreas; startArea++)
-		for (goalArea = 0; goalArea < numAreas; goalArea++) {
-
-			long numSteps = calcPath(startArea, goalArea, globalPath);
-			//----------------------------------------------------------
-			// For now, we'll just store the number of area steps in the
-			// table. If no path (or start and goal are the same), we'll store 0.
-			// 255 is reserved to mark the need to re-calc during the game...
-			setPathCost(startArea, goalArea, true, numSteps);
-			setPathFlag(startArea, goalArea, GLOBAL_FLAG_SPECIAL_IMPOSSIBLE, false);
-			setPathFlag(startArea, goalArea, GLOBAL_FLAG_SPECIAL_CALC, true);
-			setPathFlag(startArea, goalArea, GLOBAL_FLAG_NORMAL_OPENS, false);
-			setPathFlag(startArea, goalArea, GLOBAL_FLAG_NORMAL_CLOSES, false);
-		}
-
-	for (i = 0; i < numAreas; i++)
-		if ((areas[i].type == AREA_TYPE_WALL) || (areas[i].type == AREA_TYPE_GATE) || (areas[i].type == AREA_TYPE_FOREST))
-			openArea(i);
-
-	for (startArea = 0; startArea < numAreas; startArea++)
-		for (goalArea = 0; goalArea < numAreas; goalArea++) {
-
-			long numSteps = calcPath(startArea, goalArea, globalPath);
-			//----------------------------------------------------------
-			// For now, we'll just store the number of area steps in the
-			// table. If no path (or start and goal are the same), we'll store 0.
-			// 255 is reserved to mark the need to re-calc during the game...
-			setPathCost(startArea, goalArea, true, numSteps);
-		}
-
-	for (i = 0; i < numAreas; i++)
-		if ((areas[i].type == AREA_TYPE_WALL) || (areas[i].type == AREA_TYPE_GATE) || (areas[i].type == AREA_TYPE_FOREST))
-			closeArea(i);
-
-	closes = false;
-	opens = false;
-}
-
-#endif
 //------------------------------------------------------------------------------------------
 
 void GlobalMap::clearPathExistsTable (void) {
@@ -2854,10 +2563,6 @@ long GlobalMap::build (MissionMapCellInfo* mapData) {
 
 	//----------------------------------------------
 	// Now, build the path tables for each sector...
-/*	for (r = 0; r < tileHeight; r++)
-		for (long c = 0; c < tileWidth; c++)
-			calcSectorPaths(scenarioMap, r, c);
-*/
 	#ifdef _DEBUG
 	#endif
 
@@ -2867,46 +2572,6 @@ long GlobalMap::build (MissionMapCellInfo* mapData) {
 		specialAreas = NULL;
 	}
 
-#ifdef DEBUG_GLOBALMAP_BUILD
-	if (logEnabled && !blank) {
-		char s[256];
-		for (long i = 0; i < numDoors; i++) {
-			sprintf(s, "door %05d, %s(%d), areas %d & %d", i, doors[i].open ? "opened" : "CLOSED", doors[i].teamID, doors[i].area[0], doors[i].area[1]);
-			log->write(s);
-			for (long side = 0; side < 2; side++) {
-				sprintf(s, "     side %d", side);
-				log->write(s); 
-				for (long j = 0; j < doors[i].numLinks[side]; j++) {
-					sprintf(s, "          link %03d, to door %05d, cost %d",
-						j,
-						doors[i].links[side][j].doorIndex,
-						doors[i].links[side][j].cost);
-					log->write(s); 
-				}
-			}
-		}
-		log->write(" "); 
-
-		for (int i = 0; i < numAreas; i++) {
-			sprintf(s, "area %05d, %s(%d)", i, areas[i].open ? "opened" : "CLOSED", areas[i].teamID);
-			log->write(s); 
-			if (areas[i].ownerWID > 0) {
-				sprintf(s, "     ownerWID is %d", areas[i].ownerWID);
-				log->write(s);
-			}
-			sprintf(s, "     %s", typeString[areas[i].type]);
-			log->write(s);
-			for (long d = 0; d < areas[i].numDoors; d++) {
-				sprintf(s, "     door %03d is %d (%d:%d & %d) ",
-					d, areas[i].doors[d].doorIndex, areas[i].doors[d].doorSide,
-					doors[areas[i].doors[d].doorIndex].area[0], doors[areas[i].doors[d].doorIndex].area[1]);
-				log->write(s);
-			}
-			
-		}
-		log->write(" ");
-	}
-#endif
 
 	return(NO_ERR);	
 }
@@ -3172,9 +2837,6 @@ inline void GlobalMap::propogateCost (long door, long cost, long fromAreaIndex, 
 }
 
 //---------------------------------------------------------------------------
-#ifdef TERRAINEDIT
-#define MAX_GLOBAL_PATH		50
-#endif
 
 long GlobalMap::calcPath (long startArea,
 						  long goalArea,
@@ -3397,9 +3059,6 @@ long GlobalMap::calcPath (long startArea,
 						if (!openIndex) {
 							char s[128];
 							sprintf(s, "GlobalMap.calcPath: Cannot find globalmap door [%ld, %ld, %ld, %ld] for change\n", succDoor, curLink, succFromAreaIndex, succDoorCost);
-#ifdef USE_OBJECTS
-							DebugOpenList(s);
-#endif
 							gosASSERT(openIndex != 0);
 						}
 						openList->change(openIndex, succMapDoor->fPrime);
@@ -3486,19 +3145,6 @@ long GlobalMap::calcPath (long startArea,
 		#ifdef _DEBUG
 		#endif
 
-#ifdef USE_PATH_COST_TABLE
-		if (pathCostTable) {
-			setPathCost(startArea, goalArea, useClosedAreas, numDoors);
-			if (useClosedAreas) {
-				setPathFlag(startArea, goalArea, GLOBAL_FLAG_SPECIAL_IMPOSSIBLE, false);
-				setPathFlag(startArea, goalArea, GLOBAL_FLAG_SPECIAL_CALC, false);
-				}
-			else {
-				setPathFlag(startArea, goalArea, GLOBAL_FLAG_NORMAL_OPENS, false);
-				setPathFlag(startArea, goalArea, GLOBAL_FLAG_SPECIAL_CALC, false);
-			}
-		}
-#endif
 		if (logEnabled) {
 			char s[50];
 			sprintf(s, "     PATH FOUND: %ld steps", numDoors);
@@ -3508,19 +3154,6 @@ long GlobalMap::calcPath (long startArea,
 		return(numDoors);
 		}
 	else {
-#ifdef USE_PATH_COST_TABLE
-		if (pathCostTable) {
-			setPathCost(startArea, goalArea, useClosedAreas, 0);
-			if (useClosedAreas) {
-				setPathFlag(startArea, goalArea, GLOBAL_FLAG_SPECIAL_IMPOSSIBLE, true);
-				setPathFlag(startArea, goalArea, GLOBAL_FLAG_SPECIAL_CALC, false);
-				}
-			else {
-				setPathFlag(startArea, goalArea, GLOBAL_FLAG_NORMAL_OPENS, false);
-				setPathFlag(startArea, goalArea, GLOBAL_FLAG_SPECIAL_CALC, false);
-			}
-		}
-#endif
 		if (logEnabled)
 			log->write("     NO PATH FOUND");
 	}
@@ -3712,12 +3345,6 @@ void GlobalMap::destroy (void) {
 		pathExistsTable = NULL;
 	}
 
-#ifdef USE_PATH_COST_TABLE
-	if (pathCostTable) {
-		systemHeap->Free(pathCostTable);
-		pathCostTable = NULL;
-	}
-#endif
 }
 
 //----------------------------------------------------------------------------------
@@ -3732,7 +3359,6 @@ bool GlobalMap::toggleLog (void) {
 		long err = log->open("lrmove.log");
 		if (err)
 			Fatal(0, " Couldn't open lrmove log ");
-#if 1
 		GlobalMapPtr map = GlobalMoveMap[0];
 		if (true) {
 			char s[256];
@@ -3773,7 +3399,6 @@ bool GlobalMap::toggleLog (void) {
 			}
 			log->write(" ");
 		}
-#endif
 	}
 	logEnabled = !logEnabled;
 	return(logEnabled);
@@ -4258,11 +3883,6 @@ long MoveMap::setUp (long mapULr,
 							teamID = GlobalMoveMap[moveLevel]->areas[areaID].teamID;
 							//Its possible for the ownerWIDs to be invalid for one or two frames after a quick save.
 							// We handle this ok later on!!  OwnerWIDs restablish themselves right after the first unpaused update!
-							/*
-							if (!EditorSave)
-								if (GlobalMoveMap[moveLevel]->areas[areaID].ownerWID < 1)
-									PAUSE(("Gate has no ownerWID.  CellR: %d, CellC: %d, WID: %d, MoveLvl: %d",cellRow,cellCol,GlobalMoveMap[moveLevel]->areas[areaID].ownerWID,moveLevel));
-							*/
 						}
 						if (!EditorSave && (areaID > -1) && GlobalMoveMap[moveLevel]->isGateDisabledCallback(GlobalMoveMap[moveLevel]->areas[areaID].ownerWID))
 							cost = COST_BLOCKED;
@@ -4308,9 +3928,6 @@ long MoveMap::setUp (long mapULr,
 		if (placeStationaryMoversCallback)
 			(*placeStationaryMoversCallback)(this);
 
-#ifdef LAB_ONLY
-	MCTimeCalcPath1Update += (GetCycles() - startTime);
-#endif
 
 	return(NO_ERR);
 }
@@ -4486,11 +4103,6 @@ long MoveMap::setUp (long level,
 						long teamID = -1;
 						if (areaID > -1) {
 							teamID = GlobalMoveMap[moveLevel]->areas[areaID].teamID;
-							/*  See Above
-							if (!EditorSave)
-								if (GlobalMoveMap[moveLevel]->areas[areaID].ownerWID < 1)
-									PAUSE(("Gate has no ownerWID"));
-							*/
 						}
 						if (!EditorSave && (areaID > -1) && GlobalMoveMap[moveLevel]->isGateDisabledCallback(GlobalMoveMap[moveLevel]->areas[areaID].ownerWID))
 							cost = COST_BLOCKED;
@@ -4526,9 +4138,6 @@ long MoveMap::setUp (long level,
 		if (placeStationaryMoversCallback)
 			(*placeStationaryMoversCallback)(this);
 
-#ifdef LAB_ONLY
-	MCTimeCalcPath2Update += (GetCycles() - startTime);
-#endif
 	return(NO_ERR);
 }
 
@@ -4543,16 +4152,6 @@ inline bool MoveMap::adjacentCellOpen (long mapCellIndex, long dir) {
 	if (map[adjCellIndex].flags & MOVEFLAG_MOVER_HERE)
 		return(false);
 
-#ifdef USE_MINES_IN_MC2
-	if (moverRelation == RELATION_ENEMY) {
-		if (GameMap->getTile(adjRow,adjCol).getClanMineMove())
-			return(false);
-		}
-	else {
-		if (GameMap->getTile(adjRow,adjCol).getInnerSphereMineMove())
-			return(false);
-	}
-#endif
 
 	return(map[adjCellIndex].cost < COST_BLOCKED);
 }
@@ -4571,16 +4170,6 @@ inline bool MoveMap::adjacentCellOpenJUMP (long r, long c, long dir) {
 	if (map[adjRow * maxWidth + adjCol].flags & MOVEFLAG_MOVER_HERE)
 		return(false);
 
-#ifdef USE_MINES_IN_MC2
-	if (moverRelation == RELATION_ENEMY) {
-		if (GameMap->getTile(adjRow,adjCol).getClanMineMove())
-			return(false);
-		}
-	else {
-		if (GameMap->getTile(adjRow,adjCol).getInnerSphereMineMove())
-			return(false);
-	}
-#endif
 
 	return(map[adjRow * maxWidth + adjCol].cost < COST_BLOCKED);
 }
@@ -4599,9 +4188,6 @@ inline int MoveMap::calcHPrime (int r, int c) {
 		sum += (c - goalC);
 	else
 		sum += (goalC - c);
-#ifdef LAB_ONLY
-	MCTimeCalcPath3Update += (GetCycles() - startTime);		
-#endif
 	return(sum);
 }
 
@@ -4769,10 +4355,6 @@ inline void MoveMap::propogateCostJUMP (long r, long c, long cost, long g) {
 
 long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* goalCell) {
 
-	#ifdef TIME_PATH
-		L_INTEGER calcStart, calcStop;
-		QueryPerformanceCounter(calcStart);
-	#endif
 
 	if ((goalR < 0) || (goalR >= height) || (goalC < 0) || (goalC >= width)) {
 		Stuff::Vector3D p;
@@ -4827,28 +4409,10 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 	int bestRow = -1;
 	int bestCol = -1;
 
-	#ifdef DEBUG_PATH
-		topOpenNodes = 1;
-		numNodesVisited = 1;
-	#endif
 
 	while (!openList->isEmpty()) {
 
-		#ifdef DEBUG_MOVE_MAP
-			if (debugMoveMap) {
-				File* pathDebugFile = new File;
-					pathDebugFile->create("mm.dbg");
-				writeDebug(pathDebugFile);
-				pathDebugFile->close();
-				delete pathDebugFile;
-				pathDebugFile = NULL;
-			}
-		#endif
 
-		#ifdef DEBUG_PATH
-			if (topOpenNodes < openList->getNumItems())
-				topOpenNodes = openList->getNumItems();
-		#endif
 
 		//----------------------
 		// Grab the best node...
@@ -4925,9 +4489,6 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 
 					if (succMapNode->hPrime < MaxHPrime) {
 
-						#ifdef DEBUG_PATH
-							numNodesVisited++;
-						#endif
 				
 						//--------------------------------------------------
 						// How can we get back to BESTNODE from SUCCESSOR...
@@ -4960,9 +4521,6 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 								if (!openIndex) {
 									char s[128];
 									sprintf(s, "MoveMap.calcPath: Cannot find movemap node [%d, %d] for change\n", succCellIndex, dir);
-#ifdef USE_OBJECTS
-									DebugOpenList(s);
-#endif
 									gosASSERT(openIndex != 0);
 									}
 								else
@@ -5009,16 +4567,6 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 	}
 
 
-	#ifdef DEBUG_MOVE_MAP
-		if (debugMoveMap) {
-			File* pathDebugFile = new File;
-			pathDebugFile->create("mm.dbg");
-			writeDebug(pathDebugFile);
-			pathDebugFile->close();
-			delete pathDebugFile;
-			pathDebugFile = NULL;
-		}
-	#endif
 	
 	if (goalFound) {
 		//-------------------------------------------
@@ -5179,30 +4727,8 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 					}
 				}
 			
-			#ifdef BLOCKED_PATH_TEST
-				//---------------------------------------------------------------------
-				// Let's test every path point to make sure it is not a blocked cell...
-				for (int i = 0; i < path->numSteps; i++) {
-					int tile[2], cell[2];
-					GameMap->worldToMapPos(path->stepList[i].destination, tile[0], tile[1], cell[0], cell[1]);
-					bool cellPassable = GameMap->cellPassable(tile[0], tile[0], cell[0], cell[1]);
-					if (!cellPassable)
-						cellPassable = GameMap->cellPassable(tile[0], tile[0], cell[0], cell[1]);
-					Assert(cellPassable || (i < 3), 0, " Bad Path Point ");
-				}
-			#endif
 		}
 
-		#ifdef TIME_PATH
-			QueryPerformanceCounter(calcStop);
-			calcTime = float(calcStop.LowPart - calcStart.LowPart) / float(countsPerSecond.LowPart);
-			if (debugger && (scenarioTime > 0.0)) {
-				char s[50];
-				sprintf(s, "path calc: %.4f\n", calcTime);
-				OutputDebugString(s);
-				debugger->print(s);
-			}
-		#endif
 
 		//------------------------------------------------------------------------------------
 		// If we're starting on the goal cell, set the cost to 1 as an indicator that there is
@@ -5213,15 +4739,6 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 		return(path->numSteps);
 	}
 
-	#ifdef TIME_PATH
-		QueryPerformanceCounter(calcStop);
-		calcTime = float(calcStop.LowPart - calcStart.LowPart) / float(countsPerSecond.LowPart);
-		if (debugger && (scenarioTime > 0.0)) {
-			char s[50];
-			sprintf(s, "path calc: %.4f", calcTime);
-			debugger->print(s);
-		}
-	#endif
 	
 	return(0);
 }
@@ -5230,10 +4747,6 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 
 long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* goalCell) {
 
-	#ifdef TIME_PATH
-		L_INTEGER calcStart, calcStop;
-		QueryPerformanceCounter(calcStart);
-	#endif
 
 	//------------------------------------------------------------------
 	// Clear the start cell, in case we're starting in a blocked cell...
@@ -5242,18 +4755,6 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 	//-------------------------------------------------------------------
 	// If the start tile is blocked, let's clear it so we may move off of
 	// it, at least. Change the blocked tiles to just barely passable...
-/*	long startULr = startR - 1;
-	long startULc = startC - 1;
-	for (long cellR = 0; cellR < MAPCELL_DIM; cellR++)
-		for (long cellC = 0; cellC < MAPCELL_DIM; cellC++) {
-			long curCellR = startULr + cellR;
-			long curCellC = startULc + cellC;
-			long mapIndex = curCellR * maxCellWidth + curCellC;
-			if ((curCellR >= 0) && (curCellR < cellHeight) && (curCellC >= 0) && (curCellC < cellWidth))
-				if (map[mapIndex].cost >= COST_BLOCKED)
-					map[mapIndex].cost = COST_BLOCKED - 1;
-		}
-*/
 
 	if ((goalR < 0) || (goalR >= height) || (goalC < 0) || (goalC >= width)) {
 		Stuff::Vector3D p;
@@ -5307,10 +4808,6 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 	int bestRow = -1;
 	int bestCol = -1;
 
-	#ifdef DEBUG_PATH
-		topOpenNodes = 1;
-		numNodesVisited = 1;
-	#endif
 
     const int height_loc = height;
     const int width_loc = width;
@@ -5321,21 +4818,7 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 
 	while (!openList->isEmpty()) {
 
-		#ifdef DEBUG_MOVE_MAP
-			if (debugMoveMap) {
-				File* pathDebugFile = new File;
-					pathDebugFile->create("mm.dbg");
-				writeDebug(pathDebugFile);
-				pathDebugFile->close();
-				delete pathDebugFile;
-				pathDebugFile = NULL;
-			}
-		#endif
 
-		#ifdef DEBUG_PATH
-			if (topOpenNodes < openList->getNumItems())
-				topOpenNodes = openList->getNumItems();
-		#endif
 
 		//----------------------
 		// Grab the best node...
@@ -5389,9 +4872,6 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 
 					if (succMapNode->hPrime < MaxHPrime) {
 
-						#ifdef DEBUG_PATH
-							numNodesVisited++;
-						#endif
 				
 						//--------------------------------------------------
 						// How can we get back to BESTNODE from SUCCESSOR...
@@ -5433,9 +4913,6 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 								if (!openIndex) {
 									char s[128];
 									sprintf(s, "MoveMap.calcPath: Cannot find movemap node [%d, %d, %d, %d] for change\n", succRow, succCol, succRow * MAX_MAPWIDTH + succCol, dir);
-#ifdef USE_OBJECTS
-									DebugOpenList(s);
-#endif
 									gosASSERT(openIndex != 0);
 									}
 								else
@@ -5482,16 +4959,6 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 	}
 
 
-	#ifdef DEBUG_MOVE_MAP
-		if (debugMoveMap) {
-			File* pathDebugFile = new File;
-			pathDebugFile->create("mm.dbg");
-			writeDebug(pathDebugFile);
-			pathDebugFile->close();
-			delete pathDebugFile;
-			pathDebugFile = NULL;
-		}
-	#endif
 
 
 	if (goalFound) {
@@ -5637,43 +5104,12 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 				curCol += cellShift[cellOffsetIndex];
 			}
 			
-			#ifdef BLOCKED_PATH_TEST
-				//---------------------------------------------------------------------
-				// Let's test every path point to make sure it is not a blocked cell...
-				for (long i = 0; i < path->numSteps; i++) {
-					long tile[2], cell[2];
-					GameMap->worldToMapPos(path->stepList[i].destination, tile[0], tile[1], cell[0], cell[1]);
-					bool cellPassable = GameMap->cellPassable(tile[0], tile[0], cell[0], cell[1]);
-					if (!cellPassable)
-						cellPassable = GameMap->cellPassable(tile[0], tile[0], cell[0], cell[1]);
-					Assert(cellPassable || (i < 3), 0, " Bad Path Point ");
-				}
-			#endif
 		}
 
-		#ifdef TIME_PATH
-			QueryPerformanceCounter(calcStop);
-			calcTime = float(calcStop.LowPart - calcStart.LowPart) / float(countsPerSecond.LowPart);
-			if (debugger && (scenarioTime > 0.0)) {
-				char s[50];
-				sprintf(s, "path calc: %.4f\n", calcTime);
-				OutputDebugString(s);
-				debugger->print(s);
-			}
-		#endif
 
 		return(path->numSteps);
 	}
 
-	#ifdef TIME_PATH
-		QueryPerformanceCounter(calcStop);
-		calcTime = float(calcStop.LowPart - calcStart.LowPart) / float(countsPerSecond.LowPart);
-		if (debugger && (scenarioTime > 0.0)) {
-			char s[50];
-			sprintf(s, "path calc: %.4f", calcTime);
-			debugger->print(s);
-		}
-	#endif
 	
 	return(0);
 }
@@ -5682,10 +5118,6 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 
 long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, long* goalCell) {
 
-	#ifdef TIME_PATH
-		L_INTEGER calcStart, calcStop;
-		QueryPerformanceCounter(calcStart);
-	#endif
 
 	//------------------------------------------------------------------
 	// Clear the start cell, in case we're starting in a blocked cell...
@@ -5694,30 +5126,7 @@ long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, l
 	//-------------------------------------------------------------------
 	// If the start tile is blocked, let's clear it so we may move off of
 	// it, at least. Change the blocked tiles to just barely passable...
-/*	long startULr = startR - 1;
-	long startULc = startC - 1;
-	for (long cellR = 0; cellR < MAPCELL_DIM; cellR++)
-		for (long cellC = 0; cellC < MAPCELL_DIM; cellC++) {
-			long curCellR = startULr + cellR;
-			long curCellC = startULc + cellC;
-			long mapIndex = curCellR * maxCellWidth + curCellC;
-			if ((curCellR >= 0) && (curCellR < cellHeight) && (curCellC >= 0) && (curCellC < cellWidth))
-				if (map[mapIndex].cost >= COST_BLOCKED)
-					map[mapIndex].cost = COST_BLOCKED - 1;
-		}
-*/
 
-/*
-	if ((goalR < 0) || (goalR >= cellHeight) || (goalC < 0) || (goalC >= cellWidth)) {
-		Stuff::Vector3D p;
-		p.x = (float)(goalC) * MetersPerCell + MetersPerCell / 2 - Terrain::worldUnitsMapSide / 2;
-		p.y = (Terrain::worldUnitsMapSide / 2) - ((float)(goalR) * MetersPerCell) - MetersPerCell / 2;
-		p.z = (float)0; // How do we get the elevation for this point? Do we care?
-		char msg[200];
-		sprintf(msg, " Bad Move Goal: %d [%d(%d), %d(%d)], (%.2f, %.2f, %.2f)", DebugMovePathType, goalR, cellHeight, goalC, cellWidth, p.x, p.y, p.z);
-		Fatal(0, msg);
-	}
-*/
 
 	//------------------------------------------------------------------
 	// Let's use their hPrime as a barrier for cutting off the search...
@@ -5760,28 +5169,10 @@ long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, l
 	long bestRow = -1;
 	long bestCol = -1;
 
-	#ifdef DEBUG_PATH
-		topOpenNodes = 1;
-		numNodesVisited = 1;
-	#endif
 
 	while (!openList->isEmpty()) {
 
-		#ifdef DEBUG_MOVE_MAP
-			if (debugMoveMap) {
-				File* pathDebugFile = new File;
-					pathDebugFile->create("mm.dbg");
-				writeDebug(pathDebugFile);
-				pathDebugFile->close();
-				delete pathDebugFile;
-				pathDebugFile = NULL;
-			}
-		#endif
 
-		#ifdef DEBUG_PATH
-			if (topOpenNodes < openList->getNumItems())
-				topOpenNodes = openList->getNumItems();
-		#endif
 
 		//----------------------
 		// Grab the best node...
@@ -5834,9 +5225,6 @@ long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, l
 
 					if (succMapNode->hPrime < MaxHPrime) {
 
-						#ifdef DEBUG_PATH
-							numNodesVisited++;
-						#endif
 				
 						//--------------------------------------------------
 						// How can we get back to BESTNODE from SUCCESSOR...
@@ -5878,9 +5266,6 @@ long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, l
 								if (!openIndex) {
 									char s[128];
 									sprintf(s, "MoveMap.calcEscapePath: Cannot find movemap node [%ld, %ld, %ld, %ld] for change\n", succRow, succCol, succRow * MAX_MAPWIDTH + succCol, dir);
-#ifdef USE_OBJECTS
-									DebugOpenList(s);
-#endif
 									gosASSERT(openIndex != 0);
 									}
 								else
@@ -5927,16 +5312,6 @@ long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, l
 	}
 
 
-	#ifdef DEBUG_MOVE_MAP
-		if (debugMoveMap) {
-			File* pathDebugFile = new File;
-			pathDebugFile->create("mm.dbg");
-			writeDebug(pathDebugFile);
-			pathDebugFile->close();
-			delete pathDebugFile;
-			pathDebugFile = NULL;
-		}
-	#endif
 
 
 	if (goalFound) {
@@ -6076,43 +5451,12 @@ long MoveMap::calcEscapePath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, l
 				curCol += cellShift[cellOffsetIndex];
 			}
 			
-			#ifdef BLOCKED_PATH_TEST
-				//---------------------------------------------------------------------
-				// Let's test every path point to make sure it is not a blocked cell...
-				for (long i = 0; i < path->numSteps; i++) {
-					long tile[2], cell[2];
-					GameMap->worldToMapPos(path->stepList[i].destination, tile[0], tile[1], cell[0], cell[1]);
-					bool cellPassable = GameMap->cellPassable(tile[0], tile[0], cell[0], cell[1]);
-					if (!cellPassable)
-						cellPassable = GameMap->cellPassable(tile[0], tile[0], cell[0], cell[1]);
-					Assert(cellPassable || (i < 3), 0, " Bad Path Point ");
-				}
-			#endif
 		}
 
-		#ifdef TIME_PATH
-			QueryPerformanceCounter(calcStop);
-			calcTime = float(calcStop.LowPart - calcStart.LowPart) / float(countsPerSecond.LowPart);
-			if (debugger && (scenarioTime > 0.0)) {
-				char s[50];
-				sprintf(s, "path calc: %.4f\n", calcTime);
-				OutputDebugString(s);
-				debugger->print(s);
-			}
-		#endif
 
 		return(path->numSteps);
 	}
 
-	#ifdef TIME_PATH
-		QueryPerformanceCounter(calcStop);
-		calcTime = float(calcStop.LowPart - calcStart.LowPart) / float(countsPerSecond.LowPart);
-		if (debugger && (scenarioTime > 0.0)) {
-			char s[50];
-			sprintf(s, "path calc: %.4f", calcTime);
-			debugger->print(s);
-		}
-	#endif
 	
 	return(0);
 }
@@ -6137,9 +5481,6 @@ void MoveMap::writeDebug (File* debugFile) {
 		outString[0] = '\0';
 		char numStr[10];
 		for (long c = 0; c < width; c++) {
-			/*if ((goalR == r) && (goalC == c))
-				sprintf(numStr, "G");
-			else*/
 			if ((startR == r) && (startC == c))
 				sprintf(numStr, "S");
 			else if (map[r * maxWidth + c].parent == -1)

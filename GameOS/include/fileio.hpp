@@ -15,14 +15,6 @@ void Destory_FileSystem( bool NoErrors );
 
 
 
-#ifdef LAB_ONLY
-
-//
-// Debugging information
-//
-extern char FileInfo[32][MAX_PATH+32];
-extern DWORD CurrentFileInfo;
-#endif
 
 
 

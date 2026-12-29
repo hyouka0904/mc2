@@ -26,11 +26,9 @@
 #include"txmmgr.h"
 #endif
 
-#ifdef LINUX_BUILD
 #include "platform_windows.h"
 #include "platform_str.h"
 #include "platform_stdlib.h"
-#endif
 
 // ARM
 namespace Microsoft

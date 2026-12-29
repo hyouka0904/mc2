@@ -491,50 +491,6 @@ long GameCamera::update (void)
 		useLOSAngle ^= true;
 	}		
 
-#ifdef DEBUG_CAMERA
-	if (userInput->getKeyDown(KEY_RBRACKET) && userInput->ctrl() && userInput->alt() && !userInput->shift())
-	{
-		Camera::NearPlaneDistance += 10.0f;
-	}		
-
-	if (userInput->getKeyDown(KEY_APOSTROPHE) && userInput->ctrl() && userInput->alt() && !userInput->shift())
-	{
-		Camera::FarPlaneDistance -= 1005.00f;
-	}		
-
-	if (userInput->getKeyDown(KEY_SEMICOLON) && userInput->ctrl() && userInput->alt() && !userInput->shift())
-	{
-		Camera::FarPlaneDistance += 1005.0f;
-	}		
-
-	char text[1024];
-	sprintf(text,"Near Plane: %f     Far Plane: %f",Camera::NearPlaneDistance,Camera::FarPlaneDistance);
-
-	DWORD width, height;
-	Stuff::Vector4D moveHere;
-	moveHere.x = 10.0f;
-	moveHere.y = 10.0f;
-
-	gos_TextSetAttributes (gosFontHandle, 0, gosFontScale, false, true, false, false);
-	gos_TextStringLength(&width,&height,text);
-
-	moveHere.z = width;
-	moveHere.w = height;
-
-	globalFloatHelp[currentFloatHelp].setHelpText(text);
-	globalFloatHelp[currentFloatHelp].setScreenPos(moveHere);
-	globalFloatHelp[currentFloatHelp].setForegroundColor(SD_GREEN);
-	globalFloatHelp[currentFloatHelp].setBackgroundColor(SD_BLACK);
-	globalFloatHelp[currentFloatHelp].setScale(1.0f);
-	globalFloatHelp[currentFloatHelp].setProportional(true);
-	globalFloatHelp[currentFloatHelp].setBold(false);
-	globalFloatHelp[currentFloatHelp].setItalic(false);
-	globalFloatHelp[currentFloatHelp].setWordWrap(false);
-
-	currentFloatHelp++;
-
-	gosASSERT(currentFloatHelp < MAX_FLOAT_HELPS);
-#endif
 
 	if (DisplayCameraAngle)
 	{

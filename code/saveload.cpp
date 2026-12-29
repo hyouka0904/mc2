@@ -112,12 +112,8 @@
 
 #include "../res/resource.h"
 #include<gameos.hpp>
-#ifndef LINUX_BUILD
-#include<ddraw.h>
-#else
 struct DDSURFACEDESC2 {
 };
-#endif
 
 //----------------------------------------------------------------------------------------------------
 // Globals
@@ -133,7 +129,6 @@ extern volatile bool mc2UseAsyncMouse;
 extern volatile bool mc2IsInMouseTimer;
 extern void (*AsynFunc)(RECT& WinRect,DDSURFACEDESC2& mouseSurfaceDesc );
 
-#define USE_ABL_LOAD
 
 // Ends the progress display that save() and load() start: async mouse and
 // mouse input back on (the caller restores the progress bar position).
@@ -212,9 +207,7 @@ extern float InfluenceTime;
 
 extern float BaseHeadShotElevation;
 
-#ifndef FINAL
 extern float CheatHitDamage;
-#endif
 
 void InitDifficultySettings (FitIniFile *gameSystemFile);
 
@@ -732,15 +725,6 @@ void Mission::load (const char *loadFileName)
 	EString campaignName = LogisticsData::instance->getCampaignName();
 	(void)(campaignName.Data());
 
-	/*
-	if (stricmp(campName,cmpName) != 0)
-	{
-		char msg[2048];
-		cLoadString(IDS_QUICKSAVE_CAMPAIGN_WRONG,msg,2047);
-		PAUSE((msg,campName,cmpName));
-		return;
-	}
-	*/
 
 	delete [] campName;
 	campName = NULL;
@@ -879,11 +863,9 @@ void Mission::load (const char *loadFileName)
 	result = gameSystemFile->readIdLong("BonusPointsPerTon",resourcesPerTonDivided);
 	gosASSERT(result == NO_ERR);
 	
-#ifndef FINAL
  	result = gameSystemFile->readIdFloat("CheatHitDamage",CheatHitDamage);
 	if (result != NO_ERR)
 		CheatHitDamage = 5.0f;
-#endif
 	
 	//---------------------------------------
 	// Read in difficulty here if it exits.
@@ -1069,40 +1051,6 @@ void Mission::load (const char *loadFileName)
 			missionScriptName[0] = 0;
 	}
 
-#ifndef USE_ABL_LOAD
-	//Start the scenario script the old fashion way for now.
-	//----------------------
-	// Load ABL Libraries...
-	long numErrors, numLinesProcessed;
-	FullPathFileName libraryFileName;
-	libraryFileName.init(missionPath, "orders", ".abx");
-	long err = ABLi_loadLibrary(libraryFileName, &numErrors, &numLinesProcessed);
-	gosASSERT(err == NO_ERR);
-
-	libraryFileName.init(missionPath, "miscfunc", ".abx");
-	err = ABLi_loadLibrary(libraryFileName, &numErrors, &numLinesProcessed);
-
-	libraryFileName.init(missionPath, "corebrain", ".abx");
-	err = ABLi_loadLibrary(libraryFileName, &numErrors, &numLinesProcessed);
-
-	FullPathFileName brainFileName;
-	brainFileName.init(missionPath, missionScriptName, ".abl");
-	
-	missionScriptHandle = ABLi_preProcess(brainFileName, &numErrors, &numLinesProcessed);
-	gosASSERT(missionScriptHandle >= 0);
-	
-	missionBrain = new ABLModule;
-	gosASSERT(missionBrain != NULL);
-		
-	missionBrain->init(missionScriptHandle);
-
-	missionBrain->setName("Mission");
-
-	missionBrainParams = new ABLParam;
-	gosASSERT(missionBrainParams != NULL);
-
-	missionBrainCallback = missionBrain->findFunction("handlemessage", TRUE);
-#endif
 
 	//-----------------------------
 	// Init Trigger Area Manager...
@@ -1222,14 +1170,11 @@ void Mission::load (const char *loadFileName)
 	ABLFile ablFile;
 	ablFile.open(dmpName);
 
-#ifdef USE_ABL_LOAD
 	ABLi_loadEnvironment(&ablFile,true);
-#endif
 		
 	ablFile.close();
 	DeleteFile(dmpName);
 
-#ifdef USE_ABL_LOAD
 	missionBrain = ABLi_getModule(missionScriptHandle);
 	if (!missionBrain)
 		STOP(("Could not find mission brain in In-Mission Save"));
@@ -1240,7 +1185,6 @@ void Mission::load (const char *loadFileName)
 	gosASSERT(missionBrainParams != NULL);
 
 	missionBrainCallback = missionBrain->findFunction("handlemessage", TRUE);
-#endif
 
 	loadProgress = 42.0f;
 

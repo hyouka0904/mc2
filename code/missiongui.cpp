@@ -148,9 +148,7 @@ extern void DEBUGWINS_viewGameObject (long debugObj);
 extern MidLevelRenderer::MLRClipper * theClipper;
 
 extern GameObjectPtr DebugGameObject[3];
-#ifndef FINAL
 extern float CheatHitDamage;
-#endif
 
 float MissionInterfaceManager::pauseWndVelocity = -50.f;
 
@@ -616,7 +614,6 @@ void MissionInterfaceManager::update (void)
 
 	//Cheats
 	// Comment out here if FINAL
-#ifndef FINAL
 	#define MC2_DAMAGE_HEAD			0
 	#define MC2_DAMAGE_LARM			1
 	#define MC2_DAMAGE_RARM			2
@@ -718,7 +715,6 @@ void MissionInterfaceManager::update (void)
 			}
 		}
 	}
-#endif
 	
 	if ( bDrawHotKeys )
 	{
@@ -2363,22 +2359,6 @@ int MissionInterfaceManager::snsAirStrike()
 Stuff::Vector3D MissionInterfaceManager::makeAirStrikeTarget( const Stuff::Vector3D& pos )
 {
 	Stuff::Vector3D newPos = pos;
-/*	bool 	lineOfSight = Team::home->teamLineOfSight(pos);
-	if ( !lineOfSight )
-	{
-		// need to offset x, y, random amounts up to five tiles... 
-		long randX = rand();
-		long randY = rand();
-		long offsetX = randX % (128*5);
-		long offsetY = randY % (128*5);
-		if ( randX % 2 )
-			offsetX = -offsetX;
-		if ( randY % 2 )
-			offsetY = -offsetY;
-
-		newPos.x += offsetX;
-		newPos.y += offsetY;
-	}*/
 
 	return newPos;
 }
@@ -2634,133 +2614,97 @@ int MissionInterfaceManager::centerCamera()
 }
 int MissionInterfaceManager::rotateLightLeft()
 {
-	#ifndef FINAL
 	eye->rotateLightLeft(rotationInc);
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::rotateLightRight()
 {
-	#ifndef FINAL
 	eye->rotateLightRight(rotationInc);
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::rotateLightUp()
 {
-	#ifndef FINAL
 	eye->rotateLightUp(rotationInc);
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::rotateLightDown()
 {
-	#ifndef FINAL
 	eye->rotateLightDown(rotationInc);
-	#endif
 	return 1;
 }
 
 int MissionInterfaceManager::drawTerrain()
 {
-	#ifndef FINAL
 	drawTerrainTiles ^= TRUE;
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::drawOverlays()
 {
-	#ifndef FINAL
 	drawTerrainOverlays ^= TRUE;
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::drawBuildings()
 {
-	#ifndef FINAL
 	renderObjects ^= TRUE;
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::showGrid()
 {
-	#ifndef FINAL
 	drawTerrainGrid = !drawTerrainGrid;
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::recalcLights()
 {
-	#ifndef FINAL
 	Terrain::recalcLight ^= TRUE;
 	Terrain::recalcShadows = false;
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::drawClouds()
 {
-	#ifndef FINAL
 	useClouds ^= TRUE;
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::drawFog()
 {
-	#ifndef FINAL
 	useFog ^= TRUE;
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::usePerspective()
 {
-	#ifndef FINAL
 	eye->usePerspective ^= true;
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::toggleGUI()
 {
-	#ifndef FINAL
 	drawGUIOn ^= true;
 	toggledGUI = drawGUIOn;
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::drawTGLShapes()
 {
-	#ifndef FINAL
 	renderTGLShapes ^= true;
 	terrainLineChanged = turn;
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::drawWaterEffects()
 {
-	#ifndef FINAL
 	useWaterInterestTexture ^= true;
 	terrainLineChanged = turn;
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::recalcWater()
 {
-	#ifndef FINAL
 	Terrain::mapData->recalcWater();
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::drawShadows()
 {
-	#ifndef FINAL
 	useShadows ^= TRUE;
-	#endif
 	return 1;
 }
 int MissionInterfaceManager::changeLighting()
 {
-	#ifndef FINAL
 	drawLOSGrid ^= true;
-	#endif
 	return 1;
 }
 
@@ -3003,47 +2947,6 @@ void MissionInterfaceManager::render (void)
 
 		if (turn > 3 /*&& !controlGui.inRegion(userInput->getMouseX(), userInput->getMouseY())*/ )
 		{
-#ifdef DRAW_CURSOR_CROSSHAIRS
-			Stuff::Vector4D cursorPos;
-			eye->projectZ(wPos,cursorPos);
-
-			DWORD color = SB_WHITE;
-			
-			gos_SetRenderState( gos_State_Texture, 0 );
-
-			gos_SetRenderState( gos_State_Filter, gos_FilterNone );
-
-			Stuff::Vector4D				ul, br, pos1, pos2;
-
-			pos1.x 		= cursorPos.x-5;
-			pos1.y 		= cursorPos.y;
-			pos1.z		= 0.000001f;
-			
-			pos2.x 		= cursorPos.x+5;
-			pos2.y 		= cursorPos.y;
-			pos2.z		= 0.000001f;
-			pos2.w = pos1.w = 1.0f;
-
-			{
-				LineElement newElement(pos1,pos2,color,NULL,-1);
-				newElement.draw();
-			}
-
- 			pos1.x 		= cursorPos.x;
-			pos1.y 		= cursorPos.y-5;
-			pos1.z		= 0.000001f;
-			
-			pos2.x 		= cursorPos.x;
-			pos2.y 		= cursorPos.y+5;
-			pos2.z		= 0.000001f;
-			pos2.w = pos1.w = 1.0f;
-
-			{
-				LineElement newElement(pos1,pos2,color,NULL,-1);
-				newElement.draw();
-			}
-			
-#endif
 			if (eye->usePerspective)
 			{
 				//Depth cue the cursor.
@@ -3073,24 +2976,6 @@ void MissionInterfaceManager::render (void)
 	if ( bShowMatchStats )
 		DrawMatchStatsOverlay( controlGui.getStatsFont() );
 
-  /* 	if ( scenarioTime  < 7.0 )
-   	{
-   		long color = 0xff000000;
-   		if ( (prefs.resolution == 0 && Environment.screenWidth == 640)
-   		  || (prefs.resolution == 1 && Environment.screenWidth == 800)
-   		  || (prefs.resolution == 2 && Environment.screenWidth == 1024)
-   		  || (prefs.resolution == 3 && Environment.screenWidth == 1280)
-   		  ||(prefs.resolution == 4 && Environment.screenWidth == 1600))
-   		{
-   			color = interpolateColor( 0xff000000, 0x00000000, (scenarioTime-swapTime)/(7.0-swapTime) );
-   		}
-   		else
-   			swapTime = scenarioTime;
-   		
-   		GUI_RECT tmpRect = { 0,0, Environment.screenWidth, Environment.screenHeight };
-   		drawRect( tmpRect, color );
-
-	}*/
 }	
 
 void MissionInterfaceManager::initTacMap( PacketFile* file, int packet )
@@ -3140,11 +3025,6 @@ void MissionInterfaceManager::printDebugInfo()
 
 void MissionInterfaceManager::doMove(const Stuff::Vector3D& pos)
 {
-	/*if ( controlGui.getGuardTower()  )
-	{
-		doGuardTower();
-		return;
-	}*/
 	if ( controlGui.isAddingAirstrike() &&  controlGui.isButtonPressed( ControlGui::SENSOR_PROBE ))
 	{
 		// tmp hack
@@ -4776,7 +4656,6 @@ int MissionInterfaceManager::sendSensorStrike()
 
 int MissionInterfaceManager::quickDebugInfo() {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		int row, col;
@@ -4812,114 +4691,94 @@ int MissionInterfaceManager::quickDebugInfo() {
 		DEBUGWINS_print(debugString);
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::setGameObjectWindow() {
 	
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		DEBUGWINS_setGameObject(-1, target);
 		lastTime = gos_GetElapsedTime();
 	}	
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::pageGameObjectWindow1() {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (DebugGameObject[0] && DebugGameObject[0]->isMover())
 			((MoverPtr)DebugGameObject[0])->debugPage++;
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::pageGameObjectWindow2() {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (DebugGameObject[1] && DebugGameObject[1]->isMover())
 			((MoverPtr)DebugGameObject[1])->debugPage++;
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::pageGameObjectWindow3() {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (DebugGameObject[2] && DebugGameObject[2]->isMover())
 			((MoverPtr)DebugGameObject[2])->debugPage++;
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::rotateObjectLeft () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (target)
 			target->rotate(4.0);
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::rotateObjectRight () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (target)
 			target->rotate(-4.0);
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::jumpToDebugGameObject1() {
 
-	#ifndef FINAL
 	DEBUGWINS_viewGameObject(0);
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::jumpToDebugGameObject2() {
 
-	#ifndef FINAL
 	DEBUGWINS_viewGameObject(1);
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::jumpToDebugGameObject3() {
 
-	#ifndef FINAL
 	DEBUGWINS_viewGameObject(2);
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::toggleDebugWins() {
 
-	#ifndef FINAL
 	static long debugWinsState = 0;
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
@@ -4935,32 +4794,27 @@ int MissionInterfaceManager::toggleDebugWins() {
 		DEBUGWINS_display(debugStateFlags[debugWinsState]);
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 extern bool ShowMovers;
 int MissionInterfaceManager::showMovers() {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		ShowMovers = !ShowMovers;
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::cullPathAreas () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		CullPathAreas = !CullPathAreas;
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
@@ -4986,7 +4840,6 @@ int MissionInterfaceManager::calcValidAreaTable() {
 
 int MissionInterfaceManager::teleport() {
 	
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		Team* pTeam = Team::home;
@@ -5006,7 +4859,6 @@ int MissionInterfaceManager::teleport() {
 		}
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
@@ -5016,7 +4868,6 @@ extern bool quitGame;
 
 int MissionInterfaceManager::globalMapLog () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if (MPlayer)		//Otherwise we crash in singlePlayer!!
 	{
@@ -5025,26 +4876,22 @@ int MissionInterfaceManager::globalMapLog () {
 			lastTime = gos_GetElapsedTime();
 		}
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::brainDead () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		for (long i = 1; i < MAX_TEAMS; i++)
 			MechWarrior::brainsEnabled[i] = !MechWarrior::brainsEnabled[i];
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::goalPlan() {
 	
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		Team* pTeam = Team::home;
@@ -5063,13 +4910,11 @@ int MissionInterfaceManager::goalPlan() {
 		}
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::enemyGoalPlan() {
 	
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		EnemiesGoalPlan = !EnemiesGoalPlan;
@@ -5082,13 +4927,11 @@ int MissionInterfaceManager::enemyGoalPlan() {
 		}
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::showVictim () {
 	
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) 
 	{
@@ -5100,7 +4943,6 @@ int MissionInterfaceManager::showVictim () {
 		}
 		lastTime = gos_GetElapsedTime();
 	}	
-	#endif
 	return(1);
 }
 
@@ -5122,7 +4964,6 @@ void damageObject (GameObjectPtr victim, float damage) {
 
 int MissionInterfaceManager::damageObject1 () 
 {
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) 
 	{
@@ -5131,117 +4972,99 @@ int MissionInterfaceManager::damageObject1 ()
 
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::damageObject2 () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (target)
 			damageObject(target, 4.0);
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::damageObject3 () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (target)
 			damageObject(target, 9.0);
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::damageObject4 () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (target)
 			damageObject(target, 16.0);
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::damageObject5 () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (target)
 			damageObject(target, 25.0);
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::damageObject6 () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (target)
 			damageObject(target, 36.0);
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::damageObject7 () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (target)
 			damageObject(target, 49.0);
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::damageObject8 () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (target)
 			damageObject(target, 64.0);
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::damageObject9 () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
 		if (target)
 			damageObject(target, 81);
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
 int MissionInterfaceManager::damageObject0 () {
 
-	#ifndef FINAL
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) 
 	{
@@ -5255,7 +5078,6 @@ int MissionInterfaceManager::damageObject0 () {
 
 		lastTime = gos_GetElapsedTime();
 	}
-	#endif
 	return(1);
 }
 
@@ -5650,23 +5472,6 @@ long MissionInterfaceManager::calcRotation()
 	
 	//CRAZY ATAN code.  Out for now.
 	// -fs
-	/*
-	// determine angle between the two
-	float deltaY = -(screenPosGoal.y - screenPosMover.y);
-	float deltaX = screenPosGoal.x - screenPosMover.x;
-
-	float theta = 0;
-	if ( deltaY && deltaX )
-	{
-		theta = atan( deltaY/deltaX );
-		theta *= RADS_TO_DEGREES; 
-	}
-
-	if ( deltaX < 0 )
-		theta += 180.f;
-
-	long rotation = ((theta/360.f * 32.f));
-	*/
 
 	//Do it the MC1 way!
 	float slope = 0.0f;
@@ -5847,30 +5652,6 @@ void MissionInterfaceManager::Load (FitIniFilePtr file)
 
 		//Should we play another sample to let them know what is coming in after the load?
 		//For now, no!
-		/*
-		switch (vehicleID)
-		{
-			case 120:	//Minelayer
-				soundSystem->playSupportSample(SUPPORT_MINELAYER);
-			break;
-
-			case 182:	//Repair
-				soundSystem->playSupportSample(SUPPORT_REPAIR);
-			break;
-
-			case 221:	//Scout
-				soundSystem->playSupportSample(SUPPORT_SCOUT);
-			break;
-
-			case 147:	//Recovery
-				soundSystem->playSupportSample(SUPPORT_RECOVER);
-			break;
-
-			case 415:	//Artillery
-				soundSystem->playSupportSample(SUPPORT_RECOVER);
-			break;
-		}
-		*/
 
 		if (vehicleID[commanderID] != 147)
 			soundSystem->playDigitalSample(VTOL_ANIMATE,vPos[commanderID]);

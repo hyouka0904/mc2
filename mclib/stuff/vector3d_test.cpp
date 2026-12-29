@@ -53,9 +53,6 @@ bool
 
 	Vector3D x;
 	x.Cross(Right, Up);
-	#if defined(LEFT_HANDED_COORDINATES)
-		#error Right handed coordinate dependancy!
-	#endif
 	Test_Assumption(x == Backward);
 
 	b.Cross(c,d);

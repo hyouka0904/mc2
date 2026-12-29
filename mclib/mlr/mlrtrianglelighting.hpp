@@ -38,11 +38,7 @@ void
 
 		MLRVertexData vertexData;
 
-		#if COLOR_AS_DWORD
-			TO_DO;
-		#else
 			RGBAColor *color = &colors[0];
-		#endif
 
 		//
 		//--------------------------------

@@ -1358,12 +1358,6 @@ void ForceGroupIcon::drawBar( float barStatus )
 	
 	float barLength =  (healthBar[locationIndex].right - healthBar[locationIndex].left) * barStatus;
 		
-	/*if (barStatus >= 0.5)
-		color = SB_GREEN;
-	else if (barStatus > 0.2)
-		color = SB_YELLOW;
-	else 
-		color = SB_RED;*/
 		
 	
 	GUI_RECT rect = { healthBar[locationIndex].left, healthBar[locationIndex].top,healthBar[locationIndex].left + (int)barLength, healthBar[locationIndex].bottom };

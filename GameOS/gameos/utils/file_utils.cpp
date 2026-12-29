@@ -7,13 +7,8 @@
 
 namespace filesystem {
 
-#ifdef LINUX_BUILD
 const char kPathSeparatorAsChar = '/';
 const char *const kPathSeparator = "/";
-#else
-const char kPathSeparatorAsChar = '\\';
-const char *const kPathSeparator = "\\";
-#endif
 
 uint64_t get_file_mod_time_ms(const char* fname)
 {

@@ -247,15 +247,7 @@ Stuff::Vector3D pos[36] =
 	Stuff::Vector3D(-2500.0f,2900.0f,-1.0f)
 };
 
-#ifdef LAB_ONLY
-long currentLineElement = 0;
-LineElement *debugLines[10000];
-
-#define ProfileTime(x,y)	x=GetCycles();y;x=GetCycles()-x;
-extern __int64 MCTimeMultiplayerUpdate;
-#else
 #define ProfileTime(x,y)	y;
-#endif
 
 #define	MAX_KILL_AT_START	100
 
@@ -734,15 +726,6 @@ void __stdcall UpdateRenderers()
 
 		DEBUGWINS_render();
 
-		#ifdef LAB_ONLY
-		if (currentLineElement)
-		{
-			for (long i=0;i<currentLineElement;i++)
-			{
-				debugLines[i]->draw();
-			}
-		}
-		#endif
 	}
 	else
 	{
@@ -849,26 +832,6 @@ void __stdcall InitializeGameEngine()
 	DWORD testMemLength = 123000000;
 	void *testMem = VirtualAlloc(NULL,testMemLength,MEM_COMMIT,PAGE_READWRITE);
 
-#ifndef LINUX_BUILD
-   	MEMORYSTATUS ms;
-   	GlobalMemoryStatus( &ms );
-   	
-   	if (ms.dwTotalPageFile < 250000000)
-   	{
-   		char txt[4096];
-   		char msg[4096];
-   		cLoadString(IDS_SWAPFILE_TOO_SMALL,txt,4095);
-   		sprintf(msg,txt,(ms.dwAvailPageFile / (1024 * 1024)));
-
-   		char caption[1024];
-   		cLoadString(IDS_SWAPFILE_CAPTION,caption,1023);
-
-   		MessageBox(NULL,msg,caption,MB_OK | MB_ICONWARNING);
-
-   		gos_TerminateApplication();
-   		return;
-   	}
-#endif
 
 	if (testMem)
 		VirtualFree(testMem,testMemLength,MEM_RELEASE);
@@ -905,29 +868,6 @@ void __stdcall InitializeGameEngine()
 	}
 
     //sebi: we are probably NOT Voodoo 3 
-#if LINUX_BUILD && 0
-	//Check if we are a Voodoo 3.  If so, ONLY allow editor to run IF
-	// Starting resolution is 1024x768x16 or LOWER.  NO 32-BIT ALLOWED!
-	if ((gos_GetMachineInformation(gos_Info_GetDeviceVendorID,0) == 0x121a) &&
-		(gos_GetMachineInformation(gos_Info_GetDeviceDeviceID,0) == 0x0005))
-	{
-		DEVMODE dev;
-		memset( &dev, 0, sizeof ( DEVMODE ) );
-		dev.dmSize = sizeof( DEVMODE );
-		dev.dmSpecVersion = DM_SPECVERSION;
-		EnumDisplaySettings( NULL, ENUM_CURRENT_SETTINGS, &dev );
-
-		if ((dev.dmPelsWidth > 1024) || (dev.dmPelsHeight > 768) || (dev.dmBitsPerPel > 16))
-		{
-			char title[256];
-			char msg[2048];
-			cLoadString(IDS_GAME_ERROR,title,255);
-			cLoadString(IDS_GAME_VOODOO3,msg,2047);
-			MessageBox(NULL,msg,title,MB_OK | MB_ICONWARNING);
-			ExitGameOS();
-		}
-	}
-#endif
 
 	initUserPrefsPaths();
 	// First launch (no options.cfg yet). The original game ran a one-time
@@ -1454,45 +1394,6 @@ void __stdcall InitializeGameEngine()
 	
 		/*The following commented out code is now handled by CPrefs::applyPrefs()
 		(in "prefs.cpp").*/
-		/*
-		switch (resolution)
-		{
-			case 0:			//640by480
-				if (renderer == 3)
-					gos_SetScreenMode(640,480,16,0,0,0,true,fullScreen,0,!fullScreen,0,renderer);
-				else
-					gos_SetScreenMode(640,480,16,0,0,0,0,fullScreen,0,!fullScreen,0,renderer);
-				break;
-	
-			case 1:			//800by600
-				if (renderer == 3)
-					gos_SetScreenMode(800,600,16,0,0,0,true,fullScreen,0,!fullScreen,0,renderer);
-				else
-					gos_SetScreenMode(800,600,16,0,0,0,0,fullScreen,0,!fullScreen,0,renderer);
-				break;
-	
-			case 2:			//1024by768
-				if (renderer == 3)
-					gos_SetScreenMode(1024,768,16,0,0,0,true,fullScreen,0,!fullScreen,0,renderer);
-				else
-					gos_SetScreenMode(1024,768,16,0,0,0,0,fullScreen,0,!fullScreen,0,renderer);
-				break;
-	
-			case 3:			//1280by1024
-				if (renderer == 3)
-					gos_SetScreenMode(1280,1024,16,0,0,0,true,fullScreen,0,!fullScreen,0,renderer);
-				else
-					gos_SetScreenMode(1280,1024,16,0,0,0,0,fullScreen,0,!fullScreen,0,renderer);
-				break;
-	
-			case 4:			//1600by1200
-				if (renderer == 3)
-					gos_SetScreenMode(1600,1200,16,0,0,0,true,fullScreen,0,!fullScreen,0,renderer);
-				else
-					gos_SetScreenMode(1600,1200,16,0,0,0,0,fullScreen,0,!fullScreen,0,renderer);
-				break;
-		}
-		*/
 	
 		/* load and apply options from "options.cfg" */
 		prefs.load();
@@ -1626,9 +1527,6 @@ void __stdcall InitializeGameEngine()
 	
 		StartupNetworking();
 
-#ifdef USE_movie
-		movieSoundUseDirectSound(0);
-#endif
 
 		if (justStartMission)
 		{
@@ -1976,9 +1874,6 @@ void __stdcall DoGameLogic()
 {
 	if (!SnifferMode)
 	{
-	#ifdef LAB_ONLY		//Used for debugging LOS
-		currentLineElement = 0;
-	#endif
 	
 		if (MPlayer) {
 			ProfileTime(MCTimeMultiplayerUpdate,MPlayer->update());
@@ -2135,10 +2030,6 @@ void __stdcall DoGameLogic()
 	
 		//---------------------------------------------------
 		// Update heap instrumentation.
-	#ifdef LAB_ONLY
-		if (turn > 3)
-			globalHeapList->update();
-	#endif
 	
 
 	
@@ -2627,29 +2518,6 @@ void __stdcall GetGameOSEnvironment(const char* CommandLine )
 	Environment.bitDepth				= 16;
 	Environment.fullScreen				= 0;
 
-#ifndef LINUX_BUILD
-	HKEY hKey;
-	LONG result;
-	char pData[1024];
-	DWORD szData = 1023;
-
-	initUserPrefsPaths();
-	result=RegOpenKey(HKEY_CURRENT_USER,GAME_REG_KEY,&hKey);
-	if( ERROR_SUCCESS==result )
-	{
-		result=RegQueryValueEx(hKey,"FIRSTRUN",NULL,NULL,(PBYTE)pData,&szData);
-		if ((result == ERROR_SUCCESS) && pData[0])
-		{
-			if (fileExists(gOptionsCfgPath) && !SnifferMode)
-#ifndef LAB_ONLY
-				Environment.fullScreen				= 1;
-#endif
-			EULAShown = true;
-		}
-
-		RegCloseKey(hKey);
-	}
-#endif
 
 	Environment.version					= versionStamp;
 	Environment.FullScreenDevice		= 0;

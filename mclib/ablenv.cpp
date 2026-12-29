@@ -278,8 +278,6 @@ void UserFile::write (const char* s) {
 		dump();
 	
     //sebi !NB
-	//if (strlen(s) > (MAX_USER_FILE_LINELEN - 1))
-	//	s[MAX_USER_FILE_LINELEN - 1] = '\0';
 
 	S_snprintf(buffer, MAX_USER_FILE_LINELEN - 1, "%s\n", s);
 	

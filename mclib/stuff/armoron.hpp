@@ -21,11 +21,9 @@
 #undef USE_TRACE_LOG					// logging functions
 #undef USE_EVENT_STATISTICS      // event statistics
 
-#if !defined(NO_ANALYSIS)
 	#define USE_TIME_ANALYSIS
 	#define USE_TRACE_LOG
 	#define USE_EVENT_STATISTICS
-#endif
 
 #define Verify(c)\
 	do {if (Stuff::ArmorLevel>0 && !(c)) PAUSE(("Failed " #c));} while(0)

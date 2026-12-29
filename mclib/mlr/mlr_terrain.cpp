@@ -4,9 +4,6 @@
 
 #include"mlrheaders.hpp"
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	BitTrace *MLR_Terrain_Clip;
-#endif
 
 //#############################################################################
 //## MLRTerrain with no color no lighting w/ detail texture, uv's from xyz  ###
@@ -37,10 +34,6 @@ void
 	clipTexCoords = new DynamicArrayOf<Vector2DScalar> (Limits::Max_Number_Vertices_Per_Mesh);
 	Register_Object(clipTexCoords);
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		MLR_Terrain_Clip = new BitTrace("MLR_Terrain_Clip");
-		Register_Object(MLR_Terrain_Clip);
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -55,10 +48,6 @@ void
 	Unregister_Object(clipTexCoords);
 	delete clipTexCoords;
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		Unregister_Object(MLR_Terrain_Clip);
-		delete MLR_Terrain_Clip;
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -163,18 +152,11 @@ void
 
 #define CLASSNAME MLR_Terrain
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	#define SET_MLR_TMESH_CLIP() MLR_Terrain_Clip->Set()
-	#define CLEAR_MLR_TMESH_CLIP() MLR_Terrain_Clip->Clear()
-#else
 	#define SET_MLR_TMESH_CLIP()
 	#define CLEAR_MLR_TMESH_CLIP()
-#endif
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //	This include contains follwing functions:
-//	void MLR_Terrain::TransformNoClip(Matrix4D*, GOSVertexPool*);
-//	int MLR_Terrain::Clip(MLRClippingState, GOSVertexPool*);
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #include<mlr/mlrtriangleclipping.hpp>

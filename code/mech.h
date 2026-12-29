@@ -43,11 +43,6 @@
 #include"warrior.h"
 #endif
 
-#ifdef USE_JETS
-#ifndef DJET_H
-#include"djet.h"
-#endif
-#endif
 
 #ifndef MECHCLASS_H
 #include"mechclass.h"

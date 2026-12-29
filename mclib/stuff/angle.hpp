@@ -279,28 +279,8 @@ namespace Stuff {
 					Check_Pointer(this);
 					Check_Object(&radian);
 
-				#if USE_ASSEMBLER_CODE
-					Scalar *f = &sine;
-					_asm {
-						push	ebx
-						push	edx
-
-						mov		ebx, f
-						mov		edx, radian.angle
-
-						fld		dword ptr [edx]
-						fsincos
-						fstp	dword ptr [ebx + 4]
-						fstp	dword ptr [ebx]
-
-						pop		edx
-						pop		ebx
-					}
-
-				#else
 					cosine = cosf(radian);
 					sine = sinf(radian);
-				#endif
 					
 					Check_Object(this);
 					

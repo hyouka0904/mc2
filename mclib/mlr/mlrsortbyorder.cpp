@@ -244,7 +244,6 @@ void
 	MLRPrimitiveBase *primitive;
 	for(i=0;i<MLRState::PriorityCount;i++)
 	{
-#ifdef CalDraw
 		ToBeDrawnPrimitive *tbdp;
 		int alphaToSort = 0;
 
@@ -350,24 +349,6 @@ void
 								DrawPrimitive(primitive, k);
 							}
 						}
-#ifdef LAB_ONLY
-						Set_Statistic(Number_Of_Primitives, Number_Of_Primitives+1);
-
-						if(primitive->IsDerivedFrom(MLRIndexedPrimitiveBase::DefaultData))
-						{
-							Point3D *coords;
-							unsigned short *indices;
-							int nr;
-
-							(Cast_Pointer(MLRIndexedPrimitiveBase*, primitive))->GetIndexData(&indices, &nr);
-							Set_Statistic(NumAllIndices, NumAllIndices+nr);
-
-							primitive->GetCoordData(&coords, &nr);
-							Set_Statistic(NumAllVertices, NumAllVertices + nr);
-
-							Set_Statistic(Index_Over_Vertex_Ratio, (Scalar)NumAllIndices/(Scalar)NumAllVertices);
-						}
-#endif
 
 					}
 
@@ -412,24 +393,6 @@ void
 								ToBeDrawnPrimitive::allVerticesToDraw,
 								true);
 						}
-#ifdef LAB_ONLY
-						Set_Statistic(Number_Of_Primitives, Number_Of_Primitives+1);
-
-						if(primitive->IsDerivedFrom(MLRIndexedPrimitiveBase::DefaultData))
-						{
-							Point3D *coords;
-							unsigned short *indices;
-							int nr;
-
-							(Cast_Pointer(MLRIndexedPrimitiveBase*, primitive))->GetIndexData(&indices, &nr);
-							Set_Statistic(NumAllIndices, NumAllIndices+nr);
-
-							primitive->GetCoordData(&coords, &nr);
-							Set_Statistic(NumAllVertices, NumAllVertices+nr);
-
-							Set_Statistic(Index_Over_Vertex_Ratio, (Scalar)NumAllIndices/(Scalar)NumAllVertices);
-						}
-#endif
 					}
 					else
 					{
@@ -467,7 +430,6 @@ void
 			}
 		}
 
-#endif
 		if(lastUsedInBucket[i])
 		{
 			Verify(lastUsedInBucket[i]<=Limits::Max_Number_Primitives_Per_Frame + Limits::Max_Number_ScreenQuads_Per_Frame);

@@ -4,9 +4,6 @@
 
 #include"mlrheaders.hpp"
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	BitTrace *MLR_I_C_DeT_PMesh_Clip;
-#endif
 
 //#############################################################################
 //###### MLRIndexedPolyMesh with color but no lighting two texture layers ####$
@@ -31,10 +28,6 @@ void
 		);
 	Register_Object(DefaultData);
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		MLR_I_C_DeT_PMesh_Clip = new BitTrace("MLR_I_C_DeT_PMesh_Clip");
-		Register_Object(MLR_I_C_DeT_PMesh_Clip);
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -46,10 +39,6 @@ void
 	delete DefaultData;
 	DefaultData = NULL;
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		Unregister_Object(MLR_I_C_DeT_PMesh_Clip);
-		delete MLR_I_C_DeT_PMesh_Clip;
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -75,9 +64,6 @@ MLR_I_C_DeT_PMesh::MLR_I_C_DeT_PMesh(
 		break;
 		default:
 		{
-#if COLOR_AS_DWORD
-			MemoryStreamIO_Read(stream, &colors);
-#else
 			Stuff::DynamicArrayOf<DWORD> smallColors;
 
 			MemoryStreamIO_Read(stream, &smallColors);
@@ -106,7 +92,6 @@ MLR_I_C_DeT_PMesh::MLR_I_C_DeT_PMesh(
 
 				colors[i].alpha = (theColor & 0xff) * One_Over_256;
 			}
-#endif
 		}
 		break;
 	}
@@ -157,9 +142,6 @@ void
 
 	MLR_I_DeT_PMesh::Save(stream);
 
-#if COLOR_AS_DWORD
-	MemoryStreamIO_Write(stream, &colors);
-#else
 	Stuff::DynamicArrayOf<DWORD> smallColors;
 	int i, len = colors.GetLength();
 
@@ -173,7 +155,6 @@ void
 	}
 
 	MemoryStreamIO_Write(stream, &smallColors);
-#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -205,11 +186,7 @@ void
 //
 void
 	MLR_I_C_DeT_PMesh::SetColorData(
-#if COLOR_AS_DWORD
-		const DWORD *data,
-#else
 		const RGBAColor *data,
-#endif
 		int dataSize
 	)
 {
@@ -226,11 +203,7 @@ void
 //
 void
 	MLR_I_C_DeT_PMesh::GetColorData(
-#if COLOR_AS_DWORD
-		DWORD **data,
-#else
 		RGBAColor **data,
-#endif
 		int *dataSize
 	)
 {
@@ -242,11 +215,7 @@ void
 //
 void
 	MLR_I_C_DeT_PMesh::PaintMe(
-#if COLOR_AS_DWORD
-		const DWORD *paintMe
-#else
 		const RGBAColor *paintMe
-#endif
 		
 	)
 {
@@ -255,19 +224,10 @@ void
 
 	int k, len = colors.GetLength();
 
-#if COLOR_AS_DWORD
-	DWORD argb = GOSCopyColor(paintMe);
-
-	for(k=0;k<len;k++)
-	{
-		colors[k] = argb;
-	}
-#else
 	for(k=0;k<len;k++)
 	{
 		colors[k] = *paintMe;
 	}
-#endif
 }
 
 #define I_SAY_YES_TO_DETAIL_TEXTURES
@@ -277,18 +237,11 @@ void
 
 #define CLASSNAME MLR_I_C_DeT_PMesh
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	#define SET_MLR_PMESH_CLIP() MLR_I_C_DeT_PMesh_Clip->Set()
-	#define CLEAR_MLR_PMESH_CLIP() MLR_I_C_DeT_PMesh_Clip->Clear()
-#else
 	#define SET_MLR_PMESH_CLIP()
 	#define CLEAR_MLR_PMESH_CLIP()
-#endif
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //	This include contains follwing functions:
-//	void MLR_I_C_DeT_PMesh::TransformNoClip(Matrix4D*, GOSVertexPool*);
-//	int MLR_I_C_DeT_PMesh::Clip(MLRClippingState, GOSVertexPool*);
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #include<mlr/mlrprimitiveclipping.hpp>
@@ -382,22 +335,7 @@ MLR_I_C_DeT_PMesh*
 
 	if(eightColors!=NULL)
 	{
-#if COLOR_AS_DWORD
-		DWORD *dwColor = new DWORD [8];
-		Register_Pointer(dwColor);
-
-		for(i=0;i<8;i++)
-		{
-			dwColor[i] = GOSCopyColor(eightColors+i);
-		}
-
-		ret->SetColorData(dwColor, 8);
-
-		Unregister_Pointer(dwColor);
-		delete [] dwColor;
-#else
 		ret->SetColorData(eightColors, 8);
-#endif
 	}
 
 	Vector2DScalar *texCoords = new Vector2DScalar[8];

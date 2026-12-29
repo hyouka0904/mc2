@@ -175,14 +175,6 @@ void LogisticsPilotListBoxItem::render()
 	}
 		
 
-/*	long newColor = animations[pChildAnimations[4]].getCurrentColor( (aAnimGroup::STATE)state );		
-	outline.setColor(newColor);
-	outline.render( location[0].x, location[0].y );
-
-	
-	newColor = animations[pChildAnimations[5]].getCurrentColor( (aAnimGroup::STATE)state );
-	line.setColor( newColor );
-	line.render( location[0].x, location[0].y );*/
 	
 
 }

@@ -400,14 +400,6 @@ namespace Stuff {
 					ResumeTraceLogging();
 			#endif
 
-			#if defined(USE_ACTIVE_PROFILE)
-				virtual void
-					SetLineImplementation(BYTE line);
-				virtual void
-					ClearLineImplementation(BYTE line);
-				virtual bool
-					IsLineValidImplementation(BYTE line);
-			#endif
 
 			void
 				TestInstance()

@@ -356,9 +356,6 @@ class GameObjectManager {
 		
 		void tradeMover (MoverPtr mover, long newTeamID, long newCommanderID);
 
-#ifdef USE_ELEMENTAL
-		BattleMechPtr addElemental (void);
-#endif
 
 		BattleMechPtr getMech (long mechIndex);
 

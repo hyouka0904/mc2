@@ -547,25 +547,6 @@ profile = true;
 	if (ProfileABL)
 		ABL_OpenProfileLog();
 
-#ifdef TEST_ABLFILE
-	ABLFile* aFile = new ABLFile;
-	aFile->create("ablFile.txt");
-	aFile->writeString("Testing writeString");
-	aFile->writeByte(NULL);
-	aFile->writeInt(100);
-	aFile->close();
-	delete aFile;
-	aFile = NULL;
-
-	unsigned char s[100];
-	ABLFile* bFile = new ABLFile;
-	bFile->open("ablFile.txt");
-	bFile->readString(s);
-	int32_t val = bFile->readInt();
-	bFile->close();
-	delete bFile;
-	bFile = NULL;
-#endif
 }
 
 //***************************************************************************

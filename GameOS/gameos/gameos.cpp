@@ -165,10 +165,6 @@ HGOSHEAP __stdcall gos_CreateMemoryHeap(char const* HeapName, DWORD MaximumSize/
         pheap->Name[sizeof(pheap->Name)-1] = '\0';
     }
 
-#ifdef LAB_ONLY
-    pheap->BytesAllocated = 0;
-    pheap->MaximumSize = MaximumSize;
-#endif
     (void)MaximumSize;
 
     return pheap;

@@ -2239,37 +2239,6 @@ objective_status_type CObjectives::Status() {
 	return retval;
 }
 
-/*void CObjective::Render( unsigned long xPos, unsigned long yPos, HGOSFONT3D guiFont )
-{
-	unsigned long fontWidth, fontHeight;
-	gos_TextStringLength( &fontWidth, &fontHeight, "ABC" );
-	
-	// draw little box first
-	GUI_RECT rect = { xPos, yPos, xPos + fontHeight, yPos + fontHeight };
-	drawEmptyRect( rect, 0xffffffff, 0xffffffff );
-
-	unsigned long color = 0xffffffff;
-
-	if ( m_resolved )
-	{
-		color = m_resolvedStatus == OS_FAILED ?  0xffff0000 : 0xff00ff00;
-		gos_TextSetAttributes( guiFont, color, 1.0, false, true, false, false, 0 );	
-		gos_TextSetPosition(xPos + (fontWidth >> 1), yPos );
-
-		if ( m_resolvedStatus == OS_FAILED )
-			gos_TextDraw( "X" );
-		else if ( m_resolvedStatus == OS_SUCCESSFUL )
-		{
-			gos_TextDraw( "V" );
-		}	
-	}
-	
-	gos_TextSetAttributes( guiFont, color, 1.0, false, true, false, false, 0 );	
-	gos_TextSetPosition(xPos + 2 * fontWidth, yPos );
-
-	gos_TextDraw( "%s", (const char*)m_description );
-
-}*/
 
 bool CObjective::RenderMarkers(GameTacMap *tacMap, bool blink ) 
 {

@@ -1613,109 +1613,7 @@ Stuff::Vector3D GameObject::relativePosition (float angle, float distance, unsig
 	// Note that the angle should be -180 <= angle <= 180, and
 	// the distance is in meters...
 
-#ifdef USE_ROTATION
-	Stuff::Vector2DOf<float> curPos;
-	curPos.x = position.x;
-	curPos.y = position.y;
-
-	distance *= -worldUnitsPerMeter;
-	Stuff::Vector2DOf<float> shiftVect;
-
-	//--------------------------------------------
-	// Absolute facing, based upon north facing...
-	shiftVect.x = 0.0;
-	shiftVect.y = 1.0;
-
-	float tx = shiftVect.x;
-	float sine = sin(angle);
-	float cosine = cos(angle);
-
-	shiftVect.x *= cosine;
-	shiftVect.x += (shiftVect.y * sine);
-
-	shiftVect.y *= cosine;
-	shiftVect.y -= (tx * sine);
-
-	shiftVect *= distance;
-
-	Stuff::Vector2DOf<float> relPos;
-	relPos.x = curPos.x + shiftVect.x;
-	relPos.y = curPos.y + shiftVect.y;
-
-	Stuff::Vector2DOf<float> start2d;
-	Stuff::Vector2DOf<float> goal2d;
-	Stuff::Vector2DOf<float> deltaVector;
-	if (flags & RELPOS_FLAG_PASSABLE_START) {
-		start2d  = curPos;
-		goal2d = relPos;
-		}
-	else {
-		start2d = relPos;
-		goal2d = curPos;
-	}
-
-	deltaVector.x= goal2d.x - start2d.x;
-	deltaVector.y = goal2d.y - start2d.y;
-
-	//-------------------------------------------------------------
-	// First, we need to calc the delta vector--how much we extend
-	// the ray everytime we check the map cell for clear placement.
-	deltaVector.normalize();
-	float cellLength = Terrain::metersPerVertex / (float)MAPCELL_DIM;
-	cellLength *= 0.5;
-	deltaVector *= cellLength;
-	if (deltaVector.magnitude() == 0.0)
-		return(curPos);
-
-	//-------------------------------------------------
-	// Determine the max length the ray must be cast...
-	float maxLength = start2d.distance_from(goal2d);
-
-	//------------------------------------------------------------
-	// We'll start at the target, and if it's blocked, we'll move
-	// toward our start location, looking for the first valid/open
-	// cell...
-	Stuff::Vector2DOf<float> curPoint = start2d;
-	Stuff::Vector2DOf<float> curRay;
-	curRay.zero();
-	float rayLength = 0.0;
-
-	long tileR, tileC, cellR, cellC;
-	Stuff::Vector3D curPoint3d;
-	curPoint3d.init(curPoint.x, curPoint.y, 0.0);
-	GameMap->worldToMapPos(curPoint3d, tileR, tileC, cellR, cellC);
-	bool cellClear = GameMap->cellPassable(tileR, tileC, cellR, cellC);
-
-	Stuff::Vector2DOf<float> lastGoodPoint = curPoint;
-	if (flags & RELPOS_FLAG_PASSABLE_START)
-		while (cellClear && (rayLength < maxLength)) {
-			lastGoodPoint = curPoint;
-			curPoint += deltaVector;
-			curRay = curPoint - start2d;
-			rayLength = curRay.magnitude();
-
-			curPoint3d.init(curPoint.x, curPoint.y, 0.0);
-			GameMap->worldToMapPos(curPoint3d, tileR, tileC, cellR, cellC);
-			cellClear = GameMap->cellPassable(tileR, tileC, cellR, cellC);
-		}
-	else
-		while (!cellClear && (rayLength < maxLength)) {
-			lastGoodPoint = curPoint;
-			curPoint += deltaVector;
-			curRay = curPoint - start2d;
-			rayLength = curRay.magnitude();
-
-			curPoint3d.init(curPoint.x, curPoint.y, 0.0);
-			GameMap->worldToMapPos(curPoint3d, tileR, tileC, cellR, cellC);
-			cellClear = GameMap->cellPassable(tileR, tileC, cellR, cellC);
-		}
-
-	curPoint3d.init(lastGoodPoint.x, lastGoodPoint.y, 0.0);
-	curPoint3d.z = GameMap->getTerrainElevation(curPoint3d);
-	return(curPoint3d);
-#else
 	return(position);
-#endif
 }
 
 //---------------------------------------------------------------------------
@@ -1823,9 +1721,6 @@ bool GameObject::lineOfSight (Stuff::Vector3D point, bool checkVisibleBits) {
 
 //---------------------------------------------------------------------------
 
-#ifdef LAB_ONLY
-extern __int64 MCTimeLOSUpdate;
-#endif
 
 inline bool GameObject::lineOfSight (GameObjectPtr target, float startExtRad, bool checkVisibleBits) 
 {
@@ -1835,9 +1730,6 @@ inline bool GameObject::lineOfSight (GameObjectPtr target, float startExtRad, bo
 	// Keeps it from crashing, too.
 	// Not sure where all of the calls Glenn makes to this are, but I'm looking!
 	if (!target) {
-#ifdef LAB_ONLY
-		MCTimeLOSUpdate += (GetCycles() - timeStart);
-#endif
 		return false;
 	}
 
@@ -1876,9 +1768,6 @@ inline bool GameObject::lineOfSight (GameObjectPtr target, float startExtRad, bo
 
 	if (dist > (radius * 25.0f * worldUnitsPerMeter))
 	{
-#ifdef LAB_ONLY
-		MCTimeLOSUpdate += (GetCycles() - timeStart);
-#endif
 		return false;
 	}
 		
@@ -1909,32 +1798,20 @@ inline bool GameObject::lineOfSight (GameObjectPtr target, float startExtRad, bo
 			
 			if (ObjectManager->moverLineOfSightTable[index])
 			{
-#ifdef LAB_ONLY
-			MCTimeLOSUpdate += (GetCycles() - timeStart);
-#endif
 				return true;
 			}
 			else
 			{
-#ifdef LAB_ONLY
-			MCTimeLOSUpdate += (GetCycles() - timeStart);
-#endif
 				return false;
 			}
 		}
 		
 		if (Team::lineOfSight(getLOSPosition(), target->getLOSPosition(), getTeamId(), target->getAppearRadius(), startExtRad, checkVisibleBits))
 		{
-#ifdef LAB_ONLY
-		MCTimeLOSUpdate += (GetCycles() - timeStart);
-#endif
 			return(true);
 		}
 		else
 		{
-#ifdef LAB_ONLY
-		MCTimeLOSUpdate += (GetCycles() - timeStart);
-#endif
 			return(false);
 		}
 	}
@@ -1947,17 +1824,11 @@ inline bool GameObject::lineOfSight (GameObjectPtr target, float startExtRad, bo
 
 			if (Team::lineOfSight(getLOSPosition(), target->getLOSPosition(), getTeamId(), target->getAppearRadius(), startExtRad, checkVisibleBits)) 
 			{
-#ifdef LAB_ONLY
-				MCTimeLOSUpdate += (GetCycles() - timeStart);
-#endif
 				return(true);
 			}
 //		}
 //	}
 
-#ifdef LAB_ONLY
-	MCTimeLOSUpdate += (GetCycles() - timeStart);
-#endif
 	return(false);
 }
 

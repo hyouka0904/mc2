@@ -27,8 +27,6 @@ inline const wchar_t* _wcsinc(const wchar_t* current) { return current + 1; }
 
 #include<ctype.h>
 
-//typedef char	TCHAR;
-//typedef char	_TCHAR;
 
 #define _tcsinc     _strinc
 #define _istdigit   isdigit

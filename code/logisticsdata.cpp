@@ -24,12 +24,8 @@ LogisticsData.cpp			: Implementation of the LogisticsData component.
 #include"missionresults.h"
 #include<zlib.h>
 
-#ifndef VIEWER
 #include"multplyr.h"
 #include"chatwindow.h"
-#else
-	bool MissionResults::FirstTimeResults = false;
-#endif
 
 extern CPrefs prefs;
 
@@ -37,19 +33,15 @@ void LogisticsData::addResourcePoints(int amount)
 {
 	resourcePoints += amount;
 	rpJustAdded = true;
-#ifndef VIEWER
 	if (MPlayer)
 		MPlayer->sendReinforcement(amount, 0, nullptr, MPlayer->commanderID, Stuff::Vector3D(0, 0, 0), 6);
-#endif
 }
 
 void LogisticsData::decrementResourcePoints(int amount)
 {
 	resourcePoints -= amount;
-#ifndef VIEWER
 	if (MPlayer)
 		MPlayer->sendReinforcement(-amount, 0, nullptr, MPlayer->commanderID, Stuff::Vector3D(0, 0, 0), 6);
-#endif
 }
 
 void LogisticsData::syncResourcePoints(int amount)
@@ -109,10 +101,8 @@ LogisticsData::~LogisticsData()
 	delete missionInfo;
 	missionInfo = NULL;
 
-#ifndef VIEWER
 	if ( !designSaved ) // the designs screen's copy: the room's chat stays
 		ChatWindow::static_destroy();
-#endif
 }
 
 //*************************************************************************************************
@@ -1053,7 +1043,6 @@ const char*	LogisticsData::getBestPilot( long mechWeight )
 	memset( pPilots, 0, pilots.Count() * sizeof( LogisticsPilot*) );
 
 	int counter = 0;
-#ifndef VIEWER
 	for ( PILOT_LIST::EIterator iter = pilots.Begin();
 		!iter.IsDone(); iter++ )
 		{
@@ -1061,7 +1050,6 @@ const char*	LogisticsData::getBestPilot( long mechWeight )
 			if ( (*iter).isAvailable() && (MPlayer || !MechWarrior::warriorInUse((char *)nameCheck)) )
 				pPilots[counter++] = &(*iter);
 		}
-#endif
 
 	long count = counter;
 
@@ -1106,7 +1094,6 @@ bool		LogisticsData::gotPilotsLeft()
 
 	int counter = 0;
 
-	#ifndef VIEWER
 
 	for ( PILOT_LIST::EIterator iter = pilots.Begin();
 		!iter.IsDone(); iter++ )
@@ -1116,7 +1103,6 @@ bool		LogisticsData::gotPilotsLeft()
 				pPilots[counter++] = &(*iter);
 		}
 
-	#endif
 	long count = counter;
 
 	for ( int i = 0; i < count; i++ )
@@ -1449,7 +1435,6 @@ long LogisticsData::loadMech( FitIniFile& file, int& count )
 
 void	LogisticsData::setMissionCompleted( )
 {
-#ifndef VIEWER
 	(void)(missionInfo->getCurrentMission());
 	missionInfo->setMissionComplete();
 
@@ -1538,7 +1523,6 @@ void	LogisticsData::setMissionCompleted( )
 		}
 	}
 
-#endif
 }
 
 LogisticsMech*  LogisticsData::getMech( const char* MechName, const char* pilotName )
@@ -1763,8 +1747,6 @@ long LogisticsData::updateAvailability()
 				{
 					if ( !available[componentArray[i]] ) // unavailable componets
 					{
-						//sprintf( errorStr, "mech %s discarded because it contains a %ld", 
-						//	chassisFileName, componentArray[i] );
 						bRight= false;
 						break;
 					}
@@ -1910,8 +1892,6 @@ void LogisticsData::appendAvailability(const char* pFileName, bool* availableArr
 					LogisticsComponent* pComp = getComponent(componentArray[i]);
 					if ( !pComp->isAvailable() ) // unavailable componets
 					{
-						//sprintf( errorStr, "mech %s discarded because it contains a %ld", 
-						//	chassisFileName, componentArray[i] );
 						bRight= false;
 						break;
 					}
@@ -2014,7 +1994,6 @@ bool	LogisticsData::canAddMechToForceGroup( LogisticsMech* pMech )
 
 	int maxUnits = 12;
 
-#ifndef VIEWER
 	if ( MPlayer )
 	{
 		long playerCount;
@@ -2024,7 +2003,6 @@ bool	LogisticsData::canAddMechToForceGroup( LogisticsMech* pMech )
 		if ( maxUnits > 12 )
 			maxUnits = 12;
 	}
-#endif
 
 	int fgCount = 0;
 	
@@ -2274,12 +2252,10 @@ int LogisticsData::acceptMechModifications( const char* name )
 		}
 	}
  
-#ifndef VIEWER
 
 	if ( MPlayer || designSaved )
 		saveDesign( currentlyModifiedMechVariant );
 
-#endif
 
 	return 0;
 }
@@ -2397,21 +2373,15 @@ const char*				LogisticsData::getMissionFriendlyName( const char* missionName )
 	return missionInfo->getMissionFriendlyName( missionName );
 }
 
-/*long				LogisticsData::getMaxTeams() const
-{
-/	return missionInfo->getMaxTeams( );
-}*/
 
 
 void				LogisticsData::startNewCampaign( const char* fileName )
 {
-#ifndef VIEWER
 	if ( MPlayer )
 	{
 		delete MPlayer;
 		MPlayer = NULL;
 	}
-#endif
 
 	clearInventory(); // the mechs too, not only the list
 	resourcePoints = 0;
@@ -2454,7 +2424,6 @@ void LogisticsData::startMultiPlayer()
 
 	missionInfo->setMultiplayer();
 
-#ifndef VIEWER
 	if ( !MPlayer )
 	{
 		MPlayer = new MultiPlayer;
@@ -2467,7 +2436,6 @@ void LogisticsData::startMultiPlayer()
 
 		ChatWindow::init();
 	}
-#endif
 
 }
 void				LogisticsData::setPurchaseFile( const char* fileName )

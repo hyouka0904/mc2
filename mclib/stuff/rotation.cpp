@@ -1165,8 +1165,6 @@ UnitQuaternion &UnitQuaternion::Lerp(const UnitQuaternion& p, const UnitQuaterni
 	//UnitQuaternion qt;
 
 
-	//UnitQuaternion q = q_temp;
-	//UnitQuaternion p = p_temp;
 
 	cosom = p.x*q.x + p.y*q.y + p.z*q.z + p.w*q.w;
 

@@ -35,13 +35,7 @@
 
 inline signed short int float2short(float _in)
 {
-	#if 1
 	return short(floor(_in));
-	#else
-	_in-=0.5f;
-	_in+=12582912.0f;
-	return(*(signed short int*)&_in);
-	#endif
 }
 
 extern float zero;

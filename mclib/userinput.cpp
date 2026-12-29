@@ -135,11 +135,6 @@ void UserInput::setMouseCursor (long state)
 		return;
 
     // sebi nodebug
-    /*
-	//DEBUG!!!!!!!!!!!!!!!!!!!!!!
-	if (state == mState_NORMAL)
-		printf("Go Flash");
-    */
 
 	mouseState = state;
 }

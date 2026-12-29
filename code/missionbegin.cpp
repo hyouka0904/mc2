@@ -388,11 +388,6 @@ void MissionBegin::begin()
 		{
 			if ( singlePlayerScreens[i][j] )
 			{
-				/*if (  singlePlayerScreens[i][j]->getButton(MB_MSG_NEXT) )
-					singlePlayerScreens[i][j]->getButton(MB_MSG_NEXT)->setPressFX( -1 );
-
-				if ( singlePlayerScreens[i][j]->getButton(MB_MSG_PREV) )
-					singlePlayerScreens[i][j]->getButton(MB_MSG_PREV)->setPressFX( -1 );*/
 				if ( singlePlayerScreens[i][j]->getButton(MB_MSG_MAINMENU) )
 					{
 						singlePlayerScreens[i][j]->getButton(MB_MSG_MAINMENU)->setPressFX( LOG_MAINMENUBUTTON );

@@ -109,12 +109,6 @@ public:
 		//
 		inline EConstIterator& operator++(int)	// postfix increment
 		{
-			#ifdef	DEBUG
-			if(!(IsValid()))
-			{
-				gosASSERT("EList::EIterator: Attempt to increment invalid iterator\n");
-			}
-			#endif
 
 			m_pCur_Node = m_pCur_Node->m_pNext;
 			return(*this);
@@ -122,12 +116,6 @@ public:
 
 		inline EConstIterator& operator--(int)	// postfix decrement
 		{
-			#ifdef	KTL_DEBUG
-			if(!(IsValid()))
-			{
-				Assert("EList::EIterator: Attempt to decrement invalid iterator\n");
-			}
-			#endif
 
 			m_pCur_Node = m_pCur_Node->m_pPrev;
 			return(*this);
@@ -137,12 +125,6 @@ public:
 		{
 			while(Increment)
 			{
-				#ifdef	KTL_DEBUG
-				if(!(IsValid()))
-				{
-					Assert("EList::EIterator: Attempt to increment invalid iterator\n");
-				}
-				#endif
 
 				m_pCur_Node = m_pCur_Node->m_pNext;
 				Increment--;
@@ -154,12 +136,6 @@ public:
 		{
 			while(Decrement)
 			{
-				#ifdef	KTL_DEBUG
-				if(!(IsValid()))
-				{
-					Assert("EList::EIterator: Attempt to increment invalid iterator\n");
-				}
-				#endif
 
 				m_pCur_Node = m_pCur_Node->m_pPrev;
 				Decrement--;
@@ -190,9 +166,6 @@ public:
 	protected:
 
 		ENode*	m_pCur_Node;
-#ifdef KTL_DEBUG
-		char	m_Name[64];
-#endif
 	};	// END CLASS EConstIterator
 	
 
@@ -1328,12 +1301,6 @@ RETURN VALUE:
 		Current Growsize
 ***************************************************************************************************/
 // sebi no m_ListPool, was compiling on windows because this function was never used
-/*
-ELIST_TPL_DEF inline unsigned long EList<ELIST_TPL_ARG>::GrowSize() const
-{
-	return(m_List_Pool.PageSize());
-}
-*/
 
 
 /**************************************************************************************************

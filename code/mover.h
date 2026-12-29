@@ -1204,11 +1204,6 @@ class Mover : public GameObject {
 
 		virtual long bounceToAdjCell (void);
 
-#ifdef USE_MOVERCONTROLS
-		unsigned long getControlClass (void) {
-			return(control->getControlClass());
-		}
-#endif
 
 		virtual void setSquadId (char newSquadId) {
 			squadId = newSquadId;
@@ -1445,10 +1440,6 @@ class Mover : public GameObject {
 		
 		GameObjectPtr getChallenger (void);
 
-/*		void addContact (ContactRecPtr contact) {
-			sensorSystem.addContact(contact);
-		}
-*/
 		long scanContact (long contactType, unsigned long contactHandle);
 
 		long analyzeContact (long contactType, unsigned long contactHandle);

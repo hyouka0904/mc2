@@ -356,8 +356,6 @@ glsl_shader* glsl_shader::makeShader(Shader_t stype, const char* fname, const ch
         delete pshader;
         return nullptr;
 
-		//glsl_shader* pshader = s_shaders[stype][fname];
-        //delete pshader;
 	}
     s_shaders[stype].insert( std::make_pair(uid, pshader) );
 

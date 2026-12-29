@@ -91,50 +91,6 @@ void MPHostGame::init()
 	edits[0].allowIME( false );
 
 
-/*	long tmpX, tmpY;
-	file.seekBlock( "ComboBox0" );
-	file.readIdLong( "XLocation", tmpX );
-	file.readIdLong( "YLocation", tmpY );
-
-
-	char tmpStr[256];
-	file.readIdString( "FileName", tmpStr, 255 );
-	{
-		FullPathFileName tmpPath;
-		tmpPath.init( artPath, tmpStr, ".fit" );
-			
-		FitIniFile PNfile;
-		if ( NO_ERR != PNfile.open( tmpPath ) )
-		{
-			char error[256];
-			sprintf( error, "couldn't open file %s", (char*)tmpPath );
-			Assert( 0, 0, error );
-			return;
-		}
-		numPlayersDropList.init( &PNfile, "ComboBox0");
-
-		aStyle5TextListItem *pTmp2;
-		int i;
-		for (i = 2; i < MAX_MC_PLAYERS+1; i += 1)
-		{
-			pTmp2 = new aStyle5TextListItem;
-			pTmp2->init(&PNfile, "Text0");
-			char txt[32];
-			sprintf( txt, "%ld", i );
-			pTmp2->setText( txt );
-			pTmp2->sizeToText();
-			pTmp2->resize( numPlayersDropList.width() - numPlayersDropList.ListBox().getScrollBarWidth() + 5, 
-				pTmp2->height() );
-			numPlayersDropList.AddItem(pTmp2);
-		}
-		numPlayersDropList.SelectItem(0);
-	}
-
-	numPlayersDropList.moveTo( tmpX, tmpY );
-	numPlayersDropList.ListBox().setOrange( true );
-	numPlayersDropList.EditBox().limitEntry( 1 );
-	numPlayersDropList.EditBox().setNumeric( 1 );
-	numPlayersDropList.setReadOnly( 0 );*/ 
 
 }
 

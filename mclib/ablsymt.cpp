@@ -582,8 +582,6 @@ void enterStandardRoutine (const char* name, long routineKey, bool isOrder, cons
 	FunctionInfoTable[tableIndex].returnType = RETURN_TYPE_NONE;
 	if (returnType)
 		switch (returnType[0]) {
-			//case 'c':
-			//	break;
 			case 'i':
 				FunctionInfoTable[tableIndex].returnType = RETURN_TYPE_INTEGER;
 				break;

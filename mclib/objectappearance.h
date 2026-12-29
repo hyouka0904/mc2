@@ -98,12 +98,6 @@ class ObjectAppearance: public Appearance
 		ObjectAppearance(){	highlightColor = 0; damage = 0; lightIntensity = rotation = 0.0; selected = 0; pilotName[0] = 0;}
 
 
-		/*
-	private:
-
-		ObjectAppearance( const ObjectAppearance& bjectAppearance );
-		ObjectAppearance& operator=( const ObjectAppearance& bjectAppearance );
-		*/
 
 
 };

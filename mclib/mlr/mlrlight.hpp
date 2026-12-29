@@ -14,11 +14,7 @@ namespace MidLevelRenderer {
 
 	struct MLRVertexData {
 		Stuff::Point3D *point;
-#if COLOR_AS_DWORD
-		DWORD *color;
-#else
 		Stuff::RGBAColor *color;
-#endif
 		Stuff::Vector3D *normal;
 
 		int index;

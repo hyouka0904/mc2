@@ -757,13 +757,6 @@ void Mechlopedia::WeaponScreen::setWeapon ( LogisticsComponent* pComponent )
 	COST*/
 
 	// set stats
-/*	pEntry = new aTextListItem( IDS_EN_WEAPON_FONT );
-	
-	cLoadString( IDS_EN_WEAPON_WEIGHT, buffer, 255 );
-	sprintf( final, buffer, pComponent->getWeight() );
-	pEntry->setText( final );
-	pEntry->setColor( textObjects[0].getColor() );
-	statsListBox.AddItem( pEntry );*/
 
 	// RANGE
 	if ( pComponent->isWeapon() )

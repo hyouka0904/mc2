@@ -4,9 +4,6 @@
 
 #include"mlrheaders.hpp"
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	BitTrace *MLR_I_L_DT_TMesh_Clip;
-#endif
 
 //#############################################################################
 //###### MLRIndexedTriMesh with color but no lighting one texture layer  ######
@@ -31,10 +28,6 @@ void
 		);
 	Register_Object(DefaultData);
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		MLR_I_L_DT_TMesh_Clip = new BitTrace("MLR_I_L_DT_TMesh_Clip");
-		Register_Object(MLR_I_L_DT_TMesh_Clip);
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -46,10 +39,6 @@ void
 	delete DefaultData;
 	DefaultData = NULL;
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		Unregister_Object(MLR_I_L_DT_TMesh_Clip);
-		delete MLR_I_L_DT_TMesh_Clip;
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -189,11 +178,7 @@ void
 //
 void
 	MLR_I_L_DT_TMesh::SetColorData(
-#if COLOR_AS_DWORD
-		const DWORD *data,
-#else
 		const RGBAColor *data,
-#endif
 		int dataSize
 	)
 {
@@ -212,40 +197,20 @@ void
 //
 void
 	MLR_I_L_DT_TMesh::PaintMe(
-#if COLOR_AS_DWORD
-		const DWORD *paintMe
-#else
 		const RGBAColor *paintMe
-#endif
 		
 	)
 {
 	Check_Object(this);
 
-#if 1
 	Verify(colors.GetLength() == litColors.GetLength());
-#else
-	if(colors.GetLength() == litColors.GetLength())
-	{
-		litColors.SetLength(colors.GetLength());
-	}
-#endif
 
 	int k, len = litColors.GetLength();
 
-#if COLOR_AS_DWORD
-	DWORD argb = GOSCopyColor(paintMe);
-
-	for(k=0;k<len;k++)
-	{
-		litColors[k] = argb;
-	}
-#else
 	for(k=0;k<len;k++)
 	{
 		litColors[k] = *paintMe;
 	}
-#endif
 	// set the to use colors to the original colors ...
 	// only lighting could overwrite this;
 	actualColors = &litColors;
@@ -267,18 +232,11 @@ extern DWORD gEnableTextureSort, gEnableAlphaSort;
 
 #define CLASSNAME MLR_I_L_DT_TMesh
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	#define SET_MLR_TMESH_CLIP() MLR_I_L_DT_TMesh_Clip->Set()
-	#define CLEAR_MLR_TMESH_CLIP() MLR_I_L_DT_TMesh_Clip->Clear()
-#else
 	#define SET_MLR_TMESH_CLIP()
 	#define CLEAR_MLR_TMESH_CLIP()
-#endif
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //	This include contains follwing functions:
-//	void MLR_I_L_DT_TMesh::TransformNoClip(Matrix4D*, GOSVertexPool*);
-//	int MLR_I_L_DT_TMesh::Clip(MLRClippingState, GOSVertexPool*);
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #include<mlr/mlrtriangleclipping.hpp>

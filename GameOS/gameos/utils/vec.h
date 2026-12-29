@@ -543,9 +543,6 @@ mat4 scale4(const float x, const float y, const float z);
 
 /** HLSL (High-Level Shading Language) notation of basic types. @{ */
 // needed to cemment this because of conflicts with mayas float2,3,4
-//typedef vec2 float2;
-//typedef vec3 float3;
-//typedef vec4 float4;
 
 typedef ivec4 int4;
 

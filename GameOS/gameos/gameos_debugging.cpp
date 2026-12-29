@@ -1,11 +1,7 @@
 #include "gameos.hpp"
 #include "gos_env.h"
 
-#ifdef LINUX_BUILD
 #include <cstdarg>
-#else
-#include <windows.h>
-#endif
 
 #include <cstdio>
 #include <cassert>
@@ -23,11 +19,7 @@ static const int MAX_LOG_LINE = 1024;
 
 static void output_debug_text(const char* text)
 {
-#ifdef LINUX_BUILD
     fprintf(stderr, "%s", text);
-#else
-	OutputDebugString(text);
-#endif
 
 }
 

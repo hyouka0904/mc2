@@ -117,15 +117,6 @@ long Light::update (void) {
 			setFlag(OBJECT_FLAG_TANGIBLE, false);
 		}
 	
-#ifdef USE_LIGHT_APPEARANCE
-		//-----------------------------------------
-		// Light is NEVER Done.  Unless its done!
-		bool inView = onScreen();
-		lightAppearance->setInView(inView);
-		long result = lightAppearance->update();
-		if (!result && ((LightTypePtr)getObjectType())->oneShotFlag)
-			setFlag(OBJECT_FLAG_DONE, true);
-#endif
 	}
 
 	return (true);
@@ -139,9 +130,6 @@ void Light::render (void) {
 		onScreen();
 
 	if (!getFlag(OBJECT_FLAG_JUSTCREATED) && (windowsVisible == turn) && !getFlag(OBJECT_FLAG_DONE)) {
-#ifdef USE_LIGHT_APPEARANCE
-		lightAppearance->render(LIGHT_DEPTH_FIXUP);
-#endif
 	}
 }
 
@@ -164,30 +152,6 @@ void Light::init (bool create, ObjectTypePtr _type) {
 
 	//-------------------------------------------------------------
 	// The appearance is initialized here using data from the type
-#ifdef USE_LIGHT_APPEARANCE
-	unsigned long appearanceType = _type->getAppearanceTypeNum();
-	AppearanceTypePtr lightAppearanceType = appearanceTypeList->getAppearance(appearanceType);
-	if (!lightAppearanceType)
-		return(NO_APPEARANCE_TYPE_FOR_EXPL);
-		
-	//--------------------------------------------------------------
-	// The only kind of appearanceType the explosions currently know how
-	// to work with is a spriteTree.  Anything else is wrong.	
-	if (lightAppearanceType->getAppearanceClass() == VFX_APPEAR)
-	{
-		lightAppearance = new VFXAppearance;
-		if (!lightAppearance)
-			return(NO_APPEARANCE_FOR_EXPL);
-
-		result = lightAppearance->init((VFXAppearanceType *)lightAppearanceType, (GameObjectPtr)this);
-		if (result != NO_ERR)
-			return(result);
-	}
-	else
-	{
-		return(APPEARANCE_NOT_VFX_XPL);
-	}
-#endif
 
 	objectClass = KLIEG_LIGHT;
 	setFlag(OBJECT_FLAG_DONE, false);

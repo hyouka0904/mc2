@@ -967,11 +967,6 @@ class GameObject {
 			return(collisionFreeFromWID);
 		}
 
-#ifdef USE_COLLISION
-		virtual GameObjectHandle getCollisionFreeFromObject (void) {
-			return(...);
-		}
-#endif
 
 		virtual void setCollisionFreeTime (float time) {
 			collisionFreeTime = time;

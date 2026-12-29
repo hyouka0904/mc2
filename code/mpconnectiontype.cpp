@@ -414,18 +414,6 @@ void MPConnectionType::update()
 
 
 
-	/*
-	for ( int i = 0; i < buttonCount; i++ )
-	{
-		buttons[i].update();
-		if ( buttons[i].pointInside( userInput->getMouseX(), userInput->getMouseY() )
-			&& userInput->isLeftClick() )
-		{
-			handleMessage( buttons[i].getID(), buttons[i].getID() );
-		}
-
-	}
-	*/
 }
 
 

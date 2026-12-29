@@ -4,14 +4,10 @@
 
 #include"mlrheaders.hpp"
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	BitTrace *MLR_I_TMesh_Clip;
-#endif
 
 extern DWORD gEnableLightMaps;
 
 #define UV_TEST 0
-#define SPEW_AWAY 0
 //#define TOP_DOWN_ONLY
 
 //#############################################################################
@@ -39,10 +35,6 @@ void
 		);
 	Register_Object(DefaultData);
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		MLR_I_TMesh_Clip = new BitTrace("MLR_I_TMesh_Clip");
-		Register_Object(MLR_I_TMesh_Clip);
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -54,10 +46,6 @@ void
 	delete DefaultData;
 	DefaultData = NULL;
 
-	#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-		Unregister_Object(MLR_I_TMesh_Clip);
-		delete MLR_I_TMesh_Clip;
-	#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -320,69 +308,6 @@ int
 extern DWORD gEnableTextureSort, gEnableAlphaSort;
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-/*
-void
-	MLR_I_TMesh::Transform(Matrix4D *mat)
-{
-	Check_Object(this);
-
-	Verify(index.GetLength() > 0);
-	int i, len = coords.GetLength();
-
-	if(visibleIndexedVerticesKey == false)
-	{
-		FindVisibleVertices();
-	}
-
-	Stuff::Vector4D *v4d = transformedCoords.GetData();
-	Stuff::Point3D *p3d = coords.GetData();
-	MLRClippingState *cs = clipPerVertex.GetData();
-	unsigned char *viv = visibleIndexedVertices.GetData();
-
-	for(i=0;i<len;i++,p3d++,v4d++,cs++,viv++)
-	{
-		if(*viv == 0)
-		{
-			continue;
-		}
-		
-		v4d->Multiply(*p3d, *mat);
-#ifdef LAB_ONLY
-		Statistics::MLR_TransformedVertices++;
-#endif
-
-		cs->Clip4dVertex(v4d);
-//
-//--------------------------------------------------------
-// I claims all vertices are in. lets check it. who knows
-//--------------------------------------------------------
-//
-#ifdef LAB_ONLY
-		if( (*cs)==0)
-		{
-#if defined(_ARMOR)
-			if(ArmorLevel > 3)
-			{
-//
-//--------------------------------------------------------
-// I claims all vertices are in. lets check it. who knows
-//--------------------------------------------------------
-//
-				Verify(v4d->x >= 0.0f && v4d->x <= v4d->w );
-				Verify(v4d->y >= 0.0f && v4d->y <= v4d->w );
-				Verify(v4d->z >= 0.0f && v4d->z <= v4d->w );
-			}
-#endif
-			Statistics::MLR_NonClippedVertices++;
-		}
-		else
-		{
-			Statistics::MLR_ClippedVertices++;
-		}
-#endif
-	}
-}
-*/
 
 #undef I_SAY_YES_TO_DUAL_TEXTURES
 #undef I_SAY_YES_TO_COLOR
@@ -390,18 +315,11 @@ void
 
 #define CLASSNAME MLR_I_TMesh
 
-#if defined(TRACE_ENABLED) && defined(MLR_TRACE)
-	#define SET_MLR_TMESH_CLIP() MLR_I_TMesh_Clip->Set()
-	#define CLEAR_MLR_TMESH_CLIP() MLR_I_TMesh_Clip->Clear()
-#else
 	#define SET_MLR_TMESH_CLIP()
 	#define CLEAR_MLR_TMESH_CLIP()
-#endif
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //	This include contains follwing functions:
-//	void MLR_I_TMesh::TransformNoClip(Matrix4D*, GOSVertexPool*);
-//	int MLR_I_TMesh::Clip(MLRClippingState, GOSVertexPool*);
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 #include<mlr/mlrtriangleclipping.hpp>
@@ -569,15 +487,9 @@ void
 
 			Scalar tanSpeadAngle = Cast_Object(MLRSpotLight*, light)->GetTanSpreadAngle();
 
-#ifndef TOP_DOWN_ONLY
 			matrix.GetLocalLeftInWorld(&left);
 			matrix.GetLocalUpInWorld(&up);
 			matrix.GetLocalForwardInWorld(&forward);
-#else
-			forward = UnitVector3D(0.0f, -1.0f, 0.0);
-			up = UnitVector3D(1.0f, 0.0f, 0.0);
-			left = UnitVector3D(0.0f, 0.0f, 1.0);
-#endif
 
 			Verify(Small_Enough(up*left));
 
@@ -598,51 +510,6 @@ void
 					continue;
 				}
 
-#if SPEW_AWAY
-				Scalar maxX, maxZ;
-				Scalar minX, minZ;
-
-				minX = maxX = coords[index[j]].x;
-				minZ = maxZ = coords[index[j]].z;
-
-				if(minX>coords[index[j+1]].x)
-				{
-					minX = coords[index[j+1]].x;
-				}
-				if(minX>coords[index[j+2]].x)
-				{
-					minX = coords[index[j+2]].x;
-				}
-				if(minZ>coords[index[j+1]].z)
-				{
-					minZ = coords[index[j+1]].z;
-				}
-				if(minX>coords[index[j+2]].z)
-				{
-					minZ = coords[index[j+2]].z;
-				}
-				if(maxX<coords[index[j+1]].x)
-				{
-					maxX = coords[index[j+1]].x;
-				}
-				if(maxX<coords[index[j+2]].x)
-				{
-					maxX = coords[index[j+2]].x;
-				}
-				if(maxZ<coords[index[j+1]].z)
-				{
-					maxZ = coords[index[j+1]].z;
-				}
-				if(maxX<coords[index[j+2]].z)
-				{
-					maxZ = coords[index[j+2]].z;
-				}
-
-				if(lightPosInShape.x > minX && lightPosInShape.x < maxX && lightPosInShape.z > minZ && lightPosInShape.z < maxZ)
-				{
-					SPEW(("micgaert", "On Target !!"));
-				}
-#endif
 
 				tooBig = 0;
 				for(k=0;k<3;k++)
@@ -652,16 +519,8 @@ void
 
 					vec.Subtract(coords[index[k+j]], lightPosInShape);
 
-#ifndef TOP_DOWN_ONLY
 					distance = (vec*forward);
-#else
-					distance = -vec.y;
-#endif
 
-#if SPEW_AWAY
-					SPEW(("micgaert", "vertex%d = %f,%f,%f", k, coords[index[k+j]].x, coords[index[k+j]].y, coords[index[k+j]].z));
-					SPEW(("micgaert", "distance = %f", distance));
-#endif
 					if(distance > SMALL)
 					{
 						if(Cast_Object(MLRInfiniteLightWithFalloff*, light)->GetFalloff(distance, falloff) == false)
@@ -678,22 +537,11 @@ void
 						behindCount++;
 						oneOver = 1.0f/50.0f;
 						(*lightMapSqFalloffs)[k] = 0.0f;
-#if SPEW_AWAY
-						SPEW(("micgaert", "Behind"));
-#endif
 					}
 
-#ifndef TOP_DOWN_ONLY
 					(*lightMapUVs)[k][0] = (left*vec) * oneOver;
 					(*lightMapUVs)[k][1] = -(up*vec) * oneOver;
-#else
-					(*lightMapUVs)[k][0] = vec.x * oneOver;
-					(*lightMapUVs)[k][1] = -vec.z * oneOver;
-#endif
 
-#if SPEW_AWAY
-					SPEW(("micgaert", "uv%d = %f,%f", k, (*lightMapUVs)[k][0], (*lightMapUVs)[k][1]));
-#endif
 					if(
 						(*lightMapUVs)[k][0] >= -0.5f && (*lightMapUVs)[k][0] <= 0.5f &&
 						(*lightMapUVs)[k][1] >= -0.5f && (*lightMapUVs)[k][1] <= 0.5f
@@ -711,7 +559,6 @@ void
 						tooBig++;
 					}
 				}
-#if 1
 				if(	
 					tooBig == 0 
 					&& behindCount < 3  
@@ -735,97 +582,7 @@ void
 						lightMap->AddUVs((*lightMapUVs)[k][0]+0.5f, (*lightMapUVs)[k][1]+0.5f);
 		//				DEBUG_STREAM << k << " " << lightMapUVs[k][0] << " " << lightMapUVs[k][0] << "\n";
 					}
-	#if SPEW_AWAY
-					SPEW(("micgaert", "See the Light !"));
-	#endif
 				}
-	#if SPEW_AWAY
-				Vector3D vec = facePlanes[i].normal;
-				SPEW(("micgaert", "normal = %f,%f,%f", vec.x, vec.y, vec.z));
-				SPEW(("micgaert", "forward = %f,%f,%f", forward.x, forward.y, forward.z));
-				SPEW(("micgaert", "left = %f,%f,%f", left.x, left.y, left.z));
-				SPEW(("micgaert", "up = %f,%f,%f", up.x, up.y, up.z));
-				SPEW(("micgaert", "light = %f,%f,%f\n", lightPosInShape.x, lightPosInShape.y, lightPosInShape.z));
-	#endif
-#else
-				if(tooBig != 0)
-				{
-					lightMap->SetPolygonMarker(1);
-					lightMap->AddUShort(3);
-
-					for(k=0;k<3;k++)
-					{
-						lightMap->AddCoord(coords[index[k+j]]);
-					}
-					for(k=0;k<3;k++)
-					{
-						lightMap->AddColor(RGBAColor(0.0f, 0.0f, 0.5f, 1.0f));
-					}
-					for(k=0;k<3;k++)
-					{
-						lightMap->AddUVs(0.5f, 0.5f);
-		//				DEBUG_STREAM << k << " " << lightMapUVs[k][0] << " " << lightMapUVs[k][0] << "\n";
-					}
-				} 
-				else if(behindCount != 0)
-				{
-					lightMap->SetPolygonMarker(1);
-					lightMap->AddUShort(3);
-
-					for(k=0;k<3;k++)
-					{
-						lightMap->AddCoord(coords[index[k+j]]);
-					}
-					for(k=0;k<3;k++)
-					{
-						lightMap->AddColor(RGBAColor(0.5f, 0.0f, 0.0f, 1.0f));
-					}
-					for(k=0;k<3;k++)
-					{
-						lightMap->AddUVs(0.5f, 0.5f);
-		//				DEBUG_STREAM << k << " " << lightMapUVs[k][0] << " " << lightMapUVs[k][0] << "\n";
-					}
-				} 
-				else	if(behindCount == 0 && (lm == true || CheckForBigTriangles(&lightMapUVs, 3) == true) )
-				{
-					lightMap->SetPolygonMarker(1);
-					lightMap->AddUShort(3);
-
-					for(k=0;k<3;k++)
-					{
-						lightMap->AddCoord(coords[index[k+j]]);
-					}
-					for(k=0;k<3;k++)
-					{
-						lightMap->AddColor(lightMapSqFalloffs[k], lightMapSqFalloffs[k], lightMapSqFalloffs[k], 1.0f);
-					}
-					for(k=0;k<3;k++)
-					{
-						lightMap->AddUVs(lightMapUVs[k][0]+0.5f, lightMapUVs[k][1]+0.5f);
-		//				DEBUG_STREAM << k << " " << lightMapUVs[k][0] << " " << lightMapUVs[k][0] << "\n";
-					}
-
-				}
-				else if(CheckForBigTriangles(&lightMapUVs, 3) == false)
-				{
-					lightMap->SetPolygonMarker(1);
-					lightMap->AddUShort(3);
-
-					for(k=0;k<3;k++)
-					{
-						lightMap->AddCoord(coords[index[k+j]]);
-					}
-					for(k=0;k<3;k++)
-					{
-						lightMap->AddColor(errorColor);
-					}
-					for(k=0;k<3;k++)
-					{
-						lightMap->AddUVs(0.5f, 0.5f);
-		//				DEBUG_STREAM << k << " " << lightMapUVs[k][0] << " " << lightMapUVs[k][0] << "\n";
-					}
-				}
-#endif
 			}
 		}
 		break;

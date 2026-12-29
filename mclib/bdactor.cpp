@@ -1630,12 +1630,6 @@ long BldgAppearance::render (long depthFixup)
 			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
 			shapeOrigin.BuildTranslation(wakePos);
 					
-			/*
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
-			*/
 
 			drawInfo.m_parentToWorld = &shapeOrigin;
 			if (!MLRVertexLimitReached && activity)
@@ -1666,12 +1660,6 @@ long BldgAppearance::render (long depthFixup)
 				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
 				shapeOrigin.BuildTranslation(wakePos);
 						
-				/*
-				Stuff::UnitQuaternion effectRot;
-				effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-				localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-				localResult.Multiply(localToWorld,shapeOrigin);
-				*/
 	
 				drawInfo.m_parentToWorld = &shapeOrigin;
 				if (!MLRVertexLimitReached)
@@ -1681,153 +1669,6 @@ long BldgAppearance::render (long depthFixup)
 
  			   
 //#define DRAW_BOX
-#ifdef DRAW_BOX
-		//---------------------------------------------------------
-		// Render the Bounding Box to see if it is OK.
-		Stuff::Vector3D nodeCenter = bldgShape->GetRootNodeCenter();
-		Stuff::Vector3D boxStart;
-		Stuff::Vector3D boxEnd;
-		boxStart.x = -(bldgShape->GetMinBox().x + nodeCenter.x);
-		boxStart.z = bldgShape->GetMinBox().y + nodeCenter.y;
-		boxStart.y = bldgShape->GetMinBox().z + nodeCenter.z;
-		
-		boxEnd.x = -(bldgShape->GetMaxBox().x + nodeCenter.x);
-		boxEnd.z = bldgShape->GetMaxBox().y + nodeCenter.y;
-		boxEnd.y = bldgShape->GetMaxBox().z + nodeCenter.z;
-		
- 		Stuff::Vector3D boxCoords[8];
-		Stuff::Vector3D addCoords;
-		
-		addCoords.x = boxStart.x;
-		addCoords.y = boxStart.y;
-		addCoords.z = boxEnd.z;
-		if (rotation != 0.0f)
-			Rotate(addCoords,-rotation);
- 		
-		boxCoords[0].Add(position,addCoords);
-
-		addCoords.x = boxStart.x;
-		addCoords.y = boxEnd.y;  
-		addCoords.z = boxEnd.z;  		
-		if (rotation != 0.0f)
-			Rotate(addCoords,-rotation);
- 		
-		boxCoords[1].Add(position,addCoords);
-
- 		addCoords.x = boxEnd.x; 
-		addCoords.y = boxEnd.y; 
-		addCoords.z = boxEnd.z; 		
-		if (rotation != 0.0f)
-			Rotate(addCoords,-rotation);
- 		
-		boxCoords[2].Add(position,addCoords);
-		
- 		addCoords.x = boxEnd.x;   
-		addCoords.y = boxStart.y; 
-		addCoords.z = boxEnd.z;   		
-		if (rotation != 0.0f)
-			Rotate(addCoords,-rotation);
- 		
-		boxCoords[3].Add(position,addCoords);
-		
- 		addCoords.x = boxStart.x;
-		addCoords.y = boxStart.y; 
-		addCoords.z = boxStart.z; 		
-		if (rotation != 0.0f)
-			Rotate(addCoords,-rotation);
- 		
-		boxCoords[4].Add(position,addCoords);
- 					  
- 		addCoords.x = boxEnd.x;   
-		addCoords.y = boxStart.y;   
-		addCoords.z = boxStart.z; 
-		if (rotation != 0.0f)
-			Rotate(addCoords,-rotation);
- 		
-		boxCoords[5].Add(position,addCoords);
-		
- 		addCoords.x = boxEnd.x;   
-		addCoords.y = boxEnd.y;   
-		addCoords.z = boxStart.z; 
-		if (rotation != 0.0f)
-			Rotate(addCoords,-rotation);
- 		
-		boxCoords[6].Add(position,addCoords);
-		
- 		addCoords.x = boxStart.x; 
-		addCoords.y = boxEnd.y;   
-		addCoords.z = boxStart.z; 
-		if (rotation != 0.0f)
-			Rotate(addCoords,-rotation);
- 		
-		boxCoords[7].Add(position,addCoords);
-		
-		Stuff::Vector4D screenPos[8];
-		for (long i=0;i<8;i++)
-		{
-			eye->projectZ(boxCoords[i],screenPos[i]);
-		}
-		
-		{
-			LineElement newElement(screenPos[0],screenPos[1],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[0],screenPos[4],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[0],screenPos[3],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[5],screenPos[4],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[5],screenPos[6],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[5],screenPos[3],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[2],screenPos[3],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[2],screenPos[6],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[2],screenPos[1],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[7],screenPos[1],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[7],screenPos[6],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[7],screenPos[4],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-#endif
 #undef DRAW_BOX
 	}
 	return NO_ERR;
@@ -2158,12 +1999,6 @@ long BldgAppearance::update (bool animate)
 			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
 			shapeOrigin.BuildTranslation(wakePos);
 					
-			/*
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
-			*/
 			
 			Stuff::OBB boundingBox;
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
@@ -2206,12 +2041,6 @@ long BldgAppearance::update (bool animate)
 				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
 				shapeOrigin.BuildTranslation(wakePos);
 						
-				/*
-				Stuff::UnitQuaternion effectRot;
-				effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-				localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-				localResult.Multiply(localToWorld,shapeOrigin);
-				*/
 				
 				Stuff::OBB boundingBox;
 				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
@@ -2302,12 +2131,6 @@ void BldgAppearance::startActivity (long effectId, bool loop)
  		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
 		shapeOrigin.BuildTranslation(wakePos);
 				
-		/*
-		Stuff::UnitQuaternion effectRot;
-		effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-		localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-		localResult.Multiply(localToWorld,shapeOrigin);
-		*/
 			
  		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 
@@ -2338,12 +2161,6 @@ void BldgAppearance::startActivity (long effectId, bool loop)
 			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
 			shapeOrigin.BuildTranslation(wakePos);
 					
-			/*
-			Stuff::UnitQuaternion effectRot;
-			effectRot = Stuff::EulerAngles(0.0f,rotation * DEGREES_TO_RADS,0.0f);
-			localToWorld.Multiply(gosFX::Effect_Against_Motion,effectRot);
-			localResult.Multiply(localToWorld,shapeOrigin);
-			*/
 				
 			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
 	
@@ -3906,108 +3723,6 @@ long TreeAppearance::render (long depthFixup)
 
 		//---------------------------------------------------------
 		// Render the Bounding Box to see if it is OK.
-#ifdef DRAW_BOX
-		Stuff::Vector3D nodeCenter = treeShape->GetRootNodeCenter();
-
-		boxCoords[0].x = position.x + treeShape->minBox.x + nodeCenter.x;
-		boxCoords[0].y = position.y + treeShape->minBox.z + nodeCenter.z;
-		boxCoords[0].z = position.z + treeShape->maxBox.y + nodeCenter.y;
-		
-		boxCoords[1].x = position.x + treeShape->minBox.x + nodeCenter.x;
-		boxCoords[1].y = position.y + treeShape->maxBox.z + nodeCenter.z;
-		boxCoords[1].z = position.z + treeShape->maxBox.y + nodeCenter.y;
-		
-		boxCoords[2].x = position.x + treeShape->maxBox.x + nodeCenter.x;
-		boxCoords[2].y = position.y + treeShape->maxBox.z + nodeCenter.z;
-		boxCoords[2].z = position.z + treeShape->maxBox.y + nodeCenter.y;
-		
-		boxCoords[3].x = position.x + treeShape->maxBox.x + nodeCenter.x;
-		boxCoords[3].y = position.y + treeShape->minBox.z + nodeCenter.z;
-		boxCoords[3].z = position.z + treeShape->maxBox.y + nodeCenter.y;
-		
-		boxCoords[4].x = position.x + treeShape->minBox.x + nodeCenter.x;
-		boxCoords[4].y = position.y + treeShape->minBox.z + nodeCenter.z;
-		boxCoords[4].z = position.z + treeShape->minBox.y + nodeCenter.y;
-		
-		boxCoords[5].x = position.x + treeShape->maxBox.x + nodeCenter.x;
-		boxCoords[5].y = position.y + treeShape->minBox.z + nodeCenter.z;
-		boxCoords[5].z = position.z + treeShape->minBox.y + nodeCenter.y;
-		
-		boxCoords[6].x = position.x + treeShape->maxBox.x + nodeCenter.x;
-		boxCoords[6].y = position.y + treeShape->maxBox.z + nodeCenter.z;
-		boxCoords[6].z = position.z + treeShape->minBox.y + nodeCenter.y;
-		
-		boxCoords[7].x = position.x + treeShape->minBox.x + nodeCenter.x;
-		boxCoords[7].y = position.y + treeShape->maxBox.z + nodeCenter.z;
-		boxCoords[7].z = position.z + treeShape->minBox.y + nodeCenter.y;
-		
-		Stuff::Vector4D screenPos[8];
-		for (long i=0;i<8;i++)
-		{
-			eye->projectZ(boxCoords[i],screenPos[i]);
-		}
-		
-		{
-			LineElement newElement(screenPos[0],screenPos[1],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[0],screenPos[4],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[0],screenPos[3],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[5],screenPos[4],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[5],screenPos[6],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[5],screenPos[3],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[2],screenPos[3],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[2],screenPos[6],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[2],screenPos[1],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[7],screenPos[1],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[7],screenPos[6],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-		
-		{
-			LineElement newElement(screenPos[7],screenPos[4],XP_WHITE,NULL,-1);
-			newElement.draw();
-		}
-
-#endif
 	}
 	return NO_ERR;
 }

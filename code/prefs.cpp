@@ -355,9 +355,7 @@ int CPrefs::load( const char* pPath ) {
 		}
 
 	}
-#ifndef VIEWER
 	MissionInterfaceManager::loadHotKeys( *prefsFile);
-#endif
 	prefsFile->close();
 	
 	delete prefsFile;
@@ -447,9 +445,7 @@ int CPrefs::save() {
 
 		}
 	}
-#ifndef VIEWER	
 	MissionInterfaceManager::saveHotKeys( *prefsFile);
-#endif
 	prefsFile->close();
 	
 	
@@ -533,60 +529,6 @@ int CPrefs::applyPrefs(bool applyRes) {
         else
             gos_SetScreenMode(800, 600, bitDepth,renderer,0,0,0,localFullScreen,0,localWindow,0,localRenderer);
 
-        /*
-		switch (resolution)
-		{
-			case 0:			//640by480
-				if ((gos_GetMachineInformation( gos_Info_ValidMode, renderer, 640, 480, bitDepth) == 0) && (bitDepth == 32))
-					bitDepth = 16;
-
-				if (renderer == 3)
-					gos_SetScreenMode(640,480,bitDepth,0,0,0,true,localFullScreen,0,localWindow,0,localRenderer);
-				else
-					gos_SetScreenMode(640,480,bitDepth,renderer,0,0,0,localFullScreen,0,localWindow,0,localRenderer);
-				break;
-
-			case 1:			//800by600
-				if ((gos_GetMachineInformation( gos_Info_ValidMode, renderer, 800, 600, bitDepth) == 0) && (bitDepth == 32))
-					bitDepth = 16;
-
-				if (renderer == 3)
-					gos_SetScreenMode(800,600,bitDepth,0,0,0,true,localFullScreen,0,localWindow,0,localRenderer);
-				else
-					gos_SetScreenMode(800,600,bitDepth,renderer,0,0,0,localFullScreen,0,localWindow,0,localRenderer);
-				break;
-
-			case 2:			//1024by768
-				if ((gos_GetMachineInformation( gos_Info_ValidMode, renderer, 1024, 768, bitDepth) == 0) && (bitDepth == 32))
-					bitDepth = 16;
-
-				if (renderer == 3)
-					gos_SetScreenMode(1024,768,bitDepth,0,0,0,true,localFullScreen,0,localWindow,0,localRenderer);
-				else
-					gos_SetScreenMode(1024,768,bitDepth,renderer,0,0,0,localFullScreen,0,localWindow,0,localRenderer);
-				break;
-
-			case 3:			//1280by1024
-				if ((gos_GetMachineInformation( gos_Info_ValidMode, renderer, 1280, 1024, bitDepth) == 0) && (bitDepth == 32))
-					bitDepth = 16;
-
-				if (renderer == 3)
-					gos_SetScreenMode(1280,1024,bitDepth,0,0,0,true,localFullScreen,0,localWindow,0,localRenderer);
-				else
-					gos_SetScreenMode(1280,1024,bitDepth,renderer,0,0,0,localFullScreen,0,localWindow,0,localRenderer);
-				break;
-
-			case 4:			//1600by1200
-				if ((gos_GetMachineInformation( gos_Info_ValidMode, renderer, 1600, 1200, bitDepth) == 0) && (bitDepth == 32))
-					bitDepth = 16;
-
-				if (renderer == 3)
-					gos_SetScreenMode(1600,1200,16,0,0,0,true,localFullScreen,0,localWindow,0,localRenderer);
-				else
-					gos_SetScreenMode(1600,1200,16,renderer,0,0,0,localFullScreen,0,localWindow,0,localRenderer);
-				break;
-		}
-        */
 	}
 
 	return 0;

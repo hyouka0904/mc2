@@ -87,11 +87,7 @@ namespace MidLevelRenderer {
 		virtual void LightMapLighting(MLRLight*);
 
 		virtual void
-#if COLOR_AS_DWORD
-			PaintMe(const DWORD *paintMe) {};
-#else
 			PaintMe(const Stuff::RGBAColor *paintMe) {};
-#endif
 
 		virtual int	TransformAndClip(Stuff::Matrix4D *, MLRClippingState, GOSVertexPool*,bool=false);
 

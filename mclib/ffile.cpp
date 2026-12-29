@@ -195,9 +195,6 @@ long FastFile::open (const char* fName)
 	unsigned long version = 0;
 
     // sebi
-	//result = fread((&version),1,sizeof(long),handle);
-    //logicalPosition += sizeof(long);
-	//if (result != sizeof(long))
 	result = fread((&version),1, FASTFILE_VERSION_BYTESIZE,handle);
     logicalPosition += FASTFILE_VERSION_BYTESIZE;
 
@@ -452,20 +449,6 @@ long FastFile::readFast (DWORD fastFileHandle, void *bfr, DWORD size)
 		// This fixes a bug where the zLib Compressed version is the same length
 		// as the raw version.  Yikes but this is rare.  Finally happened though!
 		// -fs
-		/*
-		if (files[fastFileHandle].pfe->size == files[fastFileHandle].pfe->realSize)
-		{
-			result = fread(bfr,1,size,handle);
-			logicalPosition += size;
-
-			if (result != size)
-			{
-				long lastError = errno;
-				return lastError;
-			}
-		}
-		else			//File is NOW zLib Compressed.  Read In Appropriately
-		*/
 		{
 			if (!LZPacketBuffer)
 			{

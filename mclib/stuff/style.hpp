@@ -52,26 +52,10 @@ namespace Stuff {
 	#define DEFINE_TIMER(c, t)\
 		__int64 c::t##FrameTime
 
-	#if defined(LAB_ONLY)
-		#define Initialize_Timer(t, name)\
-			do {\
-				AddStatistic(name, "%", gos_timedata, &t##FrameTime, 0);\
-			} while (0);
-		#define Start_Timer(t)\
-			do {\
-				t##FrameTime -= GetCycles();\
-			} while (0);
-		#define Stop_Timer(t)\
-			do {\
-				t##FrameTime += GetCycles();\
-			} while (0);
-		#define Set_Statistic(s,v) (s=v)
-	#else
 		#define Initialize_Timer(t, name)
 		#define Start_Timer(t)
 		#define Stop_Timer(t)
 		#define Set_Statistic(s,v)
-	#endif
 
 	void
 		Flood_Memory_With_NAN(
@@ -120,10 +104,6 @@ namespace Stuff {
 
 	#define ELEMENTS(Array)	(sizeof(Array)/sizeof(*Array))
 
-	#if defined(__sgi__)
-		#define _stricmp(s1, s2)			(strcasecmp(s1, s2))
-		#define _strnicmp(s1, s2, n)		(strncasecmp(s1, s2, n))
-	#endif
 
 	//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// Spews

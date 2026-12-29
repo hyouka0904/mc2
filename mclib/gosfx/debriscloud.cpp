@@ -283,42 +283,6 @@ bool
 
 	Check_Object(this);
 	return	Effect__Specification::IsDataValid(fix_data);
-/*
-	centerOfForce = Stuff::Point3D(0.0f, 00.0f, 0.0f);
-
-	m_lifeSpan.SetCurve(20.0f);
-
-	m_minimumDeviation.SetCurve(0.0f);
-	m_maximumDeviation.SetCurve(Stuff::Pi_Over_6);
-
-	m_startingSpeed.m_ageCurve.SetCurve(1.0f);
-	m_startingSpeed.m_seeded = true;
-	m_startingSpeed.m_seedCurve.SetCurve(1.0f, 3.0f);
-
-	m_pEtherVelocityY.m_ageCurve.SetCurve(0.0f);
-	m_pEtherVelocityY.m_seeded = false;
-	m_pEtherVelocityY.m_seedCurve.SetCurve(1.0f);
-
-	m_pAccelerationY.m_ageCurve.SetCurve(-9.8f);
-	m_pAccelerationY.m_seeded = false;
-	m_pAccelerationY.m_seedCurve.SetCurve(1.0f);
-
-	m_pDrag.m_ageCurve.SetCurve(0.3f);
-	m_pDrag.m_seeded = false;
-	m_pDrag.m_seedCurve.SetCurve(1.0f);
-
-	m_pAlpha.m_ageCurve.SetCurve(1.0f);
-	m_pAlpha.m_seeded = false;
-	m_pAlpha.m_seedCurve.SetCurve(1.0f);
-
-	m_pSpin.m_ageCurve.SetCurve(Stuff::Pi_Over_2);
-	m_pSpin.m_seeded = true;
-	m_pSpin.m_seedCurve.SetCurve(-1.0f, 1.0f);
-
-	m_pLifeSpan.m_ageCurve.SetCurve(20.0f);
-	m_pLifeSpan.m_seeded = false;
-	m_pLifeSpan.m_seedCurve.SetCurve(1.0f);
-	*/
 
 }
 

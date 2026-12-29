@@ -654,11 +654,6 @@ void
 	//
 	// Should never reach here
 	//
-	#ifdef __BCPLUSPLUS__
-		#pragma warn -ccc
-			Verify(False);
-		#pragma warn +ccc
-	#endif
 }
 
 //
@@ -715,11 +710,6 @@ void
 	//
 	// Should never reach here
 	//
-	#ifdef __BCPLUSPLUS__
-		#pragma warn -ccc
-			Verify(False);
-		#pragma warn +ccc
-	#endif
 }
 
 

@@ -254,14 +254,6 @@ void
 		return;
 	}
 
-/*	Verify(!Close_Enough(cos_spread_angle, 1.0f));
-	
-	spread = 1.0f - ((1.0f - t) / (1.0f - cos_spread_angle));
-	
-	light_color.red *= cos_spread_angle;
-	light_color.green *= cos_spread_angle;
-	light_color.blue *= cos_spread_angle;
-*/
 	light_z.x = vertex_to_light.x;
 	light_z.y = vertex_to_light.y;
 	light_z.z = vertex_to_light.z;
@@ -274,8 +266,6 @@ void
 	//
 	Scalar cosine = -(light_z * (*vertexData.normal)) * intensity;
 
-#if COLOR_AS_DWORD
-#else
 	if (cosine > SMALL)
 	{
 		light_color.red *= cosine;
@@ -285,7 +275,6 @@ void
 		vertexData.color->green += light_color.green;
 		vertexData.color->blue += light_color.blue;
 	}
-#endif
 }
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

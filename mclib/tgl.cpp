@@ -39,7 +39,6 @@
 // Include Files
 #include<toolos.hpp>
 
-#define USE_ASSEMBLY
 //-------------------------------------------------------------------------------
 // Statics
 Stuff::LinearMatrix4D 	*TG_Shape::s_cameraOrigin = NULL;
@@ -1898,46 +1897,6 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 									greenFinal += float2long(green);
 									blueFinal += float2long(blue);
 
-									/*
-									//-----------------------
-									// Run Specular next.
-									// Mirror the Light vector.
-									// Then DOT with Camera vector.
-									// Mul Result by itself 4 times.
-									// Mul that result by shinyness.
-									// Multiply THAT through color and apply!
-									float mirrorScalar = cosine * 2.0f;
-									Stuff::Vector3D MirrorVector(listOfVertices[i].normal);
-									MirrorVector *= mirrorScalar;
-									MirrorVector.Subtract(MirrorVector,s_lightDir[i]);
-									MirrorVector.Normalize(MirrorVector);
-
-									Stuff::Vector3D SpecPoint;
-									if (turn > 3)
-										SpecPoint.Normalize(*backFacePoint);
-									float specular = SpecPoint.x * MirrorVector.x;
-									specular += SpecPoint.y * MirrorVector.y;
-									specular += SpecPoint.z * MirrorVector.z;
-
-									if (specular < 0.0f)
-									{
-										specular *= specular;
-										specular *= specular;
-										specular *= specular;
-										specular *= specular;
-
-										specular *= 1.0f;	
-										// For now, a shinyness of 1.0f.  Perfect reflection!
-										// Multiplies will make specular positive!
-										float red = float((startLight>>16) & 0x000000ff) * specular;
-										float green = float((startLight>>8) & 0x000000ff) * specular;
-										float blue = float((startLight) & 0x000000ff) * specular;
-
-										redSpec += (DWORD)red;
-										greenSpec += (DWORD)green;
-										blueSpec += (DWORD)blue;
-									}
-									*/
 								}
 							}
 							break;

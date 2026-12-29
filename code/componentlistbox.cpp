@@ -375,8 +375,6 @@ void ComponentIconListBox::setType( int newType, int otherNewType, int orThis )
 	
 
 	//	!iter.IsDone(); iter++ )
-	//	{
-	///		delete *iter;
 
 	}
 

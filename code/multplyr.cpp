@@ -11,9 +11,6 @@
 #include"mclib.h"
 #endif
 
-#ifndef LINUX_BUILD
-#include"crtdbg.h"
-#endif
 
 #ifndef MULTPLYR_H
 #include"multplyr.h"
@@ -105,9 +102,6 @@
 #include"gamelog.h"
 #endif
 
-#ifndef LINUX_BUILD
-#include"dplay8.h"
-#endif
 
 #include"mpparameterscreen.h"
 #include "net/gos_net.h"
@@ -123,25 +117,13 @@
 
 #include "../res/resource.h"
 
-#ifdef USE_MISSION_RESULTS_SCREEN
-extern bool EventsToMissionResultsScreen;
-#else
 bool EventsToMissionResultsScreen = false;
-#endif
 
-#ifdef USE_LOGISTICS
-extern bool whackTimer;
-void CancelBool(long value);
-#endif
 
 #ifndef MPPREFS_H
 #include"mpprefs.h"
 #endif
 
-#ifdef USE_STRING_RESOURCES
-extern HINSTANCE thisInstance;
-long cLoadString (HINSTANCE hInstance,  UINT uID, LPTSTR lpBuffer, int nBufferMax );
-#endif
 
 #include"gamesound.h"
 
@@ -196,17 +178,13 @@ extern void SortMoverList (long numMovers, MoverPtr* moverList, Stuff::Vector3D 
 
 extern void killTheGame(void);
 
-#ifndef TERRAINEDIT
 extern DebuggerPtr debugger;
-#endif
 
 //------------
 // GLOBAL vars
 MultiPlayer* MPlayer = NULL;
 //extern long NumMissionScriptMessages;
 
-///extern Scenario* scenario;
-///extern Logistics* globalLogPtr;
 
 void DEBUGWINS_print (const char* s, long window = 0);
 

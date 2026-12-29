@@ -132,31 +132,6 @@ bool
 
 	Check_Object(this);
 	return	SpinningCloud__Specification::IsDataValid(fix_data);
-/*
-	m_pCenterRed.m_ageCurve.SetCurve(1.0f);
-	m_pCenterRed.m_seeded = false;
-	m_pCenterRed.m_seedCurve.SetCurve(1.0f);
-
-	m_pCenterGreen.m_ageCurve.SetCurve(1.0f);
-	m_pCenterGreen.m_seeded = false;
-	m_pCenterGreen.m_seedCurve.SetCurve(1.0f);
-
-	m_pCenterBlue.m_ageCurve.SetCurve(1.0f);
-	m_pCenterBlue.m_seeded = false;
-	m_pCenterBlue.m_seedCurve.SetCurve(1.0f);
-
-	m_pCenterAlpha.m_ageCurve.SetCurve(1.0f);
-	m_pCenterAlpha.m_seeded = false;
-	m_pCenterAlpha.m_seedCurve.SetCurve(1.0f);
-
-	m_size.m_ageCurve.SetCurve(1.0f);
-	m_size.m_seeded = false;
-	m_size.m_seedCurve.SetCurve(1.0f);
-
-	m_perturbation.m_ageCurve.SetCurve(0.25f);
-	m_perturbation.m_seeded = false;
-	m_perturbation.m_seedCurve.SetCurve(1.0f);
-*/
 
 }
 

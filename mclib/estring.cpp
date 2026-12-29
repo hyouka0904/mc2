@@ -16,12 +16,10 @@
 #include<tchar.h>
 #endif
 
-#ifdef LINUX_BUILD
 #include<ctype.h> // isspace
 #include<stdarg.h> // va_start
 #include<wchar.h> // wcslen
 #include "mathfunc.h" // max, min
-#endif
 
 #pragma warning( disable:4505 )
 
@@ -755,7 +753,6 @@ void EString::Format( const EChar* p_Str, ... )
 			break;
 		}
 
-#ifndef _MAC
 		case 's'|s_Force_Unicode:
 		case 'S'|s_Force_Unicode:
 		{
@@ -769,7 +766,6 @@ void EString::Format( const EChar* p_Str, ... )
 			}
 			break;
 		}
-#endif
 		}
 
 		// adjust nItemLen for strings
@@ -1441,7 +1437,6 @@ void EString::Format( const char* p_Str, ... )
 			break;
 		}
 
-#ifndef _MAC
 		case 's'|s_Force_Unicode:
 		case 'S'|s_Force_Unicode:
 		{
@@ -1455,7 +1450,6 @@ void EString::Format( const char* p_Str, ... )
 			}
 			break;
 		}
-#endif
 		}
 
 		// adjust nItemLen for strings

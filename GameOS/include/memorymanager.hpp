@@ -44,9 +44,6 @@ const int MemoryEndMarker=0x7fb1deaf;			// Placed at the end of allocations in _
 //
 typedef struct
 {
-#ifdef LAB_ONLY
-	BYTE			Size;						// Size of block (note pools are always <64K)
-#endif
 #ifdef _DEBUG
 	DOUBLE			dTimeStamp;					// at what time was the block alloc'd
 	DWORD			pContext[0];				// we'll allocate the right size based on gMemoryStackWalkLevel
@@ -58,9 +55,6 @@ typedef struct
 //
 typedef struct
 {
-#ifdef LAB_ONLY
-	WORD			Size;						// Size of block (note pools are always <64K)
-#endif
 #ifdef _DEBUG
 	DOUBLE			dTimeStamp;					// at what time was the block alloc'd
 	DWORD			pContext[0];				// we'll allocate the right size based on gMemoryStackWalkLevel
@@ -103,9 +97,6 @@ typedef struct _MEMORYPOOL
 	BYTE*				pMemoryPool;			// Pointer to the base of the memory blocks (pointer to header byte before allocation)
 	WORD				wBlockSize;				// what is the size of the individual blocks?
 	WORD				wTotalBlocks;			// Total blocks available
-	#ifdef LAB_ONLY
-	WORD				wUserBytes;				// the amount of memory in the pool that is actual user data
-	#endif
 	WORD				AllocCount[16];			// Number of blocks allocated in each 4K page (when 0, block can be decommitted)
 	WORD				FreeBlockPtr;			// Next available block in FreeBlockStack
 	WORD				FreeBlockStack[0];		// Free block offsets (from base of pool - pointer to header byte before allocation)
@@ -122,23 +113,6 @@ struct gos_Heap
 	DWORD		Magic;
 	int			Instances;
 	char		Name[128];
-#ifdef LAB_ONLY
-	DWORD		MaximumSize;
-	int			BytesAllocated;
-	int			TotalAllocatedLastLoop;
-	int			BytesAllocatedThisLoop;
-	int			BytesFreedThisLoop;
-	int			AllocationsThisLoop;
-	int			AllocationsLastLoop;
-	int			TotalAllocations;
-	int			PeakSize;
-	bool		bExpanded;							// this is used for collapsing tree in debugger
-	bool		bExamined;							// this is used for collapsing tree in debugger
-	int			LargeAllocations;
-	int			LargeAllocated;
-	int			DXAllocations;
-	int			DXAllocated;
-#endif
 	BYTE		HeapNumber;							// Heap number in HeapList[]  (<<24)
 	// Allocations made in this heap (gameos.cpp): an intrusive list, so that
 	// gos_DestroyMemoryHeap(heap, false) can release what is still there
@@ -177,5 +151,3 @@ void SetupVirtualMemory();
 void AnalyzeWS( char* Title );
 
 // sebi
-//extern PSAPI_WS_WATCH_INFORMATION* pMemBlockInfo;
-//extern HANDLE HWSProcess;

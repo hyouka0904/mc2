@@ -214,10 +214,8 @@ bool GeneralAlarm = false;
 extern bool KillAmbientLight;
 
 extern GameLog* CombatLog;
-#ifndef FINAL
 float CheatHitDamage = 0.0f;
 extern bool DebugKeysEnabled;
-#endif
 
 bool neverEndingStory = false;
 
@@ -243,76 +241,7 @@ extern PriorityQueuePtr	openList;
 //
 // Macro used for statistic timing of main functions
 //
-#ifdef LAB_ONLY
-#define ProfileTime(x,y)	x=GetCycles();y;x=GetCycles()-x;
-extern __int64 MCTimeTerrainUpdate 	;
-extern __int64 MCTimeCameraUpdate 		;
-extern __int64 MCTimeWeatherUpdate 	;
-extern __int64 MCTimePathManagerUpdate ; 
-extern __int64 MCTimeRunBrainUpdate ;
-extern __int64 MCTimePath1Update ;
-extern __int64 MCTimePath2Update ;
-extern __int64 MCTimePath3Update ;
-extern __int64 MCTimePath4Update ;
-extern __int64 MCTimePath5Update ;
-extern __int64 MCTimeCalcGoal1Update ;
-extern __int64 MCTimeCalcPath1Update;
-extern __int64 MCTimeCalcPath2Update;
-extern __int64 MCTimeCalcPath3Update;
-extern __int64 MCTimeCalcPath4Update;
-extern __int64 MCTimeCalcPath5Update;
-extern __int64 MCTimeCalcGoal2Update ;
-extern __int64 MCTimeCalcGoal3Update ;
-extern __int64 MCTimeCalcGoal4Update ;
-extern __int64 MCTimeCalcGoal5Update ;
-extern __int64 MCTimeCalcGoal6Update ;
-extern __int64 MCTimeTerrainGeometry 	; 
-extern __int64 MCTimeCraterUpdate 		; 
-extern __int64 MCTimeTXMManagerUpdate 	; 
-extern __int64 MCTimeSensorUpdate 		; 
-extern __int64 MCTimeLOSUpdate			; 
-extern __int64 MCTimeCollisionUpdate 	; 
-extern __int64 MCTimeMissionScript 	; 
-extern __int64 MCTimeInterfaceUpdate 	; 
-extern __int64 MCTimeMissionTotal; 
-
-extern __int64 MCTimeLOSCalc;
-extern __int64 MCTimeTerrainObjectsUpdate;
-extern __int64 MCTimeMechsUpdate;
-extern __int64 MCTimeVehiclesUpdate;
-extern __int64 MCTimeTurretsUpdate;
-
-extern __int64 MCTimeTerrainObjectsTL;
-extern __int64 MCTimeMechsTL;
-extern __int64 MCTimeVehiclesTL;
-extern __int64 MCTimeTurretsTL;
-
-extern __int64 MCTimeAllElseUpdate;
-
-extern __int64 MCTimeAnimationCalc;
-
-extern __int64 MCTimeABLLoad 			;
-extern __int64 MCTimeMiscToTeamLoad 	; 
-extern __int64 MCTimeTeamLoad 			; 
-extern __int64 MCTimeObjectLoad 		; 
-extern __int64 MCTimeTerrainLoad 		; 
-extern __int64 MCTimeMoveLoad 			; 
-extern __int64 MCTimeMissionABLLoad 	; 
-extern __int64 MCTimeWarriorLoad 		; 
-extern __int64 MCTimeMoverPartsLoad	; 
-extern __int64 MCTimeObjectiveLoad 	; 
-extern __int64 MCTimeCommanderLoad 	; 
-extern __int64 MCTimeMiscLoad 			; 
-extern __int64 MCTimeGUILoad 			; 
-
-extern __int64 x1;
-
-extern __int64 x;
-
-
-#else
 #define ProfileTime(x,y)	y;
-#endif
 
 long GameVisibleVertices		= 60;
 float BaseHeadShotElevation		= 1.0f;
@@ -408,10 +337,6 @@ long Mission::update (void)
 
 		memset(ObjectManager->moverLineOfSightTable, -1, ObjectManager->maxMovers*ObjectManager->maxMovers);
 
-#ifdef LAB_ONLY
-		MCTimeLOSCalc = 0;
-		MCTimeAnimationCalc = 0;
-#endif
 
 		if (forcedFrameRate != -1.0f)
 			frameLength /= forcedFrameRate;
@@ -420,7 +345,6 @@ long Mission::update (void)
 			missionLineChanged = turn;
 		if (DebugKeysEnabled && ((missionLineChanged + 50) < turn))
 		{
-			#ifndef FINAL
 			if (userInput->getKeyDown(KEY_X) && userInput->ctrl() && !userInput->alt() && !userInput->shift())
 			{
 				useCollisions ^= true;
@@ -476,7 +400,6 @@ long Mission::update (void)
 				neverEndingStory = true;
 				missionLineChanged = turn;
 			}
-			#endif
 		}
 	
 		//---------------------------------------
@@ -529,8 +452,6 @@ long Mission::update (void)
 		// happens to return 0 (one millisecond every approx. 49 days). I can live
 		// with that...
 
-//		else if (MPlayer && (scenarioTime > 10.0))
-//			Fatal(MissionStartTime, " runningTime is not working...why? ");
 
 		//Try ALWAYS using SCENARIO Time.  This has been specially coded to be nummies!!
 			actualTime = scenarioTime;
@@ -555,9 +476,6 @@ long Mission::update (void)
 		
 		missionInterface->updateWaypoints();
 
-#ifdef USE_PATH_COST_TABLE
-		GlobalMoveMap[0]->resetPathCostTable();
-#endif
 		{
 			SimTimer t(SimPath);
 			ProfileTime(MCTimePathManagerUpdate,PathManager->update());
@@ -767,7 +685,6 @@ long Mission::update (void)
 			missionLineChanged = turn;
 		}
 
-#ifndef FINAL
 		bool cheatWin = (userInput->getKeyDown(KEY_W) && userInput->shift() && userInput->ctrl() && userInput->alt());
 		bool cheatLose = (userInput->getKeyDown(KEY_L) && userInput->shift() && userInput->ctrl() && userInput->alt()); 
 		if (!DebugKeysEnabled)
@@ -809,44 +726,7 @@ long Mission::update (void)
 		
 			globalFloatHelp->setFloatHelp(text,moveHere,SD_GREEN,XP_BLACK,1.0f,true,false,false,false);
 		}
-#endif
 
-#ifdef LAB_ONLY
-		MCTimeMissionTotal 		= MCTimeTerrainUpdate +
-									MCTimeCameraUpdate +
-									MCTimeWeatherUpdate + 
-									MCTimePathManagerUpdate +
-									MCTimeRunBrainUpdate +
-									MCTimePath1Update + 
-									MCTimePath2Update + 
-									MCTimePath3Update + 
-									MCTimePath4Update + 
-									MCTimePath5Update + 
-									MCTimeCalcPath1Update +
-									MCTimeCalcPath2Update +
-									MCTimeCalcPath3Update +
-									MCTimeCalcPath4Update +
-									MCTimeCalcPath5Update +
-									MCTimeCalcGoal1Update + 
-									MCTimeCalcGoal2Update + 
-									MCTimeCalcGoal3Update + 
-									MCTimeCalcGoal4Update + 
-									MCTimeCalcGoal5Update + 
-									MCTimeCalcGoal6Update + 
-									MCTimeTerrainGeometry +
-									MCTimeInterfaceUpdate +
-									MCTimeCraterUpdate +
-									MCTimeTXMManagerUpdate +
-									MCTimeSensorUpdate +
-									MCTimeLOSUpdate +
-									MCTimeCollisionUpdate +
-									MCTimeMissionScript+ 
-									MCTimeTerrainObjectsUpdate +
-									MCTimeMechsUpdate +
-									MCTimeVehiclesUpdate +
-									MCTimeTurretsUpdate +
-									MCTimeAllElseUpdate;
-#endif
 	}
 
 	replay::EndStep();
@@ -1618,15 +1498,6 @@ bool Mission::calcComplexDropZones (char* missionName, char dropZoneCID[MAX_MC_P
 
 	//------------------------------------------------------------
 	// First, let's see how many teams and commanders there are...
-	/*long maxTeamID = -1;
-	long maxCommanderID = -1;
-	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
-		if (MPlayer->playerInfo[i].team > maxTeamID)
-			maxTeamID = MPlayer->playerInfo[i].team;
-		if (MPlayer->playerInfo[i].commanderID > maxCommanderID)
-			maxCommanderID = MPlayer->playerInfo[i].commanderID;
-	}
-	*/
 	long dropZoneSetup[MAX_MC_PLAYERS] = {-1, -1, -1, -1, -1 ,-1 ,-1 ,-1};
 	result = missionFile->seekBlock("Parts");
 	gosASSERT(result == NO_ERR);
@@ -1669,16 +1540,6 @@ bool Mission::calcComplexDropZones (char* missionName, char dropZoneCID[MAX_MC_P
 		teamSize[i][0] = 0;
 		teamSize[i][1] = 0;
 	}
-/*	for (i = 0; i < MAX_MC_PLAYERS; i++)
-		if (dropZoneSetup[i] > -1)
-			teamSize[dropZoneSetup[i]][0]++;
-	for (i = 0; i < MAX_MC_PLAYERS; i++)
-		if (MPlayer->playerInfo[i].commanderID > -1)
-			teamSize[MPlayer->playerInfo[i].team][1]++;
-	for (i = 0; i < MAX_MC_PLAYERS; i++)
-		if (teamSize[i][0] != teamSize[i][1])
-			return(false);
-*/
 	//---------------------------------------------------------
 	// We know everything's good, so hand out the drop zones...
 	for (int i = 0; i < MAX_MC_PLAYERS; i++) {
@@ -1792,18 +1653,11 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	turn = 0;
 	terminationCounterStarted = 0;
 
-	#ifdef LAB_ONLY
-	x=GetCycles();
-	#endif
 
 	//-----------------------
 	// Init the ABL system...
 	initABL();
 
-#ifdef LAB_ONLY
-	x1=GetCycles();
-	MCTimeABLLoad=x1-x;
-#endif
 
 	initBareMinimum();
 	loadProgress = 4.0f;
@@ -1927,11 +1781,9 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	result = gameSystemFile->readIdLong("BonusPointsPerTon",resourcesPerTonDivided);
 	gosASSERT(result == NO_ERR);
 	
-#ifndef FINAL
  	result = gameSystemFile->readIdFloat("CheatHitDamage",CheatHitDamage);
 	if (result != NO_ERR)
 		CheatHitDamage = 5.0f;
-#endif
 	
 	//---------------------------------------
 	// Read in difficulty here if it exits.
@@ -1948,10 +1800,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	result = GroundVehicle::loadGameSystem(gameSystemFile);
 	gosASSERT(result == NO_ERR);
 
-#ifdef USE_ELEMENTALS
-	result = loadElementalGameSystem(gameSystemFile);
-	gosASSERT(result == NO_ERR);
-#endif
 
 	result = gameSystemFile->seekBlock("Mine");
 	gosASSERT(result == NO_ERR);
@@ -2055,10 +1903,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		}
 	}
 
-#ifdef LAB_ONLY
-	x=GetCycles();
-	MCTimeMiscToTeamLoad=x-x1;
-#endif
 
 	//-----------------------------------
 	// Find the SKY Number and save it.
@@ -2219,10 +2063,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 		dropZone.y = -1.f;
 	}
 
-#ifdef LAB_ONLY
-	x1=GetCycles();
-	MCTimeTeamLoad=x1-x;
-#endif
 
 	//-----------------------------------------------------------------
 	// Load the names of the scenario tunes.
@@ -2291,10 +2131,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 	loadProgress = 15.0f;
 
-#ifdef LAB_ONLY
-	x=GetCycles();
-	MCTimeObjectLoad=x-x1;
-#endif
 
 	long terrainInitResult = land->init(&pakFile, 0, GameVisibleVertices, loadProgress, 20.0 );
 
@@ -2305,10 +2141,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 	loadProgress = 35.0f;
 
-#ifdef LAB_ONLY
-	x1=GetCycles();
-	MCTimeTerrainLoad=x1-x;
-#endif
 
 	land->load( missionFile );
 
@@ -2354,10 +2186,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 	loadProgress = 40.0f;
 
-#ifdef LAB_ONLY
-	x=GetCycles();
-	MCTimeMoveLoad=x-x1;
-#endif
 
 	//----------------------
 	// Load ABL Libraries...
@@ -2409,10 +2237,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 	missionBrainCallback = missionBrain->findFunction("handlemessage", TRUE);
 
-#ifdef LAB_ONLY
-	x1=GetCycles();
-	MCTimeMissionABLLoad=x1-x;
-#endif
 
 	loadProgress = 41.0f;
 
@@ -2506,10 +2330,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 				
 	}	
 	
-#ifdef LAB_ONLY
-	x=GetCycles();
-	MCTimeWarriorLoad=x-x1;
-#endif
 
 	loadProgress = 43.0f;
 
@@ -2925,10 +2745,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	numPartVehicles = curVehicle;
 	numDropPositions = numDropZonePositions;
 
-#ifdef LAB_ONLY
-	x1=GetCycles();
-	MCTimeMoverPartsLoad=x1-x;
-#endif
 
 	if (coopEnemies) {
 		fprintf(stderr, "[coop] enemy force: %ld mechs, %ld vehicles for %d players\n", coopMechs, coopVehicles, coopPlayers);
@@ -2990,31 +2806,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	for (int i = 0; i <= maxTeamID; i++)
 		Team::teams[i]->loadObjectives(missionFile);
 
-/*	numObjectives = 0; // this refers to the number of *old* objectives
-	objectives = 0;
-
-	warning1 = FALSE;
-	warning2 = FALSE;
-
-	Team::home->objectives.Clear();
-	Team::home->objectives.Read(missionFile);
-
-	Team::home->numPrimaryObjectives = 0;
-	CObjectives::EIterator it = Team::home->objectives.Begin();
-	while (!it.IsDone())
-	{
-		if (1 == (*it)->Priority())
-		{
-			Team::home->numPrimaryObjectives += 1;
-		}
-		it++;
-	}
-	ReadNavMarkers(missionFile, Team::home->objectives);
-*/
-#ifdef LAB_ONLY
-	x=GetCycles();
-	MCTimeObjectiveLoad=x-x1;
-#endif
 
 	//----------------------------
 	// Read in Commander Groups...
@@ -3073,10 +2864,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	if (!MPlayer)
 		Commander::home->setLocalMoverId(0);
 
-#ifdef LAB_ONLY
-	x1=GetCycles();
-	MCTimeCommanderLoad=x1-x;
-#endif
 
 	//-----------------------------------------------------
 	// This tracks time since scenario started in seconds.
@@ -3108,10 +2895,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 	loadProgress = 99.0;
 
-#ifdef LAB_ONLY
-	x=GetCycles();
-	MCTimeMiscLoad=x-x1;
-#endif
 
 	//----------------------------------------------------------------------------
 	// Start the Mission GUI
@@ -3148,35 +2931,11 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 
 	//--------------------------------------------------
 	// Close all walls and open gates and landbridges...
-//	GameObjectPtr wallObjects[MAX_WALL_OBJECTS];
-//		((BuildingPtr)wallObjects[i])->closeSubAreas();
-//		((BuildingPtr)wallObjects[i])->openSubAreas();
-//		GatePtr gate = ObjectManager->getGate(i);
 
 	if (CombatLog)
 		MechWarrior::logPilots(CombatLog);
 
-#ifdef LAB_ONLY
-	x1=GetCycles();
-	MCTimeGUILoad=x1-x;
-#endif
 
-#ifdef LAB_ONLY	
-	//Add Mission Load statistics to GameOS Debugger screen!
-	MCTimeABLLoad       *= OneOverProcessorSpeed;
-	MCTimeMiscToTeamLoad*= OneOverProcessorSpeed;
-	MCTimeTeamLoad      *= OneOverProcessorSpeed;
-	MCTimeObjectLoad    *= OneOverProcessorSpeed;
-	MCTimeTerrainLoad   *= OneOverProcessorSpeed;
-	MCTimeMoveLoad      *= OneOverProcessorSpeed;
-	MCTimeMissionABLLoad*= OneOverProcessorSpeed;
-	MCTimeWarriorLoad   *= OneOverProcessorSpeed;
-	MCTimeMoverPartsLoad*= OneOverProcessorSpeed;
-	MCTimeObjectiveLoad *= OneOverProcessorSpeed;
-	MCTimeCommanderLoad *= OneOverProcessorSpeed;
-	MCTimeMiscLoad      *= OneOverProcessorSpeed;
-	MCTimeGUILoad       *= OneOverProcessorSpeed;
-#endif
 
 	missionFile->close();
 	delete missionFile;

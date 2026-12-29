@@ -1123,9 +1123,6 @@ class GlobalMap {
 		DoorLinkPtr					doorLinks;
 		GlobalMapDoorPtr			doorBuildList;
         DoorInfoLinksPtr*           doorBuildList_links;
-#ifdef USE_PATH_COST_TABLE
-		unsigned char*				pathCostTable;
-#endif
 		unsigned char*				pathExistsTable;
 
 		int						    numSpecialAreas;
@@ -1277,19 +1274,6 @@ class GlobalMap {
 
         long getPathCost (int startArea, int goalArea, bool withSpecialAreas, int& confidence, bool calcIt);
 
-#ifdef USE_PATH_COST_TABLE
-		void initPathCostTable (void);
-
-		void resetPathCostTable (void);
-
-		void calcPathCostTable (void);
-
-		void setPathCost (long startArea, long goalArea, bool withSpecialAreas, unsigned char cost);
-
-		void setPathFlag (long startArea, long goalArea, unsigned char flag, bool set);
-
-		long getPathFlag (long startArea, long goalArea, unsigned char flag);
-#endif
 		void clearPathExistsTable (void);
 
 		void setPathExists (long fromArea, long toArea, unsigned char set);

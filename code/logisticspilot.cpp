@@ -250,7 +250,6 @@ void LogisticsPilot::clearIcons()
 
 long LogisticsPilot::update( MechWarrior* pWarrior )
 {
-#ifndef VIEWER
 	
 	// clear out the old ones
 	for ( EList<ForceGroupIcon*, ForceGroupIcon*>::EIterator iter = 
@@ -473,7 +472,6 @@ long LogisticsPilot::update( MechWarrior* pWarrior )
 
 	}
 
-#endif
 	return 0;
 }
 

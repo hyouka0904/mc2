@@ -8,9 +8,7 @@
 //
 //***************************************************************************
 
-#ifndef MCLIB
 #include"mclib.h"
-#endif
 
 #ifndef TACORDR_H
 #include"tacordr.h"
@@ -790,8 +788,6 @@ long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 
 			if (recoverBuddy->isMover())
 				((MoverPtr)recoverBuddy)->recoverBuddyWID = 0;
-//			else if (recoverBuddy->getObjectClass() == BUILDING)
-//				((BuildingPtr)recoverBuddy)->recoverBuddyWID = 0;
 		}
 		warrior->getVehicle()->recoverBuddyWID = 0;
 	}
@@ -866,22 +862,6 @@ long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 				return(TACORDER_SUCCESS);
 			result = warrior->orderJumpToObject(unitOrder, true, origin, target);
 			break;
-/*
-		case TACTICAL_ORDER_TRAVERSE_PATH: {
-			unsigned long params = TACORDER_PARAM_NONE;
-			if (moveParams.mode == MOVE_MODE_MINELAYING)
-				params |= TACORDER_PARAM_LAY_MINES;
-			warrior->orderTraversePath( unitOrder, TRUE, origin, &moveParams.wayPath, params);
-			message = RADIO_MOVETO;
-			}
-			break;
-		case TACTICAL_ORDER_PATROL_PATH:
-			//-------------
-			// NEW BRAIN...
-			warrior->orderPatrolPath( unitOrder, TRUE, origin, &moveParams.wayPath);
-			message = RADIO_MOVETO;
-			break;
-*/
 		case TACTICAL_ORDER_ESCORT:
 			break;
 		case TACTICAL_ORDER_FOLLOW:
@@ -925,10 +905,6 @@ long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 			{
 				if (target->inTransport())
 				{
-#ifdef USE_ELEMENTALS
-					target = ((ElementalPtr)target)->transport;
-					targetHandle = target->getHandle();
-#endif
 				}
 				warrior->getVehicle()->calcFireRanges();
 				targetObjectClass = target->getObjectClass();
@@ -1119,12 +1095,6 @@ long TacticalOrder::execute (MechWarriorPtr warrior, long& message) {
 			break;
 		case TACTICAL_ORDER_LOAD_INTO_CARRIER:
 			result = TACORDER_SUCCESS;
-#ifdef USE_ELEMENTALS
-			if ((warrior->getVehicle()->getObjectClass() == ELEMENTAL) &&
-				target && (target->getObjectClass() == GROUNDVEHICLE) &&
-				((GroundVehiclePtr)target)->elementalCarrier)
-				result = ((GameObjectPtr) target)->getPilot()->orderMoveToObject(false, false, origin, warrior->getVehicle(), moveParams.fromArea);
-#endif
 			if (result != TACORDER_FAILURE)
 				stage = -1;
 			break;
@@ -1327,11 +1297,6 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 				result = TACORDER_FAILURE;
 			break;
 		case TACTICAL_ORDER_JUMPTO_OBJECT: {
-#ifdef USE_JUMPING
-			BattleMechPtr mech = (BattleMechPtr)warrior->getVehicle();
-			if (!mech->inJump || ((MechActor*)mech->appearance)->inJump)
-				result = TACORDER_FAILURE;
-#endif
 			}
 			break;
 		case TACTICAL_ORDER_ESCORT:
@@ -1372,12 +1337,6 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 			break;
 		case TACTICAL_ORDER_ATTACK_OBJECT:
 			if (target) {
-#ifdef USE_ELEMENTALS
-				if ((target->getObjectClass() == ELEMENTAL) && ((ElementalPtr)target)->transport) {
-					target = ((ElementalPtr)target)->transport;
-					targetHandle = target->getHandle();
-				}
-#endif
 				if (target->isDestroyed())
 					result = TACORDER_SUCCESS;
 				else if (target->isDisabled()) {
@@ -1653,99 +1612,10 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 
 		case TACTICAL_ORDER_LOAD_INTO_CARRIER: {
 			result = TACORDER_FAILURE;
-#ifdef USE_ELEMENTALS
-			MoverGroupPtr myGroup = warrior->getGroup();
-			if (!myGroup)
-				break;
-			switch (stage) {
-				case 1:
-					if (warrior->getVehicle()->getPosition().distance_from(target->getPosition()) < 200)
-					{
-						warrior->clearMoveOrders();
-						if (myGroup)
-							for (long i = 0; i < myGroup->getNumMovers(); i++)
-								myGroup->getMover(i)->getPilot()->clearMoveOrders();	// stop!
-						
-						target->getPilot()->clearMoveOrders();	// stop!
-
-						time = scenarioTime;
-						stage++;	// not really stage here. see below
-					}
-					break;
-				case 2:
-					if ((scenarioTime > time + 3) && myGroup) {
-						for (long i = 0; i< myGroup->getNumMovers(); i++)
-							myGroup->getMover(i)->getPilot()->orderMoveToObject(false, false, ORDER_ORIGIN_SELF, target, moveParams.fromArea);
-						stage++;
-					}
-					break;
-				case 3:
-					if (scenarioTime > time + 5) {
-						for (long i=0; i < myGroup->getNumMovers(); i++) {
-							((ElementalPtr)myGroup->getMover(i))->transport = (MoverPtr)target;
-							for (int j=0; j<MAX_TOADS; j++)
-							{
-								if (((GroundVehiclePtr)target)->toads[j] == 0)	{
-									((GroundVehiclePtr)target)->toads[j] = myGroup->getMover(i/*-1*/)->getHandle();
-									break;
-								}
-							}
-						}
-						result = TACORDER_SUCCESS;
-					}
-					break;
-				case -1:	// execute failed
-					result = TACORDER_SUCCESS;
-					break;
-
-			}
-#endif
 			}
 			break;
 
 		case TACTICAL_ORDER_DEPLOY_ELEMENTALS:
-#ifdef USE_ELEMENTALS
-			if (stage != -1)
-			{
-				result = TACORDER_FAILURE;
-				if (scenarioTime > time + 5)
-				{
-				short	deployCount = 5;
-				int		i;
-
-					for (i=0; i<MAX_TOADS; i++)
-					{
-					ElementalPtr	toad = (ElementalPtr) (BaseObjectPtr) ((GroundVehiclePtr) warrior->getVehicle())->toads[i];
-
-						if (toad)
-						{
-						vector_2d	offset;
-						Stuff::Vector3D	targetLocation;
-						float		angle;
-
-							deployCount--;
-							offset.x = 50;
-							offset.y = 50;
-							angle = deployCount * 72;
-							offset.rotate(angle);
-							targetLocation = warrior->getVehicle()->getPosition();
-							targetLocation.x += offset.x;
-							targetLocation.y += offset.y;
-							toad->setPosition(targetLocation);
-							toad->transport = NULL;
-							((GroundVehiclePtr) warrior->getVehicle())->toads[i] = NULL;
-							if (deployCount == 0)
-							{
-								time = scenarioTime;	// come back for another load
-								break;
-							}
-						}
-					}
-					if (i == MAX_TOADS)
-						result = TACORDER_SUCCESS;
-				}
-			}
-#endif
 			break;
 
 		case TACTICAL_ORDER_CAPTURE:
@@ -1765,44 +1635,6 @@ long TacticalOrder::status (MechWarriorPtr warrior) {
 						statusCode = 1;
 						result = TACORDER_SUCCESS;
 						warrior->radioMessage(RADIO_CANNOT_CAPTURE, true);
-					/*
-						}
-					else
-					{
-						//-----------------------------------------------------
-						// Why is it blocked, and can we do something about it?
-						if (MPlayer)
-							Fatal(0, " MULTIPLAYER! Handle this case: tacorder.status--capture ");
-						if ((origin == ORDER_ORIGIN_SELF) && (numBlockers > 3)) {
-							TacticalOrder alarmTacOrder;
-							alarmTacOrder.init(ORDER_ORIGIN_PLAYER,  TACTICAL_ORDER_ATTACK_OBJECT);
-							alarmTacOrder.playerSubOrder = true;
-							alarmTacOrder.targetWID = target->getWatchID();
-							alarmTacOrder.attackParams.type = ATTACK_TO_DESTROY;
-							alarmTacOrder.attackParams.method = ATTACKMETHOD_RANGED;
-							alarmTacOrder.attackParams.aimLocation = -1;
-							alarmTacOrder.attackParams.range = FIRERANGE_OPTIMAL;
-							alarmTacOrder.attackParams.pursue = true;
-							alarmTacOrder.attackParams.obliterate = false;
-							alarmTacOrder.moveParams.wayPath.mode[0] = TRAVEL_MODE_FAST;
-							warrior->setAlarmTacOrder(alarmTacOrder, 255);
-						}
-						else {
-							TacticalOrder alarmTacOrder;
-							alarmTacOrder.init(ORDER_ORIGIN_PLAYER,  TACTICAL_ORDER_ATTACK_OBJECT);
-							alarmTacOrder.playerSubOrder = true;
-							alarmTacOrder.targetWID = blockerList[0]->getWatchID();
-							alarmTacOrder.attackParams.type = ATTACK_TO_DESTROY;
-							alarmTacOrder.attackParams.method = ATTACKMETHOD_RANGED;
-							alarmTacOrder.attackParams.aimLocation = -1;
-							alarmTacOrder.attackParams.range = FIRERANGE_OPTIMAL;
-							alarmTacOrder.attackParams.pursue = true;
-							alarmTacOrder.attackParams.obliterate = false;
-							alarmTacOrder.moveParams.wayPath.mode[0] = TRAVEL_MODE_FAST;
-							warrior->setAlarmTacOrder(alarmTacOrder, 255);
-						}
-					}
-					*/
 				}
 				else if (distanceToGoal < 30.0 && target->isCaptureable(warrior->getTeam()->getId()))
 				{

@@ -157,10 +157,6 @@ long MoverGroup::disband (void) {
 		MoverPtr mover = getMover(i);
 		mover->setGroupId(-1, true);
 	}
-#ifdef USE_IFACE
-	if (pointHandle)
-		theInterface->setPoint(pointHandle, false);
-#endif
 	pointWID = 0;
 	numMovers = 0;
 
@@ -172,14 +168,7 @@ long MoverGroup::disband (void) {
 long MoverGroup::setPoint (MoverPtr mover) {
 
 	if (mover && isMember(mover)) {
-#ifdef USE_IFACE
-		if (pointHandle)
-			theInterface->setPoint(pointHandle, false);
-#endif
 		pointWID = mover->getWatchID();
-#ifdef USE_IFACE
-		theInterface->setPoint(mover->getPartId(), true);
-#endif
 	}
 
 	return(NO_ERR);
@@ -265,10 +254,6 @@ void MoverGroup::statusCount (int* statusTally) {
 
 void MoverGroup::addToGUI (bool visible) {
 
-#ifdef USE_IFACE
-	for (long i = 0; i < numMovers; i++)
-		theInterface->AddMech(movers[i]->getPartId(), id, movers[i]->getAwake(), visible);
-#endif
 }
 
 //---------------------------------------------------------------------------
@@ -562,45 +547,6 @@ long MoverGroup::calcJumpGoals (Stuff::Vector3D goal, long numMovers, Stuff::Vec
 				else
 					jumpMap[r][c] = -1;
 
-#ifdef USE_OVERLAYS_IN_MC2
-				long overlay = mapCell->getOverlay();
-				if (OverlayIsBridge[overlay]) {
-					switch (overlay) {
-						case OVERLAY_WATER_BRIDGE_NS:
-						case OVERLAY_RAILROAD_WATER_BRIDGE_NS:
-							jumpMap[row][col] = -2;
-							jumpMap[row][col + 2] = -2;
-							jumpMap[row + 1][col] = -2;
-							jumpMap[row + 1][col + 2] = -2;
-							jumpMap[row + 2][col] = -2;
-							jumpMap[row + 2][col + 2] = -2;
-							break;
-						case OVERLAY_WATER_BRIDGE_EW:
-						case OVERLAY_RAILROAD_WATER_BRIDGE_EW:
-							jumpMap[row][col] = -2;
-							jumpMap[row][col + 1] = -2;
-							jumpMap[row][col + 2] = -2;
-							jumpMap[row + 2][col] = -2;
-							jumpMap[row + 2][col + 1] = -2;
-							jumpMap[row + 2][col + 2] = -2;
-							break;
-						case OVERLAY_WATER_BRIDGE_NS_DESTROYED:
-						case OVERLAY_RAILROAD_WATER_BRIDGE_NS_DESTROYED:
-						case OVERLAY_WATER_BRIDGE_EW_DESTROYED:
-						case OVERLAY_RAILROAD_WATER_BRIDGE_EW_DESTROYED:
-							jumpMap[row][col] = -2;
-							jumpMap[row][col + 1] = -2;
-							jumpMap[row][col + 2] = -2;
-							jumpMap[row + 1][col] = -2;
-							jumpMap[row + 1][col + 1] = -2;
-							jumpMap[row + 1][col + 2] = -2;
-							jumpMap[row + 2][col] = -2;
-							jumpMap[row + 2][col + 1] = -2;
-							jumpMap[row + 2][col + 2] = -2;
-							break;
-					}
-				}
-#endif
 				}
 			else
 				jumpMap[r][c] = -2;
@@ -747,14 +693,6 @@ Fatal(0, "Need to support jumpGoalList (and goalList) for MOVETO as well in mc2 
 				list->sort(false);
 				//--------------------------------
 				// Let's build the offset table...
-				/*
-				numOffsets = moverCount - 1;
-				if (numOffsets > MAX_GROUPMOVE_OFFSETS)
-					numOffsets = MAX_GROUPMOVE_OFFSETS;
-				long offsetsStart = GroupMoveOffsetsIndex[numOffsets - 1];
-				for (i = 0; i < numOffsets; i++)
-					offsetTable[i] = relativePositionToPoint(location, GroupMoveOffsets[offsetsStart + i][0], GroupMoveOffsets[offsetsStart + i][1], RELPOS_FLAG_PASSABLE_START);
-				*/
 				//-----------------------------------
 				// Now, calc the order of movement...
 				long curIndex = 1;
