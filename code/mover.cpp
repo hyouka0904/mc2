@@ -217,7 +217,6 @@ extern long adjCellTable[MAPCELL_DIM * MAPCELL_DIM][8][4];
 extern bool useUnlimitedAmmo;
 
 long TargetRolo = -1;
-WeaponFireChunk CurMoverWeaponFireChunk;
 
 extern char* ExceptionGameMsg;
 extern char ChunkDebugMsg[5120];
@@ -2616,15 +2615,6 @@ long Mover::addWeaponFireChunk (long which, WeaponFireChunkPtr chunk) {
 	if (numWeaponFireChunks[which] == MAX_WEAPONFIRE_CHUNKS)
 		Fatal(0, " Mover::addWeaponFireChunk--Too many weaponfire chunks ");
 
-	chunk->pack(this);
-	WeaponFireChunk testChunk;
-	testChunk.init();
-	testChunk.data = chunk->data;
-	testChunk.unpack(this);
-	if (!chunk->equalTo(&testChunk)) {
-		Assert(false, 0, " Mover.addWeaponFireChunk: bad weaponfire chunk ");
-	}
-
 	weaponFireChunks[which][numWeaponFireChunks[which]++] = chunk->data;
 	return(numWeaponFireChunks[which]);
 }
@@ -2672,10 +2662,6 @@ long Mover::updateWeaponFireChunks (long which) {
 		chunk.init();
 		chunk.data = weaponFireChunks[which][i];
 		chunk.unpack(this);
-
-		//-----------------
-		// For debugging...
-		CurMoverWeaponFireChunk = chunk;
 
 		static float entryQuadTable[4] = {0.0, 180.0, -90.0, 90.0};
 
@@ -2737,6 +2723,107 @@ long Mover::updateWeaponFireChunks (long which) {
 	numWeaponFireChunks[which] = 0;
 
 	return(NO_ERR);
+}
+
+//---------------------------------------------------------------------------
+
+// A mech that is shot at has one of its own weapon nodes marked as used: its
+// next shots leave from other nodes. (Asking a mech for a node marks it.)
+static void useNodeOfTarget (GameObjectPtr target) {
+
+	if (target && target->getAppearance())
+		target->getAppearance()->getWeaponNode(MECH3D_WEAPONTYPE_ANY);
+}
+
+//---------------------------------------------------------------------------
+
+float Mover::releaseShot (const weaponfire::Shot& shot, long weaponIndex, bool hit, long aimLocation, long attackType) {
+
+	useNodeOfTarget(shot.target);
+
+	// a streak that would miss stays in its launcher
+	if (!hit && MasterComponent::masterList[shot.masterId].getWeaponStreak())
+		return(0.0f);
+
+	if (getWeaponShots(weaponIndex) != UNLIMITED_SHOTS)
+		deductWeaponShot(weaponIndex);
+
+	if (!hit) {
+		weaponfire::Miss(shot);
+		return(0.0f);
+	}
+
+	long hitLocation = -1;
+	if (shot.target)
+		hitLocation = (aimLocation != -1) ? aimLocation : shot.target->calcHitLocation(this, weaponIndex, ATTACKSOURCE_WEAPONFIRE, attackType);
+	return(weaponfire::Hit(shot, hitLocation));
+}
+
+//---------------------------------------------------------------------------
+
+void Mover::handleWeaponFire (long weaponIndex,
+							  GameObjectPtr target,
+							  Stuff::Vector3D* targetPoint,
+							  bool hit,
+							  float entryAngle,
+							  long numMissiles,
+							  long hitLocation) {
+
+	startWeaponRecycle(weaponIndex);
+
+	const long masterId = inventory[weaponIndex].masterID;
+	const long sourceHotSpot = appearance->getWeaponNode(weaponfire::NodeType(masterId));
+	appearance->setWeaponNodeUsed(sourceHotSpot);
+	useNodeOfTarget(target);
+
+	if (getWeaponShots(weaponIndex) != UNLIMITED_SHOTS)
+		deductWeaponShot(weaponIndex);
+
+	weaponfire::Shot shot = { this, masterId, weaponIndex - numOther, target, targetPoint, entryAngle, sourceHotSpot };
+	weaponfire::Show(shot, numMissiles, hit ? hitLocation : -1);
+
+	// a vehicle's order to fire at a place is done once a hit is on its way
+	if (hit && !target && !suppressionFire && (getObjectClass() == GROUNDVEHICLE))
+		pilot->clearCurTacOrder();
+
+	//-------------------------------------------------------------------
+	// Trigger the WEAPON TARGET event. For now, this assumes the target
+	// KNOWS we were targeting him. Of course, the target wouldn't always
+	// be aware of this, would they?
+	if (target && target->isMover()) {
+		MechWarriorPtr targetPilot = ((MoverPtr)target)->getPilot();
+		targetPilot->updateAttackerStatus(getWatchID(), scenarioTime);
+		targetPilot->triggerAlarm(PILOT_ALARM_TARGET_OF_WEAPONFIRE, getWatchID());
+	}
+
+	if (getGroup())
+		getGroup()->handleMateFiredWeapon(getWatchID());
+}
+
+//---------------------------------------------------------------------------
+
+void Mover::creditKill (GameObjectPtr attacker) {
+
+	if (killed || !MPlayer || !MPlayer->isServer())
+		return;
+	if (!attacker || (!attacker->isMover() && (attacker->getObjectClass() != ARTILLERY)))
+		return;
+
+	const bool isMech = (getObjectClass() == BATTLEMECH);
+	const bool ownKill = (attacker->getCommanderId() == getCommanderId());
+	if (isMech && (moveType != MOVETYPE_AIR) && !ownKill) {
+		if (MPlayer->missionSettings.resourceForMechs)
+			MPlayer->sendReinforcement(((BattleMechPtr)this)->getResourcePointValue(), 0, "noname", attacker->getCommanderId(), attacker->getPosition(), 6);
+		if (MPlayer->missionSettings.missionType == MISSION_TYPE_ELIMINATION)
+			MPlayer->addTeamScore(MPlayer->playerInfo[attacker->getCommanderId()].team, ((BattleMechPtr)this)->cBills / 100);
+	}
+
+	long killer = weaponfire::CommanderOf(attacker);
+	if ((killer == -1) || (killer == getCommanderId()))
+		killer = MAX_MC_PLAYERS;
+	MPlayer->addKillLossChunk(killer, !lost ? getCommanderId() : MAX_MC_PLAYERS, isMech, &position);
+	lost = true;
+	killed = true;
 }
 
 //---------------------------------------------------------------------------

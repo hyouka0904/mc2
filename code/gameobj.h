@@ -172,11 +172,6 @@ class WeaponFireChunk {
 								 bool _hit,
 								 long _numMissiles);
 
-		void buildCameraDroneTarget (GameObjectPtr target,
-									 long _weaponIndex,
-									 bool _hit,
-									 float _entryAngle,
-									 long _numMissiles);
 
 		void buildLocationTarget (Stuff::Vector3D location,
 								  long weaponIndex,

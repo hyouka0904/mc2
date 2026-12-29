@@ -28,6 +28,8 @@
 #include"gameobj.h"
 #endif
 
+#include"weaponfire.h"
+
 #ifndef OBJTYPE_H
 #include"objtype.h"
 #endif
@@ -1472,15 +1474,21 @@ class Mover : public GameObject {
 			return(NO_ERR);
 		}
 
-		virtual long handleWeaponFire (long weaponIndex,
-									   GameObjectPtr target,
-									   Stuff::Vector3D* targetPoint,
-									   bool hit,
-									   float entryAngle,
-									   long numMissiles,
-									   long hitLocation) {
-			return(NO_ERR);
-		}
+		// The rest of fireWeapon once the hit is rolled: spends the ammo and
+		// sends the shot off. Returns the damage on its way.
+		float releaseShot (const weaponfire::Shot& shot, long weaponIndex, bool hit, long aimLocation, long attackType);
+
+		// A LAN client: the host said this weapon fired.
+		void handleWeaponFire (long weaponIndex,
+							   GameObjectPtr target,
+							   Stuff::Vector3D* targetPoint,
+							   bool hit,
+							   float entryAngle,
+							   long numMissiles,
+							   long hitLocation);
+
+		// The LAN host counts the attacker's kill and this unit's loss, once.
+		void creditKill (GameObjectPtr attacker);
 
 		virtual float relFacingDelta (Stuff::Vector3D goalPos, Stuff::Vector3D targetPos);
 

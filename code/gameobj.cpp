@@ -227,82 +227,6 @@ void WeaponFireChunk::operator delete (void* us) {
 
 //---------------------------------------------------------------------------
 
-#ifdef _DEBUG
-#define	LOGWEAPONFIRECHUNKS
-#define	WEAPONFIRELOG_SIZE		256
-
-long NumWeaponFiresInLog = 0;
-long NumWeaponFiresInLogQueue = 0;
-GameObjectPtr WeaponFireAttackerLog[WEAPONFIRELOG_SIZE];
-GameObjectPtr WeaponFireTargetLog[WEAPONFIRELOG_SIZE];
-unsigned long WeaponFireDataLog[WEAPONFIRELOG_SIZE];
-File* WeaponFireLog = NULL;
-#endif
-
-//---------------------------------------------------------------------------
-
-#ifdef LOGWEAPONFIRECHUNKS
-void DumpWeaponFireLog (void) {
-
-	//----------------
-	// Dump to file...
-	for (long i = 0; i < NumWeaponFiresInLogQueue; i++) {
-		GameObjectPtr attacker = WeaponFireAttackerLog[i];
-		GameObjectPtr target = WeaponFireTargetLog[i];
-		unsigned long data = WeaponFireDataLog[i];
-
-		WeaponFireChunk chunk;
-		chunk.init();
-		chunk.data = data;
-		chunk.unpack(attacker);
-
-		char s[512];
-		char attackerName[128];
-		if (attacker->isMover())
-			snprintf(attackerName, sizeof(attackerName), "%s (%ld)", attacker->getName(), attacker->getPartId());
-		else
-			snprintf(attackerName, sizeof(attackerName), "objClass %d (%ld)", attacker->getObjectClass(), attacker->getPartId());
-		char targetName[128];
-		if (target)
-			if (target->isMover())
-				snprintf(targetName, sizeof(targetName), "%s (%ld)", target->getName(), target->getPartId());
-			else
-				snprintf(targetName, sizeof(targetName), "objClass %d (%ld)", target->getObjectClass(), target->getPartId());
-		else
-			sprintf(targetName, "NA/LOCATION");
-
-		snprintf(s, sizeof(s), "attacker = %s, target = %s, data = %lx, hit = %d, numMissiles = %d\n", attackerName, targetName, data, chunk.hit, chunk.numMissiles);
-
-		WeaponFireLog->writeString(s);
-	}
-	NumWeaponFiresInLogQueue = 0;
-}
-
-//---------------------------------------------------------------------------
-
-#endif
-
-//---------------------------------------------------------------------------
-
-void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker, GameObjectPtr target) {
-#ifdef LOGWEAPONFIRECHUNKS
-
-	if (!WeaponFireLog)
-		return;
-
-	if (NumWeaponFiresInLogQueue == WEAPONFIRELOG_SIZE)
-		DumpWeaponFireLog();
-
-	WeaponFireAttackerLog[NumWeaponFiresInLogQueue] = attacker;
-	WeaponFireTargetLog[NumWeaponFiresInLogQueue] = target;
-	WeaponFireDataLog[NumWeaponFiresInLogQueue] = chunk->data;
-	NumWeaponFiresInLog++;
-	NumWeaponFiresInLogQueue++;
-#endif
-}
-
-//---------------------------------------------------------------------------
-
 void WeaponFireChunk::buildMoverTarget (GameObjectPtr target,
 										long _weaponIndex,
 										bool _hit,
@@ -350,34 +274,6 @@ void WeaponFireChunk::buildTerrainTarget (GameObjectPtr target,
 
 	Assert(target->getPartId() != -1, target->getObjectClass(), " WeaponFireChunk.buildTerrainTarget: -1 partId ");
 
-	data = 0;
-}
-
-//---------------------------------------------------------------------------
-
-void WeaponFireChunk::buildCameraDroneTarget (GameObjectPtr target,
-											  long _weaponIndex,
-											  bool _hit,
-											  float _entryAngle,
-											  long _numMissiles) {
-
-	targetType = WEAPONFIRECHUNK_TARGET_SPECIAL;
-	targetId = target->getPartId();
-
-	targetCell[0] = 128;
-	targetCell[1] = targetId - MIN_CAMERA_DRONE_ID;
-
-	weaponIndex = _weaponIndex;
-	hit = _hit;
-	if ((_entryAngle >= -45.0) && (_entryAngle <= 45.0))
-		entryAngle = 0; //MECH_HIT_ARC_FRONT;
-	else if ((_entryAngle  > -135.0) && (_entryAngle < -45.0))
-		entryAngle = 2; //MECH_HIT_ARC_LEFT;
-	else if ((_entryAngle > 45.0) && (_entryAngle < 135))
-		entryAngle = 3; //MECH_HIT_ARC_RIGHT;
-	else
-		entryAngle = 1; //MECH_HIT_ARC_REAR;
-	numMissiles = _numMissiles;
 	data = 0;
 }
 

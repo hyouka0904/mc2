@@ -150,6 +150,7 @@ set(SOURCES
     "code/turret.cpp"
     "code/warrior.cpp"
     "code/weaponbolt.cpp"
+    "code/weaponfire.cpp"
     "code/ablmc2.cpp"
     "code/gamecam.cpp"
     "code/mission.cpp"

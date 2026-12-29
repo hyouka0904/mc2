@@ -77,7 +77,6 @@ extern float MaxVisualRadius;
 //extern float				MetersPerCell;
 
 
-extern void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker, GameObjectPtr target);
 
 //long cLoadString (HINSTANCE hInstance,  UINT uID, LPTSTR lpBuffer, int nBufferMax );
 
@@ -1116,7 +1115,6 @@ long Turret::addWeaponFireChunk (long which, WeaponFireChunkPtr chunk) {
 	if (numWeaponFireChunks[which] == MAX_WEAPONFIRE_CHUNKS)
 		Fatal(0, " Turret::addWeaponFireChunk--Too many weaponfire chunks ");
 
-	chunk->pack(this);
 	weaponFireChunks[which][numWeaponFireChunks[which]++] = chunk->data;
 	return(numWeaponFireChunks[which]);
 }
@@ -1246,19 +1244,6 @@ Stuff::Vector3D Turret::getLOSPosition (void)
 	return(losPos);
 }
 
-//----------------------------------------------------------------------------
-
-// The hot spot a bolt aims at on a mech. hitLocation is an armour location;
-// the rear torso ones sit past the body array. The original indexed body[]
-// with it directly and read past the array on rear hits.
-extern char MechArmorToBodyLocation[NUM_MECH_ARMOR_LOCATIONS];
-
-static unsigned long mechHitHotSpot (BattleMechPtr mech, long hitLocation) {
-	if (hitLocation < 0 || hitLocation >= NUM_MECH_ARMOR_LOCATIONS)
-		return 0;
-	return mech->body[MechArmorToBodyLocation[hitLocation]].hotSpotNumber;
-}
-
 //---------------------------------------------------------------------------
 
 void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
@@ -1304,11 +1289,8 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 		return;
 	
 	float entryAngle = 0.0;
-	long aimLocation = -1;
 	if (target)
 		entryAngle = target->relFacingTo(position);
-
-	bool isStreakMissile = MasterComponent::masterList[weaponMasterId].getWeaponStreak();
 
 	long range;
 	long attackChance = (float)calcAttackChance(target,&range,weaponId);
@@ -1317,8 +1299,6 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 		
 	long hitRoll = RandomNumber(100);
 	
-	long hitLocation = -2;
-
 	MechWarriorPtr targetPilot = NULL;
 	if (target && target->isMover()) {
 		targetPilot = ((MoverPtr)target)->getPilot();
@@ -1329,393 +1309,16 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 	// Weapon must recycle...
 	startWeaponRecycle(weaponId);
 	
-	if (hitRoll < attackChance) {
-		//------------------------------------------------
-		// Weapon fires, so record current scenarioTime...
+	const bool hit = hitRoll < attackChance;
+	if (hit || !MasterComponent::masterList[weaponMasterId].getWeaponStreak()) {
 		recordWeaponFireTime(weaponId);
-
-		//------------
-		// Attack hit.
-		if (MasterComponent::masterList[weaponMasterId].getForm() == COMPONENT_FORM_WEAPON_MISSILE) {
-			//---------------------------------------------------------
-			// It's a missile weapon. We need to determine how many hit
-			// (and missed) the target, and in how many clusters...
-			long missileAmount = MasterComponent::masterList[weaponMasterId].getWeaponAmmoAmount();
-			long numMissiles;
-			if (isStreakMissile)
-				numMissiles = missileAmount;
-			else {
-				numMissiles = ((float)missileAmount / 2.0) + 0.5;
-				if (numMissiles < 1)
-					numMissiles = 1;
-				if (numMissiles > missileAmount)
-					numMissiles = missileAmount;
-			}
-
-			//-----------------------------------------------------------------------------
-			// Is the missile short-range(SRM) or long-range(LRM)? SRMs are handled with
-			// each missile spawning a separate damage calc. LRMs are clustered, 5 missiles
-			// to a cluster (with the remainder a final, separate cluster), where each
-			// cluster spawns a separate damage calc...
-
-			// NO MORE CLUSTERS!
-
-			//-----------------------------------------------
-			// a MissileGen Object is ALL of the clusters.
-			// Don't make a thousand of them or the game implodes!
-			unsigned char effectType = MasterComponent::masterList[weaponMasterId].getWeaponSpecialEffect();
-
-			//----------------------------------------------------
-			// Need to know which hotspot this comes from.
-			// Also need to know which hotspot this is going to.
-			unsigned long sourceHotSpot = currentWeaponNode;
-			unsigned long targetHotSpot = 0;
-			WeaponShotInfo curShotInfo;
-
-			if (numMissiles > 0) {
-				//-------------------------------------------------------------------
-				// This code will mess up if the object is not a BULLET!!!!!!!!!!!
-				WeaponBoltPtr weaponFX = ObjectManager->createWeaponBolt(effectType);
-				if (!weaponFX)
-					Fatal(-1," couldnt create weapon FX ");
-
-				if (target) {
-					if (aimLocation == -1)
-						hitLocation = target->calcHitLocation(this, weaponMasterId, ATTACKSOURCE_WEAPONFIRE, ATTACK_TO_DESTROY);
-					if (target->getObjectClass() == BATTLEMECH)
-						targetHotSpot = mechHitHotSpot((BattleMechPtr)target, hitLocation);
-					}
-				else
-					hitLocation = -1;
-						
-				Assert(hitLocation != -2, 0, " Turret.FireWeapon: Bad Hit Location ");
-	
-				//--------------------------------------
-				curShotInfo.init(this->getWatchID(),
-								 weaponMasterId,
-								 numMissiles * MasterComponent::masterList[weaponMasterId].getWeaponDamage(),
-								 hitLocation,
-								 entryAngle);
-
-				//-------------------------------------------------------------------------
-				// If I'm in a multiplayer game and I'm the server, record this turret fire
-				// so it may be broadcast to all clients...
-				if (MPlayer && MPlayer->isServer()) {
-					WeaponFireChunk chunk;
-					chunk.init();
-					if (target) {
-						if (target->isMover())
-							chunk.buildMoverTarget(target,
-												   weaponId,
-												   true,
-												   entryAngle,
-												   numMissiles,
-												   hitLocation);
-						else
-							chunk.buildTerrainTarget(target,
-													 weaponId,
-													 true,
-													 numMissiles);
-						//GameObjectPtr tempObj = ObjectManager->findByPartId(chunk.targetId);
-						chunk.pack(this);
-						WeaponFireChunk chunk2;
-						chunk2.init();
-						chunk2.data = chunk.data;
-						chunk2.unpack(this);
-						if (!chunk.equalTo(&chunk2))
-							Fatal(0, " Turret.fireWeapon: Bad WeaponFireChunk ");
-						addWeaponFireChunk(CHUNK_SEND, &chunk);
-						LogWeaponFireChunk(&chunk, this, target);
-					}
-				}
-
-				if (target) {
-					weaponFX->connect(this, target, &curShotInfo, sourceHotSpot, targetHotSpot);
-				}
-			}
+		weaponfire::Shot shot = { this, weaponMasterId, weaponId, target, NULL, entryAngle, currentWeaponNode };
+		if (hit) {
+			const long hitLocation = target->calcHitLocation(this, weaponMasterId, ATTACKSOURCE_WEAPONFIRE, ATTACK_TO_DESTROY);
+			weaponfire::Hit(shot, hitLocation);
 		}
 		else
-		{
-			//----------------------------------------------------
-			// Non-missile weapon, so just one weapon hit spawn...
-			// For now, always use a laser effect...
-			if (target) 
-			{
-				if (aimLocation == -1)
-					hitLocation = target->calcHitLocation(this, weaponMasterId, ATTACKSOURCE_WEAPONFIRE, ATTACK_TO_DESTROY);
-			}
-			else
-				hitLocation = -1;
-			Assert(hitLocation != -2, 0, " Turret.FireWeapon: Bad Hit Location 2 ");
-
-			WeaponShotInfo shotInfo;
-			shotInfo.init(this->getWatchID(),
-						  weaponMasterId,
-						  MasterComponent::masterList[weaponMasterId].getWeaponDamage(),
-						  hitLocation,
-						  entryAngle);
-
-			//-------------------------------------------------------------------------
-			// If I'm in a multiplayer game and I'm the server, record this turret fire
-			// so it may be broadcast to all clients...
-			if (MPlayer && MPlayer->isServer()) {
-				WeaponFireChunk chunk;
-				chunk.init();
-				if (target) {
-					if (target->isMover())
-						chunk.buildMoverTarget(target,
-											   weaponId,
-											   true,
-											   entryAngle,
-											   0,
-											   hitLocation);
-					else
-						chunk.buildTerrainTarget(target,
-												 weaponId,
-												 true,
-												 0);
-					//GameObjectPtr tempObj = ObjectManager->findByPartId(chunk.targetId);
-					chunk.pack(this);
-					WeaponFireChunk chunk2;
-					chunk2.init();
-					chunk2.data = chunk.data;
-					chunk2.unpack(this);
-					if (!chunk.equalTo(&chunk2))
-						Fatal(0, " Turret.fireWeapon: Bad WeaponFireChunk ");
-					addWeaponFireChunk(CHUNK_SEND, &chunk);
-					LogWeaponFireChunk(&chunk, this, target);
-				}
-			}
-
-			unsigned char effectType = MasterComponent::masterList[weaponMasterId].getWeaponSpecialEffect();
-			WeaponBoltPtr weaponFX = ObjectManager->createWeaponBolt(effectType);
-			if (!weaponFX)
-				Fatal(-1," couldnt create weapon FX ");
-
-			unsigned long sourceHotSpot = currentWeaponNode;
-			unsigned long targetHotSpot = 0;
-
-			if (target) {
-				if (target->getObjectClass() == BATTLEMECH)
-					targetHotSpot = mechHitHotSpot((BattleMechPtr)target, hitLocation);
-				weaponFX->connect(this, target, &shotInfo, sourceHotSpot, targetHotSpot);
-			}
-		}
-	}
-	else
-	{
-		if (!isStreakMissile) 
-		{
-			//------------------------------------------------
-			// Weapon fires, so record current scenarioTime...
-			recordWeaponFireTime(weaponId);
-
-			//----------------------------------------------------
-			// Miss, so check for possible miss resolution here...
-			if (MasterComponent::masterList[weaponMasterId].getForm() == COMPONENT_FORM_WEAPON_MISSILE)
-			{
-				//---------------------------------------------------------
-				// It's a missile weapon. We need to determine how many hit
-				// (and missed) the target, and in how many clusters...
-				long missileAmount = MasterComponent::masterList[weaponMasterId].getWeaponAmmoAmount();
-				long numMissiles = ((float)missileAmount / 2.0) + 0.5;
-				if (numMissiles < 1)
-					numMissiles = 1;
-				if (numMissiles > missileAmount)
-					numMissiles = missileAmount;
-
-				//-----------------------------------------------------------------------------
-				// Is the missile short-range(SRM) or long-range(LRM)? SRMs are handled with
-				// each missile spawning a separate damage calc. LRMs are clustered, 5 missiles
-				// to a cluster (with the remainder a final, separate cluster), where each
-				// cluster spawns a separate damage calc...
-
-				if (numMissiles > 0) 
-				{
-					//-----------------------------------------------
-					// a MissileGen Object is ALL of the clusters.
-					// Don't make a thousand of them or the game implodes!
-					unsigned char effectType = MasterComponent::masterList[weaponMasterId].getWeaponSpecialEffect();
-	
-					//-------------------------------------------------------------------
-					// This code will mess up if the object is not a BULLET!!!!!!!!!!!
-					WeaponBoltPtr weaponFX = ObjectManager->createWeaponBolt(effectType);
-					if (!weaponFX)
-						Fatal(-1," couldnt create weapon FX ");
-	
-					unsigned long sourceHotSpot = currentWeaponNode;
-					WeaponShotInfo curShotInfo;
-	
-					curShotInfo.init(this->getWatchID(),
-									 weaponMasterId,
-									 numMissiles * MasterComponent::masterList[weaponMasterId].getWeaponDamage(),
-									 -1,
-									 entryAngle);
-	
-					//-------------------------------------------------------------------------------------------
-					// If we missed, pick sights away from the target and check LOS to each one.  If all are
-					// invisible, just hit the target with zero points of damage.
-					float missRadius = target ? 25.0 : 5.0;
-
-					Stuff::Vector3D positionOffset = target->getPosition();
-					positionOffset.x += missRadius;
-					positionOffset.z = land->getTerrainElevation(positionOffset);
-
-					bool canSeeHit = lineOfSight(positionOffset,true);
-
-					if (!canSeeHit)
-					{
-						positionOffset.x -= (missRadius * 2.0f);
-						positionOffset.z = land->getTerrainElevation(positionOffset);
-
-						canSeeHit = lineOfSight(positionOffset,true); 
-
-						if (!canSeeHit)
-						{
-							positionOffset.x += missRadius;
-							positionOffset.y += missRadius;
-
-							positionOffset.z = land->getTerrainElevation(positionOffset);
-
-							canSeeHit = lineOfSight(positionOffset,true);
-
-							if (!canSeeHit)
-							{
-								positionOffset.y -= (missRadius * 2.0f);
-								positionOffset.z = land->getTerrainElevation(positionOffset);
-
-								canSeeHit = lineOfSight(positionOffset,true);
-
-								if (!canSeeHit)
-								{
-									//OK, no miss location is visible.  Hit the target with ZERO damage!!
-									curShotInfo.init(this->getWatchID(),
-													 weaponMasterId,
-													 0.0f,
-													 -1,
-													 entryAngle);
-								}
-							}
-						}
-					}
-		
-					//-------------------------------------------------------------------------
-					// If I'm in a multiplayer game and I'm the server, record this weapon fire
-					// so it may be broadcast to all clients...
-					if (MPlayer && MPlayer->isServer()) 
-					{
-						WeaponFireChunk chunk;
-						chunk.init();
-						chunk.buildLocationTarget(positionOffset, weaponId, FALSE, numMissiles);
-						chunk.pack(this);
-						WeaponFireChunk chunk2;
-						chunk2.init();
-						chunk2.data = chunk.data;
-						chunk2.unpack(this);
-						if (!chunk.equalTo(&chunk2))
-							Fatal(0, " Turret.fireWeapon: Bad WeaponFireChunk ");
-						addWeaponFireChunk(CHUNK_SEND, &chunk);
-						LogWeaponFireChunk(&chunk, this, target);
-					}
-
-					if (canSeeHit)		//miss location is in LOS.  Hit the ground
-						weaponFX->connect(this,positionOffset,&curShotInfo,sourceHotSpot);
-					else				//Miss location is NOT in LOS.  Hit Target with ZERO damage!!!
-						weaponFX->connect(this,target,&curShotInfo,sourceHotSpot);
-
-				}
-			}
-			else
-			{
-				//----------------------------------------------------
-				// Non-missile weapon, so just one weapon hit spawn...
-				// For now, always use a laser effect...
-				WeaponShotInfo shotInfo;
-				shotInfo.init(this->getWatchID(),
-					weaponMasterId,
-					MasterComponent::masterList[weaponMasterId].getWeaponDamage(),
-					-1,
-					entryAngle);
-
-				unsigned char effectType = MasterComponent::masterList[weaponMasterId].getWeaponSpecialEffect();
-				WeaponBoltPtr weaponFX = ObjectManager->createWeaponBolt(effectType);
-				if (!weaponFX)
-					Fatal(-1," couldnt create weapon FX ");
-
-				//-------------------------------------------------------------------------------------------
-				// If we missed, pick sights away from the target and check LOS to each one.  If all are
-				// invisible, just hit the target with zero points of damage.
-				float missRadius = target ? 25.0 : 5.0;
-
-				Stuff::Vector3D positionOffset = target->getPosition();
-				positionOffset.x += missRadius;
-				positionOffset.z = land->getTerrainElevation(positionOffset);
-
-				bool canSeeHit = lineOfSight(positionOffset,true);
-
-				if (!canSeeHit)
-				{
-					positionOffset.x -= (missRadius * 2.0f);
-					positionOffset.z = land->getTerrainElevation(positionOffset);
-
-					canSeeHit = lineOfSight(positionOffset,true); 
-
-					if (!canSeeHit)
-					{
-						positionOffset.x += missRadius;
-						positionOffset.y += missRadius;
-
-						positionOffset.z = land->getTerrainElevation(positionOffset);
-
-						canSeeHit = lineOfSight(positionOffset,true);
-
-						if (!canSeeHit)
-						{
-							positionOffset.y -= (missRadius * 2.0f);
-							positionOffset.z = land->getTerrainElevation(positionOffset);
-
-							canSeeHit = lineOfSight(positionOffset,true);
-
-							if (!canSeeHit)
-							{
-								//OK, no miss location is visible.  Hit the target with ZERO damage!!
-								shotInfo.init(this->getWatchID(),
-											 weaponMasterId,
-											 0.0f,
-											 -1,
-											 entryAngle);
-							}
-						}
-					}
-				}
-									
-				//-------------------------------------------------------------------------
-				// If I'm in a multiplayer game and I'm the server, record this weapon fire
-				// so it may be broadcast to all clients...
-				if (MPlayer && MPlayer->isServer()) {
-					WeaponFireChunk chunk;
-					chunk.init();
-					chunk.buildLocationTarget(positionOffset, weaponId, FALSE, 0);
-					chunk.pack(this);
-					WeaponFireChunk chunk2;
-					chunk2.init();
-					chunk2.data = chunk.data;
-					chunk2.unpack(this);
-					if (!chunk.equalTo(&chunk2))
-						Fatal(0, " Turret.fireWeapon: Bad WeaponFireChunk ");
-					addWeaponFireChunk(CHUNK_SEND, &chunk);
-					LogWeaponFireChunk(&chunk, this, target);
-				}
-
-				unsigned long sourceHotSpot = currentWeaponNode;
-
-				if (canSeeHit)		//miss location is in LOS.  Hit the ground
-					weaponFX->connect(this,positionOffset,&shotInfo,sourceHotSpot);
-				else				//Miss location is NOT in LOS.  Hit Target with ZERO damage!!!
-					weaponFX->connect(this,target,&shotInfo,sourceHotSpot);
-
-			}
-		}
+			weaponfire::Miss(shot);
 	}
 
 	//-------------------------------------------------------------------
@@ -1737,172 +1340,24 @@ long Turret::handleWeaponFire (long weaponIndex,
 							   long hitLocation) {
 
 	long weaponMasterId = ((TurretTypePtr)getObjectType())->weaponMasterId[weaponIndex];
-	bool isStreakMissile = MasterComponent::masterList[weaponMasterId].getWeaponStreak();
 
 	//-----------------------
 	// Weapon must recycle...
 	startWeaponRecycle(weaponIndex);
 
-	WeaponBoltPtr weaponFX = NULL;
-	
-	if (hit) {
-		//------------
-		// Attack hit.
-
-		if (MasterComponent::masterList[weaponMasterId].getForm() == COMPONENT_FORM_WEAPON_MISSILE) {
-			//-----------------------------------------------------------------------------
-			// Is the missile short-range(SRM) or long-range(LRM)? SRMs are handled with
-			// each missile spawning a separate damage calc. LRMs are clustered, 5 missiles
-			// to a cluster (with the remainder a final, separate cluster), where each
-			// cluster spawns a separate damage calc...
-
-			//-----------------------------------------------
-			// a MissileGen Object is ALL of the clusters.
-			// Don't make a thousand of them or the game implodes!
-			unsigned char effectType = MasterComponent::masterList[weaponMasterId].getWeaponSpecialEffect();
-
-			if (numMissiles > 0) {
-				//-------------------------------------------------------------------
-				// This code will mess up if the object is not a BULLET!!!!!!!!!!!
-				weaponFX = ObjectManager->createWeaponBolt(effectType);
-				if (!weaponFX)
-					Fatal(-1," couldnt create weapon FX ");
-	
-				Assert(hitLocation != -2, 0, " Turret.handleWeaponFire: Bad Hit Location ");
-				unsigned long targetHotSpot = 0;
-				if (target && (target->getObjectClass() == BATTLEMECH))
-					targetHotSpot = mechHitHotSpot((BattleMechPtr)target, hitLocation);
-	
-				WeaponShotInfo curShotInfo;
-				curShotInfo.init(this->getWatchID(),
-								 weaponMasterId,
-								 (numMissiles * MasterComponent::masterList[weaponMasterId].getWeaponDamage()),
-								 hitLocation,
-								 entryAngle);
-	
-				if (target)
-					weaponFX->connect(this, target, &curShotInfo, 0, targetHotSpot);
-				else
-					weaponFX->connect(this, *targetPoint, &curShotInfo);
-			}
-		}
-		else
-		{
-			//----------------------------------------------------
-			// Non-missile weapon, so just one weapon hit spawn...
-			// For now, always use a laser effect...
-			
-			WeaponShotInfo shotInfo;
-			shotInfo.init(this->getWatchID(),
-						  weaponMasterId,
-						  MasterComponent::masterList[weaponMasterId].getWeaponDamage(),
-						  hitLocation,
-						  entryAngle);
-
-			unsigned char effectType = MasterComponent::masterList[weaponMasterId].getWeaponSpecialEffect();
-			weaponFX = ObjectManager->createWeaponBolt(effectType);
-			if (!weaponFX)
-				Fatal(-1," couldnt create weapon FX ");
-
-			if (target) {
-				unsigned long targetHotSpot = 0;
-				if (target->getObjectClass() == BATTLEMECH)
-					targetHotSpot = mechHitHotSpot((BattleMechPtr)target, hitLocation);
-				weaponFX->connect(this, target, &shotInfo, 0, targetHotSpot);
-				}
-			else {
-				//--------------------------------
-				// Hit the target point/terrain...
-				weaponFX->connect(this, *targetPoint, &shotInfo);
-			}
-		}
+	// The host sends the cell a miss went to; scatter it a little.
+	Stuff::Vector3D stray;
+	if (!hit && ((numMissiles > 0) || !weaponfire::IsMissile(weaponMasterId))) {
+		const float missRadius = target ? 25.0f : 5.0f;
+		stray.x = RandomNumber(missRadius * 2) - missRadius;
+		stray.y = RandomNumber(missRadius * 2) - missRadius;
+		stray.z = 0.0f;
+		stray += (target ? target->getPosition() : *targetPoint);
+		targetPoint = &stray;
 	}
-	else
-	{
-		if (!isStreakMissile) {
 
-			//----------------------------------------------------
-			// Miss, so check for possible miss resolution here...
-			if (MasterComponent::masterList[weaponMasterId].getForm() == COMPONENT_FORM_WEAPON_MISSILE) {
-				//-----------------------------------------------------------------------------
-				// Is the missile short-range(SRM) or long-range(LRM)? SRMs are handled with
-				// each missile spawning a separate damage calc. LRMs are clustered, 5 missiles
-				// to a cluster (with the remainder a final, separate cluster), where each
-				// cluster spawns a separate damage calc...
-
-				if (numMissiles > 0) {
-					//-----------------------------------------------
-					// a MissileGen Object is ALL of the clusters.
-					// Don't make a thousand of them or the game implodes!
-					unsigned char effectType = MasterComponent::masterList[weaponMasterId].getWeaponSpecialEffect();
-	
-					//-------------------------------------------------------------------
-					// This code will mess up if the object is not a BULLET!!!!!!!!!!!
-					weaponFX = ObjectManager->createWeaponBolt(effectType);
-					if (!weaponFX)
-						Fatal(-1," couldnt create weapon FX ");
-	
-					WeaponShotInfo curShotInfo;
-					curShotInfo.init(this->getWatchID(),
-									 weaponMasterId,
-									 numMissiles * MasterComponent::masterList[weaponMasterId].getWeaponDamage(),
-									 -1,
-									 entryAngle);
-	
-					//-------------------------------------------------------------------------------------------
-					// If we missed, push the weapon target position away from the target by twice extent Radius
-					float missRadius = target ? 25.0 : 5.0;
-					Stuff::Vector3D positionOffset;
-					positionOffset.x = missRadius;
-					positionOffset.y = missRadius;
-					positionOffset.z = 0.0;
-		
-					//------------------------------------------------------------
-					// This is OK because a miss can miss to any screen location
-					// during network play and it is still valid.
-					// NOT true: Stray shots could trigger mines!
-					positionOffset.x = RandomNumber(positionOffset.x * 2) - positionOffset.x;
-					positionOffset.y = RandomNumber(positionOffset.y * 2) - positionOffset.y;
-					positionOffset.z = RandomNumber(positionOffset.z * 2) - positionOffset.z;
-					positionOffset += (target ? target->getPosition() : *targetPoint);
-	
-					weaponFX->connect(this, positionOffset, &curShotInfo);
-				}
-			}
-			else
-			{
-				//----------------------------------------------------
-				// Non-missile weapon, so just one weapon hit spawn...
-				// For now, always use a laser effect...
-				WeaponShotInfo shotInfo;
-				shotInfo.init(this->getWatchID(),
-					weaponMasterId,
-					MasterComponent::masterList[weaponMasterId].getWeaponDamage(),
-					-1,
-					entryAngle);
-
-				unsigned char effectType = MasterComponent::masterList[weaponMasterId].getWeaponSpecialEffect();
-				weaponFX = ObjectManager->createWeaponBolt(effectType);
-				if (!weaponFX)
-					Fatal(-1," couldnt create weapon FX ");
-
-				//-------------------------------------------------------------------------------------------
-				// If we missed, push the weapon target position away from the target by twice extent Radius
-				float missRadius = target ? 25.0 : 5.0;
-				Stuff::Vector3D positionOffset;
-				positionOffset.x = missRadius;
-				positionOffset.y = missRadius;
-				positionOffset.z = 0.0;
-		
-				positionOffset.x = RandomNumber(positionOffset.x * 2) - positionOffset.x;
-				positionOffset.y = RandomNumber(positionOffset.y * 2) - positionOffset.y;
-				positionOffset.z = RandomNumber(positionOffset.z * 2) - positionOffset.z;
-				positionOffset += (target ? target->getPosition() : *targetPoint);
-
-				weaponFX->connect(this, positionOffset, &shotInfo);
-			}
-		}
-	}
+	weaponfire::Shot shot = { this, weaponMasterId, weaponIndex, hit ? target : NULL, targetPoint, entryAngle, 0 };
+	weaponfire::Show(shot, numMissiles, hit ? hitLocation : -1);
 
 	//-------------------------------------------------------------------
 	// Trigger the WEAPON TARGET event. For now, this assumes the target

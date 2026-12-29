@@ -298,13 +298,12 @@ class WeaponBolt : public GameObject
 
 		void setTargetPosition (Stuff::Vector3D pos);
 
-		void connect (GameObjectPtr source, GameObjectPtr dest, WeaponShotInfo* shotInfo = NULL, long sourceHS = 0, long targetHS = 0)
+		void connect (GameObjectPtr source, GameObjectPtr dest, WeaponShotInfo* shotInfo = NULL, long sourceHS = 0)
 		{
 			ownerWID = source->getWatchID();
 			targetWID = dest->getWatchID();
 			
 			hotSpotNumber = sourceHS;
-			targetHotSpot = targetHS;
 			
 			if (dest->isMech())
 			{
@@ -346,7 +345,6 @@ class WeaponBolt : public GameObject
 			hotSpotNumber = sourceHS;
 			
 			setTargetPosition(targetLoc);
-			
 			if (shotInfo)
 				weaponShot = *shotInfo;
 				

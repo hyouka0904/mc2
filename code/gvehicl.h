@@ -351,13 +351,6 @@ class GroundVehicle : public Mover {
 
 		virtual bool injureBodyLocation (long bodyLocation, float damage);
 
-		virtual long handleWeaponFire (long weaponIndex,
-									   GameObjectPtr target,
-									   Stuff::Vector3D* targetPoint,
-									   bool hit,
-									   float entryAngle,
-									   long numMissiles,
-									   long hitLocation);
 
 		virtual long fireWeapon (GameObjectPtr target, float targetTime, long weaponIndex, long attackType, long aimLocation, Stuff::Vector3D* targetPoint, float &damageDone);
 

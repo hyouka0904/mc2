@@ -9,6 +9,7 @@
 #include "multplyr.h"
 #include "objmgr.h"
 #include "team.h"
+#include "weaponfire.h"
 
 namespace matchstats {
 
@@ -36,9 +37,7 @@ void NoteHit (GameObject* target, long attackerWID, float damage) {
 		g_taken[targetCID] += damage;
 	if (!attacker)
 		return;
-	long attackerCID = attacker->getCommanderId();
-	if ((attackerCID == -1) && attacker->isMover())
-		attackerCID = ((MoverPtr)attacker)->prevCommanderId;
+	const long attackerCID = weaponfire::CommanderOf(attacker);
 	if (!ValidCommander(attackerCID) || (attackerCID == targetCID))
 		return;
 	// Shooting your own side (force fire) is not damage dealt.
