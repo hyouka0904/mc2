@@ -285,13 +285,8 @@ void MPPrefs::begin()
 	
 
 
-	camera.setMechArgb( "Bushwacker", MPlayer->colors[player->baseColor[BASECOLOR_SELF]], 
-						MPlayer->colors[player->stripeColor], MPlayer->colors[player->stripeColor] );
-
-	camera.zoomIn( 1.5 );
-									
-
-
+	shownBase = shownStripe = -1;
+	showMechColors();
 }
 void MPPrefs::end()
 {
@@ -304,6 +299,7 @@ void MPPrefs::update()
 {
 
 	MC2Player* player = MPlayer->getPlayerInfo( MPlayer->commanderID );
+	showMechColors();	// the host gives the base color a moment after the click
 	long mySeniority = player->teamSeniority;
 	bool bMostSenior = true;
 	
@@ -435,11 +431,6 @@ void MPPrefs::setHighlightColor( unsigned long color )
 	MC2Player* player = MPlayer->getPlayerInfo( MPlayer->commanderID );
 	player->stripeColor = getColorIndex( color );
 	MPlayer->sendPlayerUpdate( 0, 6, -1 );
-
-	camera.setMechArgb( "Bushwacker", MPlayer->colors[player->baseColor[BASECOLOR_PREFERENCE]], color, color );
-	camera.zoomIn( 1.5 );
-
-
 }
 
 char MPPrefs::getColorIndex( unsigned long color )
@@ -731,14 +722,17 @@ int aBmpListItem::setBmp( const char* pFileName )
 	return true;
 }
 
-void MPPrefs::setMechColors( unsigned long base, unsigned long highlight )
+void MPPrefs::showMechColors()
 {
-	if ( status == RUNNING )
-	{
-		camera.setMechArgb( "Bushwacker", base, highlight, highlight );
-		camera.zoomIn( 1.5 );
-	}
-
+	const MC2Player* player = MPlayer->getPlayerInfo( MPlayer->commanderID );
+	const int base = player->baseColor[BASECOLOR_SELF], stripe = player->stripeColor;
+	if ( base == shownBase && stripe == shownStripe )
+		return;
+	shownBase = base;
+	shownStripe = stripe;
+	camera.setMechArgb( "Bushwacker", MPlayer->colors[base], MPlayer->colors[stripe], MPlayer->colors[stripe] );
+	camera.zoomIn( 1.5 );
+	fprintf( stderr, "[prefs] 'mech in colors %d, %d\n", base, stripe );
 }
 
 //*************************************************************************************************

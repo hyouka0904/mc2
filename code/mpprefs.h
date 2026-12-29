@@ -47,7 +47,6 @@ class MPPrefs: public LogisticsScreen
 		void	saveSettings();
 		void	cancelSettings();
 
-		void setMechColors( unsigned long base, unsigned long highlight ); // called by MPlayer when it resets a color
 
 	private:
 		MPPrefs( const MPPrefs& src );
@@ -63,6 +62,9 @@ class MPPrefs: public LogisticsScreen
 		char	getColorIndex( unsigned long color );
 		void	setColor( unsigned long color );
 		void	setHighlightColor( unsigned long color );
+		void	showMechColors();	// the 'Mech in the colors the player has now
+
+		int		shownBase, shownStripe;	// color numbers of the 'Mech
 
 		static MPPrefs* s_instance;
 
