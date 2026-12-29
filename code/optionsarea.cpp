@@ -824,11 +824,11 @@ void OptionsGraphics::update()
 
 	if ( resolutionList.IsExpanded() )
 	{
+		// The options screen draws the help text of helpTextID; drawn here
+		// too it came out twice, a pixel apart
 		textObjects[helpTextArrayID].setText( "" );
 		helpTextID = 0;
 		resolutionList.update();
-		if ( helpTextID )
-			textObjects[helpTextArrayID].setText( helpTextID );
 		bExpanded = true;
 	}
 	else
@@ -852,7 +852,6 @@ void OptionsGraphics::update()
 		const long mx = userInput->getMouseX(), my = userInput->getMouseY();
 		if ( mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom )
 		{
-			textObjects[helpTextArrayID].setText( IDS_REPORT_HELP );
 			helpTextID = IDS_REPORT_HELP;
 			if ( userInput->isLeftClick() )
 			{
