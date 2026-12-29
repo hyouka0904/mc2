@@ -63,7 +63,6 @@
 #include "../code/unitdesg.h" /* just for definition of MIN_TERRAIN_PART_ID and MAX_MAP_CELL_WIDTH */
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
-extern bool 	drawTerrainGrid;
 extern bool		useFog;
 
 extern long 	mechRGBLookup[];
@@ -71,7 +70,6 @@ extern long 	mechRGBLookup2[];
 
 extern int		ObjectTextureSize;
 
-extern bool		reloadBounds;
 extern float	metersPerWorldUnit;
 extern bool		useShadows;
 
@@ -1148,8 +1146,6 @@ bool BldgAppearance::recalcBounds (void)
 		//If we were not behind fog plane, do a bunch O math we need later!!
 		if (inView)
 		{
-			if (reloadBounds)
-				appearType->reinit();
 
 			appearType->boundsLowerRightY = (OBBRadius * eye->getTiltFactor() * 2.0f);
 			

@@ -75,7 +75,6 @@
 
 
 #ifndef DGAMELOG_H
-#include"dgamelog.h"
 #endif
 
 extern float scenarioTime;
@@ -1226,10 +1225,6 @@ class MechWarrior {
 			return(tacOrderQueueExecuting);
 		}
 
-		bool getTacOrderQueueLooping (void) {
-			return(tacOrderQueueLooping);
-		}
-
 		//------------------
 		// Group routines...
 
@@ -1341,10 +1336,6 @@ class MechWarrior {
 
 		//------------
 		// Move Orders
-
-		MoveOrders* getMoveOrders (void) {
-			return(&moveOrders);
-		}
 
 		long setMoveGoal (unsigned long type, Stuff::Vector3D* location, GameObjectPtr obj = NULL);
 
@@ -1595,8 +1586,6 @@ class MechWarrior {
 
 		long calcWeaponsStatus (GameObjectPtr target, int* weaponList, Stuff::Vector3D* targetPoint = NULL);
 
-		void printWeaponsStatus (char* s);
-
 		long combatDecisionTree (void);
 
 		Stuff::Vector3D calcWithdrawGoal (float withdrawRange = 1000.0);
@@ -1759,13 +1748,6 @@ class MechWarrior {
             }
 		}
 
-		char* getDebugString (long stringNum) 
-		{
-			if ((stringNum > -1) && (stringNum < NUM_PILOT_DEBUG_STRINGS))
-				return(debugStrings[stringNum]);
-			return(NULL);
-		}
-
 		long calcTacOrder (long goalAction,
 						   long goalWID,
 						   Stuff::Vector3D goalLocation,
@@ -1778,7 +1760,6 @@ class MechWarrior {
 
 		static void initGoalManager (long poolSize);
 
-		static void logPilots (GameLogPtr log);
 		
 		static bool anyPlayerInCombat (void);
 

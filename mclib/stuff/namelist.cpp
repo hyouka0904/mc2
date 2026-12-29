@@ -147,27 +147,6 @@ NameList::~NameList()
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-const char*
-	NameList::FindName(void *data)
-{
-	Check_Object(this);
-
-	Entry
-		*entry;
-
-	for (entry = firstEntry; entry; entry = entry->nextEntry)
-	{
-		Check_Pointer(entry);
-		if (entry->dataReference == data)
-		{
-			break;
-		}
-	}
-	return (entry)?entry->GetName():NULL;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 void
 	NameList::DeleteEntry(const char *name)
 {

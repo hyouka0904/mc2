@@ -28,8 +28,6 @@ MPGameBrowser.cpp			: Implementation of the MPGameBrowser component.
 
 
 static const int FIRST_BUTTON_ID = 1000010;
-static const int OK_BUTTON_ID = 1000001;
-static const int CANCEL_BUTTON_ID = 1000002;
 
 #define SORT_ORDER_NAME	200
 #define SORT_ORDER_PLAYERS	201

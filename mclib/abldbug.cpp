@@ -53,7 +53,6 @@ extern char*			statementStartPtr;
 extern StackItemPtr		tos;
 	//extern StackItemPtr		stackFrameBasePtr;
 extern SymTableNodePtr	CurRoutineIdPtr;
-extern SymTableNodePtr	symTableDisplay[];
 
 extern long				errorCount;
 extern char				curChar;
@@ -97,7 +96,6 @@ DebuggerPtr			debugger = NULL;
 
 char Debugger::message[512];
 
-extern bool			takeScreenShot;
 
 
 //***************************************************************************

@@ -116,24 +116,15 @@
 
 ## 除錯鍵（玩家版沒有）
 
-原版正式版（定義了 `FINAL`）沒有這些鍵。本專案照原版關掉，只在環境變數 `MC2_DEBUG_KEYS=1` 時有效（自動測試會設）。例外：Ctrl＋R、右 Alt 的兩組鍵一直有效（原版正式版也有／屬於 GameOS 層）。
+原版正式版（定義了 `FINAL`）沒有這些鍵。本專案照原版關掉，只在環境變數 `MC2_DEBUG_KEYS=1` 時有效（自動測試會設）。例外：右 Alt 的兩組鍵一直有效（屬於 GameOS 層）。原版其他的除錯鍵（光源、繪圖開關、除錯視窗、AI 與尋路除錯、Ctrl＋R）已經移除。
 
 | 按鍵 | 動作 |
 |---|---|
 | Ctrl＋Alt＋Shift＋W／L | 直接獲勝／失敗 |
 | Ctrl＋Alt＋Shift＋0–9、− | 作弊指令 |
 | Ctrl＋Alt＋Shift＋X／Z | 任務中存檔／讀檔 |
-| Ctrl＋Alt＋Shift＋R | 強制慢動作（2、5、10 倍循環） |
-| Ctrl＋Alt＋Shift＋C | 任務不會結束 |
 | Ctrl＋Alt＋Shift＋P | 資源點設成 100000 |
-| Ctrl＋X、Y、N | 碰撞、顯示鏡頭角度、感測器 開關 |
-| Ctrl＋R | 切換座標轉換計算（一直有效，不受 `FINAL` 影響） |
-| Ctrl＋方向鍵 | 轉動光源 |
-| Ctrl＋Alt＋T／O／B／G／Q／C／F／P／S／V／W／D／L／Z | 地形、貼圖、建築、格線、光源、雲、霧、透視、模型、水、陰影、光照、介面 開關 |
-| Alt＋1–3、Ctrl＋Alt＋1–3、Alt＋/、Alt＋Shift＋/ | 除錯視窗 |
 | Alt＋4–0 | 修復或傷害游標下的物件 |
 | Alt＋T | 選取的單位瞬移到游標處 |
-| Alt＋W／M／C／Z／A／G／B／P／V、Ctrl＋Alt＋P | AI 與尋路除錯 |
-| Alt＋.／, | 旋轉物件 |
 | 右 Alt＋Esc | 立刻結束遊戲 |
 | 右 Alt＋D | 繪圖除錯 |

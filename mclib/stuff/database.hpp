@@ -37,14 +37,6 @@ namespace Stuff {
 		const Record*
 			m_record;
 
-		//
-		// FindName - Returns a pointer to the Data contained in the record with the Name specified, also fills in a pointer to the record ID number.
-		//       True is returned if a record is found
-		//       The info fields will be changed to point at the database's copy of the field
-		//
-		bool
-			FindName();
-
 		void
 			TestInstance() const;
 	};

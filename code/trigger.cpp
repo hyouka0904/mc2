@@ -103,7 +103,6 @@ bool TriggerAreaManager::isHit (long areaHandle) {
 }
 
 //---------------------------------------------------------------------------
-void DEBUGWINS_print (char* s, long window);
 
 void TriggerAreaManager::setHit (MoverPtr mover) {
 

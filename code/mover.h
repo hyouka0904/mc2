@@ -995,8 +995,6 @@ class Mover : public GameObject {
 
 		//virtual void render (void);
 
-		virtual void updateDebugWindow (GameDebugWindow* debugWindow);
-
 		virtual char* getName (void) {
 			return(name);
 		}
@@ -1529,10 +1527,6 @@ class Mover : public GameObject {
 									   long hitLocation) {
 			return(NO_ERR);
 		}
-
-		virtual void printFireWeaponDebugInfo (GameObjectPtr target, Stuff::Vector3D* targetPoint, long chance, long aimLocation, long roll, WeaponShotInfo* shotInfo);
-
-		virtual void printHandleWeaponHitDebugInfo (WeaponShotInfo* shotInfo);
 
 		virtual float relFacingDelta (Stuff::Vector3D goalPos, Stuff::Vector3D targetPos);
 

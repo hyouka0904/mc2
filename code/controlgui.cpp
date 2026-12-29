@@ -46,7 +46,6 @@ ControlGui* ControlGui::instance = 0;
 extern long helpTextHeaderID;
 extern long helpTextID;
 
-extern bool neverEndingStory;
 extern bool aborted;
 extern unsigned long scenarioResult;
 
@@ -587,7 +586,7 @@ void ControlGui::renderResults()
 		float fadeTime = objectiveTime - objectiveMoveInfo[OBJECTVE_MOVE_COUNT - 1].time - 3.0f 
 			- Team::home->objectives.Count();
 		
-		if ( !neverEndingStory && (fadeTime > 0.f) )
+		if ((fadeTime > 0.f))
 		{
 			long color = interpolateColor( 0x00000000, 0xff000000, fadeTime/1.0f );
 			GUI_RECT rect = { 0,0, Environment.screenWidth, Environment.screenHeight };

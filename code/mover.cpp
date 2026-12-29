@@ -53,7 +53,6 @@
 
 
 #ifndef GAMELOG_H
-#include"gamelog.h"
 #endif
 
 #ifndef TACORDR_H
@@ -157,10 +156,8 @@ extern void DebugWeaponFireChunk (WeaponFireChunkPtr chunk1, WeaponFireChunkPtr 
 // EXTERNS
 
 //extern ObjectMapPtr			GameObjectMap;
-extern unsigned long		NextIdNumber;
 
 
-extern TeamPtr				homeTeam;
 extern bool					JumpOnBlocked;
 extern bool					FindingEscapePath;
 
@@ -223,21 +220,18 @@ extern long adjCellTable[MAPCELL_DIM * MAPCELL_DIM][8][4];
 
 extern bool useUnlimitedAmmo;
 
-extern bool CantBlowSalvage;
 long TargetRolo = -1;
 WeaponFireChunk CurMoverWeaponFireChunk;
 
 extern char* ExceptionGameMsg;
 extern char ChunkDebugMsg[5120];
 
-extern char OverlayIsBridge[NUM_OVERLAY_TYPES];
 
 float GroundVehiclePivotYawMultiplier = 0.25;
 
 extern bool friendlyDestroyed;
 extern bool enemyDestroyed;
 
-extern GameLog* CombatLog;
 
 //**********************************************************************************
 
@@ -392,15 +386,10 @@ long AimedFireHitTable[3];
 float FireArc[3];
 
 
-extern const char ProfessionalismOffsetTable[NUM_OFFSET_RANGES][2];
-extern const char DecorumOffsetTable[NUM_OFFSET_RANGES][2];
-extern const char AmmoConservationModifiers[2][2];
 extern float MoveTimeOut;
 extern float MoveYieldTime;
 extern long DefaultMechJumpCost;
 
-extern char SensorSkillMoveRange[4];
-extern float SensorSkillMoveFactor[8];
 
 float SkillTry[4];
 float SkillSuccess[4];
@@ -429,9 +418,7 @@ float HeadShotModifier = 0.0f;
 float ArmShotModifier = 0.0f;
 float LegShotModifier = 0.0f;
 
-bool CalcValidAreaTable = true;
 
-void DEBUGWINS_print (char* s, long window);
 
 //***************************************************************************
 // MISC routines
@@ -2166,251 +2153,6 @@ void Mover::release (void) {
 }
 
 //---------------------------------------------------------------------------
-extern GameObjectPtr DebugGameObject[3];
-
-void Mover::updateDebugWindow (GameDebugWindow* debugWindow) {
-
-	debugPage %= 3;
-
-	debugWindow->clear();
-	static char s[192];
-	MovePathPtr path = getPilot()->getMovePath();
-	long distToObj1 = -1;
-	if (DebugGameObject[2])
-		distToObj1 = (long)distanceFrom(DebugGameObject[2]->getPosition());
-	long sensorRange = 0;
-	if (sensorSystem)
-	sensorRange = (long)sensorSystem->getEffectiveRange();
-	long contStat = contactInfo->getContactStatus(0, true);
-	static const char* contactStr[NUM_CONTACT_STATUSES] = {
-		"        ",
-		"SENSOR_1",
-		"SENSOR_2",
-		"SENSOR_3",
-		"SENSOR_4",
-		"VISUAL  "
-	};
-
-	if (debugPage == 0) {
-		snprintf(s, sizeof(s), "%s (%s %02ld)", getName(), getPilot()->getName(), getPilot()->getIndex());
-		debugWindow->print(s);
-		long gestID = -1;
-		if (getObjectClass() == BATTLEMECH)
-			gestID = ((Mech3DAppearance*)appearance)->getCurrentGestureId();
-		sprintf(s, "cmdr: %ld, team: %ld, gestID: %ld, partID: %ld", getCommanderId(), getTeamId(), gestID, getPartId());
-		debugWindow->print(s);
-		if (path->curStep < path->numStepsWhenNotPaused) {
-			long curDir = path->stepList[path->curStep].direction;
-			if (curDir > 7)
-				sprintf(s, "pos: [%d, %d](%ld) snsr: %ld[%s] JMP", cellPositionRow, cellPositionCol, distToObj1, sensorRange, contactStr[contStat]);
-			else
-				sprintf(s, "pos: [%d, %d](%ld) snsr: %ld[%s] MOV", cellPositionRow, cellPositionCol, distToObj1, sensorRange, contactStr[contStat]);
-			}
-		else
-			sprintf(s, "pos: [%d, %d](%ld) snsr: %ld[%s]", cellPositionRow, cellPositionCol, distToObj1, sensorRange, contactStr[contStat]);
-		debugWindow->print(s);
-		sprintf(s, "range: [%.f/%.f/%.f] %.f",
-			getMinFireRange(),
-			getOptimalFireRange(),
-			getMaxFireRange(),
-			getPilot()->getCurrentTarget() ? distanceFrom(getPilot()->getCurrentTarget()->getPosition()) : 0.0);
-		debugWindow->print(s);
-		strcpy(s, "order: ");
-		if (getPilot()->getNumTacOrdersQueued()) {
-			if (getPilot()->getExecutingTacOrderQueue()) {
-				char ts[40];
-				sprintf(ts, "[%ld%c] ", getPilot()->getNumTacOrdersQueued(), getPilot()->getTacOrderQueueLooping() ? '@' : '.');
-				strcat(s, ts);
-			}
-			else {
-				char ts[40];
-				sprintf(ts, "[%ld] ", getPilot()->getNumTacOrdersQueued());
-				strcat(s, ts);
-			}
-		}
-		getPilot()->getCurTacOrder()->debugString(getPilot(), &s[7]);
-		debugWindow->print(s);
-
-		if (getPilot()->getBrain())
-		{
-			ModuleInfo brainInfo;
-			getPilot()->getBrain()->getInfo(&brainInfo);
-			debugWindow->print(" ");
-			snprintf(s, sizeof(s), "brain: %s", brainInfo.name);
-			debugWindow->print(s);
-			//-----------------------------------------------------------------
-			// Skip the "data\missions\warriors" text when printing filename...
-			snprintf(s, sizeof(s), "file: %s", &brainInfo.fileName[23]);
-			debugWindow->print(s);
-		}
-		
-		sprintf(s, "cont:");
-		if (sensorSystem) {
-			// display up to 4...
-			long numConts = 4;
-			if (sensorSystem->numContacts < 4)
-				numConts = sensorSystem->numContacts;
-			for (long i = 0; i < numConts; i++) {
-				MoverPtr contact = (MoverPtr)ObjectManager->get(sensorSystem->contacts[i] & 0x7FFF);
-				Assert(contact != NULL, sensorSystem->contacts[i] & 0x7FFF, " null contact ");
-				char s2[32];
-				snprintf(s2, sizeof(s2), " %d.%ld", sensorSystem->contacts[i] & 0x7FFF, contact->getContactStatus(teamId, true));
-				strcat(s, s2);
-			}
-			if (sensorSystem->numContacts > 4)
-				strcat(s, " +++");
-		}
-		debugWindow->print(s);
-
-		if (getPilot()->getCurrentTarget()) {
-			char ts[50];
-			getPilot()->printWeaponsStatus(ts);
-			sprintf(s, "%s", ts);
-			}
-		else
-			sprintf(s, "no current target");
-		debugWindow->print(s);
-		for (long i = 0; i < 5; i++) {
-			sprintf(s, "%s", getPilot()->getDebugString(i));
-			debugWindow->print(s);
-		}
-		}
-	else if (debugPage == 1) {
-		snprintf(s, sizeof(s), "%s (%s %02ld)", getName(), getPilot()->getName(), getPilot()->getIndex());
-		debugWindow->print(s);
-		sprintf(s, "team: %ld, handle: %d, partID: %ld, rank: %d", getTeamId(), getHandle(), getPartId(), getPilot()->getRank());
-		debugWindow->print(s);
-		if (path->curStep < path->numStepsWhenNotPaused) {
-			long curDir = path->stepList[path->curStep].direction;
-			if (curDir > 7)
-				sprintf(s, "pos: [%d, %d](%ld) snsr: %ld[%s] JMP", cellPositionRow, cellPositionCol, distToObj1, sensorRange, contactStr[contStat]);
-			else
-				sprintf(s, "pos: [%d, %d](%ld) snsr: %ld[%s] MOV", cellPositionRow, cellPositionCol, distToObj1, sensorRange, contactStr[contStat]);
-			}
-		else
-			sprintf(s, "pos: [%d, %d](%ld) snsr: %ld[%s]", cellPositionRow, cellPositionCol, distToObj1, sensorRange, contactStr[contStat]);
-		debugWindow->print(s);
-		sprintf(s, "cur step = [%d, %d], area = %ld", 0, 0, GlobalMoveMap[0]->calcArea(cellPositionRow, cellPositionCol));
-		debugWindow->print(s);
-		MoveOrders* moveOrders = getPilot()->getMoveOrders();
-		if (moveOrders->numGlobalSteps > 0) {
-			sprintf(s, "LR:");
-			long lastIndex = moveOrders->curGlobalStep + 8;
-			if (lastIndex > moveOrders->numGlobalSteps)
-				lastIndex = moveOrders->numGlobalSteps;
-			for (long i = 0; i < lastIndex; i++) {
-				char ss[15];
-				if (i == moveOrders->curGlobalStep)
-					sprintf(ss, " [%d]", moveOrders->globalPath[i].thruArea);
-				else
-					sprintf(ss, " %d", moveOrders->globalPath[i].thruArea);
-				strcat(s, ss);
-			}
-			if (lastIndex < moveOrders->numGlobalSteps)
-				strcat(s, " +");
-			debugWindow->print(s);
-		}
-		static const char* moveStateStr[NUM_MOVESTATES] = {
-			"SS",
-			"FF",
-			"RR",
-			"*F",
-			"*R",
-			"*T"
-		};
-		sprintf(s, "MoveState Cur/Goal = %s[%s]",
-			moveStateStr[pilot->getMoveState()],
-			moveStateStr[pilot->getMoveStateGoal()]);
-		debugWindow->print(s);
-		GameObjectPtr target = pilot->getCurrentTarget();
-		float torsoRelFacing = -1.0;
-		if (objectClass == BATTLEMECH) {
-			sprintf(s, "torsoRotation = %.2f", ((BattleMechPtr)this)->torsoRotation);
-			debugWindow->print(s);
-			if (target)
-				torsoRelFacing = relFacingTo(target->getPosition()) + ((BattleMechPtr)this)->torsoRotation;
-			else if (pilot->getCurTacOrder()->code == TACTICAL_ORDER_ATTACK_POINT)
-				torsoRelFacing = relFacingTo(pilot->getAttackTargetPoint()) + ((BattleMechPtr)this)->torsoRotation;
-			else
-				torsoRelFacing = ((BattleMechPtr)this)->torsoRotation;
-			sprintf(s, "C-Bills = %d", ((BattleMechPtr)this)->cBills);
-			debugWindow->print(s);
-			}
-		else if (objectClass == GROUNDVEHICLE) {
-			sprintf(s, "turretRotation = %.2f", ((GroundVehiclePtr)this)->turretRotation);
-			debugWindow->print(s);
-			if (target)
-				torsoRelFacing = relFacingTo(target->getPosition()) + ((GroundVehiclePtr)this)->turretRotation;
-			else if (pilot->getCurTacOrder()->code == TACTICAL_ORDER_ATTACK_POINT)
-				torsoRelFacing = relFacingTo(pilot->getAttackTargetPoint()) + ((GroundVehiclePtr)this)->turretRotation;
-			else
-				torsoRelFacing = ((GroundVehiclePtr)this)->turretRotation;
-		}
-		sprintf(s, "torsoRelFacing = %.2f", torsoRelFacing);
-		debugWindow->print(s);
-		}
-	else if (debugPage == 2) {
-		static const char* locationStrings [] = {
-			"head:     ",
-			"c torso:  ",
-			"l torso:  ",
-			"r torso:  ",
-			"l arm:    ",
-			"r arm:    ",
-			"l leg:    ",
-			"r leg:    ",
-			"rc torso: ",
-			"rl torso: ",
-			"rr torso: ",
-			"front:    ",
-			"left:     ",
-			"right:    ",
-			"rear:     ",
-			"turret:   "
-		};
-		static const char* bodyState[] = {
-			"normal",
-			"DAM",
-			"DEST"
-		};
-		snprintf(s, sizeof(s), "%s (%s %02ld)", getName(), getPilot()->getName(), getPilot()->getIndex());
-		debugWindow->print(s);
-		sprintf(s, "team: %ld, partID: %ld, threat: %ld", getTeamId(), getPartId(), getThreatRating());
-		debugWindow->print(s);
-		debugWindow->print(" ");
-		if (getObjectClass() == BATTLEMECH) {
-			for (long i = 0; i < numBodyLocations; i++) {
-				sprintf(s, "%s IS:%3.1f(%02d) AR:%3.1f(%02d) %s",
-					locationStrings[i],
-					body[i].curInternalStructure,
-					body[i].maxInternalStructure,
-					armor[i].curArmor,
-					armor[i].maxArmor,
-					bodyState[body[i].damageState]);
-				debugWindow->print(s);
-			}
-			for (int i = numArmorLocations; i < numArmorLocations; i++) {
-				sprintf(s, "%s AR:%.3f(%02d)",
-					locationStrings[i],
-					armor[i].curArmor,
-					armor[i].maxArmor);
-				debugWindow->print(s);
-			}
-		}
-		else if (getObjectClass() == GROUNDVEHICLE) {
-			for (long i = 0; i < numBodyLocations; i++) {
-				sprintf(s, "%s IS:%3.1f(%02d) AR:%3.1f(%02d) %s",
-					locationStrings[i + 11],
-					body[i].curInternalStructure,
-					body[i].maxInternalStructure,
-					armor[i].curArmor,
-					armor[i].maxArmor,
-					bodyState[body[i].damageState]);
-				debugWindow->print(s);
-			}
-		}
-	}
-}
 
 //---------------------------------------------------------------------------
 
@@ -3226,153 +2968,9 @@ Stuff::Vector3D Mover::getLOSPosition (void)
 
 //---------------------------------------------------------------------------
 
-void Mover::printFireWeaponDebugInfo (GameObjectPtr target, Stuff::Vector3D* targetPoint, long chance, long aimLocation, long roll, WeaponShotInfo* shotInfo) {
-
-	if (!CombatLog)
-		return;
-
-	static const char* locationStrings [] = {
-		"head",
-		"center torso",
-		"left torso",
-		"right torso",
-		"left arm",
-		"right arm",
-		"left leg",
-		"right leg",
-		"rear center torso",
-		"rear left torso",
-		"rear right torso"
-	};
-
-	if (roll < chance) {
-		if (target) {
-			char* targetName = target->getName();
-			char s[1024];
-			if (getObjectClass() == BATTLEMECH)
-				sprintf(s, "[%.2f] mech.fireWeapon HIT: (%05ld)%s @ (%05ld)%s", scenarioTime, getPartId(), name, target->getPartId(), targetName ? targetName : "unknown");
-			else
-				sprintf(s, "[%.2f] vehicle.fireWeapon HIT: (%05ld)%s @ (%05ld)%s", scenarioTime, getPartId(), name, target->getPartId(), targetName ? targetName : "unknown");
-			CombatLog->write(s);
-			sprintf(s, "     chance = %03ld, roll = %03ld", chance, roll);
-			CombatLog->write(s);
-			sprintf(s, "     weapon = (%03ld)%s, hitLocation = (%ld)%s, damage = %.2f, angle = %.2f",
-				shotInfo->masterId, MasterComponent::masterList[shotInfo->masterId].getName(),
-				shotInfo->hitLocation, (shotInfo->hitLocation > -1) ? locationStrings[shotInfo->hitLocation] : "none",
-				shotInfo->damage,
-				shotInfo->entryAngle);
-			CombatLog->write(s);
-			if (aimLocation != -1) {
-				sprintf(s, "     aimed shot = (%ld)%s", aimLocation, locationStrings[aimLocation]);
-				CombatLog->write(s);
-			}
-			sprintf(s, "     attacker pilot = %s (team id = %ld)", getPilot()->getName(), getTeamId());
-			CombatLog->write(s);
-			CombatLog->write(" ");
-			}
-		else if (targetPoint) {
-		}
-		}
-	else {
-		if (target) {
-			char* targetName = target->getName();
-			char s[1024];
-			if (getObjectClass() == BATTLEMECH)
-				sprintf(s, "[%.2f] mech.fireWeapon MISS: (%05ld)%s @ (%05ld)%s", scenarioTime, getPartId(), name, target->getPartId(), targetName ? targetName : "unknown");
-			else
-				sprintf(s, "[%.2f] vehicle.fireWeapon HIT: (%05ld)%s @ (%05ld)%s", scenarioTime, getPartId(), name, target->getPartId(), targetName ? targetName : "unknown");
-			CombatLog->write(s);
-			sprintf(s, "     chance = %03ld, roll = %03ld", chance, roll);
-			CombatLog->write(s);
-			sprintf(s, "     weapon = (%03ld)%s, hitLocation = (%ld)%s, damage = %.2f, angle = %.2f",
-				shotInfo->masterId, MasterComponent::masterList[shotInfo->masterId].getName(),
-				shotInfo->hitLocation, (shotInfo->hitLocation > -1) ? locationStrings[shotInfo->hitLocation] : "none",
-				shotInfo->damage,
-				shotInfo->entryAngle);
-			CombatLog->write(s);
-			if (aimLocation != -1) {
-				sprintf(s, "     aimed shot = (%ld)%s", aimLocation, locationStrings[aimLocation]);
-				CombatLog->write(s);
-			}
-			sprintf(s, "     attacker pilot = %s (team id = %ld)", getPilot()->getName(), getTeamId());
-			CombatLog->write(s);
-			CombatLog->write(" ");
-			}
-		else if (targetPoint) {
-		}
-	}
-}
-
 //----------------------------------------------------------------------------
 
 bool FromMP = false;
-
-void Mover::printHandleWeaponHitDebugInfo (WeaponShotInfo* shotInfo) {
-
-	if (!CombatLog)
-		return;
-
-	static const char* locationStrings [] = {
-		"head",
-		"center torso",
-		"left torso",
-		"right torso",
-		"left arm",
-		"right arm",
-		"left leg",
-		"right leg",
-		"rear center torso",
-		"rear left torso",
-		"rear right torso"
-	};
-
-	char s[1024];
-	char statusStr[32];
-	if (FromMP) {
-		if (isDestroyed())
-			sprintf(statusStr, " DESTROYED:");
-		else if (getTeam() && Team::noPain[getTeamId()])
-			sprintf(statusStr, " NO PAIN:");
-		else
-			sprintf(statusStr, ":");
-	}
-	else {
-		if (isDestroyed())
-			snprintf(statusStr, sizeof(statusStr), " *** DESTROYED:");
-		else if (getTeam() && Team::noPain[getTeamId()])
-			sprintf(statusStr, " *** NO PAIN:");
-		else
-			sprintf(statusStr, " ***:");
-	}
-	if (getObjectClass() == BATTLEMECH)
-		sprintf(s, "[%.2f] mech.handleWeaponHit%s (%05ld)%s ",
-			scenarioTime,
-			statusStr,
-			getPartId(),
-			name);
-	else
-		sprintf(s, "[%.2f] vehicle.handleWeaponHit%s (%05ld)%s ",
-			scenarioTime,
-			statusStr,
-			getPartId(),
-			name);
-	CombatLog->write(s);
-	GameObjectPtr attacker = ObjectManager->getByWatchID(shotInfo->attackerWID);
-	if (attacker)
-		sprintf(s, "     attacker = (%05ld)%s", attacker->getPartId(), attacker->getName());
-	else
-		sprintf(s, "     attacker = (%05d)<unknown WID>", shotInfo->attackerWID);
-	CombatLog->write(s);
-	sprintf(s, "     weapon = (%03ld)%s, hitLocation = (%ld)%s, damage = %.2f, angle = %.2f",
-		shotInfo->masterId, MasterComponent::masterList[shotInfo->masterId].getName(),
-		shotInfo->hitLocation, (shotInfo->hitLocation > -1) ? locationStrings[shotInfo->hitLocation] : "none",
-		shotInfo->damage,
-		shotInfo->entryAngle);
-	CombatLog->write(s);
-	sprintf(s, "     num weaponhits = %d", numWeaponHitsHandled);
-	CombatLog->write(s);
-	CombatLog->write(" ");
-}
 
 //----------------------------------------------------------------------------
 
@@ -3996,7 +3594,6 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 						  short* validAreas,
 						  unsigned long moveParams) {
 
-	__int64 startTime = 0;
 
 	if (goalMapRowStart[0] == -1) {
 		for (long i = 0; i < GOALMAP_CELL_DIM; i++)
@@ -4121,7 +3718,6 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 		//---------------------------------------------------
 		// If we have a max move radius (i.e. guarding area),
 		// anything beyond our radius is bad...
-		startTime = GetCycles();
 		if (moveRadius > 0.0) {
 			long moveCellRange = moveRadius / metersPerCell;
 			if (moveCellRange < 1)
@@ -4268,7 +3864,6 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 	for (int i = 0; i < numValidAreas; i++)
 		validAreaTable[validAreas[i]] = 1;
 
-	startTime = GetCycles();
 	long deepWaterWeight = ((moveLevel == 1) ? 0 : 999999);
 
 	//-----------------------------------------
@@ -4307,21 +3902,17 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 				if ((area != curArea) && (area != -1) && (curArea != -1)) {
 					if (moveLevel < 2) {
 						if (GlobalMoveMap[moveLevel]->getPathExists(curArea, area) == GLOBALPATH_EXISTS_UNKNOWN) {
-							if (CalcValidAreaTable) {
-								GlobalPathStep globalPath[128];
-								long numSteps = GlobalMoveMap[moveLevel]->calcPath(curArea, area, globalPath);
-								if (numSteps > 0) {
-									for (long j = 0; j < numSteps; j++)
-										for (long k = 0; k < numSteps; k++)
-											GlobalMoveMap[moveLevel]->setPathExists(globalPath[j].thruArea, globalPath[k].thruArea, GLOBALPATH_EXISTS_TRUE);
-									}
-								else {
-									GlobalMoveMap[moveLevel]->setPathExists(area, curArea, GLOBALPATH_EXISTS_FALSE);
-									GlobalMoveMap[moveLevel]->setPathExists(curArea, area, GLOBALPATH_EXISTS_FALSE);
+							GlobalPathStep globalPath[128];
+							long numSteps = GlobalMoveMap[moveLevel]->calcPath(curArea, area, globalPath);
+							if (numSteps > 0) {
+								for (long j = 0; j < numSteps; j++)
+									for (long k = 0; k < numSteps; k++)
+										GlobalMoveMap[moveLevel]->setPathExists(globalPath[j].thruArea, globalPath[k].thruArea, GLOBALPATH_EXISTS_TRUE);
 								}
-								}
-							else
+							else {
+								GlobalMoveMap[moveLevel]->setPathExists(area, curArea, GLOBALPATH_EXISTS_FALSE);
 								GlobalMoveMap[moveLevel]->setPathExists(curArea, area, GLOBALPATH_EXISTS_FALSE);
+							}
 						}
 						if (GlobalMoveMap[moveLevel]->getPathExists(curArea, area) == GLOBALPATH_EXISTS_FALSE)
 							goalMap[goalMapRowStart[r] + c] -= 50000;
@@ -4333,7 +3924,6 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 				goalMap[goalMapRowStart[r] + c] = -999999;
 		}
 
-	startTime = GetCycles();
 	long goalList[MAX_MOVE_GOALS][2];
 	//------------------
 	// Setup the list...
@@ -4414,7 +4004,6 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 		long curMoverRow = cellPositionRow;
 		long curMoverCol = cellPositionCol;
 
-		startTime = GetCycles();
 		long i = 0;
 		ObjectManager->useMoverLineOfSightTable = false;
 		while (noLOF && (i < MaxMoveGoalChecks)) {
@@ -4432,7 +4021,6 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 				position = start;
 				cellPositionRow = curGoalCell[0];
 				cellPositionCol = curGoalCell[1];
-				__int64 lstartTime = GetCycles(); (void)lstartTime; // used only by debug / LAB_ONLY code
                 // sebi
 				//if (goalList[i][1] > -10000) {
 				if (weight > -10000) {
@@ -4451,9 +4039,7 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 		cellPositionCol = curMoverCol;
 	}
 
-	GameMap->clearCellDebugs(2);
 
-	startTime = GetCycles();
 	if (noLOF && hasWeaponNode()) {
 		int targetPos[2], maxPos[2], bestCell[4][2];
 		float castRange;
@@ -4481,12 +4067,6 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 			if (resultCost[bestBest] > 0) {
 				curGoalCell[0] = bestCell[bestBest][0];
 				curGoalCell[1] = bestCell[bestBest][1];
-			}
-			if (DebugGameObject[0] == this) {
-				if (result[0])
-					GameMap->setCellDebug(bestCell[0][0], bestCell[0][1], 3, 2);
-				if (result[1])
-					GameMap->setCellDebug(bestCell[1][0], bestCell[1][1], 3, 2);
 			}
  			}
 		else {
@@ -4527,19 +4107,8 @@ long Mover::calcMoveGoal (GameObjectPtr target,
 				curGoalCell[0] = bestCell[bestBest][0];
 				curGoalCell[1] = bestCell[bestBest][1];
 			}
-			if (DebugGameObject[0] == this) {
-				if (result[0])
-					GameMap->setCellDebug(bestCell[0][0], bestCell[0][1], 3, 2);
-				if (result[1])
-					GameMap->setCellDebug(bestCell[1][0], bestCell[1][1], 3, 2);
-				if (result[2])
-					GameMap->setCellDebug(bestCell[2][0], bestCell[2][1], 3, 2);
-				if (result[3])
-					GameMap->setCellDebug(bestCell[3][0], bestCell[3][1], 3, 2);
-			}
 		}
 	}
-	GameMap->setCellDebug(curGoalCell[0], curGoalCell[1], 3, 2);			
 	//--------------------------------------------
 	// Let's calc the woorld coord of this cell...
 	land->cellToWorld(curGoalCell[0], curGoalCell[1], newGoal);

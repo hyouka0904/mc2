@@ -194,7 +194,6 @@ void MovePathManager::calcPath (void) {
 }
 
 //----------------------------------------------------------------------------------
-void DEBUGWINS_print (char* s, long window);
 void MovePathManager::update (void) {
 
 

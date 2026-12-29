@@ -2643,11 +2643,6 @@ void __stdcall StartCycleTiming( struct gos_CycleData* Time );
 void __stdcall EndCycleTiming( struct gos_CycleData* Time );
 
 //
-// This API is only to be used with a 'gos_timedata' AddStatistic. When called will return the current time in cycles.
-//
-__int64 __stdcall GetCycles();
-
-//
 // Adds a menu item to the ^Break debugger.
 //
 // This allows games to enable or disable game features using the debugger.

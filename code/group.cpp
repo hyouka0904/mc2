@@ -70,7 +70,6 @@ float GroupMoveOffsets[10][2] = {
 	{180.0, 75.0}
 };
 */
-extern char OverlayIsBridge[NUM_OVERLAY_TYPES];
 extern PriorityQueuePtr	openList;
 GoalMapNode* MoverGroup::goalMap = NULL;
 

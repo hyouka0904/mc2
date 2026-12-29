@@ -139,7 +139,6 @@ char MechStateByGesture[MAX_MECH_ANIMATIONS] = {
 #define SPIN_RATE		90.0f
 #define JUMP_PITCH		(90.0f)
 
-extern bool reloadBounds;
 const char* MechAnimationNames[MaxGestures+2] = 
 {
 	"StandToPark",		//GesturePark							 0 -- Park 
@@ -667,9 +666,6 @@ void Mech3DAppearanceType::setAnimation (TG_MultiShapePtr shape, DWORD animation
 //-----------------------------------------------------------------------------
 
 #define MAX_MECHS					1
-Stuff::Vector3D debugMechActorPosition[MAX_MECHS];
-float mechDebugAngle[MAX_MECHS];
-float torsoDebugAngle[MAX_MECHS];
 //-----------------------------------------------------------------------------
 // class Mech3DAppearance
 void Mech3DAppearance::resetWeaponNodes (void)
@@ -1956,8 +1952,6 @@ bool Mech3DAppearance::recalcBounds (void)
 		
 		if (inView)
 		{
-			if (reloadBounds)
-				mechType->reinit();
 
 			
 			//-------------------------------------------------------------------------
@@ -2588,7 +2582,6 @@ long Mech3DAppearance::renderShadows (void)
 	return(NO_ERR);
 }
 
-bool oneMechPlease = false;
 
 //-----------------------------------------------------------------------------
 void Mech3DAppearance::setObjStatus (long oStatus)

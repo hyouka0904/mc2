@@ -61,11 +61,8 @@
 #include "../res/resource.h"
 #include<stdio.h>
 
-extern unsigned long NextIdNumber;
 extern float worldUnitsPerMeter;
 extern bool useSound;
-extern bool useOldProject;
-extern bool drawExtents;
 
 //---------------------------------------------------------------------------
 // class GateType

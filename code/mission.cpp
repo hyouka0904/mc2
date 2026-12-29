@@ -119,7 +119,6 @@
 #endif
 
 #ifndef GAMELOG_H
-#include"gamelog.h"
 #endif
 
 #ifndef CELLIP_H
@@ -141,14 +140,11 @@
 
 //----------------------------------------------------------------------------------
 // Static globals
-float minFrameRate = 4.0;
-float minFrameLength = 1.0/4.0;
 
 long MissionStartTime =	0;			//No Idea
 
 Mission *mission = NULL;
 unsigned long scenarioResult = mis_PLAYING;
-long scenarioEndTurn = -1;
 
 extern long GameDifficulty;
 long MechSalvageChance = 100;
@@ -164,24 +160,14 @@ extern bool OptimalRangePointInRange[NUM_WEAPON_RANGE_TYPES][3];
 
 float globalMissionValues[MAX_GLOBAL_MISSION_VALUES];
 
-extern Stuff::Vector3D debugMechActorPosition[];
-extern float mechDebugAngle[];
-extern float torsoDebugAngle[];
 
-extern Stuff::Vector3D debugGVActorPosition;
 
 extern GameObjectFootPrint* tempSpecialAreaFootPrints;
 extern long tempNumSpecialAreas;
-extern DWORD ServerPlayerNum;
 
 extern bool useNonWeaponEffects;
 
-extern unsigned long elementHeapSize;
-extern unsigned long maxElements;
-extern unsigned long maxGroups;
 extern unsigned long missionHeapSize;
-extern unsigned long polyHeapSize;
-extern unsigned long spriteDataHeapSize;
 extern unsigned long spriteHeapSize;
 
 extern long	CurMultiplayCode;
@@ -192,32 +178,23 @@ extern float MaxExtractUnitDistance;
 
 extern bool useFog;
 extern bool useShadows;
-extern bool inViewMode;
-extern unsigned long viewObject;
 extern float loadProgress;
 
 extern char TeamRelations[MAX_TEAMS][MAX_TEAMS];
 
-ByteFlag *VisibleBits = NULL;		//What can currently be seen
-ByteFlag *SeenBits = NULL;			//What HAS been seen
 
 UserHeapPtr missionHeap = NULL;
 
 unsigned int MultiPlayTeamId = 0xFFFFFFFF;
 unsigned int MultiPlayCommanderId = 0xFFFFFFFF;
 
-bool useSensors = true;
-bool useCollisions = true;
 long missionLineChanged = 0;
 bool GeneralAlarm = false;
 
-extern bool KillAmbientLight;
 
-extern GameLog* CombatLog;
 float CheatHitDamage = 0.0f;
 extern bool DebugKeysEnabled;
 
-bool neverEndingStory = false;
 
 void GetBlockedDoorCells (int moveLevel, int door, char* openCells);
 void PlaceStationaryMovers (MoveMap* map);
@@ -227,27 +204,21 @@ void initABL (void);
 void closeABL (void);
 
 #define	MAX_DISABLE_AT_START	100
-extern long NumDisableAtStart;
-extern long DisableAtStart[MAX_DISABLE_AT_START];
 bool showFrameRate = false;
 
 bool Mission::terminationCounterStarted = false;
 double Mission::missionTerminationTime = -1.0;
 unsigned long Mission::terminationResult = mis_PLAYING;
 
-extern float OneOverProcessorSpeed;
 extern PriorityQueuePtr	openList;
 
 //
 // Macro used for statistic timing of main functions
 //
-#define ProfileTime(x,y)	y;
 
 long GameVisibleVertices		= 60;
 float BaseHeadShotElevation		= 1.0f;
 
-bool DisplayCameraAngle = false;
-extern long MaxResourcePoints;
 extern long resolutionX;
 extern long resolutionY;
 extern long renderer;
@@ -255,7 +226,6 @@ extern long renderer;
 bool loadInMissionSave = false;
 bool saveInMissionSave = false;
 
-float forcedFrameRate = -1.0f;
 
 extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, but look like they are taking damage!  Otherwise, I'd just use NOPAIN!!
 
@@ -338,18 +308,11 @@ long Mission::update (void)
 		memset(ObjectManager->moverLineOfSightTable, -1, ObjectManager->maxMovers*ObjectManager->maxMovers);
 
 
-		if (forcedFrameRate != -1.0f)
-			frameLength /= forcedFrameRate;
 
 		if (missionLineChanged > turn)	// a load starts turn again
 			missionLineChanged = turn;
 		if (DebugKeysEnabled && ((missionLineChanged + 50) < turn))
 		{
-			if (userInput->getKeyDown(KEY_X) && userInput->ctrl() && !userInput->alt() && !userInput->shift())
-			{
-				useCollisions ^= true;
-				missionLineChanged = turn;
-			}		
 		
 			if (userInput->getKeyDown(KEY_X) && userInput->ctrl() && userInput->alt() && userInput->shift())
 			{
@@ -363,17 +326,7 @@ long Mission::update (void)
 				missionLineChanged = turn;
 			}		
 
-			if (userInput->getKeyDown(KEY_Y) && userInput->ctrl() && !userInput->alt() && !userInput->shift())
-			{
-				DisplayCameraAngle ^= true;
-				missionLineChanged = turn;
-			}		
 
- 			if (userInput->getKeyDown(KEY_N) && userInput->ctrl() && !userInput->alt() && !userInput->shift())
-			{
-				useSensors ^= true;
-				missionLineChanged = turn;
-			}
 
 			if (userInput->getKeyDown(KEY_P) && userInput->ctrl() && userInput->alt() && userInput->shift())
 			{
@@ -381,25 +334,7 @@ long Mission::update (void)
 				missionLineChanged = turn;
 			}		
 
-			if (userInput->getKeyDown(KEY_R) && userInput->ctrl() && userInput->alt() && userInput->shift())
-			{
-				if (forcedFrameRate == -1.0f)
-					forcedFrameRate = 2.0f;
-				else if (forcedFrameRate == 2.0f)
-					forcedFrameRate = 5.0f;
-				else if (forcedFrameRate == 5.0f)
-					forcedFrameRate = 10.0f;
-				else if (forcedFrameRate == 10.0f)
-					forcedFrameRate = -1.0f;
 
-				missionLineChanged = turn;
-			}
-
-			if (userInput->getKeyDown(KEY_C) && userInput->ctrl() && userInput->alt() && userInput->shift()) 
-			{
-				neverEndingStory = true;
-				missionLineChanged = turn;
-			}
 		}
 	
 		//---------------------------------------
@@ -461,29 +396,26 @@ long Mission::update (void)
 		
 		replay::BeforeInterface();	// replays: the recorded orders (M8 A2)
 		if (missionInterface)
-			ProfileTime(MCTimeInterfaceUpdate,missionInterface->update());
+			missionInterface->update();
 		replay::AfterInterface(missionInterface && missionInterface->isPaused());
 		
-		ProfileTime(MCTimeCameraUpdate,eye->update());
+		eye->update();
 		
 		missionInterface->updateVTol();
 		
-		ProfileTime(MCTimeTerrainUpdate,land->update());
+		land->update();
 
 		//ALWAYS update weather AFTER the camera.  May change the lights!
 		if (useNonWeaponEffects)
-			ProfileTime(MCTimeWeatherUpdate,weather->update());		//Should the rain fall during a pause?
+			weather->update();		//Should the rain fall during a pause?
 		
 		missionInterface->updateWaypoints();
 
 		{
 			SimTimer t(SimPath);
-			ProfileTime(MCTimePathManagerUpdate,PathManager->update());
+			PathManager->update();
 		}
 
-		if (KillAmbientLight) {
-	//		ambientRed<<16)+(ambientGreen<<8)+ambientBlue;
-		}
 		
 		//-----------------------------------------------------------
 		// Lastly, process the terrain geometry which loads textures
@@ -494,7 +426,7 @@ long Mission::update (void)
 		land->terrainTextures->update();
 
 
-		ProfileTime(MCTimeTerrainGeometry,land->geometry());
+		land->geometry();
 
 		if ( MissionSimPaused(missionInterface) )
 			ObjectManager->updateAppearancesOnly( true, true, true );
@@ -515,25 +447,25 @@ long Mission::update (void)
 			coop::RunMissionUpdate();				// roguelike curses and blessings (M6)
 		}
 
-		ProfileTime(MCTimeCraterUpdate,craterManager->update());
+		craterManager->update();
 		
 		//Do not UPDATE the textures during a pause.  
 		//This uncaches things which only objectManager->update can cache back in!!!!!
 		if ( !MissionSimPaused(missionInterface) )
-			ProfileTime(MCTimeTXMManagerUpdate,mcTextureManager->update());
+			mcTextureManager->update();
 
 		//--------------------------------------
 		// update sensor and contact managers...
-		if (useSensors && ( !MissionSimPaused(missionInterface) ) )
+		if (!MissionSimPaused(missionInterface))
 		{
 			SimTimer t(SimSensors);
-			ProfileTime(MCTimeSensorUpdate, SensorManager->update());
+			SensorManager->update();
 		}
 
-		if (useCollisions && ( !MissionSimPaused(missionInterface) ) )
+		if (!MissionSimPaused(missionInterface))
 		{
 			SimTimer t(SimCollisions);
-			ProfileTime(MCTimeCollisionUpdate,ObjectManager->updateCollisions());
+			ObjectManager->updateCollisions();
 		}
 
 		if (simProfile.on() && !MissionSimPaused(missionInterface))
@@ -545,7 +477,7 @@ long Mission::update (void)
 			{
 				{
 					SimTimer t(SimScript);
-					ProfileTime(MCTimeMissionScript,missionBrain->execute());
+					missionBrain->execute();
 				}
 				long missionResult = missionBrain->getInteger();
 				if (missionResult == 9999) {
@@ -572,7 +504,7 @@ long Mission::update (void)
 					}
 			}
 
-			if (playerForceAllDead && !neverEndingStory)
+			if (playerForceAllDead)
 			{
 				terminationResult = mis_PLAYER_LOST_BIG;
 				terminationCounterStarted = true;
@@ -580,7 +512,7 @@ long Mission::update (void)
 			}
 		}
 
-		if (!neverEndingStory && terminationCounterStarted) 
+		if (terminationCounterStarted) 
 		{
 			if (missionTerminationTime <= actualTime) {
 				if (ControlGui::instance->resultsDone()) {
@@ -648,20 +580,17 @@ long Mission::update (void)
 					{
 						if (OS_UNDETERMINED != status) 
 						{
-							if (!neverEndingStory)
+							if (OS_SUCCESSFUL == status) 
 							{
-								if (OS_SUCCESSFUL == status) 
-								{
-									terminationResult = mis_PLAYER_WIN_BIG;
-									terminationCounterStarted = true;
-									missionTerminationTime = actualTime + 5.0/*seconds*/;
-								} 
-								else 
-								{
-									terminationResult = mis_PLAYER_LOST_BIG;
-									terminationCounterStarted = true;
-									missionTerminationTime = actualTime + 5.0/*seconds*/;
-								}
+								terminationResult = mis_PLAYER_WIN_BIG;
+								terminationCounterStarted = true;
+								missionTerminationTime = actualTime + 5.0/*seconds*/;
+							} 
+							else 
+							{
+								terminationResult = mis_PLAYER_LOST_BIG;
+								terminationCounterStarted = true;
+								missionTerminationTime = actualTime + 5.0/*seconds*/;
 							}
 						}
 					}
@@ -671,7 +600,7 @@ long Mission::update (void)
 
 		if (!MPlayer && !terminationCounterStarted)
 		{
-			if ((m_timeLimit != -1.0f) && (actualTime > m_timeLimit) && !neverEndingStory)
+			if ((m_timeLimit != -1.0f) && (actualTime > m_timeLimit))
 			{
 				terminationResult = mis_PLAYER_LOST_BIG;
 				terminationCounterStarted = true;
@@ -749,16 +678,7 @@ long Mission::render (void)
 	if (active)
 	{
 		unsigned char tempAmbientLight[3];
-		if (KillAmbientLight) {
-			tempAmbientLight[0] = eye->ambientRed;
-			tempAmbientLight[1] = eye->ambientGreen;
-			tempAmbientLight[2] = eye->ambientBlue;
-			eye->ambientRed = 0xFF;
-			eye->ambientGreen = 0xFF;
-			eye->ambientBlue = 0xFF;
-		}
 		eye->render();
-		GameMap->clearCellDebugs(0);
 	
 		//-----------------------------------------------------
 		// FOG time.  Set Render state to FOG on!
@@ -781,11 +701,6 @@ long Mission::render (void)
 		if (missionInterface)
 			missionInterface->render();
 
-		if (KillAmbientLight) {
-			eye->ambientRed = tempAmbientLight[0];
-			eye->ambientGreen = tempAmbientLight[1];
-			eye->ambientBlue = tempAmbientLight[2];
-		}
 		
 		//reset the TGL RAM pools.
 		colorPool->reset();
@@ -942,11 +857,7 @@ long totalSmokeShapeSize = 0;		//Amount we allocate to smoke heap for spheres/te
 long maxFiresBurning = 0;			//Maximum number of fires allowed in world.
 float maxFireBurnTime = 0.0;		//Maximum time a fire can be burning before it dies out.
 
-bool force64MB = TRUE;				//Do we have between 64 and 32 Mb of memory?
-bool force32Mb = FALSE;				//Do we have 32Mb of memory only?
 
-float InfluenceRadius = -1.0;		//Capture Radius
-float InfluenceTime = 0.0;			//Time inside to Capture
 
 //----------------------------------------------------------------------------------
 
@@ -1434,11 +1345,9 @@ long Mission::addMover (MoverInitData* moveSpec, LogisticsMech* mechData)
 
 //---------------------------------------------------------------------------
 
-void DEBUGWINS_removeGameObject (GameObjectPtr obj);
 
 long Mission::removeMover (MoverPtr mover) {
 
-	DEBUGWINS_removeGameObject((GameObjectPtr)mover);
 	missionInterface->removeMover(mover);
 	if (MPlayer) {
 		MPlayer->removeFromLocalMovers(mover);
@@ -1602,7 +1511,6 @@ bool IsGateOpen (int objectWID) {
 //----------------------------------------------------------------------------
 void Mission::init (const char *missionName, long loadType, long dropZoneID, Stuff::Vector3D* dropZoneList, char commandersToLoad[8][3])
 {
-	neverEndingStory = false;
 	invulnerableON = false;
 
 	terminationResult = mis_PLAYING; 
@@ -2075,8 +1983,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	long numRPoints = 0;
 	if (missionFile->readIdLong("ResourcePoints", numRPoints) != NO_ERR)
 		numRPoints = 0;
-	if (MaxResourcePoints > -1)
-		numRPoints = MaxResourcePoints;
 	if (MPlayer) {
 		numRPoints = MPlayer->missionSettings.resourcePoints;
 		for (long i = 0; i < MAX_MC_PLAYERS; i++) {
@@ -2796,10 +2702,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 			m_timeLimit = MPlayer->missionSettings.timeLimit;
 	}
 
-	if (NumDisableAtStart) {
-		for (long i = 0; i < NumDisableAtStart; i++)
-			ObjectManager->getByWatchID(parts[DisableAtStart[i]].objectWID)->setDebugFlag(OBJECT_DFLAG_DISABLE, true);
-	}
 
 	//----------------------------------------------
 	// Read in the Objectives.  Safe to have none.
@@ -2932,8 +2834,6 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 	//--------------------------------------------------
 	// Close all walls and open gates and landbridges...
 
-	if (CombatLog)
-		MechWarrior::logPilots(CombatLog);
 
 
 
@@ -2945,15 +2845,10 @@ void Mission::init (const char *missionName, long loadType, long dropZoneID, Stu
 //----------------------------------------------------------------------------------
 // Sets mission active.  Assumes that whatever we needed to do to the mission data
 // set for logistis has been done and player is ready to play!
-void DEBUGWINS_setGameObject (long debugObj, GameObjectPtr obj);
-extern long GameObjectWindowList[3];
-extern long NumGameObjectsToDisplay;
 
 void Mission::start (void)
 {
 	active = true;
-	for (long i = 0; i < NumGameObjectsToDisplay; i++)
-		DEBUGWINS_setGameObject(-1, ObjectManager->getByWatchID(parts[GameObjectWindowList[i]].objectWID));
 }
 
 //----------------------------------------------------------------------------------

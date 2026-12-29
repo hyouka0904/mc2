@@ -41,7 +41,6 @@ extern char				wordString[];
 extern Literal			curLiteral;
 extern TokenCodeType	statementStartList[];
 extern TokenCodeType	statementEndList[];
-extern SymTableNodePtr	symTableDisplay[];
 extern long				level;
 extern char*			codeBuffer;
 extern TypePtr			IntegerTypePtr;

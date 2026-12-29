@@ -94,7 +94,7 @@ MC2_PLACEHOLDER_MOVIES=1 scripts/prepare_game_dir.sh build mc2srcdata game
 cd game && ./mc2
 ```
 
-- **第一次執行**時直接以最高畫質預設（`hiprefs.cfg`）開始。原版會先跑一次硬體檢測再自動結束，現在只有加 `-sniffer` 時才會執行。
+- **第一次執行**時直接以最高畫質預設（`hiprefs.cfg`）開始。原版會先跑一次硬體檢測再自動結束，本專案沒有這個步驟。
 - 顯示版本：`./mc2 -version`（視窗標題也會顯示）。版本號在 CMake 設定時由 `git describe` 決定，也可用 `-DMC2_VERSION=1.2.3` 指定。
 - 直接進入指定任務（跳過選單）：`./mc2 -mission mc2_01`
 - 設定檔（`options.cfg`、`orgprefs.cfg`）與存檔放在系統的應用程式資料目錄（`SDL_GetPrefPath`），所以遊戲目錄可以是唯讀的：

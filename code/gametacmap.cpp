@@ -27,7 +27,6 @@ extern bool useLeftRightMouseProfile;
 const float GameTacMap::s_blinkLength = .5f;
 float		GameTacMap::s_lastBlinkTime = 0.f;
 
-extern bool ShowMovers;
 
 GameTacMap::GameTacMap()
 {
@@ -439,11 +438,11 @@ void GameTacMap::render()
 						continue;
 				}
 			}
-			else if (ShowMovers || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]) || ((mover->getTeamId() != Team::home->id)
+			else if ((MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]) || ((mover->getTeamId() != Team::home->id)
 				&&  ( contactStatus != CONTACT_NONE )
 				&&  (mover->getStatus() != OBJECT_STATUS_SHUTDOWN) 
 				&&  (!mover->hasNullSignature())
-				&&	(mover->getEcmRange() <= 0.0f) ) )	//Do not draw ECM mechs!!)
+				&&	(mover->getEcmRange() <= 0.0f) ))	//Do not draw ECM mechs!!)
 			{
 				//Not on our side.  Draw by contact status
 				colorBlip = mover->getSelected() ? 0xffff3f3f : 0xffff0000;

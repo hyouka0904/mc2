@@ -149,9 +149,6 @@ class MapData : public HeapManager
 
 		long save( PacketFile* file, int whichPacket);
 
-		void recalcWater (void);									//Uses above values already passed in to just recalc the water
-		
-
 		void markSeen (const Stuff::Vector2DOf<float> &topLeftPosition, VertexPtr vertexList, const Stuff::Vector3D &looker, const Stuff::Vector3D &lookVector, float cone, float dist, byte who);
 
 		void calcTransitions();

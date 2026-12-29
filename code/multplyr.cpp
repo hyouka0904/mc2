@@ -99,7 +99,6 @@
 #endif
 
 #ifndef GAMELOG_H
-#include"gamelog.h"
 #endif
 
 
@@ -117,7 +116,6 @@
 
 #include "../res/resource.h"
 
-bool EventsToMissionResultsScreen = false;
 
 
 #ifndef MPPREFS_H
@@ -137,30 +135,22 @@ extern bool aborted;
 
 //***************************************************************************
 
-DWORD ServerPlayerNum = 1; //commanderId (or checkInId) of server
 bool MultiPlayer::launchedFromLobby = false;
 bool MultiPlayer::registerZone = false;
 
 long MultiPlayer::presetDropZones[MAX_MC_PLAYERS] = {-1, -1, -1, -1, -1, -1, -1, -1};
 long MultiPlayer::colors[MAX_COLORS] = {0};
 
-float ResourceBuildingRefreshRate = 60.0f;
 
 // {35DC7890-C5EF-4171-B0CF-4D5C7AE7C2D7}
 static const GUID MC2GUID = { 0x35dc7890, 0xc5ef, 0x4171, { 0xb0, 0xcf, 0x4d, 0x5c, 0x7a, 0xe7, 0xc2, 0xd7 } };
 // {1F8251BB-1436-44b3-A5B0-0FCF6858C176}
 static const GUID MC2DEMOGUID = { 0x1f8251bb, 0x1436, 0x44b3, { 0xa5, 0xb0, 0xf, 0xcf, 0x68, 0x58, 0xc1, 0x76 } };
 
-void* MC2NetLib = NULL;
-bool OnLAN = false;
-NETMESSAGE ReceiveMsg;
 
 //------------
 // EXTERN vars
-extern GameLog* CombatLog;
-extern GameLog* NetLog;
 
-extern bool LaunchedFromLobby;
 
 extern UserHeapPtr systemHeap;
 
@@ -168,7 +158,6 @@ extern UserHeapPtr systemHeap;
 //extern DebugFileStream Debug;
 #endif
 
-extern char* startupPakFile;
 
 // ConnectUsingDialog is a function defined in dpdialog.cpp.  
 // It allows the user to choose the type of connection.
@@ -182,7 +171,6 @@ MultiPlayer* MPlayer = NULL;
 //extern long NumMissionScriptMessages;
 
 
-void DEBUGWINS_print (const char* s, long window = 0);
 
 //***************************************************************************
 // MISC functions

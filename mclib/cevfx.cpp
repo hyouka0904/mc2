@@ -49,11 +49,6 @@ extern void AG_shape_translate_draw (PANE *pane, void *shape_table,LONG shape_nu
 void memclear(void *Dest,int Length);
 //---------------------------------------------------------------------------
 // Static Globals
-MemoryPtr shapeBuffer16 = NULL;
-MemoryPtr shapeBuffer32 = NULL;
-MemoryPtr shapeBuffer64 = NULL;
-MemoryPtr shapeBuffer128 = NULL;
-MemoryPtr shapeBuffer256 = NULL;
 
 //---------------------------------------------------------------------------
 VFXElement::VFXElement (MemoryPtr _shape, long _x, long _y, long frame, bool rev, MemoryPtr fTable, bool noScale, bool upScale) : Element(-_y)
@@ -301,7 +296,6 @@ long mechRGBLookup2[56] =
 	(  92) + ( 116<<8) + ( 255<<16) + (0xff<<24),	//55
 };
 
-long mechCmdr1PaletteLookup[256];
 
 //---------------------------------------------------------------------------
 void VFXShapeElement::init (MemoryPtr _shape, long _x, long _y, long frame, bool rev, unsigned long *fTable, float _z, float tZ)

@@ -65,7 +65,6 @@
 #endif
 
 #ifndef GAMELOG_H
-#include"gamelog.h"
 #endif
 
 #include "../res/resource.h"
@@ -80,7 +79,6 @@ extern float MaxVisualRadius;
 //extern float				MaxVisualRadius;
 //extern float				MetersPerCell;
 
-extern GameLog* CombatLog;
 
 extern void DebugWeaponFireChunk (WeaponFireChunkPtr chunk1, WeaponFireChunkPtr chunk2, GameObjectPtr attacker);
 extern void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker, GameObjectPtr target);
@@ -1256,109 +1254,7 @@ Stuff::Vector3D Turret::getLOSPosition (void)
 
 //---------------------------------------------------------------------------
 
-void Turret::printFireWeaponDebugInfo (GameObjectPtr target, Stuff::Vector3D* targetPoint, long chance, long roll, WeaponShotInfo* shotInfo) {
-
-	if (!CombatLog)
-		return;
-
-	static const char* locationStrings [] = {
-		"head",
-		"center torso",
-		"left torso",
-		"right torso",
-		"left arm",
-		"right arm",
-		"left leg",
-		"right leg",
-		"rear center torso",
-		"rear left torso",
-		"rear right torso"
-	};
-
-	if (roll < chance) {
-		if (target) {
-			char* targetName = target->getName();
-			char s[1024];
-			sprintf(s, "[%.2f] turret.fireWeapon HIT: (%05ld)%s @ (%05ld)%s", scenarioTime, getPartId(), getName(), target->getPartId(), targetName ? targetName : "unknown");
-			CombatLog->write(s);
-			sprintf(s, "     chance = %03ld, roll = %03ld", chance, roll);
-			CombatLog->write(s);
-			sprintf(s, "     weapon = (%03ld)%s, hitLocation = (%ld)%s, damage = %.2f, angle = %.2f",
-				shotInfo->masterId, MasterComponent::masterList[shotInfo->masterId].getName(),
-				shotInfo->hitLocation, (shotInfo->hitLocation > -1) ? locationStrings[shotInfo->hitLocation] : "none",
-				shotInfo->damage,
-				shotInfo->entryAngle);
-			CombatLog->write(s);
-			CombatLog->write(" ");
-			}
-		else if (targetPoint) {
-		}
-		}
-	else {
-		if (target) {
-			char* targetName = target->getName();
-			char s[1024];
-			sprintf(s, "[%.2f] turret.fireWeapon MISS: (%05ld)%s @ (%05ld)%s", scenarioTime, getPartId(), getName(), target->getPartId(), targetName ? targetName : "unknown");
-			CombatLog->write(s);
-			sprintf(s, "     chance = %03ld, roll = %03ld", chance, roll);
-			CombatLog->write(s);
-			sprintf(s, "     weapon = (%03ld)%s, hitLocation = (%ld)%s, damage = %.2f, angle = %.2f",
-				shotInfo->masterId, MasterComponent::masterList[shotInfo->masterId].getName(),
-				shotInfo->hitLocation, (shotInfo->hitLocation > -1) ? locationStrings[shotInfo->hitLocation] : "none",
-				shotInfo->damage,
-				shotInfo->entryAngle);
-			CombatLog->write(s);
-			CombatLog->write(" ");
-			}
-		else if (targetPoint) {
-		}
-	}
-}
-
 //----------------------------------------------------------------------------
-
-void Turret::printHandleWeaponHitDebugInfo (WeaponShotInfo* shotInfo) {
-
-	if (!CombatLog)
-		return;
-
-	static const char* locationStrings [] = {
-		"head",
-		"center torso",
-		"left torso",
-		"right torso",
-		"left arm",
-		"right arm",
-		"left leg",
-		"right leg",
-		"rear center torso",
-		"rear left torso",
-		"rear right torso"
-	};
-
-	char s[1024];
-	char statusStr[50];
-	if (isDestroyed())
-		sprintf(statusStr, " DESTROYED:");
-	//else if (Team::noPain[getTeamId()])
-	else
-		sprintf(statusStr, ":");
-	sprintf(s, "[%.2f] turret.handleWeaponHit%s (%05ld)%s ", scenarioTime, statusStr, getPartId(), getName());
-	CombatLog->write(s);
-	GameObjectPtr attacker = ObjectManager->getByWatchID(shotInfo->attackerWID);
-	if (attacker)
-		sprintf(s, "     attacker = (%05ld)%s", attacker->getPartId(), attacker->getName());
-	else
-		sprintf(s, "     attacker = (%05d)<unknown WID>", shotInfo->attackerWID);
-	CombatLog->write(s);
-	sprintf(s, "     weapon = (%03ld)%s, hitLocation = (%ld)%s, damage = %.2f, angle = %.2f",
-		shotInfo->masterId, MasterComponent::masterList[shotInfo->masterId].getName(),
-		shotInfo->hitLocation, (shotInfo->hitLocation > -1) ? locationStrings[shotInfo->hitLocation] : "none",
-		shotInfo->damage,
-		shotInfo->entryAngle);
-	CombatLog->write(s);
-	CombatLog->write(" ");
-}
 
 //----------------------------------------------------------------------------
 
@@ -1545,7 +1441,6 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 
 				if (target) {
 					weaponFX->connect(this, target, &curShotInfo, sourceHotSpot, targetHotSpot);
-					printFireWeaponDebugInfo(target, NULL, attackChance, hitRoll, &curShotInfo);
 				}
 			}
 		}
@@ -1614,7 +1509,6 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 				if (target->getObjectClass() == BATTLEMECH)
 					targetHotSpot = mechHitHotSpot((BattleMechPtr)target, hitLocation);
 				weaponFX->connect(this, target, &shotInfo, sourceHotSpot, targetHotSpot);
-				printFireWeaponDebugInfo(target, NULL, attackChance, hitRoll, &shotInfo);
 			}
 		}
 	}
@@ -1739,7 +1633,6 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 					else				//Miss location is NOT in LOS.  Hit Target with ZERO damage!!!
 						weaponFX->connect(this,target,&curShotInfo,sourceHotSpot);
 
-					printFireWeaponDebugInfo(target, &positionOffset, attackChance, hitRoll, &curShotInfo);
 				}
 			}
 			else
@@ -1831,7 +1724,6 @@ void Turret::fireWeapon (GameObjectPtr target, long weaponId) {
 				else				//Miss location is NOT in LOS.  Hit Target with ZERO damage!!!
 					weaponFX->connect(this,target,&shotInfo,sourceHotSpot);
 
-				printFireWeaponDebugInfo(target, &positionOffset, attackChance, hitRoll, &shotInfo);
 			}
 		}
 	}
@@ -2203,7 +2095,6 @@ long Turret::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChunk
 	if (addMultiplayChunk)
 		MPlayer->addWeaponHitChunk(this, shotInfo);
 
-	printHandleWeaponHitDebugInfo(shotInfo);
 
 	damage = getDamage() + shotInfo->damage;
 			
@@ -2222,12 +2113,6 @@ long Turret::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChunk
 		// Now, blow the building up using its type->explosion
 		// (this won't do anything if a building type doesn't have an explosion)
 		ObjectManager->createExplosion(TURRET_EXPLOSION_ID,NULL,position,explDamage,explRadius);
-		if (CombatLog) {
-			char s[1024];
-			sprintf(s, "[%.2f] turret.destroyed: (%05ld)%s", scenarioTime, getPartId(), getName());
-			CombatLog->write(s);
-			CombatLog->write(" ");
-		}
 	}
 		
 	return(NO_ERR);
@@ -2279,28 +2164,6 @@ void Turret::setParentId (DWORD pId)
 }
 
 //---------------------------------------------------------------------------
-
-void Turret::updateDebugWindow (GameDebugWindow* debugWindow) {
-
-	debugWindow->clear();
-	char s[128];
-	//-------------------------------------------------------
-	// For now, show the floating help text if we have one...
-	if (((ObjectAppearance*)appearance)->objectNameId != -1) {
-		char myName[255];
-		cLoadString(((ObjectAppearance*)appearance)->objectNameId, myName, 254);
-		debugWindow->print(myName);
-		}
-	else
-		debugWindow->print("<no name>");
-	sprintf(s, "team: %ld, partID: %ld, objT: %ld", getTeamId(), getPartId(), getObjectType()->whatAmI());
-	debugWindow->print(s);
-	GameObjectPtr target = ObjectManager->getByWatchID(targetWID);
-	sprintf(s, "target: %ld", target ? target->getPartId() : 0);
-	debugWindow->print(s);
-	sprintf(s, "damage: %.2f/%.2f", getDamage(), getDamageLevel());
-	debugWindow->print(s);
-}
 
 //***************************************************************************
 void Turret::Save (PacketFilePtr file, long packetNum)

@@ -21,8 +21,6 @@ MPSetupArea.cpp			: Implementation of the MPSetupArea component.
 static int connectionType = 0;
 
 static const int FIRST_BUTTON_ID = 1000010;
-static const int OK_BUTTON_ID = 1000001;
-static const int CANCEL_BUTTON_ID = 1000002;
 
 MPSetupXScreen::MPSetupXScreen()
 {

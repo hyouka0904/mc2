@@ -185,8 +185,6 @@ class TerrainObject : public GameObject {
 			destroy();
 		}
 
-		virtual void updateDebugWindow (GameDebugWindow* debugWindow);
-
 		virtual char* getName (void);
 
 		virtual void killFire (void);

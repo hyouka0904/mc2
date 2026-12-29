@@ -89,10 +89,6 @@ DWORD __stdcall gos_FileSize( const char* FileName );
 // Get current date/time information (only updates one per game logic)
 //
 __int64 __stdcall gos_GetTimeDate();
-//
-// Returns an ASCII time/date string from a file time
-//
-char* __stdcall gos_FileTimeString( __int64 Time );
 
 //
 // Set file to read/write

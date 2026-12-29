@@ -148,8 +148,6 @@ namespace Stuff {
 		NameList();
 		~NameList();
 
-		const char*
-			FindName(void *data);
 		void
 			DeleteEntry(const char *name);	// this one is searches for name
 

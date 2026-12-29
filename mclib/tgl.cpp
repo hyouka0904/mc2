@@ -84,7 +84,6 @@ bool drawOldWay = false;
 extern bool useShadows;
 bool useLocalShadows = false;
 
-bool renderTGLShapes = true;
 
 bool silentMode = false;		//Used for automated builds to keep errors from popping up.
 
@@ -2539,8 +2538,6 @@ long TG_Shape::MultiTransformShape (Stuff::Matrix4D *shapeToClip, Stuff::Point3D
 //gos_DrawTriangle.
 void TG_Shape::Render (float forceZ, bool isHudElement, BYTE alphaValue, bool isClamped, const Stuff::Matrix4D* shapeToClip, const Stuff::Matrix4D* shapeToWorld)
 {
-	if (!renderTGLShapes)
-		return;
 		
 	if (!numVertices)		//WE are the root Shape which may have no shape or a helper shape which defintely has no shape!
 		return;
@@ -3227,8 +3224,6 @@ void TG_Shape::MultiTransformShadows (Stuff::Point3D *pos, Stuff::LinearMatrix4D
 // So shadows fall across all 3d objects on terrain.
 long TG_Shape::RenderShadows (long startFace)
 {
-	if (!renderTGLShapes)
-		return(startFace);
 		
  	if (!numVertices)		//WE are the root Shape which may have no shape or a helper shape which defintely has no shape!
 		return(startFace);

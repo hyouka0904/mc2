@@ -61,7 +61,6 @@ extern int              execStatementCount;
 
 extern TokenCodeType	curToken;
 extern char				wordString[];
-extern SymTableNodePtr	symTableDisplay[];
 extern bool				blockFlag;
 extern BlockType		blockType;
 extern bool				printFlag;
@@ -1240,46 +1239,7 @@ char* ABLModule::getSourceFile (int fileNumber) {
 
 //---------------------------------------------------------------------------
 
-void buildRoutineList (SymTableNodePtr curSymbol, ModuleInfo* moduleInfo) {
-
-	if (curSymbol) {
-		buildRoutineList(curSymbol->left, moduleInfo);
-		if (curSymbol->defn.key == DFN_FUNCTION) {
-			if (moduleInfo->numRoutines < 1024) {
-				strcpy(moduleInfo->routineInfo[moduleInfo->numRoutines].name, curSymbol->name);
-				moduleInfo->routineInfo[moduleInfo->numRoutines].codeSegmentSize = curSymbol->defn.info.routine.codeSegmentSize;
-				moduleInfo->numRoutines++;
-			}
-		}
-		buildRoutineList(curSymbol->right, moduleInfo);
-	}
-}
-
 //---------------------------------------------------------------------------
-
-void ABLModule::getInfo (ModuleInfo* moduleInfo) {
-
-	strcpy(moduleInfo->name, name);
-	strcpy(moduleInfo->fileName, ModuleRegistry[handle].fileName);
-
-	moduleInfo->numRoutines = 0;
-	buildRoutineList(ModuleRegistry[handle].moduleIdPtr->defn.info.routine.localSymTable, moduleInfo);
-	for (long i = 0; i < moduleInfo->numRoutines; i++)
-		moduleInfo->totalCodeSegmentSize += moduleInfo->routineInfo[i].codeSegmentSize;
-
-	moduleInfo->numStaticVars = ModuleRegistry[handle].numStaticVars;
-	moduleInfo->totalSizeStaticVars = ModuleRegistry[handle].totalSizeStaticVars;
-
-	long largest = 0;
-	for (int i = 0; i < moduleInfo->numStaticVars; i++) {
-		if (ModuleRegistry[handle].sizeStaticVars[i] > ModuleRegistry[handle].sizeStaticVars[largest])
-			largest = i;
-	}
-	moduleInfo->largestStaticVar.size = 0;
-	if (ModuleRegistry[handle].sizeStaticVars)
-		moduleInfo->largestStaticVar.size = ModuleRegistry[handle].sizeStaticVars[largest];
-	moduleInfo->largestStaticVar.name[0] = '\0';
-}
 
 //---------------------------------------------------------------------------
 

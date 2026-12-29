@@ -70,7 +70,6 @@
 
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
-extern bool 	drawTerrainGrid;
 extern bool		useFog;
 
 extern long 	mechRGBLookup[];
@@ -82,7 +81,6 @@ extern int		ObjectTextureSize;
 TG_TypeMultiShapePtr GVAppearanceType::SensorTriangleShape = NULL;
 TG_TypeMultiShapePtr GVAppearanceType::SensorCircleShape = NULL;
 
-extern bool reloadBounds;
 
 #define SPIN_RATE		90.0f
 
@@ -418,10 +416,6 @@ void GVAppearanceType::setAnimation (TG_MultiShapePtr shape, DWORD animationNum)
 
 //-----------------------------------------------------------------------------
 
-Stuff::Vector3D debugGVActorPosition;
-float vehicleDebugAngle = 0.0;
-float turretDebugAngle = 0.0;
-float debugVelMag = 0.0;
 #define BASE_NODE_RECYCLE_TIME		0.25f
 //-----------------------------------------------------------------------------
 // class GVAppearance
@@ -1527,8 +1521,6 @@ bool GVAppearance::recalcBounds (void)
 		
 		if (inView)
 		{
-			if (reloadBounds)
-				appearType->reinit();
 
 			appearType->boundsLowerRightY = (OBBRadius * eye->getTiltFactor() * 2.0f);
 			

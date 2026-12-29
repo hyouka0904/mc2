@@ -33,9 +33,7 @@
 
 extern TokenCodeType	curToken;
 extern char				wordString[];
-extern TokenCodeType	followParmList[];
 extern TokenCodeType	statementEndList[];
-extern SymTableNodePtr	symTableDisplay[];
 extern long				level;
 extern TypePtr			IntegerTypePtr;
 extern TypePtr			CharTypePtr;

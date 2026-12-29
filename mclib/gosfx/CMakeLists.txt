@@ -20,7 +20,6 @@ set(SOURCES ${SOURCES}
     tube.cpp
     pointlight.cpp
     gosfx.cpp
-    gosfxheaders.cpp
 )
 
 include_directories(${COMMON_INCLUDE_DIRS} "../../mclib")

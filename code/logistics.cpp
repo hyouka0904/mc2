@@ -83,7 +83,6 @@ extern float loadProgress;
 extern bool aborted;
 
 #include "../res/resource.h"
-void DEBUGWINS_print (const char* s, long window = 0);
 
 
 //----------------------------------------------------------------------------------

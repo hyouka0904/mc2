@@ -75,7 +75,6 @@ if(MC2_ENABLE_OPENGL)
     add_library(gameos_gl
         render/gl/gl_device.cpp
         render/gl/gl_utils.cpp
-        render/gl/gl_render_constants.cpp
         render/gl/shader_builder.cpp)
     target_link_libraries(gameos_gl gameos GLEW::GLEW OpenGL::GL)
 endif()

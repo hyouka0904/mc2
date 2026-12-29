@@ -2,12 +2,10 @@ cmake_minimum_required (VERSION 3.10)
 project(mclib)
 
 set(SOURCES ${SOURCES}
-    alphapalette.cpp
     bitflag.cpp
     cident.cpp
     cmponent.cpp
     color.cpp
-    debugging.cpp
     err.cpp
     floathelp.cpp
     heap.cpp
@@ -34,7 +32,6 @@ set(SOURCES ${SOURCES}
     fastfile.cpp
     ffile.cpp
     file.cpp
-    gamelog.cpp
     inifile.cpp
     packet.cpp
     celement.cpp
@@ -42,7 +39,6 @@ set(SOURCES ${SOURCES}
     cellip.cpp
     cepane.cpp
     cevfx.cpp
-    vfx_ellipse.cpp
     vfx_map_polygon.cpp
     vfx_transform.cpp
     vfx_translatedraw.cpp

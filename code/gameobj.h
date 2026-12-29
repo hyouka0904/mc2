@@ -60,7 +60,6 @@
 #endif
 
 extern float metersPerWorldUnit;
-extern ObjectTypeManagerPtr objectTypeManager;
 
 //---------------------------------------------------------------------------
 
@@ -374,9 +373,6 @@ class GameObject {
 		}
 		
 		virtual void renderShadows (void) {
-		}
-
-		virtual void updateDebugWindow (GameDebugWindow* debugWindow) {
 		}
 
 		virtual AppearancePtr getAppearance (void) {

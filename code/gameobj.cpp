@@ -66,7 +66,6 @@
 #endif
 
 #ifndef GAMELOG_H
-#include"gamelog.h"
 #endif
 
 #ifndef COMNDR_H
@@ -74,13 +73,11 @@
 #endif
 
 //---------------------------------------------------------------------------
-extern GameLog* CombatLog;
 
 extern MissionMapPtr GameMap;
 extern float metersPerWorldUnit;
 extern float worldUnitsPerMeter;
 
-extern TeamPtr homeTeam;
 extern float MechClassWeights[NUM_MECH_CLASSES];
 
 extern char* ExceptionGameMsg;
@@ -1313,8 +1310,6 @@ bool WeaponHitChunk::valid (long from) {
 			Fatal(0, " Multiplayer.handleAppWeaponHitUpdate: bad targetType for refit ");
 		MoverPtr target = MPlayer->moverRoster[targetId];
 		if (!target) {
-			if (CombatLog)
-				CombatLog->write("WeaponHitChunk INVALID: refit has NULL target");
 			DebugWeaponHitChunk(this, NULL);
 			return(false);
 		}
@@ -1338,20 +1333,12 @@ bool WeaponHitChunk::valid (long from) {
 					long r = (targetId - MIN_TERRAIN_PART_ID) / MAX_MAP_CELL_WIDTH;
 					long c = targetId - MIN_TERRAIN_PART_ID - (MAX_MAP_CELL_WIDTH * r);
 					sprintf(s, "WeaponHitChunk INVALID: NULL terrain target (%ld), rc = %ld,%ld, type = %d, damage = %.2f, data=%ld", targetId, r, c, targetType, damage, data);
-					if (CombatLog) {
-						CombatLog->write(s);
-						CombatLog->dump();
-					}
 					DebugWeaponHitChunk(this, NULL);
 					return(false);
 				}
 				}
 				break;
 			default:
-				if (CombatLog) {
-					CombatLog->write("WeaponHitChunk INVALID: bad targetType");
-					CombatLog->dump();
-				}
 				DebugWeaponHitChunk(this, NULL);
 				return(false);
 		}
@@ -1645,7 +1632,6 @@ bool GameObject::lineOfSight (Stuff::Vector3D point, bool checkVisibleBits) {
 
 inline bool GameObject::lineOfSight (GameObjectPtr target, float startExtRad, bool checkVisibleBits) 
 {
-	__int64 timeStart = GetCycles();  (void)timeStart; // used only by debug / LAB_ONLY code
 
 	//If we call this without a target, we have no LOS!!
 	// Keeps it from crashing, too.

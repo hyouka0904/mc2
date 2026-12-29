@@ -9,7 +9,6 @@
 MLRSorter::ClassData*
 	MLRSorter::DefaultData = NULL;
 
-bool dontSeeMe = true;
 
 SortData::DrawFunc SortData::Draw[LastMode]	= 
 {

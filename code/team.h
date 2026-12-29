@@ -120,8 +120,6 @@ class Team {
 
 		virtual long getContacts (GameObjectPtr looker, int* contactList, int contactCriteria, int sortType);
 
-		void addToGUI (void);
-
 		void statusCount (int* statusTally);
 
 		virtual long init (FitIniFile* unitFile) {

@@ -173,8 +173,6 @@ class Turret : public TerrainObject {
 			destroy();
 		}
 
-		virtual void updateDebugWindow (GameDebugWindow* debugWindow);
-
 		virtual long setTeamId (long _teamId, bool setup);
 		
 		virtual long getTeamId (void) {
@@ -255,10 +253,6 @@ class Turret : public TerrainObject {
 							   long numMissiles,
 							   long hitLocation);
 
-		virtual void printFireWeaponDebugInfo (GameObjectPtr target, Stuff::Vector3D* targetPoint, long chance, long roll, WeaponShotInfo* shotInfo);
-
-		virtual void printHandleWeaponHitDebugInfo (WeaponShotInfo* shotInfo);
-		
 		float getLittleExtent (void) 
 		{
 			return (((TurretTypePtr)getObjectType())->littleExtent);

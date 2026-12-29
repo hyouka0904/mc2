@@ -40,7 +40,6 @@ inline signed short int float2short(float _in)
 
 extern float zero;
 extern float one;
-extern float point1;
 
 //---------------------------------------------------------------------------
 // Also defined in Stuff but not getting into here somehow.
@@ -634,10 +633,7 @@ class Camera
 		
 		void rotateNormal (void);
 
-		void rotateLightLeft(float amount);
 		void rotateLightRight(float amount);
-		void rotateLightUp(float amount);
-		void rotateLightDown(float amount);
 
 		unsigned char getLightRed (float intensity);
 		unsigned char getLightGreen (float intensity);

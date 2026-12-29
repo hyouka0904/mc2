@@ -89,8 +89,6 @@ class AppearanceType
 		
 		virtual void destroy (void);
 
-		void reinit (void);
-
 		bool typeBoundExists (void)
 		{
 			return true;		//Always exists now

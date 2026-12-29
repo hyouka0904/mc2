@@ -97,7 +97,6 @@
 #endif
 
 #ifndef GAMELOG_H
-#include"gamelog.h"
 #endif
 
 #ifndef MISSIONBEGIN_H
@@ -120,7 +119,6 @@ long					CurMultiplayCode = 0;
 long					CurMultiplayParam = 0;
 extern float			MaxVisualRadius;
 extern float			WeaponRange[NUM_FIRERANGES];
-extern GameLog*			BugLog;
 
 UserHeapPtr				AblStackHeap = NULL;
 UserHeapPtr				AblCodeHeap = NULL;
@@ -131,8 +129,6 @@ extern bool 			friendlyDestroyed;
 extern bool 			enemyDestroyed;
 extern bool 			invulnerableON;		//Used for tutorials so mechs can take damage, but look like they are taking damage!  Otherwise, I'd just use NOPAIN!!
 
-void DEBUGWINS_setGameObject (long debugObj, GameObjectPtr obj);
-void DEBUGWINS_print (const char* s, long window);
 
 //*****************************************************************************
 // MISC AI
@@ -4565,9 +4561,6 @@ void execSetDebugString (void) {
 
 void execBreak (void) {
 
-	if (ABLi_getCurrentState()) {
-		DEBUGWINS_print("BREAK", 0);
-	}
 }
 
 //*****************************************************************************
@@ -4908,7 +4901,7 @@ void execSetDebugWindow (void) {
 
 	//-----------------------------------------------------
 	//
-	// SetDebugWindow:	Sets the game object for the specified debug window.
+	// SetDebugWindow:	The debug windows are gone; scripts may still call it.
 	//
 	//		PARAMS:	integer			debug window id (0 thru 3)
 	//
@@ -4918,13 +4911,11 @@ void execSetDebugWindow (void) {
 	//
 	//-----------------------------------------------------
 
-	long windowIndex = ABLi_popInteger();
+	ABLi_popInteger();
 	long objectID = ABLi_popInteger();
 	
 	GameObjectPtr obj = getObject(objectID);
-	if (obj)
-		DEBUGWINS_setGameObject(windowIndex, obj);
-	else
+	if (!obj)
 		objectID = 0;
 
 	ABLi_pushInteger(objectID);
@@ -5840,41 +5831,6 @@ void execMCPrint (void) {
 
 	ABLStackItem value;
 	ABLi_popAnything(&value);
-	char s[256];
-	switch (value.type) {
-		case ABL_STACKITEM_CHAR:
-			sprintf(s, "char=%c", value.data.character);
-			DEBUGWINS_print(s, 0);
-			break;
-		case ABL_STACKITEM_INTEGER:
-			sprintf(s, "int=%d", value.data.integer);
-			DEBUGWINS_print(s, 0);
-			break;
-		case ABL_STACKITEM_REAL:
-			sprintf(s, "real=%.2f", value.data.real);
-			DEBUGWINS_print(s, 0);
-			break;
-		case ABL_STACKITEM_BOOLEAN:
-			sprintf(s, "bool=%s", value.data.boolean ? "true" : "false");
-			DEBUGWINS_print(s, 0);
-			break;
-		case ABL_STACKITEM_CHAR_PTR:
-			sprintf(s, "char*=%s", (char*)value.data.characterPtr);
-			DEBUGWINS_print(s, 0);
-			break;
-		case ABL_STACKITEM_INTEGER_PTR:
-			sprintf(s, "int*=%d,%d,%d", value.data.integerPtr[0], value.data.integerPtr[1], value.data.integerPtr[2]);
-			DEBUGWINS_print(s, 0);
-			break;
-		case ABL_STACKITEM_REAL_PTR:
-			sprintf(s, "real*=%.2f,%.2f,%.2f", value.data.realPtr[0], value.data.realPtr[1], value.data.realPtr[2]);
-			DEBUGWINS_print(s, 0);
-			break;
-		case ABL_STACKITEM_BOOLEAN_PTR:
-			sprintf(s, "bool*=%d,%d,%d", value.data.booleanPtr[0], value.data.booleanPtr[1], value.data.booleanPtr[2]);
-			DEBUGWINS_print(s, 0);
-			break;	
-	}
 }
 
 //*****************************************************************************
@@ -5947,12 +5903,6 @@ void execGetWeapons (void) {
 						weaponList[numWpns++] = mover->inventory[curWeapon].masterID;
 				}
 				#ifdef BUGLOG
-				if ((numWpns != mover->numFunctionalWeapons) && BugLog) {
-					char s[320];
-					snprintf(s, sizeof(s), "[%.2f] ablmc2.execGetWeapons: numWpns != numFunctionalWeapons (%05ld)%s", scenarioTime, mover->getPartId(), mover->getName());
-					BugLog->write(s);
-					BugLog->write(" ");
-				}
 				#endif
 				}
 				break;
@@ -6316,11 +6266,6 @@ void ablDebuggerPrintCallback (const char* s) {
 
 //*****************************************************************************
 
-void ablDebugPrintCallback (const char* s) {
-
-	DEBUGWINS_print(s, 0);
-}
-
 //*****************************************************************************
 
 void ablSeedRandom (unsigned long seed) {
@@ -6433,7 +6378,6 @@ void initABL (void) {
 			  true,
 			  false);
 
-	ABLi_setDebugPrintCallback(ablDebugPrintCallback);
 	ABLi_setRandomCallbacks(ablSeedRandom, RandomNumber);
 	ABLi_setEndlessStateCallback(ablEndlessStateCallback);
 

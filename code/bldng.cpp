@@ -65,7 +65,6 @@
 #endif
 
 #ifndef GAMELOG_H
-#include"gamelog.h"
 #endif
 
 #ifndef LOGISTICSDATA_H
@@ -77,13 +76,9 @@
 #define BLIP_FRAME_RATE		0.067
 //extern unsigned long NextIdNumber;
 extern float worldUnitsPerMeter;
-bool drawExtents = false;
-extern bool somethingOnFire;
-extern bool	useOldProject;
 extern bool useSound;
 extern char lastName[];
 
-extern GameLog* CombatLog;
 
 extern float scenarioTime;
 
@@ -91,8 +86,6 @@ extern float scenarioTime;
 #include"sounds.h"
 //#endif
 
-extern long DefaultPilotId;
-extern char marineProfileName[];
 //extern ObjectMapPtr GameObjectMap;
 
 extern long NumMarines;
@@ -1080,7 +1073,6 @@ void Building::setSensorData (TeamPtr team, float range, bool setTeam)
 	}
 }
 
-extern long languageOffset;
 //---------------------------------------------------------------------------
 
 void Building::init (bool create, ObjectTypePtr objType) {
@@ -1268,12 +1260,6 @@ long Building::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChu
 						openSubAreas();
 					GlobalMoveMap[0]->clearPathExistsTable();
 					GlobalMoveMap[1]->clearPathExistsTable();
-				}
-				if (CombatLog) {
-					char s[1024];
-					sprintf(s, "[%.2f] building.destroyed: [%05ld]%s", scenarioTime, this->getPartId(), this->getName());
-					CombatLog->write(s);
-					CombatLog->write(" ");
 				}
 
 				if (getObjectType()->getSubType() == BUILDING_SUBTYPE_LANDBRIDGE)

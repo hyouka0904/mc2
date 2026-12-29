@@ -128,7 +128,6 @@ add_subdirectory("./GameOS/gameos" "./out/GameOS/gameos")
 add_subdirectory("./GameOS/src" "./out/windows")
 
 set(SOURCES 
-    "code/dw.cpp"
     "code/mechcmd2.cpp"
     "code/artlry.cpp"
     "code/bldng.cpp"

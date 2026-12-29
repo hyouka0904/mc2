@@ -75,7 +75,6 @@ long					ObjectTypeManager::wallHeavyTypeHandle = 0xFFFFFFFF;
 long					ObjectTypeManager::wallMediumTypeHandle = 0xFFFFFFFF;
 long					ObjectTypeManager::wallLightTypeHandle = 0xFFFFFFFF;
 
-unsigned long			NextIdNumber = 0x30000001;		//Big number to indicate
 														//This object is NOT a mission
 														//part.  Trust Me. -ffs
 

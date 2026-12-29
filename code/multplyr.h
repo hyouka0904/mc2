@@ -1541,10 +1541,6 @@ class MultiPlayer {
 
 		void initSpecialBuildings (char commandersToLoad[8][3]);
 
-		char* getPlayerName (void) {
-			return(playerName);
-		}
-
 		void addToLocalMovers (MoverPtr mover);
 
 		void removeFromLocalMovers (MoverPtr mover);

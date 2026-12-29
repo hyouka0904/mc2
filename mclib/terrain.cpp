@@ -124,13 +124,6 @@ bool						Terrain::recalcLight = false;
 
 Clouds						*Terrain::cloudLayer = NULL;
 
-bool 						drawTerrainGrid = false;		//Override locally in editor so game don't come with these please!  Love -fs
-bool						drawLOSGrid = false;
-bool						drawTerrainTiles = true;
-bool						drawTerrainOverlays = true;
-bool						drawTerrainMines = true;
-bool						renderObjects = true;
-bool						renderTrees = true;
 
 TerrainPtr					land = NULL;
 
@@ -138,9 +131,6 @@ long 						*usedBlockList;					//Used to determine what objects to deal with.
 long 						*moverBlockList;
 
 unsigned long 				blockMemSize = 0;				//Misc Flags.
-bool 						useOldProject = FALSE;
-bool 						projectAll = FALSE;
-bool 						useClouds = false;
 bool 						useFog = true;
 bool 						useVertexLighting = true;
 bool 						useFaceLighting = false;
@@ -148,12 +138,10 @@ extern bool					useRealLOS;
 
 unsigned char 				godMode = 0;			//Can I simply see everything, enemy and friendly?
 
-extern long 				DrawDebugCells;
 
 #define						MAX_TERRAIN_HEAP_SIZE		1024000
 
 long						visualRangeTable[256];
-extern bool 				justResaveAllMaps;
 
 //---------------------------------------------------------------------------
 void addMoverToList (long blockNum)
@@ -274,11 +262,7 @@ long Terrain::init (PacketFile* pakFile, int whichPacket, unsigned long visibleV
 	int tmp = pakFile->getPacketSize();
 	realVerticesMapSide = sqrt( float(tmp/ sizeof(PostcompVertex)));
 	
-	if (!justResaveAllMaps && 
-		(realVerticesMapSide != 120) &&
-		(realVerticesMapSide != 100) && 
-		(realVerticesMapSide != 80) &&
-		(realVerticesMapSide != 60))
+	if ((realVerticesMapSide != 120) && (realVerticesMapSide != 100) && (realVerticesMapSide != 80) && (realVerticesMapSide != 60))
 	{
 		PAUSE(("This map size NO longer supported %d.  Must be 120, 100, 80 or 60 now!  Can Continue, for NOW!!",realVerticesMapSide));
 	}
@@ -739,42 +723,12 @@ void Terrain::render (void)
 
 	for (long i=0;i<numberQuads;i++)
 	{
-		if (drawTerrainTiles)
-			currentQuad->draw();
+		currentQuad->draw();
 			
-		if (drawTerrainTiles)
-			currentQuad->drawMine();
+		currentQuad->drawMine();
 			
 		//--------------------------
 		// Used to debug stuff
-		if (drawTerrainGrid)
-		{
-			if (useFog)
-				gos_SetRenderState( gos_State_Fog, 0);
-
-			currentQuad->drawLine();
-
-			if (useFog)
-				gos_SetRenderState( gos_State_Fog, fogColor);
-		}
-		else if (DrawDebugCells) 
-		{
-			if (useFog)
-				gos_SetRenderState( gos_State_Fog, 0);
-			currentQuad->drawDebugCellLine();
-			if (useFog)
-				gos_SetRenderState( gos_State_Fog, fogColor);
-		}
-		else if (drawLOSGrid)
-		{
-			if (useFog)
-				gos_SetRenderState( gos_State_Fog, 0);
-
-			currentQuad->drawLOSLine();
-
-			if (useFog)
-				gos_SetRenderState( gos_State_Fog, fogColor);
-		}
 		
 		currentQuad++;
 	}
@@ -789,14 +743,12 @@ void Terrain::renderWater (void)
 
 	for (long i=0;i<numberQuads;i++)
 	{
-		if (drawTerrainTiles)
-			currentQuad->drawWater();
+		currentQuad->drawWater();
 			
 		currentQuad++;
 	}
 }
 
-float cosineEyeHalfFOV = 0.0f; 
 #define MAX_CAMERA_RADIUS		(250.0f)
 #define CLIP_THRESHOLD_DISTANCE	(768.0f)
 
@@ -899,7 +851,7 @@ void Terrain::geometry (void)
 				//---------------------------------------
 				// Vertex is at edge of world or beyond.
 				Stuff::Vector3D vPos(currentVertex->vx,currentVertex->vy,currentVertex->pVertex->elevation);
-				bool isVisible = Terrain::IsGameSelectTerrainPosition(vPos) || drawTerrainGrid;
+				bool isVisible = Terrain::IsGameSelectTerrainPosition(vPos);
 				if (!isVisible)
 				{
 					currentVertex->hazeFactor = 1.0f;

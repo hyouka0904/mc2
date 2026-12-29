@@ -57,11 +57,7 @@
 
 #include"objectappearance.h"
 
-extern unsigned long NextIdNumber;
 extern float worldUnitsPerMeter;
-extern bool drawExtents;
-extern bool somethingOnFire;
-extern bool	useOldProject;
 extern bool MLRVertexLimitReached;
 
 inline float agsqrt( float _a, float _b )
@@ -335,46 +331,6 @@ void TerrainObject::rotate (float yaw, float pitch)
 {
 	rotation = yaw;
 	pitchAngle = pitch;
-}
-
-void TerrainObject::updateDebugWindow (GameDebugWindow* debugWindow) {
-
-	debugWindow->clear();
-	char s[128];
-	//-------------------------------------------------------
-	// For now, show the floating help text if we have one...
-	if (((ObjectAppearance*)appearance)->objectNameId != -1) {
-		char myName[255];
-		cLoadString(((ObjectAppearance*)appearance)->objectNameId, myName, 254);
-		debugWindow->print(myName);
-		}
-	else
-		debugWindow->print("<no name>");
-	sprintf(s, "team: %ld, handle: %d, partID: %ld %s", getTeamId(), getHandle(), getPartId(), getFlag(OBJECT_FLAG_CAPTURABLE) ? "[C]" : " ");
-	debugWindow->print(s);
-	sprintf(s, "objType: %ld", getObjectType()->whatAmI());
-	debugWindow->print(s);
-	sprintf(s, "damage: %.2f/%.2f", getDamage(), getDamageLevel());
-	debugWindow->print(s);
-	sprintf(s, "pos: [%d, %d](area = %ld)", cellPositionRow, cellPositionCol, GlobalMoveMap[0]->calcArea(cellPositionRow, cellPositionCol));
-	debugWindow->print(s);
-	sprintf(s, "footprint:[%d,%d]:[%d,%d]", cellFootprint[0], cellFootprint[1], cellFootprint[2], cellFootprint[3]);
-	debugWindow->print(s);
-	if (numSubAreas0 > 0) {
-		sprintf(s, "subAreas:");
-		for (long i = 0; i < numSubAreas0; i++) {
-			char tempStr[15];
-			sprintf(tempStr, " %d", subAreas0[i]);
-			strcat(s, tempStr);
-		}
-		strcat(s, " *");
-		for (int i = 0; i < numSubAreas1; i++) {
-			char tempStr[15];
-			sprintf(tempStr, " %d", subAreas1[i]);
-			strcat(s, tempStr);
-		}
-		debugWindow->print(s);
-	}
 }
 
 //---------------------------------------------------------------------------

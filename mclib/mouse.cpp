@@ -53,14 +53,10 @@ struct DDSURFACEDESC2 {
 
 extern volatile bool mc2IsInDisplayBackBuffer;
 extern volatile bool mc2IsInMouseTimer;
-extern volatile bool mc2DisplayHasFlipped;
-extern volatile bool mc2HasLostFocus;
 volatile bool mc2MouseThreadStarted = false;
 volatile bool mc2UseAsyncMouse = true;
 
-MemoryPtr mouseBuffer = NULL;
 
-RECT mouseWASInRect;
 
 volatile char mc2MouseHotSpotX = 0;
 volatile char mc2MouseHotSpotY = 0;
@@ -70,7 +66,6 @@ volatile char mc2MouseHeight = 32;
 volatile MemoryPtr mc2MouseData = NULL;
 
 //Timing in Hz to update mouse
-long MOUSE_REFRESH_RATE = 30;
 
 void (*AsynFunc)(RECT& WinRect,DDSURFACEDESC2& mouseSurfaceDesc ) = 0;
 

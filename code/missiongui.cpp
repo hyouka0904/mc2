@@ -138,13 +138,8 @@ extern bool MLRVertexLimitReached;
 // Globals
 extern float frameLength;
 
-extern void DEBUGWINS_print (const char* s, long window = 0);
-extern void DEBUGWINS_setGameObject (long debugObj, GameObjectPtr obj);
-extern void DEBUGWINS_display (bool* windowsOpen);
-extern void DEBUGWINS_viewGameObject (long debugObj);
 extern MidLevelRenderer::MLRClipper * theClipper;
 
-extern GameObjectPtr DebugGameObject[3];
 extern float CheatHitDamage;
 
 float MissionInterfaceManager::pauseWndVelocity = -50.f;
@@ -171,31 +166,21 @@ MissionInterfaceManager* MissionInterfaceManager::s_instance = NULL;
 gosEnum_KeyIndex MissionInterfaceManager::WAYPOINT_KEY = KEY_LCONTROL;
 
 
-extern bool drawTerrainTiles;
-extern bool drawTerrainOverlays;
-extern bool renderObjects;
-extern bool drawTerrainGrid;
-extern bool drawLOSGrid;
-extern bool useClouds;
 extern bool useFog;
 extern bool useWaterInterestTexture;
 extern bool useShadows;
 extern bool useFaceLighting;
 extern bool useVertexLighting;
-extern bool renderTGLShapes;
 extern bool useLeftRightMouseProfile;
 bool drawGUIOn = true;				//Used to shut off GUI for Screen Shots and Movie Mode
-bool toggledGUI = true;				//Used to tell if I shut the GUI off or if its in movieMode
-long lightState = 0;
-extern bool ShowMovers;
-extern bool CullPathAreas;
-extern bool ZeroHPrime;
-extern bool CalcValidAreaTable;
-extern bool EnemiesGoalPlan;
 bool paintingMyVtol = false;
 
 long			MissionInterfaceManager::OldKeys[MAX_COMMAND] = {-1};
 
+
+// The place of a key that is gone: the player's key settings are saved by
+// index, so the commands after it must not move
+#define REMOVED_KEY		-1, -1, -1, true, 0, 0, -1
 
 MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND] = { 
 		KEY_S,				mState_SHRTRNG_ATTACK, mState_SHRTRNG_LOS,		false,		&MissionInterfaceManager::attackShort, &MissionInterfaceManager::defaultAttack, 43200, 
@@ -241,24 +226,24 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 		KEY_UP | SHIFT | 0x100,	-1,	-1,						false,		&MissionInterfaceManager::tiltUp, 0, IDS_HOTKEY_TILTU,
 		KEY_DOWN | SHIFT | 0x100,		-1,	-1,						false,		&MissionInterfaceManager::tiltDown, 0, IDS_HOTKEY_TILTD,
 		KEY_HOME | 0x100,			-1,	-1,						false,		&MissionInterfaceManager::centerCamera, 0, -1,
-		KEY_LEFT | CTRL,	-1,	-1,						false,		&MissionInterfaceManager::rotateLightLeft, 0, -1,
-		KEY_RIGHT | CTRL,	-1,	-1,						false,		&MissionInterfaceManager::rotateLightRight, 0, -1,
-		KEY_UP | CTRL,		-1,	-1,						false,		&MissionInterfaceManager::rotateLightUp, 0, -1,
-		KEY_DOWN | CTRL,	-1,	-1,						false,		&MissionInterfaceManager::rotateLightDown, 0, -1,
-		KEY_T | CTRL | ALT, -1,	-1,						true,		&MissionInterfaceManager::drawTerrain, 0, -1,
-		KEY_O | CTRL | ALT, -1,	-1,						true,		&MissionInterfaceManager::drawOverlays, 0, -1,
-		KEY_B | CTRL | ALT, -1,	-1,						true,		&MissionInterfaceManager::drawBuildings, 0, -1,
-		CTRL | ALT | KEY_G, -1,	-1,						true,		&MissionInterfaceManager::showGrid, 0, -1,
-		CTRL | ALT | KEY_Q, -1,	-1,						true,		&MissionInterfaceManager::recalcLights, 0, -1, 
-		CTRL | ALT | KEY_C, -1,	-1,						true,		&MissionInterfaceManager::drawClouds, 0, -1,
-		CTRL | ALT | KEY_F, -1,	-1,						true,		&MissionInterfaceManager::drawFog, 0, -1,
-		CTRL | ALT | KEY_P, -1,	-1,						true,		&MissionInterfaceManager::usePerspective, 0, -1,
-		CTRL | ALT | KEY_S, -1,	-1,						true,		&MissionInterfaceManager::drawTGLShapes, 0, -1,
-		CTRL | ALT | KEY_V, -1,	-1,						true,		&MissionInterfaceManager::drawWaterEffects, 0, -1,
-		CTRL | ALT | KEY_W, -1,	-1,						true,		&MissionInterfaceManager::recalcWater, 0, -1,
-		CTRL | ALT | KEY_D, -1,	-1,						true,		&MissionInterfaceManager::drawShadows, 0,  -1,
-		CTRL | ALT | KEY_L, -1,	-1,						true,		&MissionInterfaceManager::changeLighting, 0, -1,
-		CTRL | ALT | KEY_Z, -1,	-1,						true,		&MissionInterfaceManager::toggleGUI, 0, -1,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
 		KEY_V,				-1,	-1,						true,		&MissionInterfaceManager::vehicleCommand, 0, 43222,
 		KEY_F9,			-1,	-1,						true,		&MissionInterfaceManager::showObjectives, 0, 43226,
 		KEY_ESCAPE,			-1,	-1,						true,		&MissionInterfaceManager::togglePause, 0, 43234,
@@ -271,25 +256,25 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 		KEY_MULTIPLY,  mState_UNCERTAIN_AIRSTRIKE, mState_AIRSTRIKE, true, &MissionInterfaceManager::sendAirstrike, 0, 43220,
 		KEY_DIVIDE, 		mState_SENSORSTRIKE, mState_SENSORSTRIKE, true, &MissionInterfaceManager::sendSensorStrike, 0, 43221,
 		KEY_BACKSLASH,		-1, -1,				true,		&MissionInterfaceManager::toggleCompass, 0, 43223,
-		ALT | KEY_SLASH,	-1, -1,						false,		&MissionInterfaceManager::quickDebugInfo, 0, -1,
-		ALT | SHIFT | KEY_SLASH, -1, -1,				false,		&MissionInterfaceManager::setGameObjectWindow, 0, -1,
-		ALT | CTRL | KEY_1, -1, -1,					false,		&MissionInterfaceManager::pageGameObjectWindow1, 0, -1,
-		ALT | CTRL | KEY_2, -1, -1,					false,		&MissionInterfaceManager::pageGameObjectWindow2, 0, -1,
-		ALT | CTRL | KEY_3, -1, -1,					false,		&MissionInterfaceManager::pageGameObjectWindow3, 0, -1,
-		ALT | KEY_1,		-1,	-1,						false,		&MissionInterfaceManager::jumpToDebugGameObject1, 0, -1,
-		ALT | KEY_2,		-1,	-1,						false,		&MissionInterfaceManager::jumpToDebugGameObject2, 0, -1,
-		ALT | KEY_3,		-1,	-1,						false,		&MissionInterfaceManager::jumpToDebugGameObject3, 0, -1,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
  		ALT | KEY_T,		-1, -1,						false,		&MissionInterfaceManager::teleport, 0, -1,
-		ALT | KEY_W,		-1,	-1,						false,		&MissionInterfaceManager::toggleDebugWins, 0, -1,
-		ALT | KEY_M,		-1,	-1,						false,		&MissionInterfaceManager::showMovers, 0, -1,
-		ALT | KEY_C,		-1,	-1,						false,		&MissionInterfaceManager::cullPathAreas, 0, -1,
-		ALT | KEY_Z,		-1,	-1,						false,		&MissionInterfaceManager::zeroHPrime, 0, -1,
-		ALT | KEY_A,		-1,	-1,						false,		&MissionInterfaceManager::calcValidAreaTable, 0, -1,
-		ALT | KEY_G,		-1,	-1,						false,		&MissionInterfaceManager::globalMapLog, 0, -1,
-		ALT | KEY_B,		-1,	-1,						false,		&MissionInterfaceManager::brainDead, 0, -1,
-		ALT | KEY_P,		-1,	-1,						false,		&MissionInterfaceManager::goalPlan, 0, -1,
-		ALT | KEY_V,		-1,	-1,						false,		&MissionInterfaceManager::showVictim, 0, -1,
-		ALT | CTRL | KEY_P,	-1, -1,						false,		&MissionInterfaceManager::enemyGoalPlan, 0, -1,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
 		ALT | KEY_4,	-1, -1,					false,		&MissionInterfaceManager::damageObject1, 0, -1,
 		ALT | KEY_5,	-1, -1,					false,		&MissionInterfaceManager::damageObject2, 0, -1,
 		ALT | KEY_6,	-1, -1,					false,		&MissionInterfaceManager::damageObject3, 0, -1,
@@ -297,16 +282,13 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 		ALT | KEY_8,	-1, -1,					false,		&MissionInterfaceManager::damageObject5, 0, -1,
 		ALT | KEY_9,	-1, -1,					false,		&MissionInterfaceManager::damageObject6, 0, -1,
 		ALT | KEY_0,	-1, -1,					false,		&MissionInterfaceManager::damageObject0, 0, -1,
-		//ALT | KEY_8,	-1, -1,					false,		&MissionInterfaceManager::damageObject8, 0, -1,
-		//ALT | KEY_9,	-1, -1,					false,		&MissionInterfaceManager::damageObject9, 0, -1,
-		//ALT | KEY_0,	-1, -1,					false,		&MissionInterfaceManager::damageObject0, 0, -1,
 		KEY_H,				-1, -1,						true,		&MissionInterfaceManager::toggleHoldPosition, 0, -1,
 		KEY_RETURN,			-1, -1,						true,		&MissionInterfaceManager::handleChatKey, 0, IDS_HOTKEY_CHAT,
 		SHIFT | KEY_RETURN,	-1, -1,				true,		&MissionInterfaceManager::handleTeamChatKey, 0, IDS_HOTKEY_CHAT_TEAM,
 		KEY_E | SHIFT,				-1,	-1,						false,		&MissionInterfaceManager::addVisibleToSelection, 0, -1,
 		KEY_EQUALS,			-1,	-1,				false,		&MissionInterfaceManager::zoomIn,0, -1,
-		ALT | KEY_PERIOD, -1, -1,						false, &MissionInterfaceManager::rotateObjectLeft, 0, -1,
-		ALT | KEY_COMMA, -1, -1,				false,	&MissionInterfaceManager::rotateObjectRight, 0, -1,
+		REMOVED_KEY,
+		REMOVED_KEY,
 		KEY_PAUSE,		-1, -1,						true,		&MissionInterfaceManager::togglePauseKey, 0, -1,
 		// hold-Tab stats panel (F12); appended so saved keys keep their index
 		KEY_TAB,			-1, -1,						false,		&MissionInterfaceManager::showMatchStats, &MissionInterfaceManager::hideMatchStats, IDS_HOTKEY_MATCH_STATS,
@@ -315,10 +297,8 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 
 };
 
-extern bool drawTerrainGrid;
 extern long 	turn;				//What frame of the scenario is it?
 
-extern char DebugStatusBarString[256];
 
 void MissionInterfaceManager::init (void)
 {
@@ -460,7 +440,7 @@ void MissionInterfaceManager::update (void)
 	}
 	else
 	{
-		drawGUIOn = toggledGUI;
+		drawGUIOn = true;
 		userInput->mouseOn();
 	}
 	
@@ -780,41 +760,6 @@ void MissionInterfaceManager::update (void)
 	attilaYAxis		= userInput->getAttilaYAxis();
 	attilaRZAxis	= userInput->getAttilaRAxis();
 	
-	//-------------------------------
-	// Update the Debug Status Bar...
-	int row, col;
-	land->worldToCell(wPos, row, col);
-	sprintf(DebugStatusBarString, "TIME: %06ld, MOUSE: [%d, %d] %ld,%ld,%ld (%.2f, %.2f, %.2f), PATHMGR: %02ld(%02ld)",
-		(long)scenarioTime,
-		row, col,
-		GlobalMoveMap[0]->calcArea(row, col),
-		GlobalMoveMap[1]->calcArea(row, col),
-		GlobalMoveMap[2]->calcArea(row, col),
-		wPos.x, wPos.y, wPos.z,
-		PathManager->numPaths, PathManager->peakPaths);
-	if (MPlayer) {
-		char mpStr[256];
-		if (MPlayer->isServer())
-			snprintf(mpStr, sizeof(mpStr), ", MULTIPLAY: %s-(%ld)SERVER {%ld,%ld}", MPlayer->getPlayerName(), MPlayer->commanderID, MPlayer->maxReceiveLoad, MPlayer->maxReceiveSize);
-		else
-			snprintf(mpStr, sizeof(mpStr), ", MULTIPLAY: %s-(%ld)CLIENT {%ld,%ld}", MPlayer->getPlayerName(), MPlayer->commanderID, MPlayer->maxReceiveLoad, MPlayer->maxReceiveSize);
-		strcat(DebugStatusBarString, mpStr);
-	}
-	if (EnemiesGoalPlan)
-		strcat(DebugStatusBarString, " [ENEMIES GOALPLAN]");
-	if (ShowMovers)
-		strcat(DebugStatusBarString, " [SHOW MOVERS]");
-	if (CullPathAreas)
-		strcat(DebugStatusBarString, " [CULL PATH AREAS]");
-	if (ZeroHPrime)
-		strcat(DebugStatusBarString, " [ZERO HPRIME]");
-	if (CalcValidAreaTable)
-		strcat(DebugStatusBarString, " [CALC VALID AREA]");
-	if (GlobalMap::logEnabled)
-		strcat(DebugStatusBarString, " [GLOBAL LOG]");
-	if (!MechWarrior::brainsEnabled[1])
-		strcat(DebugStatusBarString, " [BRAINDEAD: 1]");
-
 	if ( bLeftDouble && target && target->isMover() && target->getTeam() == Team::home )
 	{
 		int forceGroup = -1;
@@ -1215,7 +1160,7 @@ void MissionInterfaceManager::updateTarget( bool bGui)
 	{
 		if ( bGui )
 			target = 0;
-		else if ( target->isMover() && !ShowMovers && !(MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
+		else if (target->isMover() && !(MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
 		{
 			if ((target->getTeamId() != Team::home->getId()) && 
 				!target->isDisabled() && 
@@ -1267,7 +1212,6 @@ void MissionInterfaceManager::updateOldStyle( bool shiftDn, bool altDn, bool ctr
 											 long moverCount, long nonMoverCount )
 {
 
-	printDebugInfo();
 
 	//We're probably going to use this alot!
 	long commanderID = Commander::home->getId();
@@ -1460,7 +1404,6 @@ void MissionInterfaceManager::updateAOEStyle(bool shiftDn, bool altDn, bool ctrl
 											  bool bGui, bool lineOfSight, bool passable, 
 											  long moverCount, long nonMoverCount )
 {
-	printDebugInfo();
 
 	//We're probably going to use this alot!
 	long commanderID = Commander::home->getId();
@@ -1756,6 +1699,8 @@ int MissionInterfaceManager::update( bool leftClickedClick, bool rightClickedCli
 
 	for ( ; i < last; i++ )
 	{
+		if ( !commands[i].function )	// REMOVED_KEY
+			continue;
 		int key = commands[i].key;
 		if ( userInput->getKeyDown( gosEnum_KeyIndex(key & 0x0000000ff) ) )
 		{
@@ -1785,7 +1730,7 @@ int MissionInterfaceManager::update( bool leftClickedClick, bool rightClickedCli
 			}
 			else if ( gos_GetKeyStatus( (gosEnum_KeyIndex)(key & 0x000fffff) ) != KEY_HELD )
 			{
-				if ( this->commands[i].function && (this->*commands[i].function)() )
+				if ( (this->*commands[i].function)() )
 					bRetVal = 1;
 				terrainLineChanged = turn;
 			}	
@@ -2605,101 +2550,6 @@ int MissionInterfaceManager::centerCamera()
 {
 	return 0;
 }
-int MissionInterfaceManager::rotateLightLeft()
-{
-	eye->rotateLightLeft(rotationInc);
-	return 1;
-}
-int MissionInterfaceManager::rotateLightRight()
-{
-	eye->rotateLightRight(rotationInc);
-	return 1;
-}
-int MissionInterfaceManager::rotateLightUp()
-{
-	eye->rotateLightUp(rotationInc);
-	return 1;
-}
-int MissionInterfaceManager::rotateLightDown()
-{
-	eye->rotateLightDown(rotationInc);
-	return 1;
-}
-
-int MissionInterfaceManager::drawTerrain()
-{
-	drawTerrainTiles ^= TRUE;
-	return 1;
-}
-int MissionInterfaceManager::drawOverlays()
-{
-	drawTerrainOverlays ^= TRUE;
-	return 1;
-}
-int MissionInterfaceManager::drawBuildings()
-{
-	renderObjects ^= TRUE;
-	return 1;
-}
-int MissionInterfaceManager::showGrid()
-{
-	drawTerrainGrid = !drawTerrainGrid;
-	return 1;
-}
-int MissionInterfaceManager::recalcLights()
-{
-	Terrain::recalcLight ^= TRUE;
-	Terrain::recalcShadows = false;
-	return 1;
-}
-int MissionInterfaceManager::drawClouds()
-{
-	useClouds ^= TRUE;
-	return 1;
-}
-int MissionInterfaceManager::drawFog()
-{
-	useFog ^= TRUE;
-	return 1;
-}
-int MissionInterfaceManager::usePerspective()
-{
-	eye->usePerspective ^= true;
-	return 1;
-}
-int MissionInterfaceManager::toggleGUI()
-{
-	drawGUIOn ^= true;
-	toggledGUI = drawGUIOn;
-	return 1;
-}
-int MissionInterfaceManager::drawTGLShapes()
-{
-	renderTGLShapes ^= true;
-	terrainLineChanged = turn;
-	return 1;
-}
-int MissionInterfaceManager::drawWaterEffects()
-{
-	useWaterInterestTexture ^= true;
-	terrainLineChanged = turn;
-	return 1;
-}
-int MissionInterfaceManager::recalcWater()
-{
-	Terrain::mapData->recalcWater();
-	return 1;
-}
-int MissionInterfaceManager::drawShadows()
-{
-	useShadows ^= TRUE;
-	return 1;
-}
-int MissionInterfaceManager::changeLighting()
-{
-	drawLOSGrid ^= true;
-	return 1;
-}
 
 void MissionInterfaceManager::init (FitIniFilePtr loader)
 {
@@ -2761,10 +2611,6 @@ void MissionInterfaceManager::destroy (void)
 
 //--------------------
 // TO TEST LIGHTING MODEL
-bool rotateLightRt = false;
-bool rotateLightLf = false;
-bool rotateLightUp = false;
-bool rotateLightDn = false;
 		
 //--------------------------------------------------------------------------------------
 
@@ -2990,21 +2836,6 @@ void MissionInterfaceManager::initTacMap( PacketFile* file, int packet )
 	target = NULL;
 }
 
-void MissionInterfaceManager::printDebugInfo()
-{
-	if (userInput->isLeftClick() || userInput->isRightClick()) {
-		int row, col;
-		land->worldToCell(wPos, row, col);
-		char debugString[256];
-		if (target)
-			sprintf(debugString, "POS = %s(%c) %ld,%ld [%d, %d] (%.4f, %.4f, %.4f) OBJ = %s\n", terrainStr[GameMap->getTerrain(row, col)], GameMap->getPassable(row, col) ? 'T' : 'F', GlobalMoveMap[0]->calcArea(row, col), GlobalMoveMap[1]->calcArea(row, col), row, col, wPos.x, wPos.y, wPos.z, target->getName());
-		else
-			sprintf(debugString, "POS = %s(%c) %ld,%ld [%d, %d] (%.4f, %.4f, %.4f)\n", terrainStr[GameMap->getTerrain(row, col)], GameMap->getPassable(row, col) ? 'T' : 'F', GlobalMoveMap[0]->calcArea(row, col), GlobalMoveMap[1]->calcArea(row, col), row, col, wPos.x, wPos.y, wPos.z);
-		DEBUGWINS_print(debugString);
-	}
-
-}
-
 void MissionInterfaceManager::doMove(const Stuff::Vector3D& pos)
 {
 	if ( controlGui.isAddingAirstrike() &&  controlGui.isButtonPressed( ControlGui::SENSOR_PROBE ))
@@ -3075,7 +2906,6 @@ int MissionInterfaceManager::forceShot()
 
 	return 0;
 
-	
 
 }
 
@@ -3760,7 +3590,6 @@ long MissionInterfaceManager::makeTargetCursor( bool lineOfSight, long moverCoun
 	{
 		currentCursor = makeRangeCursor( lineOfSight );
 	}
-
 
 
 	return currentCursor;
@@ -4591,189 +4420,6 @@ int MissionInterfaceManager::sendSensorStrike()
 	return 1;
 }
 
-int MissionInterfaceManager::quickDebugInfo() {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		int row, col;
-		land->worldToCell(wPos, row, col);
-		char debugString[256];
-		if (target)
-			sprintf(debugString, "INFO = %s(%c%c) %ld(W%d) [%d, %d] (%.4f, %.4f, %.4f) #Pth=%ld(%ld) OBJ = %s\n",
-				terrainStr[GameMap->getTerrain(row, col)],
-				GameMap->getPassable(row, col) ? 'T' : 'F',
-				GameMap->getForest(row, col) ? 'T' : 'F',
-				GlobalMoveMap[target->getMoveLevel()]->calcArea(row, col),
-				GameMap->getShallowWater(row, col) ? 1 : (GameMap->getDeepWater(row, col) ? 2 : 0),
-				row, col,
-				wPos.x, wPos.y, wPos.z,
-				PathManager->numPaths, PathManager->peakPaths, target->getName());
-		else
-			sprintf(debugString, "INFO = %s(%c%c) %ld(W%d) [%d, %d] (%.4f, %.4f, %.4f) #Pth=%ld(%ld)\n",
-				terrainStr[GameMap->getTerrain(row, col)],
-				GameMap->getPassable(row, col) ? 'T' : 'F',
-				GameMap->getForest(row, col) ? 'T' : 'F',
-				GlobalMoveMap[0]->calcArea(row, col),
-				GameMap->getShallowWater(row, col) ? 1 : (GameMap->getDeepWater(row, col) ? 2 : 0),
-				row, col,
-				wPos.x, wPos.y, wPos.z,
-				PathManager->numPaths, PathManager->peakPaths);
-		DEBUGWINS_print(debugString);
-		sprintf(debugString, "REQ =");
-		char s[10];
-		for (long i = 0; i < 25; i++) {
-			sprintf(s, " %02ld", PathManager->sourceTally[i]);
-			strcat(debugString, s);
-		}
-		DEBUGWINS_print(debugString);
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::setGameObjectWindow() {
-	
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		DEBUGWINS_setGameObject(-1, target);
-		lastTime = gos_GetElapsedTime();
-	}	
-	return(1);
-}
-
-int MissionInterfaceManager::pageGameObjectWindow1() {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		if (DebugGameObject[0] && DebugGameObject[0]->isMover())
-			((MoverPtr)DebugGameObject[0])->debugPage++;
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::pageGameObjectWindow2() {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		if (DebugGameObject[1] && DebugGameObject[1]->isMover())
-			((MoverPtr)DebugGameObject[1])->debugPage++;
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::pageGameObjectWindow3() {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		if (DebugGameObject[2] && DebugGameObject[2]->isMover())
-			((MoverPtr)DebugGameObject[2])->debugPage++;
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::rotateObjectLeft () {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		if (target)
-			target->rotate(4.0);
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::rotateObjectRight () {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		if (target)
-			target->rotate(-4.0);
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::jumpToDebugGameObject1() {
-
-	DEBUGWINS_viewGameObject(0);
-	return(1);
-}
-
-int MissionInterfaceManager::jumpToDebugGameObject2() {
-
-	DEBUGWINS_viewGameObject(1);
-	return(1);
-}
-
-int MissionInterfaceManager::jumpToDebugGameObject3() {
-
-	DEBUGWINS_viewGameObject(2);
-	return(1);
-}
-
-int MissionInterfaceManager::toggleDebugWins() {
-
-	static long debugWinsState = 0;
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		debugWinsState = (++debugWinsState % 6);
-		bool debugStateFlags[6][7] = {
-			{false, false, false, false, false, false, false},
-			{false, false, false, false, false, true, false},
-			{false, false, false, false, false, true, true},
-			{false, true, true, true, false, true, true},
-			{true, true, true, true, false, true, true},
-			{false, false, false, false, true, false, true}
-		};
-		DEBUGWINS_display(debugStateFlags[debugWinsState]);
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-extern bool ShowMovers;
-int MissionInterfaceManager::showMovers() {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		ShowMovers = !ShowMovers;
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::cullPathAreas () {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		CullPathAreas = !CullPathAreas;
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::zeroHPrime() {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		ZeroHPrime = !ZeroHPrime;
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::calcValidAreaTable() {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		CalcValidAreaTable = !CalcValidAreaTable;
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
 
 int MissionInterfaceManager::teleport() {
 	
@@ -4799,89 +4445,8 @@ int MissionInterfaceManager::teleport() {
 	return(1);
 }
 
-extern GameLog*	LRMoveLog;
 
 extern bool quitGame;
-
-int MissionInterfaceManager::globalMapLog () {
-
-	static double lastTime = 0.0;
-	if (MPlayer)		//Otherwise we crash in singlePlayer!!
-	{
-		if ((lastTime + 0.5) < gos_GetElapsedTime()) 
-		{
-			lastTime = gos_GetElapsedTime();
-		}
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::brainDead () {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		for (long i = 1; i < MAX_TEAMS; i++)
-			MechWarrior::brainsEnabled[i] = !MechWarrior::brainsEnabled[i];
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::goalPlan() {
-	
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		Team* pTeam = Team::home;
-		long numMovers = 0;
-		for (long i = 0; i < pTeam->getRosterSize(); i++) {
-			Mover* mover = pTeam->getMover(i);
-			if (mover->isSelected() && mover->getCommander()->getId() == Commander::home->getId())
-				numMovers++;
-		}
-		for (int i = 0; i < pTeam->getRosterSize(); i++) {
-			Mover* mover = (Mover*)pTeam->getMover( i );
-			if (mover->isSelected() && mover ->getCommander()->getId() == Commander::home->getId()) {
-				((MoverPtr)mover)->getPilot()->setUseGoalPlan(!((MoverPtr)mover)->getPilot()->getUseGoalPlan());
-				((MoverPtr)mover)->getPilot()->setMainGoal(GOAL_ACTION_NONE, NULL, NULL, -1.0);
-			}
-		}
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::enemyGoalPlan() {
-	
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		EnemiesGoalPlan = !EnemiesGoalPlan;
-		for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
-			Mover* mover = ObjectManager->getMover(i);
-			if (mover->getTeam() != Team::home) {
-				((MoverPtr)mover)->getPilot()->setUseGoalPlan(EnemiesGoalPlan);
-				((MoverPtr)mover)->getPilot()->setMainGoal(GOAL_ACTION_NONE, NULL, NULL, -1.0);
-			}
-		}
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::showVictim () {
-	
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) 
-	{
-		if (DebugGameObject[0] && DebugGameObject[0]->isMover()) 
-		{
-			GameObjectPtr targetObj = ((MoverPtr)DebugGameObject[0])->getPilot()->getCurTacOrder()->getTarget();
-			if (targetObj)
-				DEBUGWINS_setGameObject(-1, targetObj);
-		}
-		lastTime = gos_GetElapsedTime();
-	}	
-	return(1);
-}
 
 void damageObject (GameObjectPtr victim, float damage) {
 
@@ -5043,7 +4608,7 @@ int MissionInterfaceManager::loadHotKeys( FitIniFile& file )
 			sprintf( header, "Key%d", i );
 			// A key the file lacks (added later, e.g. F12) keeps its default.
 			long key = 0;
-			if ( NO_ERR == file.readIdLong( header, key ) )
+			if ( commands[i].function && NO_ERR == file.readIdLong( header, key ) )
 				commands[i].key = key;		
 		}
 
@@ -5592,7 +5157,6 @@ void MissionInterfaceManager::updateRollovers()
 	}
 
 
- 
 	else
 	{
 
@@ -5669,7 +5233,6 @@ void MissionInterfaceManager::updateRollovers()
 				helpTextID = 0;
 				controlGui.setRolloverHelpText( IDS_LONG_RANGE_CURSOR_LEFT_HELP );
 				break;
-
 
 
 		}

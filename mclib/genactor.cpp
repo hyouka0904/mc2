@@ -62,7 +62,6 @@
 
 //******************************************************************************************
 extern float	worldUnitsPerMeter;
-extern bool 	drawTerrainGrid;
 extern bool		useFog;
 
 extern long 	mechRGBLookup[];
@@ -70,7 +69,6 @@ extern long 	mechRGBLookup2[];
 
 extern int		ObjectTextureSize;
 
-extern bool reloadBounds;
 //-----------------------------------------------------------------------------
 // class GenericAppearanceType
 void GenericAppearanceType::init (const char * fileName)
@@ -636,8 +634,6 @@ bool GenericAppearance::recalcBounds (void)
 		
 		if (inView)
 		{
-			if (reloadBounds)
-				appearType->reinit();
 
 			appearType->boundsLowerRightY = (OBBRadius * eye->getTiltFactor() * 2.0f);
 			

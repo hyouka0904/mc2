@@ -40,14 +40,10 @@
 
 //---------------------------------------------------------------------------
 // Static Globals
-static const char CorruptMsg[] = "Heap check failed.\n";
-static const char pformat[] = "%s %s\n";
 
 GlobalHeapRec HeapList::heapRecords[MAX_HEAPS];
 HeapListPtr globalHeapList = NULL;
 
-unsigned long memCoreLeft = 0;
-unsigned long memTotalLeft = 0;
 
 unsigned long totalSize = 0;
 unsigned long totalCoreLeft = 0;

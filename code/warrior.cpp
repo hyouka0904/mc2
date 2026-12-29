@@ -30,7 +30,6 @@
 #endif
 
 #ifndef GAMELOG_H
-#include"gamelog.h"
 #endif
 
 #ifndef TEAM_H
@@ -208,7 +207,6 @@ float MovementUpdateFrequency = 5.0;
 float CombatUpdateFrequency = 0.25;
 float CommandUpdateFrequency = 6.0;
 float PilotCheckUpdateFrequency = 1.0;
-float ThreatAnalysisFrequency = 5.0;
 
 long PilotCheckModifierTable[2] = {
 	25,
@@ -302,7 +300,6 @@ extern DebuggerPtr debugger;
 
 extern float MechClassWeights[NUM_MECH_CLASSES];
 
-extern char OverlayIsBridge[NUM_OVERLAY_TYPES];
 
 extern float SkillTry[4];
 extern float SkillSuccess[4];
@@ -1930,7 +1927,6 @@ long MechWarrior::setBrain (long brainHandle) {
 }
 
 //---------------------------------------------------------------------------
-extern __int64 MCTimeRunBrainUpdate;
 
 long MechWarrior::runBrain (void) {
 
@@ -2582,7 +2578,6 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 			pathNum = 1;
 	}
 
-	__int64 startTime = 0;
 	//----------------------------------------------------------------------
 	// Before we do anything else, check if we already have a global path...
 	if (moveOrders.pathType == MOVEPATH_UNDEFINED/*numGlobalSteps == 0*/) {
@@ -2593,7 +2588,6 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 			long result = NO_ERR;
 			if ((myVehicle->getCommander() == Commander::home) && (curTacOrder.code != TACTICAL_ORDER_NONE) && (curTacOrder.origin == ORDER_ORIGIN_PLAYER))
 				moveParams |= MOVEPARAM_PLAYER;
-			startTime = GetCycles();
 			if (myVehicle->moveRadius > 0.0)
 				result = myVehicle->calcMoveGoal(target, myVehicle->moveCenter, myVehicle->moveRadius, goal, selectionIndex, goal, lastGoalPathSize, lastGoalPath, moveParams);
 			else
@@ -2709,7 +2703,6 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 				((MoverPtr)ramObject)->updatePathLock(false);
 			if (myVehicle->getObjectClass() != ELEMENTAL)
 				moveParams |= MOVEPARAM_AVOID_PATHLOCKS;
-			startTime = GetCycles();
 			long numSteps = myVehicle->calcMovePath(moveOrders.path[pathNum], MOVEPATH_SIMPLE, start, goal, NULL, moveParams | MOVEPARAM_STATIONARY_MOVERS);
 			if (ramObject && ramObject->isMover())
 				((MoverPtr)ramObject)->updatePathLock(true);
@@ -2782,12 +2775,6 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 						GlobalMoveMap[myVehicle->getMoveLevel()]->useClosedAreas = true;
 
 				GlobalMoveMap[myVehicle->getMoveLevel()]->moverTeamID = myVehicle->getTeamId();
-				startTime = GetCycles();
-				if (GlobalMap::logEnabled) {
-					static char s[256];
-					sprintf(s, "[%.2f] calcPath: [%05ld]%s", scenarioTime, myVehicle->getPartId(), myVehicle->getName());
-					GlobalMap::writeLog(s);
-				}
 				numSteps = GlobalMoveMap[myVehicle->getMoveLevel()]->calcPath(startArea,
 																			  goalArea,
 																			  moveOrders.globalPath,
@@ -2890,7 +2877,6 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 				((MoverPtr)ramObject)->updatePathLock(false);
 			if (myVehicle->getObjectClass() != ELEMENTAL)
 				moveParams |= MOVEPARAM_AVOID_PATHLOCKS;
-			startTime = GetCycles();
 			long thruArea[2] = {-1, -1};
 			long goalDoor = -1;
 			if (curGlobalStep == (numGlobalSteps - 2)) {
@@ -2923,7 +2909,6 @@ long MechWarrior::calcMovePath (long selectionIndex, unsigned long moveParams) {
 				((MoverPtr)ramObject)->updatePathLock(false);
 			if (myVehicle->getObjectClass() != ELEMENTAL)
 				moveParams |= MOVEPARAM_AVOID_PATHLOCKS;
-			startTime = GetCycles();
 			numSteps = myVehicle->calcMovePath(moveOrders.path[pathNum], MOVEPATH_COMPLEX, start, goal, globalStep->goalCell, moveParams | MOVEPARAM_STATIONARY_MOVERS);
 			if (ramObject && ramObject->isMover())
 				((MoverPtr)ramObject)->updatePathLock(true);
@@ -3148,36 +3133,6 @@ long MechWarrior::calcWeaponsStatus (GameObjectPtr target, int* weaponList, Stuf
 }
 
 //---------------------------------------------------------------------------
-
-void MechWarrior::printWeaponsStatus (char* s) {
-
-	if (weaponsStatusResult == WEAPONS_STATUS_OUT_OF_RANGE)
-		sprintf(s, "Out of Range");
-	else if (getCurrentTarget() && !getVehicle()->lineOfSight(getCurrentTarget()))
-		sprintf(s, "No Line-of-sight");
-	else if (weaponsStatusResult == WEAPONS_STATUS_CANNOT_FIRE)
-		sprintf(s, "Cannot Fire");
-	else if (weaponsStatusResult == WEAPONS_STATUS_NO_TARGET)
-		sprintf(s, "No Target");
-	else {
-		long tally[6] = {0, 0, 0, 0, 0, 0};
-		long numWithChance = 0;
-		for (long curWeapon = 0; curWeapon < getVehicle()->numWeapons; curWeapon++) {
-			if (weaponsStatus[curWeapon] < 0)
-				tally[weaponsStatus[curWeapon] + 6]++;
-			else if (weaponsStatus[curWeapon] > 0)
-				numWithChance++;
-		}
-		sprintf(s, "#=%02d(%02ld),RD=%02ld,RN=%02ld,LK=%02ld,CH=%02ld,AM=%02ld",
-			getVehicle()->numWeapons,
-			numWithChance,
-			tally[5],
-			tally[3],
-			tally[2],
-			tally[1],
-			tally[4]);
-	}
-}
 
 //---------------------------------------------------------------------------
 
@@ -6974,24 +6929,6 @@ void MechWarrior::initGoalManager (long poolSize) {
 }
 
 //---------------------------------------------------------------------------
-
-void MechWarrior::logPilots (GameLogPtr log) {
-
-	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
-		MoverPtr mover = ObjectManager->getMover(i);
-		if (mover) {
-			char s[256];
-			sprintf(s, "pilot = (%ld)%s",
-				i,
-				mover->getPilot()->getName());
-			log->write(s);
-			sprintf(s, "     vehicle = (%ld)%s",
-				mover->getPartId(),
-				mover->getName());
-			log->write(s);
-		}
-	}
-}
 
 void MechWarrior::copyToData (MechWarriorData &data)
 {

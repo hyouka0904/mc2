@@ -2,7 +2,6 @@
 #include"vfx.h"
 #include<stdio.h>
 
-extern char AlphaTable[256*256];
 
 typedef struct
 {
@@ -27,7 +26,6 @@ typedef struct
 // Bit 0 = 1	String packet [7654321] bytes
 //
 
-unsigned int lookaside;
 
 
 

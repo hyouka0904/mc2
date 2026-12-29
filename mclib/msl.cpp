@@ -87,7 +87,6 @@ void GetNextLine (char *rawData, char *result)
 }
 	
 //-------------------------------------------------------------------------------
-bool useSlerping = false;
 extern bool useVertexLighting;
 extern bool useFaceLighting;
 bool useShadows = true;
@@ -1127,7 +1126,6 @@ Stuff::Vector3D TG_MultiShape::GetTransformedNodePosition (Stuff::Point3D *pos, 
 }
 
 
-Stuff::UnitQuaternion moveem;
 //-------------------------------------------------------------------------------
 //This function does the actual transform math, clip checks and lighting math.
 //The matrices passed in are the translation/rotation matrix for the shape and

@@ -45,7 +45,6 @@ CameraPtr eye = NULL;
 
 extern bool useShadows;
 extern bool useFog;
-extern bool DisplayCameraAngle;
 
 extern MidLevelRenderer::MLRClipper * theClipper;
 
@@ -449,8 +448,6 @@ inline GameObjectPtr getCamObject (long partId, bool existsOnly)
 	return(obj);
 }
 
-long cameraLineChanged = 0;
-bool useLOSAngle = true;
 //---------------------------------------------------------------------------
 long GameCamera::update (void)
 {
@@ -486,30 +483,8 @@ long GameCamera::update (void)
 	Camera::NearPlaneDistance = MinNearPlane + ((MaxNearPlane - MinNearPlane) * altitudePercent);
 	Camera::FarPlaneDistance = MinFarPlane + ((MaxFarPlane - MinFarPlane) * altitudePercent);
 	
-	if (userInput->getKeyDown(KEY_LBRACKET) && userInput->ctrl() && userInput->alt() && !userInput->shift())
-	{
-		useLOSAngle ^= true;
-	}		
 
 
-	if (DisplayCameraAngle)
-	{
-		char text[1024];
-		sprintf(text,"Camera Angle: %f degrees    Camera Altitude: %f    CameraPosition: X=%f Y=%f Z=%f   CameraRotation: %f",projectionAngle,cameraAltitude,position.x,position.y,position.z,cameraRotation);
-		
-		DWORD width, height;
-		Stuff::Vector4D moveHere;
-		moveHere.x = 10.0f;
-		moveHere.y = 10.0f;
-
-		gos_TextSetAttributes (gosFontHandle, 0, gosFontScale, false, true, false, false);
-		gos_TextStringLength(&width,&height,text);
-
-		moveHere.z = width;
-		moveHere.w = height;
-
-		globalFloatHelp->setFloatHelp(text,moveHere,SD_GREEN,SD_BLACK,1.0f,true,false,false,false);
-	}
 
 	if (!compass)	//Create it!
 	{

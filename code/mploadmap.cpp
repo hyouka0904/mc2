@@ -28,8 +28,6 @@ MPLoadMap.cpp			: Implementation of the MPLoadMap component.
 static int connectionType = 0;
 
 static const int FIRST_BUTTON_ID = 1000010;
-static const int OK_BUTTON_ID = 1000001;
-static const int CANCEL_BUTTON_ID = 1000002;
 
 static void localizeStockMapName(const char* fileName, char* name, long length)
 {

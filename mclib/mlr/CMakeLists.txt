@@ -53,7 +53,6 @@ set(SOURCES ${SOURCES}
     mlrpointcloud.cpp
     mlrtrianglecloud.cpp
     mlr.cpp
-    mlrheaders.cpp
     )
 
 include_directories(${COMMON_INCLUDE_DIRS} "../../GameOS/include" "../../mclib")

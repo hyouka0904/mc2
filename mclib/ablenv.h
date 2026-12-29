@@ -300,8 +300,6 @@ class ABLModule {
 
 		char* getSourceFile (int fileNumber);
 
-		void getInfo (ModuleInfo* moduleInfo);
-
 		int getInteger (void) {
 			return(returnVal.integer);
 		}

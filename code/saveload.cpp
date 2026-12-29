@@ -99,7 +99,6 @@
 #endif
 
 #ifndef GAMELOG_H
-#include"gamelog.h"
 #endif
 
 #ifndef CELLIP_H
@@ -181,7 +180,6 @@ extern bool CantTouchThis;
 extern long tonnageDivisor;		   
 extern long resourcesPerTonDivided;
 
-extern GameObjectPtr DebugGameObject[];
 
 extern float MineDamage;		   
 extern float MineSplashDamage;	   
@@ -199,11 +197,7 @@ extern long totalSmokeShapeSize;
 extern long maxFiresBurning;	   
 extern float maxFireBurnTime;	   
 
-extern bool force64MB;			   
-extern bool force32Mb;			   
 
-extern float InfluenceRadius;	   
-extern float InfluenceTime;		   
 
 extern float BaseHeadShotElevation;
 
@@ -219,7 +213,6 @@ void PlaceMovers (void);
 
 extern GameObjectFootPrint* tempSpecialAreaFootPrints;
 extern long tempNumSpecialAreas;
-extern GameLog* CombatLog;
 
 bool IsGateDisabled (int objectWID);
 bool IsGateOpen (int objectWID);
@@ -1355,8 +1348,6 @@ void Mission::load (const char *loadFileName)
 
 	Mover::initOptimalCells(32);
 
-	if (CombatLog)
-		MechWarrior::logPilots(CombatLog);
 
 	missionFile.close();
 	DeleteFile(tmpName);
@@ -1405,8 +1396,6 @@ void Mission::load (const char *loadFileName)
 	eye->activate();
 	eye->update();
 	loadProgress = 100.f;
-
-	DebugGameObject[0] = DebugGameObject[1] = DebugGameObject[2] = NULL;
 
 	fprintf(stderr, "Loaded game %s\n", loadFileName);
 	LoadScreen::xProgressLoc = oldXLoc;

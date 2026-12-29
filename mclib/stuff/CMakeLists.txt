@@ -5,19 +5,14 @@ set(SOURCES ${SOURCES}
     style.cpp
     trace.cpp
     affinematrix.cpp
-    affinematrix_test.cpp
     angle.cpp
     angle_test.cpp
     color.cpp
     extentbox.cpp
-    line.cpp
     linearmatrix.cpp
-    linearmatrix_test.cpp
     matrix.cpp
-    matrix_test.cpp
     motion.cpp
     normal.cpp
-    normal_test.cpp
     obb.cpp
     origin.cpp
     origin_test.cpp
@@ -28,7 +23,6 @@ set(SOURCES ${SOURCES}
     random.cpp
     random_test.cpp
     ray.cpp
-    ray_test.cpp
     rotation.cpp
     rotation_test.cpp
     scalar.cpp
@@ -41,7 +35,6 @@ set(SOURCES ${SOURCES}
     vector4d_test.cpp
     matrixstack.cpp
     memoryblock.cpp
-    memoryblock_test.cpp
     mstring.cpp
     mstring_test.cpp
     chain.cpp
@@ -78,7 +71,6 @@ set(SOURCES ${SOURCES}
     note.cpp
     page.cpp
     stuff.cpp
-    stuffheaders.cpp
     )
 
 include_directories(${COMMON_INCLUDE_DIRS})

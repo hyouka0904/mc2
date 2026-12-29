@@ -34,7 +34,6 @@
 #endif
 
 #ifndef DGAMELOG_H
-#include"dgamelog.h"
 #endif
 
 #include<gameos.hpp>
@@ -293,10 +292,6 @@ typedef struct _ScenarioMapCellInfo {
 typedef struct _MapCell {
 	unsigned int data;
 
-	unsigned int getTerrain (void) {
-		return((data & MAPCELL_TERRAIN_MASK) >> MAPCELL_TERRAIN_SHIFT);
-	}
-
 	void setTerrain (unsigned int terrain) {
 		data &= (MAPCELL_TERRAIN_MASK ^ 0xFFFFFFFF);
 		data |= (terrain << MAPCELL_TERRAIN_SHIFT);
@@ -373,15 +368,6 @@ typedef struct _MapCell {
 	
 	DWORD getLocalHeight (void) {
 		return((data & MAPCELL_HEIGHT_MASK) >> MAPCELL_HEIGHT_SHIFT);
-	}
-
-	void setDebug (DWORD value) {
-		data &= (MAPCELL_DEBUG_MASK ^ 0xFFFFFFFF);
-		data |= (value << MAPCELL_DEBUG_SHIFT);
-	}
-
-	DWORD getDebug (void) {
-		return((data & MAPCELL_DEBUG_MASK) >> MAPCELL_DEBUG_SHIFT);
 	}
 
 	bool getRoad (void) {
@@ -538,10 +524,6 @@ class MissionMap {
 
 		long write (PacketFile* packetFile, long whichPacket = 0);
 
-		unsigned long getTerrain (long row, long col) {
-			return(map[row * width + col].getTerrain());
-		}
-
 		void setTerrain (long row, long col, unsigned long terrain) {
 			map[row * width + col].setTerrain(terrain);
 		}
@@ -598,59 +580,6 @@ class MissionMap {
 
 		DWORD getLocalHeight (long row, long col) {
 			return(map[row * width + col].getLocalHeight());
-		}
-
-		void setCellDebug (long row, long col, DWORD value, DWORD level) {
-			if( row >= 0 && row < height && col >= 0 && col < width )
-			{
-				DWORD curValue = map[row * width + col].getDebug();
-				if (curValue && (curValue != value)) {
-					for (long i = 0; i < numDebugCells; i++)
-						if (debugCells[i][0] == row)
-							if (debugCells[i][1] == col) {
-								if (debugCells[i][2] < level)
-									break;
-								return;
-							}
-				}
-				if (value == 0) {
-					// remove it...
-					for (long i = 0; i < numDebugCells; i++)
-						if (debugCells[i][0] == row)
-							if (debugCells[i][1] == col) {
-								numDebugCells--;
-								debugCells[i][0] = debugCells[numDebugCells][0];
-								debugCells[i][1] = debugCells[numDebugCells][1];
-								debugCells[i][2] = debugCells[numDebugCells][2];
-								break;
-							}
-					map[row * width + col].setDebug(0);
-					}
-				else {
-					if (numDebugCells < MAX_DEBUG_CELLS) {
-						debugCells[numDebugCells][0] = row;
-						debugCells[numDebugCells][1] = col;
-						debugCells[numDebugCells][2] = level;
-						numDebugCells++;
-						map[row * width + col].setDebug(value);
-					}
-				}
-			}
-		}
-
-		void clearCellDebugs (long level) {
-			long i = 0;
-			while (i < numDebugCells) {
-				if (debugCells[i][2] == level) {
-					numDebugCells--;
-					map[debugCells[i][0] * width + debugCells[i][1]].setDebug(0);
-					debugCells[i][0] = debugCells[numDebugCells][0];
-					debugCells[i][1] = debugCells[numDebugCells][1];
-					debugCells[i][2] = debugCells[numDebugCells][2];
-					}
-				else
-					i++;
-			}
 		}
 
 		void setRoad (long row, long col, bool roadHere) {
@@ -1045,8 +974,6 @@ class GlobalMap {
 		static int					minCol;
 		static int					maxCol;
 
-		static GameLogPtr			log;
-		static bool					logEnabled;
 
 	public:
 
@@ -1092,9 +1019,6 @@ class GlobalMap {
 			closes = false;
 			opens = false;
 			numOffMapAreas = 0;
-
-			log = NULL;
-			logEnabled = false;
 
 			isGateDisabledCallback = NULL;
 			isGateOpenCallback = NULL;
@@ -1202,9 +1126,7 @@ class GlobalMap {
 			return(!areas[area].open);
 		}
 
-		static bool toggleLog (void);
 
-		static void writeLog (char* s);
 };
 
 typedef GlobalMap* GlobalMapPtr;

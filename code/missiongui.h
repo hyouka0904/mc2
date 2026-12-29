@@ -343,31 +343,13 @@ public:
 		int tiltUp();
 		int tiltDown();
 		int centerCamera();
-		int rotateLightLeft();
-		int rotateLightRight();
-		int rotateLightUp();
-		int rotateLightDown();
 		int switchTab();
 		int reverseSwitchTab();
 		int showMatchStats();
 		int callSupply();	// new LAN modes: a supply drop at the cursor (code/coop/resupply_game.h)
 		int hideMatchStats();
 
-		int drawTerrain();
-		int drawOverlays();
-		int drawBuildings();
-		int showGrid();
-		int recalcLights();
-		int drawClouds();
-		int drawFog();
-		int usePerspective();
-		int drawWaterEffects();
-		int recalcWater();
-		int drawShadows();
-		int changeLighting();
 		int vehicleCommand();
-		int toggleGUI();
-		int	drawTGLShapes();
 		int infoCommand();
 		int infoButtonReleased();
 		int energyWeapons();
@@ -397,7 +379,6 @@ public:
 
 		static GameObject*	target;
 
-		void printDebugInfo();
 
 		void doAttack();
 		void doJump();
@@ -405,25 +386,7 @@ public:
 		
 		void doSalvage();
 
-		int quickDebugInfo ();
-		int setGameObjectWindow ();
-		int pageGameObjectWindow1 ();
-		int pageGameObjectWindow2 ();
-		int pageGameObjectWindow3 ();
-		int jumpToDebugGameObject1 ();
-		int jumpToDebugGameObject2 ();
-		int jumpToDebugGameObject3 ();
-		int toggleDebugWins ();
 		int teleport ();
-		int showMovers ();
-		int cullPathAreas ();
-		int zeroHPrime ();
-		int calcValidAreaTable ();
-		int globalMapLog ();
-		int brainDead ();
-		int goalPlan ();
-		int enemyGoalPlan ();
-		int showVictim ();
 		int damageObject1 ();
 		int damageObject2 ();
 		int damageObject3 ();
@@ -431,8 +394,6 @@ public:
 		int damageObject5 ();
 		int damageObject6 ();
 		int damageObject0 ();
-		int rotateObjectLeft ();
-		int rotateObjectRight ();
 
 		bool	canAddVehicle( const Stuff::Vector3D& pos );
 		bool	canRecover( const Stuff::Vector3D& pos );

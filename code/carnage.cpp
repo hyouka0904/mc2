@@ -56,10 +56,7 @@
 #define	EXPLOSION_TIME			0.5
 #define	EXPLOSION_DEPTH_FIXUP	-150
 
-extern unsigned long	NextIdNumber;
-extern TeamPtr homeTeam;
 extern bool useSound;
-extern bool somethingOnFire;
 
 float Carnage::maxFireBurnTime = 5.0;
 

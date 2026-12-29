@@ -1,16 +1,13 @@
 #include"vfx.h"
 
-extern char AlphaTable[256*256];
 //extern enum { CPU_UNKNOWN, CPU_PENTIUM, CPU_MMX } Processor;
 extern void memclear(void *Dest,int Length);
 
 void CopySprite( PANE *pane, void *texture, int X, int Y, int Width, int Height, int Flip, int Shrink );
 void AG_shape_draw (PANE *pane, void *shape_table,LONG shape_number, LONG hotX, LONG hotY);
 void AG_shape_translate_fill (PANE *pane, void *shape_table,LONG shape_number, LONG hotX, LONG hotY);
-extern unsigned int lookaside;
 
 
-int SqrtCount=0;
 
 
 typedef unsigned int DWORD;

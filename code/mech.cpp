@@ -104,7 +104,6 @@
 #endif
 
 #ifndef GAMEOLOG_H
-#include"gamelog.h"
 #endif
 
 #ifndef COMNDR_H
@@ -129,31 +128,22 @@ extern float				MaxVisualRadius;
 //--------
 // EXTERNS
 
-extern unsigned long		NextIdNumber;
-extern float				MetersPerCell;
 extern long					AttitudeEffectOnMovePath[NUM_ATTITUDES][3];
 extern bool					useSound;
 extern bool					friendlyDestroyed;
 extern bool					enemyDestroyed;
-extern TeamPtr				homeTeam;
 
 extern long					MechSalvageChance;
 
-extern long					woundFatigue[5];
 extern float				FireOddsTable[NUM_FIREODDS];
 
 extern float				MovementUpdateFrequency;
 extern float				CombatUpdateFrequency;
 extern float				CommandUpdateFrequency;
-extern float				ContactUpdateFrequency;
-extern float				OrderRequestFrequency;
-extern float 				elmDamageOnImpact;
-extern bool 				drawTerrainGrid;
 extern unsigned char		footPrints;
 
 extern float				MaxTimeRevealed;
 
-extern GameLog* CombatLog;
 
 extern float MineDamage;
 extern float MineSplashDamage;
@@ -224,8 +214,6 @@ long MechHitSectionTable[NUM_ATTACKSOURCES] = {
 #define MECH_FOOTPRINT_BASE_ANGLE	22.5
 //=================
 // DEBUG HACK!!!!!
-extern GameObjectPtr mech1;
-extern GameObjectPtr mech2;
 //=================
 
 //OLD One... In case someone changes their mind.  I know that never happens!!
@@ -328,7 +316,6 @@ float RankVersusChassisCombatModifier[NUM_WARRIOR_RANKS][NUM_MECH_CLASSES] = {
 	{0.0, 15.0, 10.0, 5.0, 0.0}
 };
 
-float WeaponFireJumpTime = 3.0;
 extern float WeaponFireModifiers[NUM_WEAPONFIRE_MODIFIERS];
 
 long AttackerMoveModifier[NUM_MECH_STATES] = {
@@ -435,7 +422,6 @@ float treeDeflection = 0.0;
 float mechPivotAngle = 0.0;
 float mechPivotThrottle = 0.0;
 
-float MaxVelocityMag = 0.0;
 float NewRotation = 0.0;
 
 long DefaultMechCrashAvoidSelf = 1;
@@ -450,7 +436,6 @@ extern DebuggerPtr debugger;
 
 //#define USE_MECHDEBUGFILE
 
-extern bool ShowMovers;
 extern void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker, GameObjectPtr target);
 
 //**********************************************************************************
@@ -965,12 +950,6 @@ bool BattleMechType::handleDestruction (GameObjectPtr collidee, GameObjectPtr co
 		for (long i=0;i<mech->numBodyLocations;i++)		//Blow all of the components.  NO SALVAGE!!
 			mech->destroyBodyLocation(i);
 
-		if (CombatLog) {
-			char s[1024];
-			sprintf(s, "[%.2f] mech.destroyed HD: [%05ld]%s", scenarioTime, mech->getPartId(), mech->getName());
-			CombatLog->write(s);
-			CombatLog->write(" ");
-		}
 	}
 
 	return(true);
@@ -5143,7 +5122,6 @@ void BattleMech::updateDynamics (void) {
 }
 
 //---------------------------------------------------------------------------
-extern GameObjectPtr DebugGameObject[3];
 
 long BattleMech::update (void)
 {
@@ -5624,7 +5602,7 @@ long BattleMech::update (void)
 		//---------------------------------------------------------------
 		conStat = getContactStatus(Team::home->getId(), true);
 
-		if ((conStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || ShowMovers || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
+		if ((conStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
 		{
 			if (alphaValue != 0xff)
 			{
@@ -5735,7 +5713,7 @@ void BattleMech::render (void)
 			// Sensor contact is now same as during update.
 			long cStat = conStat;
 	
-			if ((cStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || ShowMovers || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
+			if ((cStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
 			{
 				float barStatus = getTotalEffectiveness();
 				
@@ -5832,33 +5810,6 @@ void BattleMech::render (void)
 		}
 	}
 
-	if (drawTerrainGrid)
-	{
-		MovePathPtr path = pilot->getMovePath();
-		gosASSERT(path != NULL);
-		if (path->numSteps)
-		{
-			Stuff::Vector4D lineStart, lineEnd;
-			for (long i=0;i<path->numSteps;i++)
-			{
-				if (i != (path->numSteps-1))
-				{
-					Stuff::Vector3D startPos = path->stepList[i].destination;
-					Stuff::Vector3D endPos = path->stepList[i+1].destination;
-					startPos.z = land->getTerrainElevation(startPos);
-					endPos.z = land->getTerrainElevation(endPos);
-					
-					eye->projectZ(startPos,lineStart);
-					eye->projectZ(endPos,lineEnd);
-					
-					lineStart.z = lineEnd.z = HUD_DEPTH;
-					
-					LineElement newElement(lineStart,lineEnd,SD_BLUE,NULL,-1);
-					newElement.draw();
-				}
-			}
-		}
-	}
 	
 	damageThisFrame = 0.0f;		//always reset here for the next frame.
 }
@@ -6104,13 +6055,6 @@ bool BattleMech::handleEjection (void) {
 		// Create the Eject FX
 		// WHEN READY -fs
 
-   		if (CombatLog) 
-   		{
-   			char s[1024];
-   			sprintf(s, "[%.2f] mech.Ejected HE: [%05ld]%s", scenarioTime, getPartId(), getName());
-   			CombatLog->write(s);
-   			CombatLog->write(" ");
-   		}
 		//---------------------------------------------
 		// If we aren't already disabled, we are now...
 		disable(EJECTION_DEATH);
@@ -6714,7 +6658,6 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 	if (!shotInfo)
 		return(NO_ERR);
 
-	printHandleWeaponHitDebugInfo(shotInfo);
 	// New LAN modes (M2 S4): damage the unit takes. The host scales the
 	// shot before it goes into the hit chunk; clients have no modifiers.
 	WeaponShotInfo coopShot;
@@ -6772,12 +6715,6 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 					for (long i=0;i<numBodyLocations;i++)		//Blow all of the components.  NO SALVAGE!!
 						destroyBodyLocation(i);
 		
-					if (CombatLog) {
-						char s[1024];
-						sprintf(s, "[%.2f] mech.destroyed HWH: [%05ld]%s", scenarioTime, getPartId(), getName());
-						CombatLog->write(s);
-						CombatLog->write(" ");
-					}
 				}
 			}
 		}
@@ -6790,12 +6727,6 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 			for (long i=0;i<numBodyLocations;i++)		//Blow all of the components.  NO SALVAGE!!
 				destroyBodyLocation(i);
 	
-			if (CombatLog) {
-				char s[1024];
-				sprintf(s, "[%.2f] helicopter.destroyed: [%05ld]%s", scenarioTime, getPartId(), getName());
-				CombatLog->write(s);
-				CombatLog->write(" ");
-			}
 		}
 
 		return(NO_ERR);
@@ -6910,15 +6841,11 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 							{
 								if (MPlayer->isServer()) 
 								{
-									if (CombatLog)
-										CombatLog->write("     HIT TRANSFER 1...");
 									handleWeaponHit(&newShotInfo, true);
 								}
 							}
 							else 
 							{
-								if (CombatLog)
-									CombatLog->write("     HIT TRANSFER 1...");
 								handleWeaponHit(&newShotInfo);
 							}
 						}
@@ -6990,15 +6917,11 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 							{
 								if (MPlayer->isServer()) 
 								{
-									if (CombatLog)
-										CombatLog->write("     HIT TRANSFER 2...");
 									handleWeaponHit(&newShotInfo, true);
 								}
 							}
 							else 
 							{
-								if (CombatLog)
-									CombatLog->write("     HIT TRANSFER 2...");
 								handleWeaponHit(&newShotInfo);
 							}
 						}
@@ -7056,15 +6979,11 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 					{
 						if (MPlayer->isServer()) 
 						{
-							if (CombatLog)
-								CombatLog->write("     HIT TRANSFER 3...");
 							handleWeaponHit(&newShotInfo, true);
 						}
 					}
 					else 
 					{
-						if (CombatLog)
-							CombatLog->write("     HIT TRANSFER 3...");
 						handleWeaponHit(&newShotInfo);
 					}
 				}
@@ -7448,7 +7367,6 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 				else {
 					weaponFX->connect(this, *targetPoint, &curShotInfo, sourceHotSpot);
 				}
-				printFireWeaponDebugInfo(target, targetPoint, attackChance, aimLocation, hitRoll, &curShotInfo);
 			}
 			}
 		else {
@@ -7538,7 +7456,6 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 					// Hit the target point/terrain...
 					weaponFX->connect(this, *targetPoint, &shotInfo, sourceHotSpot);
 				}
-				printFireWeaponDebugInfo(target, targetPoint, attackChance, aimLocation, hitRoll, &shotInfo);
 			}
 
 			if (!target) {
@@ -7677,7 +7594,6 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 						//OTHERWISE, we tried to hit the ground but we can't see the location we shot at.
 						// DRAW NO WEAPON EFFECT!!!!
 
-						printFireWeaponDebugInfo(target, &positionOffset, attackChance, aimLocation, hitRoll, &curShotInfo);
 					}
 				}
 			}
@@ -7785,7 +7701,6 @@ long BattleMech::fireWeapon (GameObjectPtr target, float targetTime, long weapon
 					else if (target)	//Miss location is NOT in LOS.  Hit Target with ZERO damage!!!
 						weaponFX->connect(this,target,&shotInfo,sourceHotSpot);
 
-					printFireWeaponDebugInfo(target, &positionOffset, attackChance, aimLocation, hitRoll, &shotInfo);
 				}
 			}
 		}

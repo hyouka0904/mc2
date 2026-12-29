@@ -130,7 +130,6 @@ extern char				SourceFiles[MAX_SOURCE_FILES][MAXLEN_FILENAME];
  
 extern TokenCodeType	curToken;
 extern char				wordString[];
-extern SymTableNodePtr	symTableDisplay[];
 extern bool				blockFlag;
 extern BlockType		blockType;
 extern bool				printFlag;
@@ -307,11 +306,6 @@ void ABLi_setRandomCallbacks (void (*seedRandomCallback) (unsigned long seed),
 }
 
 //---------------------------------------------------------------------------
-
-void ABLi_setDebugPrintCallback (void (*debugPrintCallback) (const char* s)) {
-
-	ABLDebugPrintCallback = debugPrintCallback;
-}
 
 //---------------------------------------------------------------------------
 

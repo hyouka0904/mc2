@@ -58,11 +58,8 @@ inline float agsqrt( float _a, float _b )
 //---------------------------------------------------------------------------
 // Static Globals
 
-char WindowTitle[1024];		// Global window title (GetWindowText is VERY slow)
 
-long topCtrlUpd = 0;
 
-extern long scenarioEndTurn;
 extern float actualTime;
 
 
@@ -77,27 +74,17 @@ extern float actualTime;
 #define TERRAIN_LIGHTS_ON		(40.0f)
 
 #ifdef _DEBUG
-extern long currentHotSpot;
 #endif
 
 // RNA - moved this out of the #ifdef PROFILE so it's available in release
-extern long displayProfileData;
 
-extern bool drawTerrainGrid;
-extern long mechElements;
 
-long leaveSwoopyOff = 0;
 
 extern long tileCacheReqs;
 extern long tileCacheHits;
 extern long tileCacheMiss;
 
-bool drawCameraCircle = FALSE;
 extern bool gamePaused;
-extern bool gameAsked;
-MemoryPtr pauseShape = NULL;
-MemoryPtr askedShape = NULL;
-extern bool gRestartRender;
 bool MaxObjectsDrawn = FALSE;
 
 float elevationAdjustFactor = 50.0;
@@ -1515,8 +1502,6 @@ long Camera::update (void)
 	return NO_ERR;
 }
 
-float currentScaleFactor = 0.0;
-bool lastZoom = FALSE;
 
 //---------------------------------------------------------------------------
 void Camera::render (void)
@@ -1643,7 +1628,6 @@ long Camera::activate (void)
 
 float zero = 0.0f;
 float one = 1.0f;
-float point1 = 0.000001f;
 
 //---------------------------------------------------------------------------
 // Returns a FAIRLY accurate interpretation.  NOT completely accurate unless
@@ -1797,7 +1781,6 @@ void Camera::setOrthogonal(void)
 	}
 }
 
-extern bool useLOSAngle;
 extern float	worldUnitsPerMeter;
 Stuff::Vector3D actualPosition;
 
@@ -1851,7 +1834,7 @@ void Camera::setCameraOrigin (void)
 			actualPosition.y = translation.z;
 			actualPosition.z = translation.y - ELEVATION_BUFFER;
 			
-			if (land && (turn > 3) && (useLOSAngle))
+			if (land && (turn > 3))
 			{
 				bool isLOS = actualPosition.z > (land->getTerrainElevation(actualPosition) + 75.0f);
 				if (!isLOS)
@@ -1932,8 +1915,7 @@ void Camera::setPosition(Stuff::Vector3D newPosition, bool swoopy)
 
 		//This keeps the camera from moving too close to the edge.
 		//  -fs
-		if (!drawTerrainGrid)
-			maxVisual -= (Terrain::worldUnitsPerVertex * 6.0f);
+		maxVisual -= (Terrain::worldUnitsPerVertex * 6.0f);
 
 		if (position.x > maxVisual)
 			position.x = maxVisual;
@@ -2282,22 +2264,6 @@ void Camera::moveDown(float amount)
 }
 
 //---------------------------------------------------------------------------
-void Camera::rotateLightLeft(float amount)
-{
-	lightYaw += amount;
-	if (lightYaw > 360.0)
-		lightYaw -= 360;
-
-	//Replace with TGL Lights
-	Stuff::LinearMatrix4D lightToWorldMatrix;
-
-	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
-	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
-	
-	worldLights[0]->SetLightToWorld(&lightToWorldMatrix);
-}	
-
-//---------------------------------------------------------------------------
 void Camera::rotateLightRight(float amount)
 {
 	lightYaw -= amount;
@@ -2306,38 +2272,6 @@ void Camera::rotateLightRight(float amount)
 
 	//Replace with TGL Lights
 	Stuff::LinearMatrix4D lightToWorldMatrix;
-	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
-	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
-	
-	worldLights[0]->SetLightToWorld(&lightToWorldMatrix);
-}	
-
-//---------------------------------------------------------------------------
-void Camera::rotateLightUp(float amount)
-{
-	lightPitch += amount;
-	if (lightPitch > 90.0)
-		lightPitch = 90.0;
-
-	//Replace with TGL Lights
-	Stuff::LinearMatrix4D lightToWorldMatrix;
-	
-	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
-	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
-	
-	worldLights[0]->SetLightToWorld(&lightToWorldMatrix);
-}	
-
-//---------------------------------------------------------------------------
-void Camera::rotateLightDown(float amount)
-{
-	lightPitch -= amount;
-	if (lightPitch < 5.0f)
-		lightPitch = 5.0f;
-
-	//Replace with TGL Lights
-	Stuff::LinearMatrix4D lightToWorldMatrix;
-	
 	lightToWorldMatrix.BuildTranslation(Stuff::Point3D(0.0,0.0,0.0));
 	lightToWorldMatrix.BuildRotation(Stuff::EulerAngles(lightPitch * DEGREES_TO_RADS, (lightYaw + 135.0) * DEGREES_TO_RADS, 0.0f));
 	

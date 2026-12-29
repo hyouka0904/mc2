@@ -214,46 +214,8 @@ void MapData::calcTransitions()
 	WaterTXMData = Terrain::terrainTextures->setTexture(terrainType,0xffff);
 }	
 
-long lowElevation = 255;		//Stores the water level for old Maps
 								//ONLY used by conversion code.
 
-long waterTest = 0;				//Stores the water test elevation.  Everything at or below this is underwater!
-
-//---------------------------------------------------------------------------
-void MapData::recalcWater (void)
-{
-	PostcompVertexPtr currentVertex = blocks;
-	bool odd1 = false;
-	bool odd2 = false;
-
-	BYTE marker = 0;
-	for (long y=0;y<(Terrain::realVerticesMapSide-1);y++)
-	{
-		for (long x=0;x<(Terrain::realVerticesMapSide-1);x++)
-		{
-			if (currentVertex->elevation < waterDepth)
-			{
-				currentVertex->water = 1 + marker;
-			}
-			else
-			{		
-				currentVertex->water = 0 + marker;
-			}
-
-			currentVertex++;
-
-			if (RollDice(50))
-				odd1 ^= true;
-			if (RollDice(50))
-				odd2 ^= true;
-
-			marker = (odd1 ? 0x80 : 0x0);
-			marker += (odd2 ? 0x40 : 0x0);
-		}
-
-		currentVertex++;		//Do not flip odd here so each row starts opposite the previous
-	}
-}	
 
 //---------------------------------------------------------------------------
 float MapData::getTopLeftElevation (void)

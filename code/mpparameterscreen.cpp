@@ -82,8 +82,6 @@ static void forgetCheckedMap();
 
 
 static const int FIRST_BUTTON_ID = 1000010;
-static const int OK_BUTTON_ID = 1000001;
-static const int CANCEL_BUTTON_ID = 1000002;
 
 MPParameterScreen* MPParameterScreen::s_instance = NULL;
 

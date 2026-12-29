@@ -131,9 +131,6 @@ class TerrainQuad
 
 		void draw (void);
 		void drawMine (void);
-		void drawLine (void);
-		void drawDebugCellLine (void);
-		void drawLOSLine (void);
 		void drawWater (void);
 };
 

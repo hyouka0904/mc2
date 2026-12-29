@@ -111,20 +111,10 @@
 
 //---------------------------------------------------------------------------
 // Static Globals
-char DEFAULT_LIST_ID[] = "DEFAULT";
-char CLANMECH_LIST_ID[] = "CLANMEC";
-char ISMECH_LIST_ID[] = "ISMECH";
-char ICON_LIST_ID[] = "ICONS";
-char WEAPON_LIST_ID[] = "WEAPON";
 //long ObjectQueue::objectsInList = 0;
 
 extern long* usedBlockList;			//Trust ME~~!!!!!!!!!!!!!!!!!!!!!!!!
 extern long* moverBlockList;			//Trust ME~~!!!!!!!!!!!!!!!!!!!!!!!!  AGAIN 
-extern bool updateTerrainObjects;
-extern bool	updateObjects;
-extern bool	renderTerrainObjects;
-extern bool	renderObjects;
-extern GameObjectPtr MoverRoster[MAX_MOVER_PART_ID - MIN_MOVER_PART_ID + 1];
 extern bool MaxObjectsDrawn;
 extern bool drawOldWay;
 
@@ -132,7 +122,6 @@ extern bool drawOldWay;
 #define	VISIBLE_THRESHOLD	1
 
 GameObjectManagerPtr ObjectManager = NULL;
-GameObjectPtr* collisionList = NULL;
 long numCollidables = 0;
 //***************************************************************************
 //* MISC routines
@@ -1344,7 +1333,7 @@ void GameObjectManager::render (bool terrain, bool movers, bool other) {
 		}
 	}
 
-	if (terrain && renderObjects) 
+	if (terrain) 
 	{
 		for (long terrainBlock = 0; terrainBlock < Terrain::numObjBlocks; terrainBlock++) 
 		{
@@ -1469,7 +1458,7 @@ void GameObjectManager::renderShadows (bool terrain, bool movers, bool other) {
 		gos_SetRenderState(	gos_State_ZWrite, 1);
 	}
 
-	if (terrain && renderObjects) 
+	if (terrain) 
 	{
 		for (long terrainBlock = 0; terrainBlock < Terrain::numObjBlocks; terrainBlock++) 
 		{
@@ -1531,7 +1520,7 @@ void GameObjectManager::update (bool terrain, bool movers, bool other)
 	updateCaptureList();
 	
 	
- 	if (terrain && renderObjects) 
+ 	if (terrain) 
 	{
 		
 		//First Update all of the Special Buildings.
@@ -2456,7 +2445,7 @@ ArtilleryPtr GameObjectManager::createArtillery (long artilleryType, Stuff::Vect
 void GameObjectManager::updateAppearancesOnly( bool terrain, bool movers, bool other)
 {
 
-	if (terrain && renderObjects) 
+	if (terrain) 
 	{
 		for (long terrainBlock = 0; terrainBlock < Terrain::numObjBlocks; terrainBlock++) 
 		{

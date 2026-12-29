@@ -20,7 +20,6 @@
 
 #ifdef MOVELOG
 #ifndef GAMELOG_H
-#include"gamelog.h"
 #endif
 #endif
 
@@ -52,17 +51,9 @@ int GlobalMap::minRow = 0;
 int GlobalMap::maxRow = 0;
 int GlobalMap::minCol = 0;
 int GlobalMap::maxCol = 0;
-GameLogPtr GlobalMap::log = NULL;
-bool GlobalMap::logEnabled = false;
 //------------
 // GLOBAL vars
-bool ZeroHPrime = false;
-bool CullPathAreas = false;
 
-const float LOSincrement = 0.33f;		// based upon cell size
-const float LOFincrement = 0.33f;		// based upon cell size
-const float LOSensorIncrement = 2.0;	// based upon cell size (big, since we care only about tiles)
-bool debugMoveMap = false;
 bool ClearBridgeTiles = false;
 
 long RamObjectWID = 0;
@@ -70,7 +61,6 @@ long RamObjectWID = 0;
 PriorityQueuePtr openList = NULL;
 bool JumpOnBlocked = false;
 bool FindingEscapePath = false;
-bool BlockWallTiles = true;
 MissionMapPtr GameMap = NULL;
 GlobalMapPtr GlobalMoveMap[3] = {NULL, NULL, NULL};
 
@@ -312,10 +302,7 @@ char TeamRelations[MAX_TEAMS][MAX_TEAMS] = {
 };
 
 bool GoalIsDoor = false;
-long numNodesVisited = 0;
-long topOpenNodes = 0;
 long MaxHPrime = 1000;
-bool PreserveMapTiles = false;
 
 MoveMapPtr PathFindMap[2] = {NULL, NULL};
 
@@ -1332,45 +1319,6 @@ long GlobalMap::init (PacketFilePtr packetFile, long whichPacket) {
 		STOP(("GlobalMap.init: unable to malloc pathExistsTable"));
 	clearPathExistsTable();
 
-	if (logEnabled && !blank) {
-		char s[256];
-		for (long i = 0; i < numDoors; i++) {
-			sprintf(s, "door %05ld, %s(%d), areas %d & %d", i, doors[i].open ? "opened" : "CLOSED", doors[i].teamID, doors[i].area[0], doors[i].area[1]);
-			log->write(s);
-			for (long side = 0; side < 2; side++) {
-				sprintf(s, "     side %ld", side);
-				log->write(s); 
-				for (long j = 0; j < doors[i].numLinks[side]; j++) {
-					sprintf(s, "          link %03ld, to door %05d, cost %d",
-						j,
-						doors_links[i][side][j].doorIndex,
-						doors_links[i][side][j].cost);
-					log->write(s); 
-				}
-			}
-		}
-		log->write(" "); 
-
-		for (int i = 0; i < numAreas; i++) {
-			sprintf(s, "area %05d, %s(%d)", i, areas[i].open ? "opened" : "CLOSED", areas[i].teamID);
-			log->write(s); 
-			if (areas[i].ownerWID > 0) {
-				sprintf(s, "     ownerWID is %d", areas[i].ownerWID);
-				log->write(s);
-			}
-			sprintf(s, "     %s", typeString[areas[i].type]);
-			log->write(s);
-			for (long d = 0; d < areas[i].numDoors; d++) {
-                const DoorInfo& door = areas_doors[i][d];
-				sprintf(s, "     door %03ld is %d (%d:%d & %d) ",
-					d, door.doorIndex, door.doorSide,
-					doors[door.doorIndex].area[0], doors[door.doorIndex].area[1]);
-				log->write(s);
-			}
-			
-		}
-		log->write(" ");
-	}
 
 	return(whichPacket - startPacket);
 }
@@ -1906,7 +1854,6 @@ void GlobalMap::getAreaDoors (long area, DoorInfoPtr doorList) {
 
 #define	MAX_DOORS_PER_SECTOR	500		// This should be WAY more than we'll ever need...
 
-long maxNumDoors = 0;
 
 void GlobalMap::calcGlobalDoors (void) {
 
@@ -2674,13 +2621,6 @@ long GlobalMap::calcPath (long startArea,
 	goalCell[0] = goalRow;
 	goalCell[1] = goalCol;
 
-	if (logEnabled) {
-		char s[50];
-		sprintf(s, "     start = %ld, goal = %ld", startArea, goalArea);
-		log->write(s);
-		if (useClosedAreas)
-			log->write("     USE CLOSED AREAS");
-	}
 
 	//----------------------------------------------------------------------
 	// Door costs should be set here, if we want to modify them real-time...
@@ -2708,7 +2648,7 @@ long GlobalMap::calcPath (long startArea,
 
 	//---------------------------------------------
 	// Clear the doors and prep 'em for the calc...
-	long initHPrime = ZeroHPrime ? 0 : HPRIME_NOT_CALCED;
+	long initHPrime = HPRIME_NOT_CALCED;
 	for (long d = 0; d < numDoors + NUM_DOOR_OFFSETS; d++) {
 		doors[d].cost = 1;
 		doors[d].parent = -1;
@@ -2802,11 +2742,6 @@ long GlobalMap::calcPath (long startArea,
 		long thruArea = bestMapDoor->area[toAreaIndex];
 		long numLinks = bestMapDoor->numLinks[toAreaIndex];
 		
-		if (logEnabled) {
-			char s[96];
-			snprintf(s, sizeof(s), "     thruArea = %ld, bestDoor = %ld, numLinks = %ld", thruArea, bestDoor, numLinks);
-			log->write(s);
-		}
 		
 		for (long curLink = 0; curLink < numLinks; curLink++) {
 			//------------------------------------------------------
@@ -2819,11 +2754,6 @@ long GlobalMap::calcPath (long startArea,
 			gosASSERT((succDoor >= 0) && (succDoor < numDoors + NUM_DOOR_OFFSETS));
 			GlobalMapDoorPtr succMapDoor = &doors[succDoor];
 
-			if (logEnabled) {
-				char s[50];
-				sprintf(s, "          %02ld) succDoor = %ld", curLink, succDoor);
-				log->write(s);
-			}
 
 			long succDoorCost = bestMapDoor_links[toAreaIndex][curLink].cost;
 			//----------------------------------------------------------------------------
@@ -2844,11 +2774,6 @@ long GlobalMap::calcPath (long startArea,
 					succDoorCost = COST_BLOCKED;
 			}
 
-			if (logEnabled) {
-				char s[50];
-				sprintf(s, "                  succDoorCost = %ld", succDoorCost);
-				log->write(s);
-			}
 
 			if (succDoorCost < COST_BLOCKED) {
 				if (succMapDoor->hPrime == HPRIME_NOT_CALCED)
@@ -2962,20 +2887,10 @@ long GlobalMap::calcPath (long startArea,
 		#ifdef _DEBUG
 		#endif
 
-		if (logEnabled) {
-			char s[50];
-			sprintf(s, "     PATH FOUND: %ld steps", numDoors);
-			log->write(s);
-			log->write(" ");
-		}
 		return(numDoors);
 		}
 	else {
-		if (logEnabled)
-			log->write("     NO PATH FOUND");
 	}
-	if (logEnabled)
-		log->write(" ");
 	return(0);
 }
 
@@ -3122,68 +3037,7 @@ void GlobalMap::destroy (void) {
 
 //----------------------------------------------------------------------------------
 
-bool GlobalMap::toggleLog (void) {
-
-	if (!log) {
-		GameLog::setup();
-		log = GameLog::getNewFile();
-		if (!log)
-			Fatal(0, " Couldn't create lrmove log ");
-		long err = log->open("lrmove.log");
-		if (err)
-			Fatal(0, " Couldn't open lrmove log ");
-		GlobalMapPtr map = GlobalMoveMap[0];
-		if (true) {
-			char s[256];
-			for (long i = 0; i < map->numDoors; i++) {
-				sprintf(s, "door %05ld, %s(%d), areas %d & %d", i, map->doors[i].open ? "opened" : "CLOSED", map->doors[i].teamID, map->doors[i].area[0], map->doors[i].area[1]);
-				log->write(s);
-				for (long side = 0; side < 2; side++) {
-					sprintf(s, "     side %ld", side);
-					log->write(s); 
-					for (long j = 0; j < map->doors[i].numLinks[side]; j++) {
-						sprintf(s, "          link %03ld, to door %05d, cost %d",
-							j,
-							map->doors_links[i][side][j].doorIndex,
-							map->doors_links[i][side][j].cost);
-						log->write(s); 
-					}
-				}
-			}
-			log->write(" "); 
-
-			for (int i = 0; i < map->numAreas; i++) {
-				sprintf(s, "area %05d, %s(%d)", i, map->areas[i].open ? "opened" : "CLOSED", map->areas[i].teamID);
-				log->write(s); 
-				if (map->areas[i].ownerWID > 0) {
-					sprintf(s, "     ownerWID is %d", map->areas[i].ownerWID);
-					log->write(s);
-				}
-				sprintf(s, "     %s", typeString[map->areas[i].type]);
-				log->write(s);
-				for (long d = 0; d < map->areas[i].numDoors; d++) {
-                    const DoorInfo& di = map->areas_doors[i][d];
-					sprintf(s, "     door %03ld is %d (%d:%d & %d) ",
-						d, di.doorIndex, di.doorSide,
-						map->doors[di.doorIndex].area[0], map->doors[di.doorIndex].area[1]);
-					log->write(s);
-				}
-				
-			}
-			log->write(" ");
-		}
-	}
-	logEnabled = !logEnabled;
-	return(logEnabled);
-}
-
 //----------------------------------------------------------------------------------
-
-void GlobalMap::writeLog (char* s) {
-
-	if (log)
-		log->write(s);
-}
 
 //**********************************************************************************
 // MOVE MAP class
@@ -3258,7 +3112,7 @@ void MoveMap::init (long maxW, long maxH) {
 void MoveMap::clear (void) {
 
 	int numMapCells = maxWidth * height;
-	int initHPrime = ZeroHPrime ? 0 : HPRIME_NOT_CALCED;
+	int initHPrime = HPRIME_NOT_CALCED;
 	for (int i = 0; i < numMapCells; i++) {
 		MoveMapNodePtr node = &map[i];
 		//------------------------------------------------
@@ -3690,7 +3544,6 @@ long MoveMap::setUp (long mapULr,
 	else
 		map[goalR * maxWidth + goalC].setFlag(MOVEFLAG_GOAL);
 
-	__int64 startTime = GetCycles(); (void)startTime; // used only by debug / LAB_ONLY code
 
 	if (params & MOVEPARAM_STATIONARY_MOVERS)
 		if (placeStationaryMoversCallback)
@@ -3714,7 +3567,6 @@ long MoveMap::setUp (long level,
 					 long offsets,
 					 unsigned long params) {
 
-	__int64 startTime = GetCycles(); (void)startTime; // used only by debug / LAB_ONLY code
 
 	//-----------------------------------------------------------------------------
 	// If the map has not been allocated yet, then the tile height and width passed
@@ -3849,9 +3701,7 @@ long MoveMap::setUp (long level,
 					map[moveMapIndex].setFlag(MOVEFLAG_OFFMAP);
 
 				long areaID = GlobalMoveMap[moveLevel]->calcArea(ULr + cellRow, ULc + cellCol);
-				if (CullPathAreas && (areaID != thruAreas[0]) && (areaID != thruAreas[1]))
-					cost = COST_BLOCKED;
-				else if (offMapCell && !travelOffMap)
+				if (offMapCell && !travelOffMap)
 					cost = COST_BLOCKED;
 				else if (groundMover) {
 					if (mapCell->getShallowWater()) {
@@ -3932,7 +3782,6 @@ inline bool MoveMap::adjacentCellOpenJUMP (long r, long c, long dir) {
 //---------------------------------------------------------------------------
 
 inline int MoveMap::calcHPrime (int r, int c) {
-	__int64 startTime = GetCycles(); (void)startTime; // used only by debug / LAB_ONLY code
 	long sum = 0;
 	if (r > goalR)
 		sum += (r - goalR);
@@ -4141,8 +3990,7 @@ long MoveMap::calcPath (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int* go
 	
 	MoveMapNodePtr curMapNode = &map[mapRowStartTable[curRow] + curCol];
 	curMapNode->g = 0;
-	if (!ZeroHPrime)
-		curMapNode->hPrime = calcHPrime(curRow, curCol);
+	curMapNode->hPrime = calcHPrime(curRow, curCol);
 	curMapNode->fPrime = curMapNode->hPrime;
 
 	//-----------------------------------------------
@@ -4540,8 +4388,7 @@ long MoveMap::calcPathJUMP (MovePathPtr path, Stuff::Vector3D* goalWorldPos, int
 	
 	MoveMapNodePtr curMapNode = &map[curRow * maxWidth + curCol];
 	curMapNode->g = 0;
-	if (!ZeroHPrime)
-		curMapNode->hPrime = calcHPrime(curRow, curCol);
+	curMapNode->hPrime = calcHPrime(curRow, curCol);
 	curMapNode->fPrime = curMapNode->hPrime;
 
 	//-----------------------------------------------

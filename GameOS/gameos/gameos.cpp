@@ -69,15 +69,6 @@ bool gosExitGameOS() {
 
 float frameRate = 30.0f; // apparently tiny geometry needs this
 
-__int64 __stdcall GetCycles()
-{
-#ifdef PLATFORM_WINDOWS
-	return rdtsc();
-#else
-    return (__int64)platform_clock::now_ns();
-#endif
-}
-
 static double g_prev_elapsed_time_value = -1;
 double __stdcall gos_GetElapsedTime( int RealTime )
 {
@@ -657,4 +648,3 @@ bool volatile mc2IsInMouseTimer = false;
 
 HGOSHEAP ParentClientHeap = NULL;
 float ProcessorSpeed = 10595.42f; // sebi: put something cool
-float OneOverProcessorSpeed = 1.0f / ProcessorSpeed; // sebi: put something cool

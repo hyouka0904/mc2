@@ -95,7 +95,7 @@ MC2_PLACEHOLDER_MOVIES=1 scripts/prepare_game_dir.sh build mc2srcdata game
 cd game && ./mc2
 ```
 
-- **On first start** the game uses the highest quality preset (`hiprefs.cfg`). The original ran a hardware check and quit; that now only happens with `-sniffer`.
+- **On first start** the game uses the highest quality preset (`hiprefs.cfg`). The original ran a hardware check and quit; this port does not.
 - Version: `./mc2 -version` (also shown in the window title). CMake sets it from `git describe` at configure time; override with `-DMC2_VERSION=1.2.3`.
 - Start a mission directly (skip the menus): `./mc2 -mission mc2_01`
 - Settings (`options.cfg`, `orgprefs.cfg`) and saves live in the system application data folder (`SDL_GetPrefPath`), so the game directory can be read-only:

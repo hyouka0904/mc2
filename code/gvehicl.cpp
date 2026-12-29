@@ -94,7 +94,6 @@
 #endif
 
 #ifndef GAMELOG_H
-#include"gamelog.h"
 #endif
 
 #ifndef ARTLRY_H
@@ -111,7 +110,6 @@
 
 #include "../res/resource.h"
 
-extern unsigned long		NextIdNumber;
 
 #define TURN_THRESHOLD		20.0
 #define BLIP_FRAME_RATE		0.067
@@ -120,19 +118,14 @@ extern unsigned long		NextIdNumber;
 extern float worldUnitsPerMeter;
 extern long StatusChunkUnpackErr;
 
-extern TeamPtr				homeTeam;
 extern bool					friendlyDestroyed;
 extern bool					enemyDestroyed;
 extern bool					useSound;
-extern bool					useOldProject;
-extern bool drawExtents;
-extern bool drawTerrainGrid;
 
 extern long adjClippedCell[8][2];
 
 extern void addMoverToList(long blockNum);
 
-extern float MaxVelocityMag;
 extern float MineDamage;
 extern float MineSplashDamage;
 extern float MineSplashRange;
@@ -143,14 +136,11 @@ extern float MapCellDiagonal;
 extern float				MaxTimeRevealed;
 
 extern bool CantTouchThis;
-extern bool ShowMovers;
 
 extern WeaponFireChunk CurMoverWeaponFireChunk;
 extern void DebugWeaponFireChunk (WeaponFireChunkPtr chunk1, WeaponFireChunkPtr chunk2, GameObjectPtr attacker);
 extern void LogWeaponFireChunk (WeaponFireChunkPtr chunk, GameObjectPtr attacker, GameObjectPtr target);
 
-long DefaultPilotId	= 653;
-char marineProfileName[80] = "PEM00001";
 
 //**********************************************************************************
 
@@ -203,7 +193,6 @@ long GroundVehicleCriticalHitTable[NUM_GROUNDVEHICLE_CRITICAL_HIT_TYPES] = {
 
 extern long hitLevel[2];
 
-extern GameLog* CombatLog;
 
 
 extern long ClusterSizeSRM;
@@ -564,12 +553,6 @@ bool GroundVehicleType::handleDestruction (GameObjectPtr collidee, GameObjectPtr
 		
 		//------------------------------------
 		// What heroic music should be played?
-		if (CombatLog) {
-			char s[1024];
-			sprintf(s, "[%.2f] vehicle.destroyed: (%05ld)%s", scenarioTime, vehicle->getPartId(), vehicle->getName());
-			CombatLog->write(s);
-			CombatLog->write(" ");
-		}
 	}
 
 	return(true);
@@ -3429,7 +3412,7 @@ long GroundVehicle::update (void)
 					//---------------------------------------------------------------
 					conStat = getContactStatus(Team::home->getId(), true);
 			
-					if ((conStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || ShowMovers || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
+					if ((conStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
 					{
 						if (alphaValue != 0xff)
 						{
@@ -3567,7 +3550,7 @@ void GroundVehicle::render (void)
 		{
 			long cStat = conStat;
 	
-			if ((cStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || ShowMovers || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
+			if ((cStat == CONTACT_VISUAL) || isDestroyed() || isDisabled() || (MPlayer && MPlayer->allUnitsDestroyed[MPlayer->commanderID]))
 			{
 				float barStatus = getTotalEffectiveness();
 				
@@ -3658,33 +3641,6 @@ void GroundVehicle::render (void)
 		}
 	}
 
-	if (drawTerrainGrid)
-	{
-		MovePathPtr path = pilot->getMovePath();
-		gosASSERT(path != NULL);
-		if (path->numSteps)
-		{
-			Stuff::Vector4D lineStart, lineEnd;
-			for (long i=0;i<path->numSteps;i++)
-			{
-				if (i != (path->numSteps-1))
-				{
-					Stuff::Vector3D startPos = path->stepList[i].destination;
-					Stuff::Vector3D endPos = path->stepList[i+1].destination;
-					startPos.z = land->getTerrainElevation(startPos);
-					endPos.z = land->getTerrainElevation(endPos);
-					
-					eye->projectZ(startPos,lineStart);
-					eye->projectZ(endPos,lineEnd);
-					
-					lineStart.z = lineEnd.z = HUD_DEPTH;
-					
-					LineElement newElement(lineStart,lineEnd,SD_GREEN,NULL,-1);
-					newElement.draw();
-				}
-			}
-		}
-	}
 	
 	
 }
@@ -3980,7 +3936,6 @@ long GroundVehicle::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultipl
 	if (!shotInfo)
 		return(NO_ERR);
 
-	printHandleWeaponHitDebugInfo(shotInfo);
 	// New LAN modes (M2 S4): damage the unit takes. The host scales the
 	// shot before it goes into the hit chunk; clients have no modifiers.
 	WeaponShotInfo coopShot;
@@ -4411,7 +4366,6 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 					weaponFX->connect(this, *targetPoint, &curShotInfo, sourceHotSpot);
 					pilot->clearCurTacOrder();
 				}
-				printFireWeaponDebugInfo(target, targetPoint, attackChance, aimLocation, hitRoll, &curShotInfo);
 			}
 			}
 		else {
@@ -4507,7 +4461,6 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 					if ( !suppressionFire )
 						pilot->clearCurTacOrder();
 				}
-				printFireWeaponDebugInfo(target, targetPoint, attackChance, aimLocation, hitRoll, &shotInfo);
 			}
 		}
 		}
@@ -4632,7 +4585,6 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 							weaponFX->connect(this,target,&curShotInfo,sourceHotSpot);
 					}
 
-					printFireWeaponDebugInfo(target, &positionOffset, attackChance, aimLocation, hitRoll, &curShotInfo);
 				}
 				}
 			else {
@@ -4735,7 +4687,6 @@ long GroundVehicle::fireWeapon (GameObjectPtr target, float targetTime, long wea
 					else if (target)	//Miss location is NOT in LOS.  Hit Target with ZERO damage!!!
 						weaponFX->connect(this,target,&shotInfo,sourceHotSpot);
 				}
-				printFireWeaponDebugInfo(target, &positionOffset, attackChance, aimLocation, hitRoll, &shotInfo);
 			}
 		}
 	}

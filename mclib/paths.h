@@ -15,9 +15,7 @@
 // static Globals
 
 extern char savePath[256];
-extern char saveTempPath[];
 extern char terrainPath[];
-extern char palettePath[];
 extern char artPath[];
 extern char interfacePath[];
 extern char	fontPath[];
@@ -27,8 +25,6 @@ extern char objectPath[];
 extern char missionPath[];
 extern char cameraPath[];
 extern char tilePath[];
-extern char tile90Path[];
-extern char directXPath[];
 extern char warriorPath[];
 extern char profilePath[];
 extern char moviePath[];

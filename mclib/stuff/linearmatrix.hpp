@@ -195,7 +195,6 @@ namespace Stuff {
       	TestInstance() const;
 
 	private:
-		LinearMatrix4D& Solve();
 	};
 
 	inline UnitQuaternion&

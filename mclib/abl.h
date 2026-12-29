@@ -95,7 +95,6 @@ void ABLi_addFunction (const char* name,
 
 void ABLi_setRandomCallbacks (void (*seedRandomCallback) (unsigned long seed),
 							  long (*randomCallback) (long range));
-void ABLi_setDebugPrintCallback (void (*ABLDebugPrintCallback) (const char* s));
 
 void ABLi_setEndlessStateCallback (void (*endlessStateCallback) (UserFile* log));
 

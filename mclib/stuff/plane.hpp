@@ -95,12 +95,6 @@ namespace Stuff {
 			GetDistanceTo(const Point3D& A_Point) const
 				{return normal * A_Point - offset;}
 
-		bool
-			ContainsSomeOf(
-				const OBB &box,
-				Scalar thickness=SMALL
-			) const;
-
 		//
 		// plane surface intersection functions
 

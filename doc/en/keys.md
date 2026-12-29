@@ -116,24 +116,15 @@ The gamepad stands in for mouse and keyboard and sends the default keys above (i
 
 ## Debug keys (not in player builds)
 
-The original release build (with `FINAL` defined) has none of these. This port turns them off as the original did; they work only with the environment variable `MC2_DEBUG_KEYS=1` (the automated tests set it). Exceptions: Ctrl+R and the two right-Alt keys always work (the original release had them / they belong to GameOS).
+The original release build (with `FINAL` defined) has none of these. This port turns them off as the original did; they work only with the environment variable `MC2_DEBUG_KEYS=1` (the automated tests set it). Exception: the two right-Alt keys always work (they belong to GameOS). The other debug keys of the original (light, drawing switches, debug windows, AI and pathfinding debug, Ctrl+R) are removed.
 
 | Key | Action |
 |---|---|
 | Ctrl+Alt+Shift+W / L | Win / lose at once |
 | Ctrl+Alt+Shift+0–9, − | Cheats |
 | Ctrl+Alt+Shift+X / Z | Save / load in the mission |
-| Ctrl+Alt+Shift+R | Forced slow motion (cycles 2, 5, 10 times) |
-| Ctrl+Alt+Shift+C | The mission never ends |
 | Ctrl+Alt+Shift+P | Resource points set to 100000 |
-| Ctrl+X, Y, N | Collision, camera angle display, sensors on / off |
-| Ctrl+R | Toggle the coordinate transform path (always works, regardless of `FINAL`) |
-| Ctrl+arrow keys | Turn the light |
-| Ctrl+Alt+T / O / B / G / Q / C / F / P / S / V / W / D / L / Z | Terrain, textures, buildings, grid, light, clouds, fog, perspective, models, water, shadows, lighting, interface on / off |
-| Alt+1–3, Ctrl+Alt+1–3, Alt+/, Alt+Shift+/ | Debug windows |
 | Alt+4–0 | Repair or damage the object under the cursor |
 | Alt+T | Teleport the selected units to the cursor |
-| Alt+W / M / C / Z / A / G / B / P / V, Ctrl+Alt+P | AI and pathfinding debug |
-| Alt+. / , | Rotate objects |
 | Right Alt+Esc | Quit at once |
 | Right Alt+D | Render debug |

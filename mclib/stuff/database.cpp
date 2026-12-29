@@ -154,44 +154,6 @@ Record::Record(
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //
-bool
-	RecordHandle::FindName()
-{
-	Check_Object(this);
-	Check_Object(m_databaseHandle);
-	Database* db = m_databaseHandle->m_dataBase;
-	Check_Object(db);
-
-	Check_Pointer(m_name);
-	DWORD hash = GenerateHash(m_name);
-	DWORD index = hash % Database::e_DataBlockSize;
-
-	Record* record = reinterpret_cast<Record*>(db->m_nameOffsets[index]);
-	while (record)
-	{
-		record = reinterpret_cast<Record*>(
-			(size_t)record + m_databaseHandle->m_baseAddress
-		);
-		Check_Object(record);
-		if (record->m_hash == hash && !S_stricmp(m_name,record->m_name))
-		{
-			m_length = record->m_length;
-			m_data = &record->m_data[record->m_nameLength];
-			m_ID = record->m_ID;
-			m_name = record->m_name;
-			m_record = record;
-			m_timeStamp = record->m_lastModified;
-			return true;
-		}
-		record = reinterpret_cast<Record*>(record->m_nextNameRecord);
-	}	
-
-	m_record = NULL;
-	return false;
-}
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-//
 void
 	RecordHandle::TestInstance() const
 {
