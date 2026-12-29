@@ -61,4 +61,4 @@ First allow the firewall on both (Windows asks on the first start; choose Allow)
 
 ## On hold
 
-- The preview 'Mech on the options screen clipping through itself: you said to leave it for now.
+- The preview 'Mech on the options screen clipping through itself: not reproducible on Linux (no parts touch in the walk, the drawn depth order is right; tried a big window, new colours, switching tabs, after a mission). If you still see it, send a screenshot and a bug report file.

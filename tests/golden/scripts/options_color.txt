@@ -1,0 +1,5 @@
+# Options > Gameplay: pick the first colour (red) for the preview 'mech
+590 button 95
+690 button 202
+800 move 243 328
+810 click left

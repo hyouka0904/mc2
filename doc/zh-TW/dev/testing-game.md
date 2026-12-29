@@ -43,7 +43,7 @@ sudo apt-get install python3-pil python3-numpy
 scripts/run_screenshot_tests.py game shots
 ```
 
-任一通道差異大於 8/255 的像素算「不同」，不同像素達 0.5% 即失敗，並在 `shots/diff/` 輸出熱度圖。
+任一通道差異大於 8/255 的像素算「不同」，不同像素達 0.5% 即失敗，並在 `shots/diff/` 輸出熱度圖。面積太小、不到這個比例的地方，用單一像素檢查（腳本裡的 `PIXEL_CHECKS`）。
 基準圖由 OpenGL 後端產生；SDL3 GPU 後端用同一組基準圖比對（`--renderer gpu`，加 `--gpu-validation` 時開啟 Vulkan 驗證層，記錄中出現任何驗證訊息即失敗）。
 在 lavapipe 上量得兩個後端的差異：選單與介面畫面 0%，任務畫面最多 0.25%（3D 模型邊緣的光柵化差異），因此門檻維持 0.5% 不變。
 畫面刻意變更（例如修改 shader）後，用 `--update` 重新產生基準圖並一起提交。

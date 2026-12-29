@@ -57,10 +57,12 @@ FAST_ARGS = FIXED_ARGS + ["-draw-captures-only"]
 # path), checked pixel by pixel: the screens are written in ARGB, and a
 # shader or code that swaps red and blue (the gos_vertex.frag bug, or BGR
 # constants written to hide it) fails here even when --update would take it.
+# Also small spots the whole-image comparison would let pass.
 # image: [((x, y), (r, g, b), what)]
 PIXEL_CHECKS = {
     "tutorial_card": [((21, 90), (255, 208, 0), "tutorial frame, ARGB 0xffffd000 (yellow)"),
                       ((100, 136), (255, 148, 30), "tutorial card border, ARGB 0xffff941e (orange)")],
+    "options_color": [((489, 353), (187, 187, 187), "grey metal of the preview 'mech, lit white")],
 }
 
 

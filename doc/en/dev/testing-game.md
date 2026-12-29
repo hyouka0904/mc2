@@ -43,7 +43,7 @@ sudo apt-get install python3-pil python3-numpy
 scripts/run_screenshot_tests.py game shots
 ```
 
-A pixel counts as "different" when any channel differs by more than 8/255; a test fails at 0.5% different pixels and writes a heat map to `shots/diff/`.
+A pixel counts as "different" when any channel differs by more than 8/255; a test fails at 0.5% different pixels and writes a heat map to `shots/diff/`. Spots too small for that limit are checked by single pixels (`PIXEL_CHECKS` in the script).
 The golden images come from the OpenGL backend; the SDL3 GPU backend compares against the same set (`--renderer gpu`; `--gpu-validation` enables the Vulkan validation layers and fails on any validation message in the log).
 Measured on lavapipe, the two backends differ by 0% on menus and UI and at most 0.25% on mission frames (rasterization differences at 3D model edges), so the threshold stays at 0.5%.
 After an intentional visual change (e.g. a shader edit), regenerate the golden images with `--update` and commit them.

@@ -354,8 +354,6 @@ void SimpleCamera::setMech(const char* fileName, long baseColor, long highlight1
 	pObject->resetPaintScheme( highlight1, highlight2, baseColor );
 	pObject->rotation = rotation;
 
-	activate();
-		
 	setPosition(position, 0);
 	ZoomTight();
 
@@ -424,8 +422,6 @@ void SimpleCamera::setVehicle(const char* fileName,long base, long highlight, lo
 	pObject->resetPaintScheme(base, highlight, h2);
 	pObject->rotation = rotation;
 
-	activate();
-		
 	setPosition(position);
 	ZoomTight();
 
@@ -498,8 +494,6 @@ void SimpleCamera::setComponent(const char* fileName )
 	
 
 
-	activate();
-		
 	setPosition(position);
 	ZoomTight();
 
