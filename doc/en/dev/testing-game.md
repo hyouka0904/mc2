@@ -72,6 +72,8 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `solo_mission` | Solo Mission must list completed missions; selecting one enters the briefing; buy a 'Mech, add it, give it a pilot, launch: the mission must hold exactly that one player unit (`[track]`) |
 | `salvage` | Load the `campaign` save, win mission 2 (the first with salvage): the salvage screen (take a 'mech), the debriefing, a pilot promotion and Pilot Review; `After_Mission_mc2_02.fit` must be written |
 | `salvage_list` | Mission 2 with two enemy 'Mechs disabled (debug keys): the salvage list has both; taking one costs its price and puts it in the storage (`[logistics]`) |
+| `campaign_variant` | From the `campaign` save: take a weapon out in the 'Mech lab, save the variant as `golf`, open the lab again, and leave with a save; `Autosave.fit` must hold the variant |
+| `resolution_between` | From the `campaign` save: lose a mission, choose 1600x1200 in the System menu's options, and play the mission again at the new size |
 | `mission_lost` | From the `campaign` save: lose the second mission, come back to its briefing, leave the mech lab by Accept with nothing changed, and drop again |
 | `trade_and_drag` | From the `campaign` save's solo mission: buy, sell, deploy, take back, give and take a pilot, each by dragging and by the buttons; the `[logistics]` lines (stored, deployed, with a pilot) must come in that order |
 | `pilot_killed` | A pilot with five wounds (test mod `tests/fixtures/mods_pilot`) is ordered to eject and dies; Pilot Review lists them (`[pilots] killed in action`) |
@@ -90,7 +92,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `update_options` | The same update from the button in Options > Gameplay: it downloads at once, the main menu then offers to install it |
 | `update_bad_package` | A package that does not match `SHA256SUMS.txt`: the failure dialog, no install, the files stay as they were |
 | `mp_mode` | Host a room alone, open the room's game mode list and pick co-op (F13): the room loads the first co-op map, and LOAD MAP lists only co-op maps (one heading) |
-| `mp_player_prefs` | Host a room alone and open Player Preferences: rename the player (the last digits typed on the keypad: none with Num Lock off, digits with it on), pick base and stripe colours and an insignia, Accept; `options.cfg` must hold the new name, colours and insignia. Opened again, its Main Menu button opens the system menu |
+| `mp_player_prefs` | Host a room alone and open Player Preferences: rename the player (the last digits typed on the keypad: none with Num Lock off, digits with it on), type a unit name, pick base and stripe colours and an insignia, Accept; `options.cfg` must hold the new names, colours and insignia. Opened again, its Main Menu button opens the system menu |
 | `mp_player_prefs_ime` | The player name typed with keys plus an input method (script `text`): Chinese is added, a commit that does not fit whole is refused, `options.cfg` holds the UTF-8 name |
 | `mission_commands` | mc2_01: box-select, move, run, the three command tabs, guard, a minimap click, arrow-key scrolling and stop; the tracked units must move (`MC2_TRACK_UNITS`) |
 | `save_in_action` | Quick Save in mc2_01 while a minelayer works and an air strike is on its way, then Quick Load: every unit is back where it was with its armor, the minelayer goes on with the mines it had left, the strike hits and a mine goes off |

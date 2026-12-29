@@ -72,6 +72,8 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `solo_mission` | Solo Mission 要列出已完成的任務，選取後進入簡報；買一台機甲、加入部署、派駕駛員、出擊：任務裡玩家單位必須正好是那一台（`[track]`） |
 | `salvage` | 讀 `campaign` 留下的存檔，打贏第二關（第一個有戰利品的任務）：戰利品畫面（拿一台機甲）、任務報告、駕駛員升級、駕駛員檢視；必須寫出 `After_Mission_mc2_02.fit` |
 | `salvage_list` | 第二關先癱瘓兩台敵方機甲（除錯鍵）：戰利品清單要有兩台，拿一台會扣錢並放進倉庫（`[logistics]`） |
+| `campaign_variant` | 用 `campaign` 存檔：在機甲實驗室拆一件武器、把改裝存成 `golf`、再進一次實驗室，然後存檔離開；`Autosave.fit` 裡必須有這個改裝 |
+| `resolution_between` | 用 `campaign` 存檔：打輸一關後，在系統選單的選項選 1600x1200，再用新解析度重打 |
 | `mission_lost` | 用 `campaign` 存檔：第二關失敗後回到任務簡報，進機甲實驗室不做改動直接按 Accept，再出擊一次 |
 | `trade_and_drag` | 用 `campaign` 存檔的單人任務：買、賣、部署、收回、派駕駛員、收回駕駛員，各用拖放和按鈕做一次；`[logistics]`（庫存、部署、有駕駛員）必須照這個順序出現 |
 | `pilot_killed` | 有五處傷的駕駛員（測試 Mod `tests/fixtures/mods_pilot`）被命令彈射而陣亡，駕駛員檢視要列出來（`[pilots] killed in action`） |
@@ -90,7 +92,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `update_options` | 同一個更新，改從選項 > 遊戲的按鈕：直接下載，回到主選單後詢問是否安裝 |
 | `update_bad_package` | 套件和 `SHA256SUMS.txt` 對不上：顯示失敗對話框，不安裝，檔案保持原樣 |
 | `mp_mode` | 自己開房間，打開房間的遊戲模式選單選合作（F13）：房間載入第一張合作地圖，LOAD MAP 只列出合作地圖（只有一個分組） |
-| `mp_player_prefs` | 自己開房間並打開玩家設定：改名字（最後用數字鍵盤打數字：Num Lock 關時不出字，打開後出數字）、選底色與條紋色和徽章、Accept；`options.cfg` 要存著新的名字、顏色和徽章。再次打開時，Main Menu 按鈕開出系統選單 |
+| `mp_player_prefs` | 自己開房間並打開玩家設定：改名字（最後用數字鍵盤打數字：Num Lock 關時不出字，打開後出數字）、填單位名稱、選底色與條紋色和徽章、Accept；`options.cfg` 要存著新的名字與單位名稱、顏色和徽章。再次打開時，Main Menu 按鈕開出系統選單 |
 | `mp_player_prefs_ime` | 玩家名稱用按鍵加輸入法輸入（腳本的 `text`）：中文會加進去，放不下的整段組字被拒絕，`options.cfg` 存 UTF-8 名稱 |
 | `mission_commands` | mc2_01：框選、移動、跑步、三個指令頁、守衛、點小地圖、方向鍵捲動、停止；被追蹤的單位必須移動（`MC2_TRACK_UNITS`） |
 | `save_in_action` | mc2_01：布雷車佈雷中、空襲在路上時快速存檔再讀回：每個單位的位置和裝甲都要回到存檔時，布雷車接著用剩下的地雷，空襲要命中，地雷要會炸 |

@@ -66,10 +66,11 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 - 測試補齊、加速與清理舊碼（完成，尚未併入 dev）：
   - 清理：約 650 個檔案、8 萬行（沒人 include 的檔案、沒有建置會編的程式、原版除錯視窗／按鍵／紀錄檔、MSN Zone 大廳、鍵盤駕駛單位）。除錯鍵只剩 `keys.md` 列的幾組。
-  - 新測試：流程 `script_functions`（每個任務腳本函式，含命令類）、`objective_types`、`mission_lost`、`rejoin_failed`、`rejoin_declined`；聯機情境 `boot`；輸入腳本 `wheel`。
+  - 新測試：流程 `script_functions`（每個任務腳本函式，含命令類）、`objective_types`、`mission_lost`、`campaign_variant`、`resolution_between`、`rejoin_failed`、`rejoin_declined`；聯機情境 `boot`；輸入腳本 `wheel`。
   - 測試抓到並修好：被房主踢出房間的玩家會當機；腳本函式收到錯誤數值會寫壞記憶體或當機。
   - 加速：flows 各拆三份、CI 分片依實際秒數平衡、`unit_mapgen` 平行、只在失敗時上傳全部畫面。
   - 結果：ctest 45/45、e2e 54/54、Debug 版 GL 流程全綠。
+  - 還沒有測試跑到的：`code/`、`gui/` 約一成函式，多為錯誤處理、存讀檔的少見狀態和引擎的虛擬函式；主選單的「儲存遊戲」目前永遠是灰的（離開戰役時才存 Autosave），等使用者決定。
 - 測試覆蓋補齊（完成）：原本約四成函式沒有測試跑過，包含預設的滑鼠配置（左選右令）。已補任務內 7 條、後勤 3 條流程；途中修掉「預設滑鼠下瞄準頭部變成一般攻擊」、戰利品重量顯示 30.000000，和第二次進機甲設計會當機。情報視窗列出「UNDEFINED」和長名稱疊字也修好。選項、情報視窗、單位欄的流程已補。聯機補了房間聊天與支援單位（情境 `chat`、`support`，含用位址加入），修掉「回收隊在其他電腦上沒有作用」「支援運輸機離開時越界讀取」和「設定頁選底色預覽不變」；`STOP` 訊息的格式修好後，測試才抓得到這類錯誤。存讀檔：24 關掃過，讀回後單位狀態都一致；修掉讀檔後布雷車只剩一顆地雷（`save_in_action`）。下一批：聯機。
 - 看畫面抓到並修正：空襲轟炸機的塗裝色未初始化（每次顏色不同，現為淺灰）；選項→畫面的說明文字印兩次而糊掉。修正前 e2e 全部 48 組綠；修正後 ctest、截圖 20 張、相關流程綠。
 - 單人任務修正：出擊的是玩家買的機甲（原本旗標未初始化，會變成任務預設隊伍）；流程 `solo_mission` 加長到出擊，新增 `support_units`。e2e 的 flows、shots、replay、net-solo、coop-bot 全綠。

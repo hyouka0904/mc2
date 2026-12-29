@@ -524,14 +524,15 @@ FLOWS["mp_player_prefs"] = {
               # keypad: no digit while Num Lock is off, digits once it is on
               ["1624 key Keypad 7", "1628 key Numlock", "1632 key Keypad 4", "1636 key Keypad 2",
                "1640 key Return"] +
-              click(1660, 418, 315) +                       # base colour: blue
+              click(1644, 250, 166) + ["%d key %s" % (1647 + 3 * i, k) for i, k in enumerate("LANCE")] +   # unit name
+              click(1665, 418, 315) +                       # base colour: blue
               click(1700, 215, 450) + click(1740, 395, 315) +  # stripe colour: cyan
               click(1780, 350, 232) + click(1830, 250, 290) +  # insignia list, another one
               click(1900, 730, 566) +                       # Accept
               button(2200, ROOM_PLAYER_PREFS_ID) + ["2350 buttons"] + button(2400, MSG_MAINMENU_ID),   # opened again, Main Menu
     "frames": 2600,
     # saved in options.cfg (the colours are the palette's blue and cyan)
-    "expect_cfg": {"PlayerName0": "tester42", "BaseColor": "4281282792",
+    "expect_cfg": {"PlayerName0": "tester42", "UnitName0": "lance", "BaseColor": "4281282792",
                    "Highlightcolor": "4281395176", "InsigniaFile": "icon054.tga"},
 }
 
@@ -1056,6 +1057,35 @@ def logistics_steps(*want):
     return check
 
 
+# Between two missions of a campaign: take a weapon out in the 'Mech lab, save
+# the variant under a new name, and leave with a save that holds it
+FLOWS["campaign_variant"] = {
+    "args": [],
+    "seed_from": "campaign",
+    "script": menu(600, "load") + button(710, LOAD_ACCEPT_ID) + button(910, NEXT_ID) +
+              button(1110, NEXT_ID) + button(1310, MODIFY_MECH_ID) + button(1500, 53) +      # Remove
+              button(1600, NEXT_ID) + ["1750 buttons"] +
+              ["%d key %s" % (1760 + 5 * i, k) for i, k in enumerate("GOLF")] +
+              click(1800, 553, 437) + button(1950, MODIFY_MECH_ID) + click(2100, 169, 99) +   # the variant list
+              ["2150 key Escape"] + button(2200, 51) +
+              button(2300, SYSTEM_BUTTON_ID) + button(2400, SYSTEM_MENU_IDS["main"]) +
+              button(2500, LEAVE_DIALOG_YES_ID),
+    "frames": 2700,
+    "expect_in_files": {"savegame/Autosave.fit": 'Variant = "golf"'},
+}
+# Another resolution chosen between two missions: the second one builds its
+# unit bar pictures for the new size
+FLOWS["resolution_between"] = {
+    "args": [],
+    "seed_from": "campaign",
+    "script": menu(600, "load") + button(710, LOAD_ACCEPT_ID) + button(910, NEXT_ID) +
+              button(1110, NEXT_ID) + button(1310, NEXT_ID) + button(1510, NEXT_ID) + combo(1900, "L") +
+              button(2150, SYSTEM_BUTTON_ID) + button(2250, 95) + click(2380, 374, 361) + click(2470, 180, 380) +
+              button(2550, OPTIONS_ACCEPT_ID) + click(2750, 816, 797) +      # its notice, at the new size
+              button(2850, SYSTEM_MENU_IDS["close"]) + button(2950, NEXT_ID) + button(3100, NEXT_ID) + button(3250, NEXT_ID),
+    "frames": 3700,
+    "expect_cfg": {"ResolutionX": "1600", "ResolutionY": "1200"},
+}
 # Losing a mission goes back to its briefing, and from there on to the drop;
 # on the way the mech lab is left by Accept with nothing changed
 FLOWS["mission_lost"] = {
@@ -1800,6 +1830,10 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
             where = os.path.dirname(os.path.join(user_dir, f))
             found = sorted(os.listdir(where)) if os.path.isdir(where) else "no folder"
             problems.append("no %s (found: %s)" % (f, found))
+    for f, want in flow.get("expect_in_files", {}).items():
+        path = os.path.join(user_dir, f)
+        if not os.path.exists(path) or want not in open(path, encoding="latin-1").read():
+            problems.append("no %r in %s" % (want, f))
     problems += ["%s is still there" % f for f in flow.get("absent_files", [])
                  if os.path.exists(os.path.join(user_dir, f))]
     # Every run keeps a copy of its output in <user dir>/logs
