@@ -78,6 +78,12 @@ void	aFont::getSize( DWORD& width, DWORD& height, const char* pText )
 }
 
 
+unsigned long aFont::drawnHeight( const char* st, int areaWidth ) const
+{
+	gos_TextSetAttributes (gosFont, 0, size, false, true, false, false);
+	return gos_TextWrappedHeight( st, areaWidth );
+}
+
 unsigned long aFont::height( const char* st, int areaWidth ) const
 {
 	DWORD width, height;

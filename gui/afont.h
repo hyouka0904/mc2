@@ -29,6 +29,7 @@ public:
 	unsigned long height() const;
 	unsigned long width( const char* st) const;
 	unsigned long height( const char* st, int areaWidth ) const;
+	unsigned long drawnHeight( const char* st, int areaWidth ) const;	// exact; height() can be a line too much
 	void		  getSize( DWORD& width, DWORD& height, const char* pText );
 	
 	static HGOSFONT3D loadFont( long resourceID, long& size );

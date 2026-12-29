@@ -62,6 +62,11 @@ FAST_ARGS = FIXED_ARGS + ["-draw-captures-only"]
 PIXEL_CHECKS = {
     "tutorial_card": [((21, 90), (255, 208, 0), "tutorial frame, ARGB 0xffffd000 (yellow)"),
                       ((100, 136), (255, 148, 30), "tutorial card border, ARGB 0xffff941e (orange)")],
+    # (too small for the whole-image comparison)
+    "info_window": [((16, 493), (110, 124, 0), "second line of the first weapon's name"),
+                    ((17, 501), (110, 124, 0), "the next weapon right under it"),
+                    ((22, 554), (194, 155, 0), "Jump Jets first in the equipment (not \"undefined\")"),
+                    ((16, 571), (194, 155, 0), "Sensor second")],
     "options_color": [((489, 353), (187, 187, 187), "grey metal of the preview 'mech, lit white")],
 }
 

@@ -1,0 +1,13 @@
+# The unit info window: the Razorback's weapons and equipment, scrolled down
+1 move 300 200
+600 point unit 0
+612 click left
+700 move 138 405
+712 click left
+730 move 150 586
+736 click left
+742 move 150 586
+748 click left
+754 move 150 586
+760 click left
+780 move 300 200

@@ -1058,6 +1058,8 @@ void __stdcall gos_TextStringLength( DWORD* Width, DWORD* Height, const char *Me
 
 // Returns zero when the string contains no CJK codepoints.
 DWORD __stdcall gos_TextCjkWrappedHeight(const char* text, int regionWidth);
+// Height of the text as drawn in a region of this width, with the font set by gos_TextSetAttributes
+DWORD __stdcall gos_TextWrappedHeight(const char* text, int regionWidth);
 
 //
 // Draws string using current attributes and position

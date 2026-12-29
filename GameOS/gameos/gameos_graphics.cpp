@@ -3002,17 +3002,19 @@ void __stdcall gos_TextSetRegion( int Left, int Top, int Right, int Bottom )
     g_gos_renderer->setTextRegion(Left, Top, Right, Bottom);
 }
 
+DWORD __stdcall gos_TextWrappedHeight(const char* text, int regionWidth)
+{
+    const gosFont* font = g_gos_renderer->getTextAttributes().FontHandle;
+    return calcTextHeight(text, static_cast<int>(strlen(text)), font, regionWidth) * font->getMaxCharHeight();
+}
+
 DWORD __stdcall gos_TextCjkWrappedHeight(const char* text, int regionWidth)
 {
-    const size_t length = strlen(text);
     const char* cursor = text;
-    size_t remaining = length;
+    size_t remaining = strlen(text);
     while (remaining) {
-        if (isCjk(nextTextCodepoint(cursor, remaining))) {
-            const gosFont* font = g_gos_renderer->getTextAttributes().FontHandle;
-            return calcTextHeight(text, static_cast<int>(length), font, regionWidth)
-                   * font->getMaxCharHeight();
-        }
+        if (isCjk(nextTextCodepoint(cursor, remaining)))
+            return gos_TextWrappedHeight(text, regionWidth);
     }
     return 0;
 }

@@ -720,13 +720,15 @@ void InfoWindow::drawScrollingStuff()
 			char tmpName[256];
 			if ( ranges[i] == j )
 			{
+				cLoadString( IDS_COMP_ABBR0 + names[i], tmpName, 255 );
+				capHeader.Format( "%ld/%ld  %s", disabledCount[i][0], disabledCount[i][1], tmpName );
+				// a long name takes two lines
+				const long nameHeight = componentFont.drawnHeight( capHeader, SCROLLLEFT - COMPONENTLEFT );
 				if ( curY > NAMETOP )
 				{
-					cLoadString( IDS_COMP_ABBR0 + names[i], tmpName, 255 );
-					capHeader.Format( "%ld/%ld  %s", disabledCount[i][0], disabledCount[i][1], tmpName );
-					componentFont.render( capHeader, COMPONENTLEFT, curY, SCROLLLEFT - COMPONENTLEFT, height, textColors[j], 0, 0 );
+					componentFont.render( capHeader, COMPONENTLEFT, curY, SCROLLLEFT - COMPONENTLEFT, nameHeight, textColors[j], 0, 0 );
 				}
-				curY += height;	
+				curY += nameHeight;
 
 				if ( ammo[i] != -1 )
 				{
@@ -761,42 +763,26 @@ void InfoWindow::drawScrollingStuff()
 	//memset( names, 0, sizeof( char* ) * 60 );
 	MemSet(names, 0);
 
-	char count[4];
-	count[0] = pUnit->ecm;
-	count[1] = pUnit->probe;
-	count[2] = pUnit->jumpJets;
-	count[3] = pUnit->isMech() ?  pUnit->sensor : (char)255;
+	// 255: the unit has none
+	const unsigned char electronics[4] = { (unsigned char)pUnit->ecm, (unsigned char)pUnit->probe,
+		(unsigned char)pUnit->jumpJets, (unsigned char)( pUnit->isMech() ? pUnit->sensor : 255 ) };
 
-	if ((count[0] || count[1] || count[2] || count[3] ) )
+	for ( const unsigned char item : electronics )
 	{
+		if ( item == 255 )
+			continue;
+
+		//Neither the ecm, probe, sensors or JumpJets can ever REALLY be disabled. No matter what the setting is!!
+		const uint32_t color = 0xffc29b00;
+
+		char tmpName[256];
+		cLoadString( IDS_COMP_ABBR0 + pUnit->inventory[item].masterID, tmpName, 255 );
+
+		const long nameHeight = componentFont.drawnHeight( tmpName, SCROLLLEFT - COMPONENTLEFT );
 		if ( curY > NAMETOP )
-		{
-		}
+			componentFont.render( tmpName, COMPONENTLEFT, curY, SCROLLLEFT - COMPONENTLEFT, nameHeight, color, 0, 0 );
 
-	}
-	
-	
-
-	for (int curWeapon = 0; curWeapon < 4; curWeapon++ )
-	{
-		// count[] is char: 255 is stored as -1 and the original "!= 255" test
-		// was always true. Kept that way so the layout does not change.
-		{
-			uint32_t color = 0xffc29b00;
-			//Neither the ecm, probe, sensors or JumpJets can ever REALLY be disabled. No matter what the setting is!!
-
-			char tmpName[256];
-			cLoadString( IDS_COMP_ABBR0 + pUnit->inventory[count[curWeapon]].masterID, tmpName, 255 );
-
-			if ( curY > NAMETOP )
-			{
-				componentFont.render( tmpName, COMPONENTLEFT, curY, SCROLLLEFT - COMPONENTLEFT, height, color, 0, 0 );
-			}
-	
-			curY += height;
-			curY += InfoWindow::SECTIONSKIP;
-
-		}
+		curY += nameHeight + SECTIONSKIP;
 	}
 
 	if ( curY > NAMEBOTTOM )

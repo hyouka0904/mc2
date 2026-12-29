@@ -35,3 +35,7 @@ main_menu_modpack     600      -mods @../../examples/mods -modpack @../../exampl
 # line is fixed so the images match on every machine.
 tutorial_ask          1400     MC2_GAME_MODE=coop MC2_TEST_LAN_ADDRESS=192.0.2.1 -input-script @scripts/coop_tutorial.txt
 tutorial_card         1550     MC2_GAME_MODE=coop MC2_TEST_LAN_ADDRESS=192.0.2.1 -input-script @scripts/coop_tutorial.txt
+
+# The unit info window of a mission: long names take two lines, and only the
+# equipment the unit has is listed
+info_window           840      -mission mc2_01 -input-script @scripts/info_window.txt
