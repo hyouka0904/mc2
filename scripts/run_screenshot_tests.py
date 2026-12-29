@@ -189,7 +189,7 @@ def main():
                MC2_DEBUG_KEYS="1")  # campaign_screens wins its mission with Ctrl+Alt+Shift+W
     # the tutorial rows host a LAN room: a port of its own, so that runs in
     # parallel (run_e2e.py: gl and gpu) do not meet on the default one
-    env.setdefault("MC2_NET_TEST_PORT", str(random.randrange(32000, 36000, 2)))
+    env.setdefault("MC2_NET_TEST_PORT", str(random.randrange(20000, 24000, 2)))
     if args.gpu_validation:
         env["MC2_GPU_DEBUG"] = "1"
     if args.language:
