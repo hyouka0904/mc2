@@ -181,7 +181,7 @@ def run(name, chunk, game_dir, out, renderer, display, timeout):
     os.makedirs(user_dir)
     for cfg in ("options.cfg", "orgprefs.cfg"):
         shutil.copy(os.path.join(game_dir, "minprefs.cfg"), os.path.join(user_dir, cfg))
-    port = random.randrange(44000, 46000)
+    port = random.randrange(24000, 26000)
     env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
                MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir, MC2_TRACK_UNITS="5")
     cmd = [os.path.join(game_dir, "mc2"), "-mission", "mc2_01"] + FAST_ARGS + \

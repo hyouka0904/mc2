@@ -1262,7 +1262,7 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     if env.get("MC2_NET_TEST_PORT") == "0":
         # rooms of flows running at the same time must not share a port
         # (net tests use 28000-32000, screenshots 32000-36000)
-        env["MC2_NET_TEST_PORT"] = str(random.randrange(36000, 40000, 2))
+        env["MC2_NET_TEST_PORT"] = str(random.randrange(24000, 28000, 2))
     expect = list(flow.get("expect", [])) + list(per_language.get("expect", []))
     if language:
         if not os.path.exists(os.path.join(game_dir, "localization", language, "strings.tsv")):

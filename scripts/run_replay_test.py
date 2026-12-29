@@ -65,7 +65,7 @@ def check_log(path, problems, name):
 def bot_game(game_dir, work, name, args, display, renderer, record, timeout, steps):
     """Plays mc2_01 with bot orders; returns (problems, state hashes)."""
     problems, hashes = [], []
-    port = random.randrange(46000, 48000)
+    port = random.randrange(26000, 28000)
     env = env_for(user_env(work, name, display), display, game_dir)
     cmd = [os.path.join(game_dir, "mc2"), "-mission", "mc2_01"] + args + COMMON + \
           ["-renderer", renderer, "-bot-port", str(port)] + (["-record", record] if record else [])

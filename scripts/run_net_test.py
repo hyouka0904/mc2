@@ -1164,7 +1164,7 @@ def check_classic_ammo(host_dir, client_dir):
 def other_port():
     """A room port no other game of this run uses."""
     while True:
-        p = random.randrange(28000, 32000, 2)
+        p = random.randrange(28000, 29700, 2)
         if p not in RUN["ports"]:
             RUN["ports"].append(p)
             return p
@@ -1267,7 +1267,7 @@ def main():
         RUN["language"] = args.language
         RUN["language_games"] = (("host", "tutorial") if args.scenario in ("effects", "genmap", "solo", "tutorial")
                                  else ("client",))
-    RUN["port"] = args.port or random.randrange(28000, 32000, 2)
+    RUN["port"] = args.port or random.randrange(28000, 29700, 2)
     RUN["ports"] = [RUN["port"]]
     # Both games follow frame-numbered scripts: they must keep the same pace
     # even when other jobs load the machine (a frame needs about 1.5 ms)

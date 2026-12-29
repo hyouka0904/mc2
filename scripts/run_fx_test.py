@@ -138,7 +138,7 @@ def main():
     def play(name):
         shots = os.path.join(out, name)
         os.makedirs(shots)
-        port = random.randrange(38000, 42000) // 8 * 8 + names.index(name)
+        port = random.randrange(20000, 24000) // 8 * 8 + names.index(name)
         user = prepare_user_dir(game, os.path.join(out, "UserDir", name))
         for cfg in ("options.cfg", "orgprefs.cfg"):  # the lowest settings leave out hits on the ground
             with open(os.path.join(user, cfg), newline="") as f:

@@ -79,6 +79,8 @@ python3 scripts/build_language_pack.py game --all   # every pack; fonts named in
 
 Every `MC2_*` variable the game reads is listed, with its purpose, in `GameOS/include/gos_env.h` (`GOS_ENV_LIST`) and read through `gos_Env(GosEnv::NAME)`. ctest `env_vars` (`scripts/check_env_vars.py`) fails on a direct `getenv("MC2_...")` in game code and on a variable a script, workflow or document sets that is not listed. Most are test or debugging hooks; `MC2_GAME_MODE` changes the rules of a room (tests only).
 
+Test scripts take their ports below 32768. Above that Linux hands ports to outgoing connections, and a script that polls such a port before the game listens can connect to itself and keep the game from starting.
+
 ### Continuous integration
 
 `.github/workflows/ci.yml` runs on every push / PR, except pushes that only change documentation (`*.md`, `doc/`; use "Run workflow" to force a run):

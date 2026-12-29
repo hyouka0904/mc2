@@ -211,7 +211,7 @@ def run(argv):
     script = shutil.copy(args.recipe, os.path.join(work, "input.txt"))
     env = dict(os.environ, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1", MC2_NO_MOVIES="1", MC2_USER_DIR=user,
                MC2_NO_UPDATE_CHECK="1", MC2_TEST_NO_RELAUNCH="1",
-               MC2_NET_TEST_PORT=str(random.randrange(40000, 44000, 2)))  # beside other tests and games
+               MC2_NET_TEST_PORT=str(random.randrange(16000, 20000, 2)))  # beside other tests and games
     if args.language:
         env["MC2_LANGUAGE"] = args.language
     env.update(e.split("=", 1) for e in args.env)

@@ -104,7 +104,7 @@ class Mc2Env:
         if os.path.isfile(prefs):
             for cfg in ("options.cfg", "orgprefs.cfg"):
                 shutil.copy(prefs, os.path.join(user_dir, cfg))
-        port = self.port or random.randrange(40000, 48000)
+        port = self.port or random.randrange(16000, 20000)  # below the ephemeral ports, see Client
         env = dict(os.environ, MC2_NO_DIALOGS="1", MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir)
         env.update(self.extra_env)
         cmd = [self.executable or game_executable(self.game_dir), "-mission", self.mission, "-fixedstep", str(STEP_MS),

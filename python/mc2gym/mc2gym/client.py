@@ -179,6 +179,14 @@ class Error(Exception):
 class Client:
     def __init__(self, port, host="127.0.0.1", timeout=60.0):
         self.sock = socket.create_connection((host, port), timeout=timeout)
+        # A port in the system's ephemeral range (Linux: 32768 up) that nobody
+        # listens on yet can be given to this very socket: it then connects to
+        # itself and keeps the game from listening there.
+        if self.sock.getsockname() == self.sock.getpeername():
+            # linger 0: gives the port back now, not after TIME_WAIT
+            self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            self.sock.close()
+            raise ConnectionRefusedError("nobody listens on port %d yet" % port)
         self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         self.next_id = 1
         self.state_hash = 0

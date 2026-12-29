@@ -79,6 +79,8 @@ python3 scripts/build_language_pack.py game --all   # 全部語言包；字型�
 
 遊戲讀的每個 `MC2_*` 變數都列在 `GameOS/include/gos_env.h`（`GOS_ENV_LIST`，附用途），程式一律用 `gos_Env(GosEnv::名稱)` 讀。ctest `env_vars`（`scripts/check_env_vars.py`）在遊戲程式直接 `getenv("MC2_...")`，或腳本、workflow、文件用了清單沒有的變數時失敗。大多是測試或除錯用；`MC2_GAME_MODE` 會改變房間規則（只給測試用）。
 
+測試腳本用的埠一律低於 32768。更高的埠，Linux 會分配給對外連線；腳本若在遊戲開始監聽前反覆連這種埠，可能連到自己，遊戲就開不起來。
+
 ### 持續整合
 
 `.github/workflows/ci.yml` 在每次 push / PR 時執行；只改文件（`*.md`、`doc/`）的 push 會跳過，要強制執行時在 Actions 頁面按「Run workflow」：
