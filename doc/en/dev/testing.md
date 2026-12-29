@@ -98,6 +98,20 @@ Every job has `timeout-minutes`, so a hung game cannot hold CI forever.
 
 ---
 
+### Coverage: which functions no test runs
+
+```bash
+cmake -S . -B build-cov -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_FLAGS="-fprofile-instr-generate -fcoverage-mapping" -DCMAKE_EXE_LINKER_FLAGS=-fprofile-instr-generate
+cmake --build build-cov -j   # then copy its mc2 and libmc2res into a copy of the game directory
+LLVM_PROFILE_FILE=$PWD/prof/%p.profraw python3 scripts/run_e2e.py <game copy> --srcdata ../mc2srcdata
+llvm-profdata merge -sparse -o all.profdata prof/*.profraw
+llvm-cov report build-cov/mc2 -instr-profile all.profdata -show-functions code/warrior.cpp
+```
+
+Use `%p` (one file per process, about 1.5 GB in all). With `%m` the games share files, and the counts of killed LAN games were lost.
+
+---
+
 ### Memory and undefined behaviour checks
 
 ```bash

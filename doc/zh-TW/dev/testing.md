@@ -98,6 +98,20 @@ macOS job 另外檢查 `mc2.app` 的內容，並執行 `mc2 -version`，輸出�
 
 ---
 
+### 覆蓋率：哪些函式沒有測試跑過
+
+```bash
+cmake -S . -B build-cov -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_FLAGS="-fprofile-instr-generate -fcoverage-mapping" -DCMAKE_EXE_LINKER_FLAGS=-fprofile-instr-generate
+cmake --build build-cov -j   # then copy its mc2 and libmc2res into a copy of the game directory
+LLVM_PROFILE_FILE=$PWD/prof/%p.profraw python3 scripts/run_e2e.py <game copy> --srcdata ../mc2srcdata
+llvm-profdata merge -sparse -o all.profdata prof/*.profraw
+llvm-cov report build-cov/mc2 -instr-profile all.profdata -show-functions code/warrior.cpp
+```
+
+要用 `%p`（每個程序一個檔，總共約 1.5 GB）。用 `%m` 時多個遊戲共用檔案，被強制結束的連線測試會讓計數遺失。
+
+---
+
 ### 記憶體與未定義行為檢查
 
 ```bash
