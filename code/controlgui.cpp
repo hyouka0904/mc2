@@ -425,14 +425,6 @@ void ControlGui::render( bool bPaused )
 			pauseWnd->render();
 	
 	
-		if ((!MPlayer && (Team::home->objectives.Count() != 0) && (Team::home->objectives.Status() != OS_UNDETERMINED))
-			|| mission->terminationCounterStarted)
-		{
-			if ( !resultsTime )
-				resultsTime = .001f;
-			renderStatusInfo = 1;
-		}
-	
 		renderResults();
 		renderChatText();
 	
@@ -512,7 +504,6 @@ void ControlGui::renderResults()
 		if ( infoWnd ) // kill info wnd stuff
 			infoWnd->setUnit( NULL );
 
-		resultsTime += frameLength;
 		float t0, t1, p0, p1;
 		t1 = p1 = t0 = p0 = 0.f;
 		float delta = 0.f;
@@ -544,8 +535,6 @@ void ControlGui::renderResults()
 			// grey down the screen
 			GUI_RECT rect = { 0, 0, Environment.screenWidth, Environment.screenHeight };
 			drawEmptyRect( rect, 0x44000000 );
-			if ( resultsTime < missionResultsMoveInfo[OBJECTVE_MOVE_COUNT - 1].time + .25 )
-				startObjectives( 1 );
 		}
 
 
@@ -598,6 +587,34 @@ void ControlGui::renderResults()
 	}
 }
 
+// The mission ends when the results have been shown (resultsDone), so they run
+// with the game's steps, not with the frames drawn
+void ControlGui::advanceResults()
+{
+	if ( !drawGUIOn )
+		return;
+
+	if ( renderStatusInfo ? (resultsTime >= .24f) : renderObjectives )
+		objectiveTime += frameLength;
+
+	if ((!MPlayer && (Team::home->objectives.Count() != 0) && (Team::home->objectives.Status() != OS_UNDETERMINED))
+		|| mission->terminationCounterStarted)
+	{
+		if ( !resultsTime )
+			resultsTime = .001f;
+		renderStatusInfo = 1;
+	}
+
+	if ( renderStatusInfo )
+	{
+		resultsTime += frameLength;
+		// the banner is in place: the objectives come in
+		if ( resultsTime >= missionResultsMoveInfo[RESULTS_MOVE_COUNT - 1].time
+			&& resultsTime < missionResultsMoveInfo[OBJECTVE_MOVE_COUNT - 1].time + .25 )
+			startObjectives( 1 );
+	}
+}
+
 bool playedObjectiveClick[100];
 void ControlGui::RenderObjectives()
 {
@@ -613,8 +630,6 @@ void ControlGui::RenderObjectives()
 			}
 		}
 	
-		objectiveTime += frameLength;
-
 		float t0, t1, p0, p1;
 
 		t1 = p1 = t0 = p0 = 0.f;

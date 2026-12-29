@@ -142,6 +142,7 @@ class ControlGui
 		void beginPause();
 		void endPause();
 
+		void advanceResults();	// each game step
 		bool resultsDone();
 
 		void startObjectives( bool bStart );

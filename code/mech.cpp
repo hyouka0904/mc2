@@ -1036,6 +1036,7 @@ void BattleMech::init (bool create) {
 	chassisBR = 0;
 
 	damageThisFrame = 0.0f;
+	damageTurn = -1;
 	
 	numArmorComponents = 0;
 	playedCriticalHit = false;
@@ -5675,8 +5676,6 @@ void BattleMech::render (void)
 		}
 	}
 
-	
-	damageThisFrame = 0.0f;		//always reset here for the next frame.
 }
 
 //----------------------------------------------------------------------------------
@@ -6615,6 +6614,11 @@ long BattleMech::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayC
 
 	//-----------------------------------
 	// First, what type of hit is this...
+	// Of one game step, not of one drawn frame: steps can go by without drawing
+	if (damageTurn != turn) {
+		damageTurn = turn;
+		damageThisFrame = 0.0f;
+	}
 	damageThisFrame += shotInfo->damage;
 	long totalHitType = 0;
 	if (damageThisFrame < hitLevel[0])

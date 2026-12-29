@@ -380,6 +380,8 @@ long Mission::update (void)
 		replay::BeforeInterface();	// replays: the recorded orders (M8 A2)
 		if (missionInterface)
 			missionInterface->update();
+		if (ControlGui::instance)
+			ControlGui::instance->advanceResults();
 		replay::AfterInterface(missionInterface && missionInterface->isPaused());
 		
 		eye->update();

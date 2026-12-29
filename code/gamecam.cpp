@@ -369,6 +369,12 @@ long GameCamera::activate (void)
 	if (ready && active)
 		return(NO_ERR);
 	
+	// The mission's first steps ask what is in view before a frame is drawn
+	// (render() sets these from the viewport, always the full screen)
+	viewMulX = Environment.screenWidth;
+	viewMulY = Environment.screenHeight;
+	viewAddX = viewAddY = 0.0f;
+
 	//---------------------------------------------------------
 	// Camera always starts pointing at first mover in lists
 	// CANNOT be infinite because we don't allow missions without at least 1 player mech!!

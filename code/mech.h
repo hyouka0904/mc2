@@ -394,6 +394,7 @@ class BattleMech : public Mover {
 //		long				variant;						// Now we have three longs storing a bytes worth of data well done SJ
 		
 		float				damageThisFrame;				// How much damage have we taken this frame.
+		long				damageTurn;						// the game step it is of (turn)
 		bool				sentCrippledMsg;				// Have I already announced that I'm gimped?
 		bool				playedHeloDestruct;
 
