@@ -46,7 +46,7 @@ class MissionBegin
 		bool readyToLoad() { return bReadyToLoad; }
 
 		void beginSplash( const char* playerName = 0 );
-		void autoSaveCampaign();
+		void saveCampaign( const char* saveName );
 		void leaveToTitle();
 
 		void beginMPlayer();

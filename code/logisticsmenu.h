@@ -3,7 +3,8 @@
 #define LOGISTICSMENU_H
 
 // Menu opened by the top right button of the logistics and multiplayer
-// screens: Options, Encyclopedia, Back to main menu (asks first), Close.
+// screens: Save Game (campaign only), Options, Encyclopedia, 'Mech Designs, Back
+// to main menu (asks first), Close.
 
 #include "logisticsdialog.h"
 
@@ -31,6 +32,7 @@ public:
 		OPEN,           // still showing
 		CLOSED,         // back to the screen underneath
 		LEAVE,          // to the title menu
+		SAVE,           // campaign: save as saveName(), then as CLOSED
 		SAVE_AND_LEAVE, // campaign: save, then to the title menu
 		DESIGNS         // open the 'Mech Designs screen
 	};
@@ -39,8 +41,8 @@ public:
 	virtual ~LogisticsMenu();
 
 	void init();
-	// campaign: the leave question offers to save; multiplayer: it warns
-	// that the room is left
+	// campaign: Save Game shows and the leave question offers to save;
+	// multiplayer: that question warns that the room is left
 	void open( bool campaign, bool multiplayer );
 	virtual void update();
 	virtual void render();
@@ -48,16 +50,20 @@ public:
 
 	Result result() const { return state; }
 	void close() { state = CLOSED; }
+	const char* saveName() const;	// after SAVE: what the player typed
 	// Options and the encyclopedia cover the whole screen
 	bool coversScreen() const { return bOptions || bEncyclopedia; }
 
 private:
+	void layout();
+
 	Result state;
 	bool bCampaign;
 	bool bMultiplayer;
 	bool bOptions;
 	bool bEncyclopedia;
 	bool bAsking;
+	bool bSaving;
 	GUI_RECT panel;
 	OptionsScreenWrapper* options;
 	Mechlopedia* encyclopedia;

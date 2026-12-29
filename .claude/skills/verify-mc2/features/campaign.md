@@ -25,7 +25,7 @@ Preconditions:
 
 - **Win and go on.** Run `$V flow campaign`. Frame 1700 is the pilot review, 1900 mission selection, 2100 the briefing, 2300 the 'Mech bay, 2500 the pilots, 3000 mission 2 with the lance on the ground. The flow fails when the after-mission save is missing.
 - **Load it.** Run `$V flow load_game` (plays `campaign` first). Frame 700 lists `AFTER_MISSION_MC2_01`, frame 900 is mission selection with `REACQUISITION: BASE GEMINI`, frame 1200 its briefing.
-- **More.** `salvage` wins mission 2 and takes a 'Mech, `main_menu` leaves through System and writes `Autosave.fit`.
+- **More.** `salvage` wins mission 2 and takes a 'Mech, `main_menu` leaves through System and writes `Autosave.fit`, `campaign_save` saves by name with System > Save Game.
 - **Proof.** Both `sheet.png` files and `build/verify/campaign/User Data/MechCommander2/savegame/After_Mission_mc2_01.fit`.
 
 ## Gotchas

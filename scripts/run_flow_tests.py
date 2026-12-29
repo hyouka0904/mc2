@@ -188,7 +188,7 @@ OPTIONS_ACCEPT_ID = 7
 OPTIONS_CANCEL_ID = 8
 OPTIONS_TAB_IDS = {"mods": 204}
 SYSTEM_BUTTON_ID = 57        # logistics screens: top right System button
-SYSTEM_MENU_IDS = {"main": 97, "close": 94}
+SYSTEM_MENU_IDS = {"save": 92, "main": 97, "close": 94}
 LEAVE_DIALOG_YES_ID = 7
 LOAD_ACCEPT_ID = 7           # Load Game list / campaign start: Load, Accept
 
@@ -1057,6 +1057,26 @@ def logistics_steps(*want):
     return check
 
 
+# Between two missions of a campaign: save under a name of one's own from the
+# System menu, save again over it, leave without the autosave, load it
+FLOWS["campaign_save"] = {
+    "args": [],
+    "seed_from": "campaign",
+    "script": menu(600, "load") + button(710, LOAD_ACCEPT_ID) + button(910, NEXT_ID) +
+              button(1110, SYSTEM_BUTTON_ID) + button(1210, SYSTEM_MENU_IDS["save"]) + ["1300 buttons", "1301 key End"] +
+              ["%d key Backspace" % (1305 + 3 * i) for i in range(20)] +
+              ["%d key %s" % (1370 + 5 * i, k) for i, k in enumerate("ALPHA")] +
+              button(1420, LOAD_ACCEPT_ID) + button(1550, NEXT_ID) +                 # saved: on to the 'Mech bay
+              button(1700, SYSTEM_BUTTON_ID) + button(1800, SYSTEM_MENU_IDS["save"]) +
+              click(1900, 200, 252) + button(1950, LOAD_ACCEPT_ID) + click(2050, 498, 398) +   # over a save: Yes
+              button(2200, SYSTEM_BUTTON_ID) + button(2300, SYSTEM_MENU_IDS["save"]) +
+              ["2400 key Escape"] + button(2500, SYSTEM_MENU_IDS["main"]) +          # cancelled: the menu again
+              button(2600, 8) + menu(2900, "load") + click(3020, 200, 263) + button(3080, LOAD_ACCEPT_ID),
+    "frames": 3300,
+    "expect": ["campaign saved: alpha\n", "campaign saved: After_Mission_mc2_01\n"],
+    "expect_in_files": {"savegame/alpha.fit": "MissionName"},
+    "absent_files": ["savegame/Autosave.fit"],
+}
 # Between two missions of a campaign: take a weapon out in the 'Mech lab, save
 # the variant under a new name, and leave with a save that holds it
 FLOWS["campaign_variant"] = {

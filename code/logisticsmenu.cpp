@@ -10,13 +10,14 @@
 #include "../res/resource.h"
 
 // Buttons taken from the main menu art (mcl_mm.fit)
+#define MENU_SAVE			92	// "Save game"
 #define MENU_CLOSE			94	// "Return to game"
 #define MENU_OPTIONS		95
 #define MENU_ENCYCLOPEDIA	96
 #define MENU_MAIN			97	// "Exit"
 #define MENU_DESIGNS		93	// "Multiplayer": the 'Mech Designs screen
 
-static const long kMenuButtons[] = { MENU_OPTIONS, MENU_ENCYCLOPEDIA, MENU_DESIGNS, MENU_MAIN, MENU_CLOSE };
+static const long kMenuButtons[] = { MENU_SAVE, MENU_OPTIONS, MENU_ENCYCLOPEDIA, MENU_DESIGNS, MENU_MAIN, MENU_CLOSE };
 static const int kMenuButtonCount = sizeof(kMenuButtons) / sizeof(kMenuButtons[0]);
 static const long kButtonStep = 42;		// spacing of the main menu buttons
 static const long kPanelPadding = 16;
@@ -103,7 +104,7 @@ void LogisticsLeaveDialog::update()
 LogisticsMenu::LogisticsMenu()
 {
 	state = CLOSED;
-	bCampaign = bMultiplayer = bOptions = bEncyclopedia = bAsking = false;
+	bCampaign = bMultiplayer = bOptions = bEncyclopedia = bAsking = bSaving = false;
 	options = NULL;
 	encyclopedia = NULL;
 	panel.left = panel.top = panel.right = panel.bottom = 0;
@@ -123,28 +124,12 @@ void LogisticsMenu::init()
 	// only the buttons: no background art, the screen underneath shows
 	LogisticsScreen::init( file, NULL, NULL, NULL, "Button", NULL, NULL );
 
-	long top = 300 - ( kMenuButtonCount * kButtonStep ) / 2;
 	for ( int i = 0; i < buttonCount; i++ )
 	{
 		buttons[i].showGUIWindow( false );
 		buttons[i].setMessageOnRelease();
 		buttons[i].setPressFX( LOG_VIDEOBUTTONS );
 		buttons[i].setHighlightFX( LOG_DIGITALHIGHLIGHT );
-	}
-	for ( int i = 0; i < kMenuButtonCount; i++ )
-	{
-		aButton* b = getButton( kMenuButtons[i] );
-		if ( !b )
-			continue;
-		b->showGUIWindow( true );
-		b->move( 0.f, (float)( top + i * kButtonStep - b->top() ) );
-		if ( i == 0 )
-		{
-			panel.left = b->left() - kPanelPadding;
-			panel.right = b->right() + kPanelPadding;
-			panel.top = b->top() - kPanelPadding;
-		}
-		panel.bottom = b->bottom() + kPanelPadding;
 	}
 	getButton( MENU_MAIN )->setText( IDS_LOGISTICS_MENU_MAIN );
 	getButton( MENU_CLOSE )->setText( IDS_LOGISTICS_MENU_CLOSE );
@@ -160,13 +145,42 @@ void LogisticsMenu::init()
 	dialog.init();
 }
 
+// The buttons one below the other in the middle of the screen, the panel around them
+void LogisticsMenu::layout()
+{
+	const int first = bCampaign ? 0 : 1;	// nothing to save outside a campaign
+	const long top = 300 - ( ( kMenuButtonCount - first ) * kButtonStep ) / 2;
+	getButton( MENU_SAVE )->showGUIWindow( bCampaign );
+	for ( int i = first; i < kMenuButtonCount; i++ )
+	{
+		aButton* b = getButton( kMenuButtons[i] );
+		if ( !b )
+			continue;
+		b->showGUIWindow( true );
+		b->move( 0.f, (float)( top + ( i - first ) * kButtonStep - b->top() ) );
+		if ( i == first )
+		{
+			panel.left = b->left() - kPanelPadding;
+			panel.right = b->right() + kPanelPadding;
+			panel.top = b->top() - kPanelPadding;
+		}
+		panel.bottom = b->bottom() + kPanelPadding;
+	}
+}
+
+const char* LogisticsMenu::saveName() const
+{
+	return LogisticsSaveDialog::instance()->getFileName();
+}
+
 void LogisticsMenu::open( bool campaign, bool multiplayer )
 {
 	bCampaign = campaign;
 	bMultiplayer = multiplayer;
-	bOptions = bEncyclopedia = bAsking = false;
+	bOptions = bEncyclopedia = bAsking = bSaving = false;
 	state = OPEN;
 	status = RUNNING;
+	layout();
 	for ( int i = 0; i < kMenuButtonCount; i++ )
 		if ( aButton* b = getButton( kMenuButtons[i] ) )
 			b->press( false );
@@ -176,11 +190,15 @@ void LogisticsMenu::open( bool campaign, bool multiplayer )
 
 int LogisticsMenu::handleMessage( unsigned long, unsigned long who )
 {
-	if ( state != OPEN || bAsking || bOptions || bEncyclopedia )
+	if ( state != OPEN || bAsking || bSaving || bOptions || bEncyclopedia )
 		return 0;
 
 	switch ( who )
 	{
+	case MENU_SAVE:
+		LogisticsSaveDialog::instance()->begin();
+		bSaving = true;
+		break;
 	case MENU_OPTIONS:
 		if ( !options )
 		{
@@ -245,6 +263,16 @@ void LogisticsMenu::update()
 			bEncyclopedia = false;
 		return;
 	}
+	if ( bSaving )
+	{
+		LogisticsSaveDialog::instance()->update();
+		if ( !LogisticsSaveDialog::instance()->isDone() )
+			return;
+		bSaving = false;
+		if ( LogisticsSaveDialog::instance()->getStatus() == YES )
+			state = SAVE;
+		return;					// cancelled: back to the menu
+	}
 	if ( bAsking )
 	{
 		dialog.update();
@@ -297,6 +325,8 @@ void LogisticsMenu::render()
 
 	LogisticsScreen::render( 0, 0 );
 
+	if ( bSaving )
+		LogisticsSaveDialog::instance()->render();
 	if ( bAsking )
 		dialog.render();
 }

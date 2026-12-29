@@ -463,6 +463,10 @@ long MissionBegin::getCurrentScreenId()
 	return (screenId);
 }
 
+// Name of the save written when the campaign is left for the title menu. Kept in English
+// so the file name stays ASCII in every language.
+static const char* const kMainMenuSaveName = "Autosave";
+
 const char* MissionBegin::update()
 {
 
@@ -591,12 +595,16 @@ const char* MissionBegin::update()
 			{
 			case LogisticsMenu::OPEN:
 				break;
+			case LogisticsMenu::SAVE:
+				saveCampaign( logisticsMenu->saveName() );
+				logisticsMenu->close();
+				[[fallthrough]];
 			case LogisticsMenu::CLOSED:
 				if ( screens[curScreenX][curScreenY] )
 					screens[curScreenX][curScreenY]->begin();
 				break;
 			case LogisticsMenu::SAVE_AND_LEAVE:
-				autoSaveCampaign();
+				saveCampaign( kMainMenuSaveName );
 				leaveToTitle();
 				break;
 			case LogisticsMenu::LEAVE:
@@ -1041,23 +1049,20 @@ void MissionBegin::render()
 	animJustBegun = false;
 }
 
-// Name of the save written when the campaign is left for the title menu. Kept in English
-// so the file name stays ASCII in every language.
-static const char* const kMainMenuSaveName = "Autosave";
-
-void MissionBegin::autoSaveCampaign()
+void MissionBegin::saveCampaign( const char* saveName )
 {
 	char name[1024];
-	snprintf( name, sizeof(name), "%s%s.fit", savePath, kMainMenuSaveName );
+	snprintf( name, sizeof(name), "%s%s.fit", savePath, saveName );
 	CreateDirectory( savePath, NULL );
 	FitIniFile file;
 	if ( NO_ERR == file.createWithCase( name ) )
 	{
 		LogisticsData::instance->save( file );
 		file.close();
+		fprintf( stderr, "campaign saved: %s\n", saveName );
 	}
 	else
-		fprintf( stderr, "autosave: couldn't write %s\n", name );
+		fprintf( stderr, "campaign save: couldn't write %s\n", name );
 }
 
 // Back to the title menu from the logistics or multiplayer screens; a

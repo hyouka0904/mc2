@@ -72,6 +72,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `solo_mission` | Solo Mission must list completed missions; selecting one enters the briefing; buy a 'Mech, add it, give it a pilot, launch: the mission must hold exactly that one player unit (`[track]`) |
 | `salvage` | Load the `campaign` save, win mission 2 (the first with salvage): the salvage screen (take a 'mech), the debriefing, a pilot promotion and Pilot Review; `After_Mission_mc2_02.fit` must be written |
 | `salvage_list` | Mission 2 with two enemy 'Mechs disabled (debug keys): the salvage list has both; taking one costs its price and puts it in the storage (`[logistics]`) |
+| `campaign_save` | From the `campaign` save: System → Save Game with a typed name, save again over an older save, cancel a third time, leave without the autosave, and load the named save |
 | `campaign_variant` | From the `campaign` save: take a weapon out in the 'Mech lab, save the variant as `golf`, open the lab again, and leave with a save; `Autosave.fit` must hold the variant |
 | `resolution_between` | From the `campaign` save: lose a mission, choose 1600x1200 in the System menu's options, and play the mission again at the new size |
 | `mission_lost` | From the `campaign` save: lose the second mission, come back to its briefing, leave the mech lab by Accept with nothing changed, and drop again |

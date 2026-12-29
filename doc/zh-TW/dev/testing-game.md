@@ -72,6 +72,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `solo_mission` | Solo Mission 要列出已完成的任務，選取後進入簡報；買一台機甲、加入部署、派駕駛員、出擊：任務裡玩家單位必須正好是那一台（`[track]`） |
 | `salvage` | 讀 `campaign` 留下的存檔，打贏第二關（第一個有戰利品的任務）：戰利品畫面（拿一台機甲）、任務報告、駕駛員升級、駕駛員檢視；必須寫出 `After_Mission_mc2_02.fit` |
 | `salvage_list` | 第二關先癱瘓兩台敵方機甲（除錯鍵）：戰利品清單要有兩台，拿一台會扣錢並放進倉庫（`[logistics]`） |
+| `campaign_save` | 用 `campaign` 存檔：系統選單 →「儲存遊戲」輸入名稱存檔，再覆蓋一個舊存檔，第三次取消，不寫自動存檔離開，最後載入自己命名的存檔 |
 | `campaign_variant` | 用 `campaign` 存檔：在機甲實驗室拆一件武器、把改裝存成 `golf`、再進一次實驗室，然後存檔離開；`Autosave.fit` 裡必須有這個改裝 |
 | `resolution_between` | 用 `campaign` 存檔：打輸一關後，在系統選單的選項選 1600x1200，再用新解析度重打 |
 | `mission_lost` | 用 `campaign` 存檔：第二關失敗後回到任務簡報，進機甲實驗室不做改動直接按 Accept，再出擊一次 |
