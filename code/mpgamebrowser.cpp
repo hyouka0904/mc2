@@ -42,13 +42,10 @@ MPGameBrowser::MPGameBrowser()
 	status = NEXT;
 
 	helpTextArrayID = 5;
-	bShowErrorDlg = 0;
 
 	sortOrder = SORT_ORDER_NAME;
 	bSortUpward = 1;
 	bHosting = 0;
-	bShowErrorDlg = 0;
-	bVersionDlg = 0;
 
 }
 
@@ -153,8 +150,8 @@ void MPGameBrowser::begin()
 	status = RUNNING;
 	ipRefresh = 0;
 	bHosting = 0;
-	bShowErrorDlg = 0;
-	bVersionDlg = 0;
+	errorBox.close();
+	versionBox.close();
 	
 
 	if ( MPlayer )
@@ -190,16 +187,10 @@ void MPGameBrowser::render(int xOffset, int yOffset )
 	{
 		hostDlg.render();
 	}
-	if ( bShowErrorDlg )
-	{
-		LogisticsOneButtonDialog::instance()->render();
+	errorBox.render();
+	versionBox.render();
+	if ( errorBox.isOpen() || versionBox.isOpen() )
 		return;
-	}
-	if ( bVersionDlg )
-	{
-		LogisticsOKDialog::instance()->render();
-		return;
-	}
 	if ( !bHosting && !xOffset && !yOffset )
 	{
 		renderFilter();
@@ -344,10 +335,8 @@ int	MPGameBrowser::handleMessage( unsigned long message, unsigned long who)
 
 								}
 
-								LogisticsOneButtonDialog::instance()->begin();
-								LogisticsOneButtonDialog::instance()->setText( errorID, IDS_DIALOG_OK, IDS_DIALOG_OK  );
-								LogisticsOneButtonDialog::instance()->setFont( fontID );
-								bShowErrorDlg = true;
+								errorBox.tell( errorID );
+								errorBox.setFont( fontID );
 							}
 						}
 					}
@@ -389,18 +378,12 @@ bool MPGameBrowser::showIncompatibleSession( const MC2Session* session, bool aft
 		return false;
 	if ( offerDownload )
 	{
-		LogisticsOKDialog::instance()->setText( IDS_MP_CONNECTION_ERROR_WRONG_VERSION, IDS_PM_CANCEL, IDS_UPDATE_DOWNLOAD );
-		LogisticsOKDialog::instance()->setText( text );
-		LogisticsOKDialog::instance()->begin();
-		bVersionDlg = true;
+		versionBox.ask( text, IDS_PM_CANCEL, IDS_UPDATE_DOWNLOAD );
 	}
 	else
 	{
-		LogisticsOneButtonDialog::instance()->begin();
-		LogisticsOneButtonDialog::instance()->setText( IDS_MP_CONNECTION_ERROR_WRONG_VERSION, IDS_DIALOG_OK, IDS_DIALOG_OK );
-		LogisticsOneButtonDialog::instance()->setText( text );
-		LogisticsOneButtonDialog::instance()->setFont( IDS_MP_CONNECTION_ERROR_WRONG_VERSION_FONT );
-		bShowErrorDlg = true;
+		errorBox.tell( text );
+		errorBox.setFont( IDS_MP_CONNECTION_ERROR_WRONG_VERSION_FONT );
 	}
 	return true;
 }
@@ -420,26 +403,15 @@ void MPGameBrowser::update()
 		}
 		return;
 	}
-	else if ( bShowErrorDlg )
+	else if ( errorBox.isOpen() )
 	{
-		LogisticsOneButtonDialog::instance()->update();
-		if ( LogisticsOneButtonDialog::instance()->isDone() )
-		{
-			LogisticsOneButtonDialog::instance()->end();	// back to its own font
-			bShowErrorDlg = 0;
-		}
-
+		errorBox.update();
 		return;
 	}
-	else if ( bVersionDlg )
+	else if ( versionBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( LogisticsOKDialog::instance()->isDone() )
-		{
-			if ( YES == LogisticsOKDialog::instance()->getStatus() )
-				gos_OpenURL( gos_update::kReleasesPage );
-			bVersionDlg = 0;
-		}
+		if ( versionBox.update() && versionBox.yes() )
+			gos_OpenURL( gos_update::kReleasesPage );
 		return;
 	}
 

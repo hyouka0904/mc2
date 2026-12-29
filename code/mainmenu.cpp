@@ -84,12 +84,11 @@ MainMenu::MainMenu(  )
 	bLoadSingle = 0; 
 	bLoadCampaign = 0;
 	introOver = 0;
-	bHostLeftDlg = 0;
-	rejoinDlg = REJOIN_DLG_NONE;
+	rejoinStep = REJOIN_ASK;
 	rejoinAttempting = false;
 	rejoinUntil = rejoinNextTry = 0.0;
 	rejoinShownSeconds = -1;
-	bUpdateDlg = 0;
+	updateQuestion = UPDATE_DLG_AVAILABLE;
 	bUpdateNoticeHidden = 0;
 	bUpdateResultShown = 0;
 	bUpdateSizeShown = 0;
@@ -183,7 +182,7 @@ void MainMenu::begin()
 	if ( gos_Env(GosEnv::MEM_REPORT) )
 		fprintf( stderr, "[mem] main menu: %zu bytes allocated\n", gos_AllocatedBytes() );
 	status = RUNNING;
-	promptToQuit = 0;
+	quitBox.close();
 	beginAnim.begin();
 	beginFadeIn( 0 );
 	endAnim.end();
@@ -192,9 +191,9 @@ void MainMenu::begin()
 	musicStarted = false;
 	bLoadSingle = 0;
 	bLoadCampaign = 0;
-	promptToDisconnect = 0; 
+	disconnectBox.close();
 	bLegal = 0;
-	bUpdateDlg = 0;
+	updateBox.close();
 
 	// no host left dlg, sometimes we get this begin call 2x's due to netlib weirdness
 	if ( !introMovie )
@@ -246,7 +245,7 @@ void MainMenu::begin()
 void MainMenu::end()
 {
 	endAnim.end();
-	bHostLeftDlg = 0;
+	hostLeftBox.close();
 
 }
 
@@ -266,10 +265,8 @@ int	MainMenu::handleMessage( unsigned long what, unsigned long who )
 		case MM_MSG_NEW_CAMPAIGN:
 			if ( MPlayer )
 			{
-				LogisticsOKDialog::instance()->setText( IDS_PROMPT_TO_DISCONNECT, IDS_DIALOG_NO, IDS_DIALOG_YES );
-				LogisticsOKDialog::instance()->begin();
+				disconnectBox.ask( IDS_PROMPT_TO_DISCONNECT );
 				endResult = MM_MSG_NEW_CAMPAIGN;
-				promptToDisconnect = true;
 			}
 			else
 			{
@@ -287,10 +284,8 @@ int	MainMenu::handleMessage( unsigned long what, unsigned long who )
 		case MM_MSG_SAVE:
 			if ( MPlayer )
 			{
-				LogisticsOKDialog::instance()->setText( IDS_PROMPT_TO_DISCONNECT, IDS_DIALOG_NO, IDS_DIALOG_YES );
-				LogisticsOKDialog::instance()->begin();
+				disconnectBox.ask( IDS_PROMPT_TO_DISCONNECT );
 				endResult = who;
-				promptToDisconnect = true;
 			}
 			else
 			{
@@ -307,10 +302,8 @@ int	MainMenu::handleMessage( unsigned long what, unsigned long who )
 
 			if ( MPlayer )
 			{
-				LogisticsOKDialog::instance()->setText( IDS_PROMPT_TO_DISCONNECT, IDS_DIALOG_NO, IDS_DIALOG_YES );
-				LogisticsOKDialog::instance()->begin();
+				disconnectBox.ask( IDS_PROMPT_TO_DISCONNECT );
 				endResult = who;
-				promptToDisconnect = true;
 			}
 			else
 			{
@@ -325,10 +318,8 @@ int	MainMenu::handleMessage( unsigned long what, unsigned long who )
 		case MM_MSG_MULTIPLAYER:
 			if ( MPlayer )
 			{
-				LogisticsOKDialog::instance()->setText( IDS_PROMPT_TO_DISCONNECT, IDS_DIALOG_NO, IDS_DIALOG_YES );
-				LogisticsOKDialog::instance()->begin();
+				disconnectBox.ask( IDS_PROMPT_TO_DISCONNECT );
 				endResult = who;
-				promptToDisconnect = true;
 			}
 			else
 			{
@@ -384,12 +375,7 @@ int	MainMenu::handleMessage( unsigned long what, unsigned long who )
 			mechlopedia->begin();
 			break;
 		case MM_MSG_EXIT:
-			promptToQuit = 1;
-			// may need to set the text here
-			LogisticsOKDialog::instance()->setText( IDS_DIALOG_QUIT_PROMPT,
-					IDS_DIALOG_NO, IDS_DIALOG_YES );
-				
-			LogisticsOKDialog::instance()->begin();
+			quitBox.ask( IDS_DIALOG_QUIT_PROMPT );
 			getButton( who )->press( 0 );
 			break;
 
@@ -397,10 +383,8 @@ int	MainMenu::handleMessage( unsigned long what, unsigned long who )
 
 			if ( MPlayer )
 			{
-				LogisticsOKDialog::instance()->setText( IDS_PROMPT_TO_DISCONNECT, IDS_DIALOG_NO, IDS_DIALOG_YES );
-				LogisticsOKDialog::instance()->begin();
+				disconnectBox.ask( IDS_PROMPT_TO_DISCONNECT );
 				endResult = who;
-				promptToDisconnect = true;
 			}
 			else
 			{
@@ -621,25 +605,14 @@ void MainMenu::update()
 		}
 	}
 
-	else if ( promptToQuit )
+	else if ( quitBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
+		quitBox.update();
+		if ( quitBox.yes() )	// at once: the box does not leave first
 		{
-			if ( LogisticsOKDialog::instance()->getStatus() == LogisticsScreen::YES )
-			{
-				soundSystem->playDigitalSample( LOG_EXITGAME );
-				gos_TerminateApplication();
-				promptToQuit = 0;
-
-			}
-			else if ( LogisticsOKDialog::instance()->getStatus() == LogisticsScreen::NO)
-			{
-				if ( LogisticsOKDialog::instance()->isDone() )
-					promptToQuit = 0;
-			}
-
-			
-
+			soundSystem->playDigitalSample( LOG_EXITGAME );
+			gos_TerminateApplication();
+			quitBox.close();
 		}
 	}
 	else if ( bLegal )
@@ -651,18 +624,13 @@ void MainMenu::update()
 			bLegal = 0;
 		}
 	}
-	else if ( rejoinDlg )
+	else if ( rejoinBox.isOpen() )
 	{
 		updateRejoinDialog();
 	}
-	else if ( bHostLeftDlg )
+	else if ( hostLeftBox.isOpen() )
 	{
-		LogisticsOneButtonDialog::instance()->update();
-		if ( LogisticsOneButtonDialog::instance()->isDone() )
-		{
-			LogisticsOneButtonDialog::instance()->end();
-			bHostLeftDlg = 0;
-		}
+		hostLeftBox.update();
 
 		if ( MPlayer ) // has to be done, but can't be done when initialized
 		{
@@ -671,22 +639,20 @@ void MainMenu::update()
 			MPlayer = NULL;
 		}
 	}
-	else if ( bUpdateDlg )
+	else if ( updateBox.isOpen() )
 	{
 		// The size estimate arrived while the prompt is open
-		if ( bUpdateDlg == UPDATE_DLG_AVAILABLE && !bUpdateSizeShown )
+		if ( updateQuestion == UPDATE_DLG_AVAILABLE && !bUpdateSizeShown )
 		{
 			char text[1024];
 			availablePromptText( text, sizeof(text) );
 			if ( bUpdateSizeShown )
-				LogisticsOKDialog::instance()->setText( text );
+				updateBox.setText( text );
 		}
-		LogisticsOKDialog::instance()->update();
-		if ( LogisticsOKDialog::instance()->isDone() )
+		if ( updateBox.update() )
 		{
-			const bool yes = YES == LogisticsOKDialog::instance()->getStatus();
-			const long kind = bUpdateDlg;
-			bUpdateDlg = 0;
+			const bool yes = updateBox.yes();
+			const long kind = updateQuestion;
 			fprintf( stderr, "[update] dialog %ld: %s\n", kind, yes ? "yes" : "no" );
 			if ( kind == UPDATE_DLG_AVAILABLE )
 			{
@@ -726,12 +692,11 @@ void MainMenu::update()
 			}
 		}
 	}
-	else if ( promptToDisconnect )
+	else if ( disconnectBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( LogisticsOKDialog::instance()->isDone() )
+		if ( disconnectBox.update() )
 		{
-			if ( YES == LogisticsOKDialog::instance()->getStatus() )
+			if ( disconnectBox.yes() )
 			{
 				if ( MPlayer )
 				{
@@ -748,8 +713,6 @@ void MainMenu::update()
 			}
 			else
 				handleMessage( NEXT, NEXT );
-			
-			promptToDisconnect = 0;
 		}
 	}
 	else
@@ -911,7 +874,7 @@ void MainMenu::render()
 		{
 			background.render();
 			intro.render();
-			if ( !intro.animObjects[0].isDone() && !introOver && !bHostLeftDlg )
+			if ( !intro.animObjects[0].isDone() && !introOver && !hostLeftBox.isOpen() )
 				return;
 
 
@@ -941,7 +904,7 @@ void MainMenu::render()
 	else
 		LogisticsSaveDialog::instance()->render();
  
-	if ( updateNoticeVisible() && !bUpdateDlg && !xDelta && !yDelta )
+	if ( updateNoticeVisible() && !updateBox.isOpen() && !xDelta && !yDelta )
 	{
 		GUI_RECT r;
 		updateNoticeRect( r );
@@ -976,22 +939,15 @@ void MainMenu::render()
 			true, text, false, textObjects[1].font.getSize(), 1, 1 );
 	}
 
-	if ( promptToQuit || promptToDisconnect || bUpdateDlg )
-	{
-		LogisticsOKDialog::instance()->render();
-	}
+	quitBox.render();
+	disconnectBox.render();
+	updateBox.render();
 	if ( bLegal )
 	{
 		LogisticsLegalDialog::instance()->render();
 	}
-	if ( bHostLeftDlg || rejoinDlg == REJOIN_DLG_CONNECTING || rejoinDlg == REJOIN_DLG_FAILED )
-	{
-		LogisticsOneButtonDialog::instance()->render();
-	}
-	if ( rejoinDlg == REJOIN_DLG_ASK )
-	{
-		LogisticsOKDialog::instance()->render();
-	}
+	hostLeftBox.render();
+	rejoinBox.render();
 
 
 
@@ -1006,7 +962,7 @@ bool MainMenu::updateNoticeVisible()
 	const bool later = bUpdateLater && gos_update::downloadStatus() == gos_update::DownloadStatus::Idle;
 	return bDrawBackground && introOver && !bUpdateNoticeHidden && !later && !MPlayer
 		&& gos_update::status() == gos_update::Status::Available
-		&& !promptToQuit && !promptToDisconnect && !bLegal && !bHostLeftDlg && !rejoinDlg
+		&& !quitBox.isOpen() && !disconnectBox.isOpen() && !bLegal && !hostLeftBox.isOpen() && !rejoinBox.isOpen()
 		&& !bOptions && !bSave && !bLoad && !bLoadSingle && !bLoadCampaign && !bDrawMechlopedia;
 }
 
@@ -1015,14 +971,13 @@ void MainMenu::showUpdateDialog( long kind )
 	const gos_update::Release rel = gos_update::available();
 	char fmt[512];
 	char text[1024];
-	LogisticsOKDialog* dlg = LogisticsOKDialog::instance();
+	int yes;
 	fprintf( stderr, "[update] dialog %ld for %s\n", kind, rel.version.c_str() );
 	if ( kind == UPDATE_DLG_AVAILABLE )
 	{
 		const bool install = gos_update::canInstall();
-		const long prompt = install ? IDS_UPDATE_PROMPT_INSTALL : IDS_UPDATE_PROMPT;
 		availablePromptText( text, sizeof(text) );
-		dlg->setText( prompt, IDS_UPDATE_LATER, install ? IDS_UPDATE_INSTALL : IDS_UPDATE_DOWNLOAD );
+		yes = install ? IDS_UPDATE_INSTALL : IDS_UPDATE_DOWNLOAD;
 	}
 	else if ( kind == UPDATE_DLG_INSTALL )
 	{
@@ -1033,17 +988,16 @@ void MainMenu::showUpdateDialog( long kind )
 #endif
 		cLoadString( prompt, fmt, 511 );
 		snprintf( text, sizeof(text), fmt, rel.version.c_str() );
-		dlg->setText( prompt, IDS_UPDATE_LATER, IDS_UPDATE_INSTALL_NOW );
+		yes = IDS_UPDATE_INSTALL_NOW;
 	}
 	else
 	{
 		cLoadString( IDS_UPDATE_FAILED, fmt, 511 );
 		snprintf( text, sizeof(text), fmt, updateFailure.c_str() );
-		dlg->setText( IDS_UPDATE_FAILED, IDS_UPDATE_LATER, IDS_UPDATE_DOWNLOAD );
+		yes = IDS_UPDATE_DOWNLOAD;
 	}
-	dlg->setText( text );
-	dlg->begin();
-	bUpdateDlg = kind;
+	updateBox.ask( text, IDS_UPDATE_LATER, yes );
+	updateQuestion = kind;
 }
 
 // "Version x is available...", plus the download size when the game installs it
@@ -1111,19 +1065,13 @@ void MainMenu::setHostLeftDlg( const char* playerName )
 	snprintf( formatStr, sizeof(formatStr), leaveStr, playerName );
 	fprintf( stderr, "mp: host lost dialog\n" );
 
-	LogisticsOneButtonDialog::instance()->setText( IDS_PLAYER_LEFT,
-					IDS_DIALOG_OK, IDS_DIALOG_OK );
-	LogisticsOneButtonDialog::instance()->setText( formatStr );
-
 	if ( kicked )
 	{
-		LogisticsOneButtonDialog::instance()->setText( IDS_MP_PLAYER_KICKED,
-					IDS_DIALOG_OK, IDS_DIALOG_OK );
+		hostLeftBox.tell( IDS_MP_PLAYER_KICKED );
 		fprintf( stderr, "mp: kicked dialog\n" );
-
 	}
-	LogisticsOneButtonDialog::instance()->begin();
-	bHostLeftDlg = true;
+	else
+		hostLeftBox.tell( formatStr );
 
 }
 
@@ -1144,21 +1092,16 @@ void MainMenu::showRejoinDialog( bool lost )
 	char format[512];
 	char text[1024];
 	if ( lost )
-	{
-		cLoadString( IDS_MP_REJOIN_LOST, text, 1023 );
-		LogisticsOKDialog::instance()->setText( IDS_MP_REJOIN_LOST, IDS_MP_REJOIN_LEAVE, IDS_MP_REJOIN_GO );
-	}
+		rejoinBox.ask( IDS_MP_REJOIN_LOST, IDS_MP_REJOIN_LEAVE, IDS_MP_REJOIN_GO );
 	else
 	{
 		cLoadString( IDS_MP_REJOIN_PENDING, format, 511 );
 		snprintf( text, sizeof(text), format, ticket.sessionName[0] ? ticket.sessionName : ticket.address );
-		LogisticsOKDialog::instance()->setText( IDS_MP_REJOIN_PENDING, IDS_MP_REJOIN_NO, IDS_MP_REJOIN_BACK );
+		rejoinBox.ask( text, IDS_MP_REJOIN_NO, IDS_MP_REJOIN_BACK );
 	}
-	LogisticsOKDialog::instance()->setText( text );
-	LogisticsOKDialog::instance()->begin();
 	fprintf( stderr, "mp: rejoin dialog (%s), commander %d at %s\n", lost ? "connection lost" : "game start",
 			 ticket.commanderID, ticket.address );
-	rejoinDlg = REJOIN_DLG_ASK;
+	rejoinStep = REJOIN_ASK;
 	rejoinAttempting = false;
 }
 
@@ -1171,9 +1114,8 @@ void MainMenu::rejoinFailed()
 		MPlayer = NULL;
 	}
 	mprejoin::Forget();
-	LogisticsOneButtonDialog::instance()->setText( IDS_MP_REJOIN_FAILED, IDS_DIALOG_OK, IDS_DIALOG_OK );
-	LogisticsOneButtonDialog::instance()->begin();
-	rejoinDlg = REJOIN_DLG_FAILED;
+	rejoinBox.tell( IDS_MP_REJOIN_FAILED );
+	rejoinStep = REJOIN_FAILED;
 	rejoinAttempting = false;
 	fprintf( stderr, "mp: rejoin failed\n" );
 }
@@ -1181,34 +1123,27 @@ void MainMenu::rejoinFailed()
 void MainMenu::updateRejoinDialog()
 {
 	const double now = gos_GetElapsedTime( 1 );
-	if ( rejoinDlg == REJOIN_DLG_ASK )
+	if ( rejoinStep == REJOIN_ASK )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( !LogisticsOKDialog::instance()->isDone() )
+		if ( !rejoinBox.update() )
 			return;
-		if ( YES != LogisticsOKDialog::instance()->getStatus() )
+		if ( !rejoinBox.yes() )
 		{
 			// no: the host's AI keeps the units until the mission ends
 			fprintf( stderr, "mp: rejoin declined\n" );
 			mprejoin::Forget();
-			rejoinDlg = REJOIN_DLG_NONE;
 			return;
 		}
 		fprintf( stderr, "mp: rejoining\n" );
-		rejoinDlg = REJOIN_DLG_CONNECTING;
+		rejoinStep = REJOIN_CONNECTING;
 		rejoinUntil = now + 60.0;
 		rejoinNextTry = now;
 		rejoinShownSeconds = -1;
 		rejoinAttempting = false;
 	}
-	if ( rejoinDlg == REJOIN_DLG_FAILED )
+	if ( rejoinStep == REJOIN_FAILED )
 	{
-		LogisticsOneButtonDialog::instance()->update();
-		if ( LogisticsOneButtonDialog::instance()->isDone() )
-		{
-			LogisticsOneButtonDialog::instance()->end();
-			rejoinDlg = REJOIN_DLG_NONE;
-		}
+		rejoinBox.update();
 		return;
 	}
 
@@ -1220,17 +1155,15 @@ void MainMenu::updateRejoinDialog()
 		char text[512];
 		cLoadString( IDS_MP_REJOINING, format, 255 );
 		snprintf( text, sizeof(text), format, (int)( left > 0 ? left : 0 ) );
-		LogisticsOneButtonDialog::instance()->setText( IDS_MP_REJOINING, IDS_MP_REJOIN_LEAVE, IDS_MP_REJOIN_LEAVE );
-		LogisticsOneButtonDialog::instance()->setText( text );
 		if ( rejoinShownSeconds < 0 )
-			LogisticsOneButtonDialog::instance()->begin();
+			rejoinBox.tell( text, IDS_MP_REJOIN_LEAVE );
+		else
+			rejoinBox.setText( text );
 		rejoinShownSeconds = left;
 	}
-	LogisticsOneButtonDialog::instance()->update();
-	if ( LogisticsOneButtonDialog::instance()->isDone() )
+	if ( rejoinBox.update() )
 	{
 		// Leave
-		LogisticsOneButtonDialog::instance()->end();
 		fprintf( stderr, "mp: rejoin cancelled\n" );
 		if ( MPlayer )
 		{
@@ -1239,7 +1172,6 @@ void MainMenu::updateRejoinDialog()
 			MPlayer = NULL;
 		}
 		mprejoin::Forget();
-		rejoinDlg = REJOIN_DLG_NONE;
 		return;
 	}
 
@@ -1281,8 +1213,7 @@ void MainMenu::updateRejoinDialog()
 	{
 		// back in: the room screen passes us on to the mission (or, when
 		// the host is back in the room, it is a new game there)
-		LogisticsOneButtonDialog::instance()->end();
-		rejoinDlg = REJOIN_DLG_NONE;
+		rejoinBox.close();
 		MPlayer->setMode( MULTIPLAYER_MODE_PARAMETERS );
 		fprintf( stderr, "mp: rejoin accepted (%s)\n", MPlayer->rejoining ? "mission" : "room" );
 		beginAnim.end();

@@ -14,6 +14,7 @@ class StaticInfo;
 class FitIniFile;
 
 #include"utilities.h"
+#include "questionbox.h"
 
 #ifndef AFONT_H
 #include"afont.h"
@@ -81,12 +82,12 @@ class PauseWindow
 
 		static MoveInfo moveInfo[8];
 
-		bool		bPromptToQuit;
-		bool		bPromptToAbort;
+		QuestionBox	quitBox;
+		QuestionBox	abortBox;
 
 		// F15: the host's Kick Player (on the Quick Save button, unused in
 		// multiplayer); one confirmation per player in turn
-		bool		bPromptToKick;
+		QuestionBox	kickBox;
 		long		kickTarget;
 		long		saveTextID;
 		long		saveHelpHeader;

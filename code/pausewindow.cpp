@@ -53,8 +53,6 @@ PauseWindow::PauseWindow()
 	finalReference = 0;
 	currentTime = 0;
 	objectivesAlreadyOn = 0;
-	bPromptToQuit = bPromptToAbort = 0;
-	bPromptToKick = 0;
 	kickTarget = -1;
 	saveTextID = 0;
 	saveHelpHeader = saveHelpText = 0;
@@ -76,13 +74,11 @@ PauseWindow::~PauseWindow()
 
 void PauseWindow::update()
 {
-	if ( bPromptToKick )
+	if ( kickBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( !LogisticsOKDialog::instance()->isDone() )
+		if ( !kickBox.update() )
 			return;
-		const bool yes = LogisticsOKDialog::instance()->getStatus() == LogisticsScreen::YES;
-		bPromptToKick = 0;
+		const bool yes = kickBox.yes();
 		if ( yes && MPlayer && MPlayer->isHost() )
 		{
 			MC2Player* player = MPlayer->getPlayerInfo( kickTarget );
@@ -93,33 +89,32 @@ void PauseWindow::update()
 			promptKick( kickTarget );	// the next player, if any
 		return;
 	}
-	if ( bPromptToQuit || bPromptToAbort )
+	// (yes counts at once: these boxes do not leave first)
+	if ( quitBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( LogisticsOKDialog::instance()->getStatus() == LogisticsScreen::YES )
+		quitBox.update();
+		if ( quitBox.yes() )
 		{
-			if ( bPromptToQuit )
-				gos_TerminateApplication();
-			else {
-				// The host ends the game for everyone: no winner, stats,
-				// then back to the room
-				if (MPlayer && MPlayer->isHost())
-					MPlayer->abortMission();
-				else {
-					mprejoin::Forget();	// left by choice: nothing to come back to (F14)
-					scenarioResult = mis_PLAYER_LOST_BIG;
-					aborted = true;
-				}
-			}
-
-			bPromptToQuit = bPromptToAbort = 0;
+			gos_TerminateApplication();
+			quitBox.close();
 		}
-		else if ( LogisticsOKDialog::instance()->getStatus() == LogisticsScreen::NO )
+	}
+	else if ( abortBox.isOpen() )
+	{
+		abortBox.update();
+		if ( abortBox.yes() )
 		{
-			if ( LogisticsOKDialog::instance()->isDone() )
-				bPromptToQuit = bPromptToAbort = 0;
-		}		
-		
+			// The host ends the game for everyone: no winner, stats,
+			// then back to the room
+			if (MPlayer && MPlayer->isHost())
+				MPlayer->abortMission();
+			else {
+				mprejoin::Forget();	// left by choice: nothing to come back to (F14)
+				scenarioResult = mis_PLAYER_LOST_BIG;
+				aborted = true;
+			}
+			abortBox.close();
+		}
 	}
 	
 	long mouseX = userInput->getMouseX();
@@ -337,10 +332,7 @@ bool PauseWindow::promptKick( long after )
 	char text[1024];
 	cLoadString( IDS_MP_KICK_PROMPT, format, 511 );
 	snprintf( text, sizeof(text), format, MPlayer->getPlayerInfo( kickTarget )->name );
-	LogisticsOKDialog::instance()->setText( IDS_MP_KICK_PROMPT, more ? IDS_MP_KICK_NEXT : IDS_DIALOG_NO, IDS_MP_KICK_YES );
-	LogisticsOKDialog::instance()->setText( text );
-	LogisticsOKDialog::instance()->begin();
-	bPromptToKick = true;
+	kickBox.ask( text, more ? IDS_MP_KICK_NEXT : IDS_DIALOG_NO, IDS_MP_KICK_YES );
 	fprintf( stderr, "mp: kick prompt for commander %ld\n", kickTarget );
 	return true;
 }
@@ -371,10 +363,9 @@ void PauseWindow::render()
 		0xff5c96c2, 0, 3 );
 		
 
-	if ( bPromptToQuit || bPromptToAbort || bPromptToKick )
-	{
-		LogisticsOKDialog::instance()->render();
-	}
+	quitBox.render();
+	abortBox.render();
+	kickBox.render();
 
 
 }
@@ -491,18 +482,12 @@ void PauseWindow::handleClick( int id )
 			sound = INVALID_GUI;
 		break;
 	case RESTART:
-		bPromptToAbort = true;
-		LogisticsOKDialog::instance()->setText( (MPlayer && MPlayer->isHost()) ? IDS_DIALOG_MP_HOST_ABORT_PROMPT : IDS_DIALOG_ABORT_PROMPT,
-				IDS_DIALOG_NO, IDS_DIALOG_YES );				
-		LogisticsOKDialog::instance()->begin();
+		abortBox.ask( (MPlayer && MPlayer->isHost()) ? IDS_DIALOG_MP_HOST_ABORT_PROMPT : IDS_DIALOG_ABORT_PROMPT );
 		sound = LOG_MAINMENUBUTTON;
 		break;
 	case EXIT:
 		// i suppose I should put a do you really mean it dialog here
-		bPromptToQuit = true;
-		LogisticsOKDialog::instance()->setText( IDS_DIALOG_QUIT_PROMPT,
-					IDS_DIALOG_NO, IDS_DIALOG_YES );				
-		LogisticsOKDialog::instance()->begin();
+		quitBox.ask( IDS_DIALOG_QUIT_PROMPT );
 		sound = LOG_MAINMENUBUTTON;
 		break;
 	case OPTIONS:

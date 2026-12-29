@@ -46,7 +46,7 @@ MechPurchaseScreen::MechPurchaseScreen(  )
 	oldCBillsAmount  =0;
 
 	flashTime = 0.f;
-	bReasonDlg = 0;
+	reasonBox.close();
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -91,11 +91,9 @@ int MechPurchaseScreen::init( FitIniFile& file )
 
 void MechPurchaseScreen::update()
 {
-	if ( bReasonDlg )
+	if ( reasonBox.isOpen() )
 	{
-		LogisticsOneButtonDialog::instance()->update();
-		if ( LogisticsOneButtonDialog::instance()->isDone() )
-			bReasonDlg = 0;
+		reasonBox.update();
 		return;
 	}
 
@@ -255,8 +253,8 @@ void MechPurchaseScreen::render( int xOffset, int yOffset )
 	if ( MPlayer && ChatWindow::instance() )
 		ChatWindow::instance()->render(xOffset, yOffset);
 
-	if ( bReasonDlg && !xOffset && !yOffset )
-		LogisticsOneButtonDialog::instance()->render();
+	if ( !xOffset && !yOffset )
+		reasonBox.render();
 
 
 
@@ -410,10 +408,7 @@ void MechPurchaseScreen::setMech( LogisticsMech* pMech, bool FromLB )
 		if ( FromLB && pMech && LogisticsData::instance->designBlocked( pMech->getVariant(), &reason ) )
 		{
 			// the room's rules, not the money: say why
-			LogisticsOneButtonDialog::instance()->setText( IDS_DESIGN_BLOCKED_NO_VARIANTS, IDS_DIALOG_OK, IDS_DIALOG_OK );
-			LogisticsOneButtonDialog::instance()->setText( (const char*)reason );
-			LogisticsOneButtonDialog::instance()->begin();
-			bReasonDlg = true;
+			reasonBox.tell( (const char*)reason );
 		}
 		else if ( FromLB ) // clicked on a disabled item
 		{

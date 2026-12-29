@@ -23,6 +23,7 @@ MPParameterScreen.h			: Interface for the MPParameterScreen component.
 #include"mploadmap.h"
 #include "mptutorial.h"
 #include <string>
+#include "questionbox.h"
 namespace coop { struct RunState; }
 
 #ifndef AANIM_H
@@ -168,10 +169,10 @@ private:
 	MPLoadMap		mpLoadMap;
 	LogisticsMapInfoDialog mapInfoDlg;
 	bool			bLoading;
-	bool			bShowNoMapDlg;
-	bool			bErrorDlg;
-	bool			bBootDlg;
-	bool			bDisconnectDlg;
+	QuestionBox		noMapBox;
+	QuestionBox		errorBox;
+	QuestionBox		bootBox;
+	QuestionBox		disconnectBox;
 	EString			mapName;
 	long			bootPlayerID;
 

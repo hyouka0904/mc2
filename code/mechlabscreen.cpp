@@ -232,7 +232,7 @@ void MechLabScreen::begin()
 	if ( LogisticsData::inDesigns() )
 		fprintf( stderr, "[designs] mech lab\n" );
 	bDragLeft= 0;
-	bErrorDlg = 0;
+	errorBox.close();
 
 	if ( !pVariant ) // if we are coming directly from the main menu
 	{
@@ -387,12 +387,9 @@ void MechLabScreen::update()
 
 		return;
 	}
-	else if ( bErrorDlg )
+	else if ( errorBox.isOpen() )
 	{
-		LogisticsOneButtonDialog::instance()->update();
-		if ( LogisticsOneButtonDialog::instance()->isDone() )
-			bErrorDlg = 0;
-
+		errorBox.update();
 		return;
 	}
 
@@ -877,10 +874,7 @@ void MechLabScreen::render(int xOffset, int yOffset)
 		return;
 	}
 
-	else if ( bErrorDlg )
-	{
-		LogisticsOneButtonDialog::instance()->render();
-	}
+	errorBox.render();
 
 
 
@@ -1042,10 +1036,7 @@ int	MechLabScreen::handleMessage( unsigned long msg, unsigned long who)
 
 				if ( costChange > LogisticsData::instance->getCBills() )
 				{
-					LogisticsOneButtonDialog::instance()->setText( IDS_MC_INSUFFICIENT_CBILLS, IDS_DIALOG_OK,
-						IDS_DIALOG_OK );
-					LogisticsOneButtonDialog::instance()->begin();
-					bErrorDlg = true;
+					errorBox.tell( IDS_MC_INSUFFICIENT_CBILLS );
 				}
 				else
 				{				
@@ -1786,9 +1777,7 @@ void MechLabScreen::removeComponent( long i, long j )
 	{
 		if ( !pComp->isAvailable() )
 		{
-			LogisticsOneButtonDialog::instance()->setText(IDS_MC_UNAVAILABLE_TECH, IDS_DIALOG_OK, IDS_DIALOG_OK);
-			LogisticsOneButtonDialog::instance()->begin();
-			bErrorDlg = true;
+			errorBox.tell( IDS_MC_UNAVAILABLE_TECH );
 		}
 	}
 	long tmpHeat = pVariant->getHeat();

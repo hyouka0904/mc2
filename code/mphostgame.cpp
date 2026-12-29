@@ -96,13 +96,11 @@ void MPHostGame::begin()
 {
 	status = RUNNING;
 	LogisticsDialog::begin();
-	bShowDlg = 0;
 }
 
 
 void MPHostGame::end()
 {
-	bShowDlg = 0;
 
 	LogisticsDialog::end();
 }
@@ -120,10 +118,7 @@ void MPHostGame::render(int xOffset, int yOffset )
 		}
 	}
 
-	if ( bShowDlg )
-	{
-		LogisticsOneButtonDialog::instance()->render();
-	}
+	errorBox.render();
 
 	
 }
@@ -148,10 +143,8 @@ int	MPHostGame::handleMessage( unsigned long message, unsigned long who)
 		{
 			MPlayer->setMode(MULTIPLAYER_MODE_NONE);
 			// need to pop dlg here
-			LogisticsOneButtonDialog::instance()->begin();
-			LogisticsOneButtonDialog::instance()->setText( IDS_ERROR_NOT_CONNECTED, IDS_DIALOG_OK, IDS_DIALOG_OK );
-			LogisticsOneButtonDialog::instance()->setFont( IDS_MP_CONNECT_ERROR_NO_CONNECTION_FONT );
-			bShowDlg = true;
+			errorBox.tell( IDS_ERROR_NOT_CONNECTED );
+			errorBox.setFont( IDS_MP_CONNECT_ERROR_NO_CONNECTION_FONT );
 		}
 
 	}
@@ -168,15 +161,10 @@ bool MPHostGame::isDone()
 
 void MPHostGame::update()
 {
-	if ( bShowDlg )
+	if ( errorBox.isOpen() )
 	{
-		LogisticsOneButtonDialog::instance()->update();
-		if ( LogisticsOneButtonDialog::instance()->isDone() )
-		{
-			LogisticsOneButtonDialog::instance()->end();	// back to its own font
-			bShowDlg = 0;
+		if ( errorBox.update() )
 			status = NO;
-		}
 		return;
 	}
 	LogisticsDialog::update();

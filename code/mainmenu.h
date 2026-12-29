@@ -2,6 +2,7 @@
 #define MAINMENU_H
 
 #include <string>
+#include "questionbox.h"
 /*************************************************************************************************\
 MainMenu.h			: Interface for the MainMenu component.
 //---------------------------------------------------------------------------//
@@ -84,13 +85,13 @@ class MainMenu: public LogisticsScreen
 
 		LogisticsScreen	background;
 
-		bool	promptToQuit;
+		QuestionBox	quitBox;
 		bool	bOptions;
 		bool	bSave;
 		bool	bLoad;
 		bool	bLoadSingle;
 		bool	bLoadCampaign;
-		bool	promptToDisconnect;
+		QuestionBox	disconnectBox;		// leave the LAN game first? then endResult's button again
 		bool	bLegal;
 
 		long	tuneId;			//What music should I play here!
@@ -106,11 +107,11 @@ class MainMenu: public LogisticsScreen
 		SplashIntro				intro;
 		bool					introOver;
 		MPLoadMap				singleLoadDlg;
-		bool					bHostLeftDlg;
+		QuestionBox				hostLeftBox;
 
 		// F14: going back to a running LAN game
-		enum { REJOIN_DLG_NONE = 0, REJOIN_DLG_ASK, REJOIN_DLG_CONNECTING, REJOIN_DLG_FAILED };
-		long					rejoinDlg;				// REJOIN_DLG_*
+		QuestionBox				rejoinBox;
+		enum { REJOIN_ASK, REJOIN_CONNECTING, REJOIN_FAILED } rejoinStep;	// what rejoinBox shows
 		bool					rejoinAttempting;		// a join is under way
 		double					rejoinUntil;			// give up then
 		double					rejoinNextTry;
@@ -119,8 +120,9 @@ class MainMenu: public LogisticsScreen
 		void					rejoinFailed();
 
 		// New version notice (bottom left) and its dialogs
-		enum { UPDATE_DLG_NONE = 0, UPDATE_DLG_AVAILABLE, UPDATE_DLG_INSTALL, UPDATE_DLG_FAILED };
-		long					bUpdateDlg;				// UPDATE_DLG_*
+		enum { UPDATE_DLG_AVAILABLE = 1, UPDATE_DLG_INSTALL, UPDATE_DLG_FAILED };
+		QuestionBox				updateBox;
+		long					updateQuestion;			// UPDATE_DLG_*: what updateBox shows
 		bool					bUpdateNoticeHidden;	// for this session
 		bool					bUpdateResultShown;		// the download's end was announced
 		bool					bUpdateSizeShown;		// the open prompt shows the download size

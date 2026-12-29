@@ -22,6 +22,7 @@ OptionsArea.h			: Interface for the OptionsArea component.
 #include <map>
 #include <string>
 #include <vector>
+#include "questionbox.h"
 
 class aButton;
 
@@ -54,14 +55,14 @@ private:
 
 	LogisticsScreen*		tabAreas[5];
 	int						curTab;
-	bool			bShowWarning;
-	bool			bOfferRestart;
+	QuestionBox		warningBox;		// what Accept changed only shows later
+	QuestionBox		restartBox;		// Accept: a new language
 	// Mods tab: a copy of the last tab button (the layout has four)
 	aAnimButton		modsTab;
-	bool			bModsLeaveDialog = false; // unapplied mod changes: go back or discard
+	QuestionBox		modsLeaveBox;	// unapplied mod changes: go back or discard
 	unsigned long	modsLeaveAction = 0;      // YES (Accept) or NO (Cancel) waiting for it
-	bool			bModsApplyDialog = false; // apply: restart now?
-	bool			bModsWarning = false;     // the choice could not be saved
+	QuestionBox		modsApplyBox;	// apply: restart now?
+	QuestionBox		modsWarningBox;	// the choice could not be saved
 
 
 };
@@ -178,7 +179,7 @@ private:
 
 
 	aListBox		hotKeyList;
-	bool			bShowDlg;
+	QuestionBox		conflictBox;	// the key has another command
 	long			curHotKey;
 
 	// F10 gamepad settings: two text buttons under the hotkey list

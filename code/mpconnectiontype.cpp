@@ -471,8 +471,8 @@ void aTcpipPanel::begin()
 
 	bExpanded = 0;
 	bFoundConnection = 0;
-	bConnectingDlg = 0;
-	bErrorDlg = 0;
+	connectingBox.close();
+	errorBox.close();
 
 
 }
@@ -485,7 +485,6 @@ void aTcpipPanel::destroy()
 void aTcpipPanel::init(FitIniFile* pFile)
 {
 	FitIniFile &file = (*pFile);
-	bConnectingDlg = 0;
 
 	helpRect.init( pFile, "Rect0" );
 	
@@ -564,65 +563,49 @@ void aTcpipPanel::update()
 {
 	long retVal = 0;
 
-	if ( bConnectingDlg || bErrorDlg )
+	if ( errorBox.isOpen() )
 	{
-		LogisticsOneButtonDialog::instance()->update();
-		if ( LogisticsOneButtonDialog::instance()->isDone()  )
+		errorBox.update();
+		return;
+	}
+	if ( connectingBox.isOpen() )
+	{
+		if ( connectingBox.update() )
 		{
-			if ( !bErrorDlg )
+			// a game answered, or the player cancelled
+			if ( bFoundConnection )
 			{
-				if ( bFoundConnection )
+				bFoundConnection = 0;
+				long sessionCount;
+				MC2Session* pSessions =  MPlayer->getSessions( sessionCount );
+				char mismatch[1024];
+				if ( sessionCount && MPDescribeIncompatibleSession( &pSessions[0], mismatch, sizeof(mismatch), NULL ) )
 				{
-					long sessionCount;
-					MC2Session* pSessions =  MPlayer->getSessions( sessionCount );
-					char mismatch[1024];
-					if ( sessionCount && MPDescribeIncompatibleSession( &pSessions[0], mismatch, sizeof(mismatch), NULL ) )
-					{
-						// Same dialog the room list uses, with both versions
-						MPlayer->endSessionScan();
-						bConnectingDlg = 0;
-						bFoundConnection = 0;
-						LogisticsOneButtonDialog::instance()->end();
-						LogisticsOneButtonDialog::instance()->setText( IDS_MP_CONNECTION_ERROR_WRONG_VERSION, IDS_DIALOG_OK, IDS_DIALOG_OK );
-						LogisticsOneButtonDialog::instance()->setText( mismatch );
-						LogisticsOneButtonDialog::instance()->setFont( IDS_MP_CONNECTION_ERROR_WRONG_VERSION_FONT );
-						LogisticsOneButtonDialog::instance()->begin();
-						bErrorDlg = 1;
-						return;
-					}
-					if ( sessionCount )
-					{
-						bConnectingDlg = 0;
-						retVal = MPlayer->joinSession( &pSessions[0], prefs.playerName[0] );
-						if ( !retVal )
-						{
-							pParentScreen->handleMessage( 1, TCPIP_PANEL_FIRST_BUTTON_ID );
-							MPlayer->endSessionScan();
-							EString ipAddress;
-							comboBox.EditBox().getEntry( ipAddress );
-							prefs.setNewIP( ipAddress );
-							prefs.save();
-							connectingTime = 0.f;
-
-						}
-					}
-
-					bFoundConnection = 0;
-					bConnectingDlg = 0;
-
+					// Same dialog the room list uses, with both versions
+					MPlayer->endSessionScan();
+					errorBox.tell( mismatch );
+					errorBox.setFont( IDS_MP_CONNECTION_ERROR_WRONG_VERSION_FONT );
+					return;
 				}
-				//they cancelled
-				MPlayer->endSessionScan();
-				bConnectingDlg = 0;
-			}
-			else
-			{
-				LogisticsOneButtonDialog::instance()->end();
-				bErrorDlg = 0;
-			}
+				if ( sessionCount )
+				{
+					retVal = MPlayer->joinSession( &pSessions[0], prefs.playerName[0] );
+					if ( !retVal )
+					{
+						pParentScreen->handleMessage( 1, TCPIP_PANEL_FIRST_BUTTON_ID );
+						MPlayer->endSessionScan();
+						EString ipAddress;
+						comboBox.EditBox().getEntry( ipAddress );
+						prefs.setNewIP( ipAddress );
+						prefs.save();
+						connectingTime = 0.f;
 
+					}
+				}
+			}
+			MPlayer->endSessionScan();
 		}
-		else  if ( !bErrorDlg && !bFoundConnection )
+		else if ( !bFoundConnection )
 		{
 			connectingTime += frameLength;
 
@@ -631,17 +614,13 @@ void aTcpipPanel::update()
 			if ( sessionCount )
 			{
 				bFoundConnection = true;
-				LogisticsOneButtonDialog::instance()->end();
+				connectingBox.leave();
 			}
-			else
+			else if ( connectingTime > 20 )
 			{
-				bFoundConnection = false;
-				if ( connectingTime > 20 )
-				{
-					retVal = MPLAYER_ERR_NO_CONNECTION;
-					connectingTime = 0.f;
-					fprintf( stderr, "mp: direct address: no game found\n" );
-				}
+				retVal = MPLAYER_ERR_NO_CONNECTION;
+				connectingTime = 0.f;
+				fprintf( stderr, "mp: direct address: no game found\n" );
 			}
 
 		}	
@@ -684,12 +663,8 @@ void aTcpipPanel::update()
 					break;
 
 			}
-			LogisticsOneButtonDialog::instance()->end();
-			LogisticsOneButtonDialog::instance()->setText( errorID, IDS_DIALOG_OK, IDS_DIALOG_OK  );
-			LogisticsOneButtonDialog::instance()->setFont( fontID );
-			LogisticsOneButtonDialog::instance()->begin();
-			bConnectingDlg = 0;
-			bErrorDlg = 1;
+			errorBox.tell( errorID );
+			errorBox.setFont( fontID );
 		}
 		return;
 	}
@@ -791,10 +766,8 @@ void		aTcpipPanel::render()
 {
 	aObject::render();
 
-	if ( bConnectingDlg || bErrorDlg )
-	{
-		LogisticsOneButtonDialog::instance()->render();
-	}
+	connectingBox.render();
+	errorBox.render();
 		
 }
 
@@ -811,22 +784,17 @@ int	aTcpipPanel::handleMessage( unsigned long message, unsigned long who)
 	{
 	case TCPIP_PANEL_FIRST_BUTTON_ID:
 		{
-		bConnectingDlg = true;
 		bFoundConnection = 0;
-		LogisticsOneButtonDialog::instance()->setText( IDS_MP_CON_MODEM_CONNECTING, IDS_PM_CANCEL, IDS_PM_CANCEL );
 		char text[256];
 		char Display[256];
 		cLoadString( IDS_MP_CON_MODEM_CONNECTING, text, 255 );
 		EString str;
 		comboBox.EditBox().getEntry( str );
 		sprintf( Display, text, (const char*)str );
-		LogisticsOneButtonDialog::instance()->setText( Display );
-		LogisticsOneButtonDialog::instance()->begin();
-
 		if ( MPlayer->beginSessionScan ( (char*)(const char*)str) )
-		{
-			LogisticsOneButtonDialog::instance()->setText( IDS_MP_CONNECT_ERROR_NO_CONNECTION, IDS_DIALOG_OK, IDS_DIALOG_OK );
-		}
+			connectingBox.tell( IDS_MP_CONNECT_ERROR_NO_CONNECTION );
+		else
+			connectingBox.tell( Display, IDS_PM_CANCEL );
 		connectingTime = 0.f;
 
 		break;

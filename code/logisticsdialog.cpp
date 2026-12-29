@@ -49,36 +49,17 @@ void LogisticsDialog::begin()
 
 }
 
-LogisticsDialog::LogisticsDialog()
-{
-	oldFont = -1;
-}
-
-//-------------------------------------------------------------------------------------------------
-
 void LogisticsDialog::end()
 {
 	enterAnim.end();
 	exitAnim.begin();
 	gos_EnableIME( false );
-
-	if ( oldFont != -1 )
-	{
-		if ( textCount )
-			textObjects[0].font.init( oldFont );
-
-	}
-
-
 }
 
 void LogisticsDialog::setFont( int newFontResID )
 {
 	if ( textCount )
-	{
-		// (oldFont stays the box's own font, whatever ran before)
 		textObjects[0].font.init( newFontResID );
-	}
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -227,8 +208,6 @@ int LogisticsOKDialog::init( FitIniFile& file )
 		for ( int i = 0; i < s_instance->buttonCount; i++ )
 			s_instance->buttons[i].setMessageOnRelease();
 
-		s_instance->oldFont = s_instance->textObjects[0].font.getFontID();
-
 	}
 
 	return 0;
@@ -255,10 +234,6 @@ void	LogisticsOKDialog::setText( int textID, int CancelButton, int OKButton )
 
 }
 
-void				LogisticsOKDialog::setText( const char* mainText )
-{
-	textObjects[0].setText( mainText );
-}
 
 
 //-------------------------------------------------------------------------------------------------
@@ -293,8 +268,6 @@ int LogisticsOneButtonDialog::init( FitIniFile& file )
 
 		for ( int i = 0; i < s_instance->buttonCount; i++ )
 			s_instance->buttons[i].setMessageOnRelease();
-
-		s_instance->oldFont = s_instance->textObjects[0].font.getFontID();
 
 	}
 
@@ -345,10 +318,11 @@ void	LogisticsOneButtonDialog::setText( int textID, int CancelButton, int OKButt
 
 }
 
-void				LogisticsOneButtonDialog::setText( const char* mainText )
+void	LogisticsOneButtonDialog::setText( const char* mainText )
 {
 	textObjects[0].setText( mainText );
 }
+
 
 
 //-------------------------------------------------------------------------------------------------
@@ -412,8 +386,8 @@ void LogisticsSaveDialog::begin()
 	edits[0].setFocus(true);
 	initDialog(savePath, 0);
 	status = RUNNING;
-	bPromptOverwrite = 0;
-	bDeletePrompt = 0;
+	overwriteBox.close();
+	deleteBox.close();
 	bLoad = 0;
 	bCampaign = 0;
 
@@ -453,8 +427,8 @@ void LogisticsSaveDialog::beginLoad()
 	edits[0].setFocus(true);
 	initDialog(savePath, 0);
 	status = RUNNING;
-	bPromptOverwrite = 0;
-	bDeletePrompt = 0;
+	overwriteBox.close();
+	deleteBox.close();
 	bLoad = 1;
 	bCampaign = 0;
 
@@ -671,7 +645,7 @@ void LogisticsSaveDialog::end()
 }
 void LogisticsSaveDialog::update()
 {
-	if ( !bPromptOverwrite && !bDeletePrompt )
+	if ( !overwriteBox.isOpen() && !deleteBox.isOpen() )
 		LogisticsDialog::update();
 
 	if ( exitAnim.isDone() )
@@ -741,27 +715,20 @@ void LogisticsSaveDialog::update()
 		getButton( YES )->disable( false );
 
 
-	if ( bPromptOverwrite )
+	if ( overwriteBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( LogisticsOKDialog::instance()->isDone() )
+		if ( overwriteBox.update() && overwriteBox.yes() )
 		{
-			if ( YES == LogisticsOKDialog::instance()->getStatus() )
-			{
-				status = YES;
-				bPromptOverwrite = 0;
-				end();
-			}
-			else if ( NO == LogisticsOKDialog::instance()->getStatus() )
-			{
-				bPromptOverwrite = 0;
-			}
+			status = YES;
+			end();
 		}
 	}
-	else if ( bDeletePrompt )
+	else if ( deleteBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( YES == LogisticsOKDialog::instance()->getStatus() )
+		deleteBox.update();
+		if ( deleteBox.answered() )	// at once: the box does not leave first
+			deleteBox.close();
+		if ( deleteBox.yes() )
 		{
 			FullPathFileName name;
 			if ( bCampaign )
@@ -776,7 +743,6 @@ void LogisticsSaveDialog::update()
 				DeleteFile( name );
 
 				initDialog(bCampaign ? campaignPath : savePath, bCampaign ? 1 : 0 );
-				bDeletePrompt = 0;
 
 				edits[0].getEntry( selectedName );
 				edits[0].setEntry( "" );
@@ -790,10 +756,6 @@ void LogisticsSaveDialog::update()
 					selectedName = ( ((aLocalizedListItem*)pItem)->getHiddenText() );
 				}
 
-		}
-		else if ( NO == LogisticsOKDialog::instance()->getStatus() )
-		{
-			bDeletePrompt = 0;
 		}
 	
 	}
@@ -1057,10 +1019,8 @@ void LogisticsSaveDialog::render()
 	
 	LogisticsScreen::render( (int)xOffset, (int)yOffset );
 	
-	if ( bPromptOverwrite || bDeletePrompt )
-	{
-		LogisticsOKDialog::instance()->render();
-	}
+	overwriteBox.render();
+	deleteBox.render();
 		
 }
 
@@ -1084,11 +1044,7 @@ int	LogisticsSaveDialog::handleMessage( unsigned long what, unsigned long who )
 			cLoadString( IDS_DIALOG_OVERWRITE_PROMPT, str, 255 );
 			char promptString[256];
 			sprintf( promptString, str, (const char*)selectedName );
-			LogisticsOKDialog::instance()->setText( IDS_DIALOG_QUIT_PROMPT,
-				IDS_DIALOG_NO, IDS_DIALOG_YES );
-			LogisticsOKDialog::instance()->setText( promptString );
-			LogisticsOKDialog::instance()->begin();
-			bPromptOverwrite = true;
+			overwriteBox.ask( promptString );
 			bFound = 1;
 			break;
 		 }
@@ -1097,7 +1053,7 @@ int	LogisticsSaveDialog::handleMessage( unsigned long what, unsigned long who )
 		 if ( (!bFound || bLoad)  )
 		 {
 			status = YES;
-			bPromptOverwrite = 0;
+			overwriteBox.close();
 			if ( bLoad )
 				beginFadeOut( 1.0 );
 
@@ -1134,12 +1090,7 @@ int	LogisticsSaveDialog::handleMessage( unsigned long what, unsigned long who )
 			char promptString[256];
 			sprintf( promptString, str, (const char*)tmpName );
 	
-			LogisticsOKDialog::instance()->setText( IDS_DIALOG_QUIT_PROMPT,
-						IDS_DIALOG_NO, IDS_DIALOG_YES );	
-			LogisticsOKDialog::instance()->setText( promptString );
-			LogisticsOKDialog::instance()->begin();
-	
-			bDeletePrompt = true;
+			deleteBox.ask( promptString );
 		}
 	}
 
@@ -1209,8 +1160,8 @@ void LogisticsVariantDialog::begin()
 
 	initVariantList();
 	status = RUNNING;
-	bPromptOverwrite = 0;
-	bDeletePrompt = 0;
+	overwriteBox.close();
+	deleteBox.close();
 	
 	// change all the texts
 	textObjects[0].setText( IDS_DIALOG_VARIANT_SAVE );
@@ -1272,39 +1223,27 @@ void LogisticsVariantDialog::end()
 void LogisticsVariantDialog::update()
 {
 
-	if ( bPromptOverwrite )
+	if ( overwriteBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( LogisticsOKDialog::instance()->isDone() )
+		if ( overwriteBox.update() && overwriteBox.yes() )
 		{
-			if ( YES == LogisticsOKDialog::instance()->getStatus() )
-			{
-				status = YES;
-				end();
-				bPromptOverwrite = 0;
-			}
-			else if ( NO == LogisticsOKDialog::instance()->getStatus() )
-			{
-				bPromptOverwrite = 0;
-			}
+			status = YES;
+			end();
 		}
 
 		return;
 	}
-	else if ( bDeletePrompt )
+	else if ( deleteBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( YES == LogisticsOKDialog::instance()->getStatus() )
+		deleteBox.update();
+		if ( deleteBox.answered() )	// at once: the box does not leave first
+			deleteBox.close();
+		if ( deleteBox.yes() )
 		{
 			LogisticsData::instance->removeVariant( selectedName );
 			initVariantList();
 			edits[0].getEntry( selectedName );
-			bDeletePrompt = 0;
 			edits[0].setEntry( "" );	
-		}
-		else if ( NO == LogisticsOKDialog::instance()->getStatus() )
-		{
-			bDeletePrompt = 0;
 		}
 
 		return;
@@ -1415,10 +1354,8 @@ void LogisticsVariantDialog::render()
 	gameListBox.move( -xOffset, -yOffset );
 	LogisticsScreen::render( (int)xOffset, (int)yOffset );
 
-	if ( bPromptOverwrite || bDeletePrompt )
-	{
-		LogisticsOKDialog::instance()->render();
-	}
+	overwriteBox.render();
+	deleteBox.render();
 		
 }
 
@@ -1441,11 +1378,7 @@ int	LogisticsVariantDialog::handleMessage ( unsigned long what, unsigned long wh
 				cLoadString( IDS_DIALOG_OVERWRITE_PROMPT, str, 255 );
 				char promptString[256];
 				sprintf( promptString, str, (const char*)selectedName );
-				LogisticsOKDialog::instance()->setText( IDS_DIALOG_QUIT_PROMPT,
-					IDS_DIALOG_NO, IDS_DIALOG_YES );
-				LogisticsOKDialog::instance()->setText( promptString );
-				LogisticsOKDialog::instance()->begin();
-				bPromptOverwrite = true;
+				overwriteBox.ask( promptString );
 				bFound = 1;
 				break;
 			 }
@@ -1471,12 +1404,7 @@ int	LogisticsVariantDialog::handleMessage ( unsigned long what, unsigned long wh
 		char promptString[256];
 		sprintf( promptString, str, (const char*)selectedName );
 
-		LogisticsOKDialog::instance()->setText( IDS_DIALOG_QUIT_PROMPT,
-					IDS_DIALOG_NO, IDS_DIALOG_YES );	
-		LogisticsOKDialog::instance()->setText( promptString );
-		LogisticsOKDialog::instance()->begin();
-
-		bDeletePrompt = true;
+		deleteBox.ask( promptString );
 	
 	}
 
@@ -1492,8 +1420,8 @@ LogisticsAcceptVariantDialog::~LogisticsAcceptVariantDialog()
 void LogisticsAcceptVariantDialog::begin()
 {
 	status = RUNNING;
-	bPromptOverwrite = 0;
-	bDeletePrompt = 0;
+	overwriteBox.close();
+	deleteBox.close();
 
 	edits[0].allowIME( false );
 	edits[0].setFocus(true);
@@ -1511,35 +1439,29 @@ void LogisticsAcceptVariantDialog::update()
 	
 	buttons[1].disable( 0 );
 
-	if ( bPromptOverwrite )
+	if ( overwriteBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( YES == LogisticsOKDialog::instance()->getStatus() )
+		overwriteBox.update();
+		if ( overwriteBox.answered() )	// at once: the box does not leave first
 		{
-			status = YES;
-			bPromptOverwrite = 0;
-		}
-		else if ( NO == LogisticsOKDialog::instance()->getStatus() )
-		{
-			bPromptOverwrite = 0;
+			overwriteBox.close();
+			if ( overwriteBox.yes() )
+				status = YES;
 		}
 	}
-	else if ( bDeletePrompt )
+	else if ( deleteBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( YES == LogisticsOKDialog::instance()->getStatus() )
+		deleteBox.update();
+		if ( deleteBox.answered() )	// at once: the box does not leave first
+			deleteBox.close();
+		if ( deleteBox.yes() )
 		{
 			LogisticsData::instance->removeVariant( selectedName );
 			initVariantList();
-			bDeletePrompt = 0;
 
 			edits[0].getEntry( selectedName );
 			edits[0].setEntry( "" );
 		
-		}
-		else if ( NO == LogisticsOKDialog::instance()->getStatus() )
-		{
-			bDeletePrompt = 0;
 		}
 	
 	}
@@ -1637,10 +1559,8 @@ void LogisticsAcceptVariantDialog::render()
 	LogisticsScreen::render( (int)xOffset, (int)yOffset );
 
 
-	if ( bPromptOverwrite || bDeletePrompt )
-	{
-		LogisticsOKDialog::instance()->render();
-	}
+	overwriteBox.render();
+	deleteBox.render();
 		
 }
 

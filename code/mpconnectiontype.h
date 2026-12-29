@@ -26,6 +26,7 @@ MPConnectionType.h			: Interface for the MPConnectionType component.
 #endif
 
 #include"assert.h"
+#include "questionbox.h"
 
 
 static const int LAN_PANEL_FIRST_BUTTON_ID = 1000200;
@@ -78,9 +79,9 @@ private:
 	aText text1;
 	aRect helpRect;
 	aComboBox comboBox;
-	bool	bConnectingDlg;
+	QuestionBox	connectingBox;
 	float	connectingTime;
-	bool	bErrorDlg;
+	QuestionBox	errorBox;
 	bool			bExpanded;
 	bool	bFoundConnection;
 

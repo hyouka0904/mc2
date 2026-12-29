@@ -21,7 +21,6 @@ MPStats::MPStats(  )
 {
 	helpTextArrayID = 8;
 	status = -1;
-	bHostLeftDlg = 0;
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -61,8 +60,6 @@ int MPStats::init()
 	for (int i = 0; i < buttonCount; i++ )
 		buttons[i].setMessageOnRelease();
 
-
-	bHostLeftDlg = 0;
 
 	return true;
 }
@@ -183,10 +180,6 @@ void MPStats::render( int xOffset, int yOffset )
 	ChatWindow::instance()->render(xOffset, yOffset);
 
 
-	if ( bHostLeftDlg )
-	{
-		LogisticsOneButtonDialog::instance()->render();
-	}
 
 
 }
@@ -237,16 +230,7 @@ void MPStats::update()
 		}
 	}
 
-	if ( bHostLeftDlg )
-	{
-		LogisticsOneButtonDialog::instance()->update();
-		if ( LogisticsOneButtonDialog::instance()->isDone() )
-		{
-			LogisticsOneButtonDialog::instance()->end();
-			bHostLeftDlg = 0;
-		}
-	}
-	else if ( !ChatWindow::instance()->pointInside(userInput->getMouseX(), userInput->getMouseY()) )
+	if ( !ChatWindow::instance()->pointInside(userInput->getMouseX(), userInput->getMouseY()) )
 			LogisticsScreen::update();
 
 	if ( ChatWindow::instance() )

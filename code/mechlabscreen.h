@@ -22,6 +22,7 @@ MechLabScreen.h			: Interface for the MechLabScreen component.
 #ifndef SIMPLECAMERA_H
 #include"simplecamera.h"
 #endif
+#include "questionbox.h"
 
 #define MECH_LAB_ATTRIBUTE_METER_COUNT	9
 class FitIniFile;
@@ -128,7 +129,7 @@ class MechLabScreen: public LogisticsScreen
 		float				newArmor;
 		float				armorTime;
 
-		bool				bErrorDlg;
+		QuestionBox			errorBox;
 
 
 		// HELPER FUNCTIONS

@@ -106,10 +106,6 @@ MPParameterScreen::MPParameterScreen()
 	status = RUNNING;
 	helpTextArrayID = 12;
 	bMapInfoDlg = 0;
-	bShowNoMapDlg = 0;
-	bBootDlg = 0;
-	bErrorDlg = 0;
-	bDisconnectDlg = 0;
 
 	chatToSend = IDS_MP_PARAMETER_NO_MAP_CHAT;
 
@@ -305,10 +301,10 @@ void MPParameterScreen::begin()
 	playerCount = 0;
 	bLoading = 0;
 	bMapInfoDlg = 0;
-	bShowNoMapDlg  = 0;
-	bBootDlg = 0;
-	bErrorDlg = 0;
-	bDisconnectDlg = 0;
+	noMapBox.close();
+	bootBox.close();
+	errorBox.close();
+	disconnectBox.close();
 
     const bool returningFromPreparation = status == PREPAREMULTIPLAYER;
     // Back from the System menu, Player Prefs or Add AI: the preparation
@@ -404,10 +400,7 @@ void MPParameterScreen::render(int xOffset, int yOffset )
 {
 	if ( VERSION_STATUS_UNKNOWN == MPlayer->getVersionStatus() )
 	{
-		if ( bErrorDlg )
-		{
-			LogisticsOneButtonDialog::instance()->render();
-		}
+		errorBox.render();
 		return;
 	}
     auto* start = getButton(MB_MSG_NEXT);
@@ -434,7 +427,7 @@ void MPParameterScreen::render(int xOffset, int yOffset )
         fogLabel.render(xOffset, yOffset);
     }
 
-	const bool dialogUp = bMapInfoDlg || bLoading || bShowNoMapDlg || bBootDlg || bDisconnectDlg || bErrorDlg;
+	const bool dialogUp = bMapInfoDlg || bLoading || noMapBox.isOpen() || bootBox.isOpen() || disconnectBox.isOpen() || errorBox.isOpen();
 	// The players stay visible behind a dialog (Map Info used to hide them)
 	if ( !xOffset && !yOffset )
 	{
@@ -476,13 +469,12 @@ void MPParameterScreen::render(int xOffset, int yOffset )
 	{
 		mpLoadMap.render( );
 	}
-	else if ( bShowNoMapDlg || bBootDlg || bDisconnectDlg )
+	else
 	{
-		LogisticsOKDialog::instance()->render();
-	}
-	else if ( bErrorDlg )
-	{
-		LogisticsOneButtonDialog::instance()->render();
+		errorBox.render();
+		noMapBox.render();
+		bootBox.render();
+		disconnectBox.render();
 	}
 
 	if ( tutorial.active() && !xOffset && !yOffset )
@@ -754,9 +746,7 @@ int	MPParameterScreen::handleMessage( unsigned long message, unsigned long who)
 		case 51/*MB_MSG_PREV*/:
 			{
 				getButton( 51/*MB_MSG_PREV*/ )->press( 0 );
-				LogisticsOKDialog::instance()->setText( IDS_PROMPT_TO_DISCONNECT, IDS_DIALOG_NO, IDS_DIALOG_YES );
-				LogisticsOKDialog::instance()->begin();
-				bDisconnectDlg = true;
+				disconnectBox.ask( IDS_PROMPT_TO_DISCONNECT );
 
 			}
 			break;
@@ -856,10 +846,7 @@ int	MPParameterScreen::handleMessage( unsigned long message, unsigned long who)
 								== playerParameters[i].getCommanderID() )
 							{
 								sprintf( finalStr, str, MPlayer->playerList[j].name );
-								LogisticsOKDialog::instance()->setText( IDS_DIALOG_OK, IDS_DIALOG_NO, IDS_DIALOG_YES );
-								LogisticsOKDialog::instance()->setText( finalStr );
-								LogisticsOKDialog::instance()->begin();
-								bBootDlg = true;
+								bootBox.ask( finalStr );
 								bootPlayerID = MPlayer->playerList[j].commanderID;
 								return 0;
 							}
@@ -869,9 +856,7 @@ int	MPParameterScreen::handleMessage( unsigned long message, unsigned long who)
 				}
 
 				// if we got here, there was no selected player
-				LogisticsOneButtonDialog::instance()->setText( IDS_MP_PARAMETERS_CANT_BOOT, IDS_DIALOG_OK, IDS_DIALOG_OK );
-				LogisticsOneButtonDialog::instance()->begin();
-				bErrorDlg = true;
+				errorBox.tell( IDS_MP_PARAMETERS_CANT_BOOT );
 			}
 
 			break;
@@ -1049,26 +1034,10 @@ void MPParameterScreen::update()
 	}
 	else if ( VERSION_STATUS_BAD == MPlayer->getVersionStatus() )
 	{
-		if ( bErrorDlg )
-		{
-			LogisticsOneButtonDialog::instance()->update();
-			if ( LogisticsOneButtonDialog::instance()->isDone() )
-			{
-				LogisticsOneButtonDialog::instance()->end();
-				bErrorDlg = 0;
-
-				// might need to kill the game here
-				quitGame = true;
-			}
-
-		}
-		else
-		{
-			LogisticsOneButtonDialog::instance()->setText( IDS_MP_CONNECTION_ERROR_WRONG_VERSION,
-				IDS_DIALOG_OK, IDS_DIALOG_OK );
-			LogisticsOneButtonDialog::instance()->begin();
-			bErrorDlg = true;
-		}
+		if ( !errorBox.isOpen() )
+			errorBox.tell( IDS_MP_CONNECTION_ERROR_WRONG_VERSION );
+		else if ( errorBox.update() )
+			quitGame = true;	// might need to kill the game here
   
 		return;
 
@@ -1189,8 +1158,8 @@ void MPParameterScreen::update()
 	// M2 S6: the new modes' tutorial; the original game never gets here.
 	// While it shows, the room keeps updating but gets no mouse or keys.
 	bool tutorialInput = false;
-	if ( coop::NewModeRoom() && !bMapInfoDlg && !bErrorDlg
-		&& !bShowNoMapDlg && !bBootDlg && !bDisconnectDlg && !bLoading )
+	if ( coop::NewModeRoom() && !bMapInfoDlg && !errorBox.isOpen()
+		&& !noMapBox.isOpen() && !bootBox.isOpen() && !disconnectBox.isOpen() && !bLoading )
 	{
 		const int mode = coop::TutorialKey( MPlayer->missionSettings.gameMode, MPlayer->missionSettings.map );
 		if ( MPlayer->missionSettings.inProgress )
@@ -1220,52 +1189,39 @@ void MPParameterScreen::update()
 			bMapInfoDlg = 0;
 		}
 	}
-	else if ( bErrorDlg )
+	else if ( errorBox.isOpen() )
 	{
-		LogisticsOneButtonDialog::instance()->update();
-		if ( LogisticsOneButtonDialog::instance()->isDone() )
-		{
-			LogisticsOneButtonDialog::instance()->end();
-			bErrorDlg = 0;
-		}
+		errorBox.update();
 	}
-	else if ( bShowNoMapDlg || bBootDlg || bDisconnectDlg)
+	else if ( noMapBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( LogisticsOKDialog::instance()->isDone() )
+		if ( noMapBox.update() )
 		{
-			if ( LogisticsOKDialog::instance()->getStatus() == YES )
-			{
-				if ( bShowNoMapDlg )
-					MPlayer->launchBrowser( MPlayer->missionSettings.url );	
-				else if ( bBootDlg )
-				{
-					MC2Player* player= MPlayer->getPlayerInfo( bootPlayerID );
-					MPlayer->bootPlayer( player->player );
-				}
-				else if ( bDisconnectDlg )
-				{
-					MPlayer->closeSession();
-					status = PREVIOUS;
-				}
-			}
+			if ( noMapBox.yes() )
+				MPlayer->launchBrowser( MPlayer->missionSettings.url );
+			mapName = MPlayer->missionSettings.map;
 
-			LogisticsOKDialog::instance()->end();
-			if ( bShowNoMapDlg )
-			{
-				mapName = MPlayer->missionSettings.map;
-				
+			char chatStr[256];
+			char final[1024];
 
-				char chatStr[256];
-				char final[1024];
-
-				cLoadString( chatToSend, chatStr, 255 );
-				sprintf( final, chatStr, prefs.playerName[0] );
-				MPlayer->sendChat( 0, -1, final );
-			}
-				bShowNoMapDlg = false;
-				bBootDlg = false;
-				bDisconnectDlg = false;
+			cLoadString( chatToSend, chatStr, 255 );
+			sprintf( final, chatStr, prefs.playerName[0] );
+			MPlayer->sendChat( 0, -1, final );
+		}
+		return;
+	}
+	else if ( bootBox.isOpen() )
+	{
+		if ( bootBox.update() && bootBox.yes() )
+			MPlayer->bootPlayer( MPlayer->getPlayerInfo( bootPlayerID )->player );
+		return;
+	}
+	else if ( disconnectBox.isOpen() )
+	{
+		if ( disconnectBox.update() && disconnectBox.yes() )
+		{
+			MPlayer->closeSession();
+			status = PREVIOUS;
 		}
 		return;
 	}
@@ -1384,13 +1340,8 @@ void MPParameterScreen::update()
 					getButton( MB_MSG_NEXT )->pointInside( userInput->getMouseX(), userInput->getMouseY() ) )
 				{
 					char errorStr[256];
-					LogisticsOneButtonDialog::instance()->setText( IDS_PLAYER_LEFT,
-						IDS_DIALOG_OK, IDS_DIALOG_OK );
-
 					cLoadString( IDS_MP_PARAM_ERROR_TOO_MANY_PLAYERS, errorStr, 255 );
-					LogisticsOneButtonDialog::instance()->setText( errorStr );
-					LogisticsOneButtonDialog::instance()->begin();
-					bErrorDlg = true;
+					errorBox.tell( errorStr );
 
 				}
 			}
@@ -1621,11 +1572,8 @@ void MPParameterScreen::setMissionClientOnly( const char* pNewMapName )
 		char final[1024];
 		cLoadString( IDS_MP_PARAM_NO_MAP, tmp, 255 );
 		sprintf( final, tmp, MPlayer->missionSettings.map, MPlayer->missionSettings.url );
-		LogisticsOKDialog::instance()->setFont(IDS_MP_PARAM_NO_MAP_FONT);
-		LogisticsOKDialog::instance()->setText( IDS_MP_PARAM_NO_MAP, IDS_DIALOG_NO, IDS_DIALOG_YES );	// (the buttons)
-		LogisticsOKDialog::instance()->setText( final );
-		LogisticsOKDialog::instance()->begin();
-		bShowNoMapDlg = true;
+		noMapBox.ask( final );
+		noMapBox.setFont( IDS_MP_PARAM_NO_MAP_FONT );
 		getButton( MAP_INFO )->disable( true );
 
 		chatToSend = IDS_MP_PARAMETER_NO_MAP_CHAT;
@@ -1660,11 +1608,8 @@ void MPParameterScreen::checkVersionClientOnly( const char* pNewMapName )
 		char final[1024];
 		cLoadString( IDS_MP_PARAM_MAP_WRONG_VERSION, tmp, 255 );
 		sprintf( final, tmp, MPlayer->missionSettings.url );
-		LogisticsOKDialog::instance()->setFont(IDS_MP_PARAM_NO_MAP_FONT);
-		LogisticsOKDialog::instance()->setText( IDS_MP_PARAM_NO_MAP, IDS_DIALOG_NO, IDS_DIALOG_YES );	// (the buttons)
-		LogisticsOKDialog::instance()->setText( final );
-		LogisticsOKDialog::instance()->begin();
-		bShowNoMapDlg = true;
+		noMapBox.ask( final );
+		noMapBox.setFont( IDS_MP_PARAM_NO_MAP_FONT );
 		getButton( MAP_INFO )->disable( true );
 
 		chatToSend = IDS_MAP_WRONG_VERSION_CHAT;

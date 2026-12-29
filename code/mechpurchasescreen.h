@@ -15,6 +15,7 @@ MechPurchaseScreen.h			: Interface for the MechPurchaseScreen component.
 #include"logisticsmech.h"
 #include"elist.h"
 #include"logisticsmechdisplay.h"
+#include "questionbox.h"
 
 class LogisticsMech;
 
@@ -74,7 +75,7 @@ class MechPurchaseScreen: public LogisticsScreen
 		float				oldCBillsAmount;
 
 		float				flashTime;
-		bool				bReasonDlg; // why a saved design cannot be bought
+		QuestionBox			reasonBox; // why a saved design cannot be bought
 
 
 	// HELPER FUNCTIONS

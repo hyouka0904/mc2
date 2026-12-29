@@ -17,6 +17,7 @@ MPHostGame.h			: Interface for the MPHostGame component.
 #include"alistbox.h"
 #include"attributemeter.h"
 #include"simplecamera.h"
+#include "questionbox.h"
 
 #ifndef AANIM_H
 #include"aanim.h"
@@ -43,7 +44,7 @@ public:
 private:
 //	aEdit		nameEntry;
 //	aRect		nameEntryOutline;
-	bool					bShowDlg;
+	QuestionBox				errorBox;
 
 	int indexOfButtonWithID(int id);
 };

@@ -78,7 +78,6 @@ class MPStats: public LogisticsScreen
 		MPStatsResultsEntry		entries[MAX_MC_PLAYERS];
 
 		bool				bShowMainMenu;
-		bool				bHostLeftDlg;
 
 		// HELPER FUNCTIONS
 

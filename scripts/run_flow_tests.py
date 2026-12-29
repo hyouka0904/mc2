@@ -179,7 +179,7 @@ PAUSE = {"quick_save": (728, 156), "quick_load": (728, 182), "options": (728, 20
          "abort": (728, 234), "exit": (728, 262)}
 MODS_ROW_BOX = [(114, 197), (114, 215)]  # check boxes of the first rows
 MODS_APPLY = (632, 432)
-OK_DIALOG = {"cancel": (300, 398), "ok": (498, 398)}  # LogisticsOKDialog (ids shared)
+OK_DIALOG = {"cancel": (300, 398), "ok": (498, 398)}  # QuestionBox::ask (ids shared)
 # GUI ids (input script 'button'), found with the log of a scripted click
 # ("[input] click 0 at x,y on button <id>"). NEXT is button 50 except on
 # the salvage and pilot review screens, where its id is shared

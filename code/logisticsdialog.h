@@ -19,6 +19,8 @@ LogisticsDialog.h			: Interface for the LogisticsDialog component.
 #include"alistbox.h"
 #endif
 
+#include "questionbox.h"
+
 //*************************************************************************************************
 
 /**************************************************************************************************
@@ -39,7 +41,6 @@ public:
 
 		void	setFont( int newFontResID );
 
-		LogisticsDialog();
 
 
 
@@ -49,7 +50,6 @@ protected:
 		aAnimation	enterAnim;
 		aAnimation	exitAnim;
 		bool		bDone;
-		int								oldFont;
 
 };
 
@@ -68,7 +68,6 @@ class LogisticsOKDialog : public LogisticsDialog
 		static int init( FitIniFile& file );
 
 		void				setText( int textID, int CancelButton, int OKButton );
-		void				setText( const char* mainText );
 
 
 
@@ -182,8 +181,8 @@ class LogisticsSaveDialog : public LogisticsDialog
 
 
 
-		bool	bPromptOverwrite;
-		bool	bDeletePrompt;
+		QuestionBox	overwriteBox;
+		QuestionBox	deleteBox;
 		bool	bLoad;
 		bool	bCampaign;
 
@@ -221,8 +220,8 @@ protected:
 		aListBox	gameListBox;
 		EString		selectedName;
 
-		bool	bPromptOverwrite;
-		bool	bDeletePrompt;
+		QuestionBox	overwriteBox;
+		QuestionBox	deleteBox;
 
 
 		void	initVariantList();

@@ -253,11 +253,11 @@ void OptionsXScreen::init(FitIniFile* file)
 
 	selectTab( 0 );
 
-	bShowWarning = false;
-	bOfferRestart = false;
-	bModsLeaveDialog = false;
-	bModsApplyDialog = false;
-	bModsWarning = false;
+	warningBox.close();
+	restartBox.close();
+	modsLeaveBox.close();
+	modsApplyBox.close();
+	modsWarningBox.close();
 }
 
 void OptionsXScreen::render()
@@ -281,12 +281,11 @@ void OptionsXScreen::render()
 	if ( curTab >= 2 )
 		tabAreas[curTab]->render();
 
-    if (bOfferRestart || bModsLeaveDialog || bModsApplyDialog)
-        LogisticsOKDialog::instance()->render();
-    else if ( bShowWarning || bModsWarning )
-    {
-        LogisticsOneButtonDialog::instance()->render();
-	}
+	restartBox.render();
+	modsLeaveBox.render();
+	modsApplyBox.render();
+	warningBox.render();
+	modsWarningBox.render();
 }
 
 // Writes each setting the player changed to the log, so a bug report shows it
@@ -355,10 +354,7 @@ int	OptionsXScreen::handleMessage( unsigned long message, unsigned long who)
 		{
 			// leaving with mod changes that were not applied
 			fprintf( stderr, "[mods] unapplied changes: asking before leaving\n" );
-			auto* dialog = LogisticsOKDialog::instance();
-			dialog->setText( IDS_MODS_UNSAVED, IDS_MODS_GO_BACK, IDS_MODS_DISCARD );
-			dialog->begin();
-			bModsLeaveDialog = true;
+			modsLeaveBox.ask( IDS_MODS_UNSAVED, IDS_MODS_GO_BACK, IDS_MODS_DISCARD );
 			modsLeaveAction = who;
 			return 1;
 		}
@@ -411,19 +407,9 @@ int	OptionsXScreen::handleMessage( unsigned long message, unsigned long who)
 		else if ( restartRequired )
 			warning = resolutionChanged ? IDS_LANGUAGE_AND_RESOLUTION_WARNING : IDS_LANGUAGE_RESTART_WARNING;
 		if (restartRequired)
-		{
-			auto* dialog = LogisticsOKDialog::instance();
-			dialog->setText(warning, IDS_LANGUAGE_RESTART_LATER, IDS_LANGUAGE_RESTART_NOW);
-			dialog->begin();
-			bOfferRestart = true;
-		}
+			restartBox.ask(warning, IDS_LANGUAGE_RESTART_LATER, IDS_LANGUAGE_RESTART_NOW);
 		else
-		{
-			auto* dialog = LogisticsOneButtonDialog::instance();
-			dialog->setText(warning, IDS_DIALOG_OK, IDS_DIALOG_OK);
-			dialog->begin();
-			bShowWarning = true;
-		}
+			warningBox.tell(warning);
 	}
 	else
 		bDone = true;
@@ -438,33 +424,23 @@ bool OptionsXScreen::isDone()
 
 void OptionsXScreen::update()
 {
-    if (bOfferRestart)
+    if (restartBox.isOpen())
     {
-        auto* dialog = LogisticsOKDialog::instance();
-        dialog->update();
-        if (dialog->isDone())
+        if (restartBox.update())
         {
-            const bool restart = dialog->getStatus() == YES;
-            dialog->end();
-            bOfferRestart = false;
-            if (restart && gos_update::queueGameRestart())
+            if (restartBox.yes() && gos_update::queueGameRestart())
                 gos_TerminateApplication();
             bDone = true;
         }
         return;
     }
 
-	if ( bModsLeaveDialog )
+	if ( modsLeaveBox.isOpen() )
 	{
-		auto* dialog = LogisticsOKDialog::instance();
-		dialog->update();
-		if ( dialog->isDone() )
+		if ( modsLeaveBox.update() )
 		{
-			const bool discard = dialog->getStatus() == YES;
-			dialog->end();
-			bModsLeaveDialog = false;
 			auto* mods = static_cast<OptionsMods*>(tabAreas[4]);
-			if ( discard )
+			if ( modsLeaveBox.yes() )
 			{
 				fprintf( stderr, "[mods] changes discarded\n" );
 				mods->discard();
@@ -479,17 +455,12 @@ void OptionsXScreen::update()
 		return;
 	}
 
-	if ( bModsApplyDialog )
+	if ( modsApplyBox.isOpen() )
 	{
-		auto* dialog = LogisticsOKDialog::instance();
-		dialog->update();
-		if ( dialog->isDone() )
+		if ( modsApplyBox.update() )
 		{
-			const bool restart = dialog->getStatus() == YES;
-			dialog->end();
-			bModsApplyDialog = false;
 			auto* mods = static_cast<OptionsMods*>(tabAreas[4]);
-			if ( !restart )
+			if ( !modsApplyBox.yes() )
 				fprintf( stderr, "[mods] apply: not now (pending: %s)\n", mods->pendingText().c_str() );
 			else if ( mods->save() )
 			{
@@ -500,31 +471,20 @@ void OptionsXScreen::update()
 				bDone = true;
 			}
 			else
-			{
-				bModsWarning = true;
-				auto* warning = LogisticsOneButtonDialog::instance();
-				warning->setText( IDS_MODS_SAVE_FAILED, IDS_DIALOG_OK, IDS_DIALOG_OK );
-				warning->begin();
-			}
+				modsWarningBox.tell( IDS_MODS_SAVE_FAILED );
 		}
 		return;
 	}
 
-	if ( bModsWarning )
+	if ( modsWarningBox.isOpen() )
 	{
-		LogisticsOneButtonDialog::instance()->update();
-		if ( LogisticsOneButtonDialog::instance()->isDone() )
-		{
-			LogisticsOneButtonDialog::instance()->end();
-			bModsWarning = false;
-		}
+		modsWarningBox.update();
 		return;
 	}
 
-	if ( bShowWarning )
+	if ( warningBox.isOpen() )
 	{
-		LogisticsOneButtonDialog::instance()->update();
-		if ( LogisticsOneButtonDialog::instance()->isDone() )
+		if ( warningBox.update() )
 			bDone = true;
 
 		return;
@@ -541,10 +501,7 @@ void OptionsXScreen::update()
 	if ( curTab == 4 && mods->applyRequested() )
 	{
 		fprintf( stderr, "[mods] apply: asking to restart (pending: %s)\n", mods->pendingText().c_str() );
-		auto* dialog = LogisticsOKDialog::instance();
-		dialog->setText( IDS_MODS_RESTART_CONFIRM, IDS_DIALOG_NO, IDS_DIALOG_YES );
-		dialog->begin();
-		bModsApplyDialog = true;
+		modsApplyBox.ask( IDS_MODS_RESTART_CONFIRM );
 	}
 	
 
@@ -1930,7 +1887,7 @@ void OptionsHotKeys::init(long xOffset, long yOffset)
 	padFont.init( IDS_CHAT_FONT );
 	HotKeyListItem::init();
 	hotKeyList.setOrange(true);
-	bShowDlg = 0;
+	conflictBox.close();
 
 	move( xOffset, yOffset );
 	hotKeyList.move( xOffset, yOffset );
@@ -1957,10 +1914,7 @@ void OptionsHotKeys::render()
 	renderPadButton( 0 );
 	renderPadButton( 1 );
 
-	if ( bShowDlg )
-	{
-		LogisticsOKDialog::instance()->render();
-	}
+	conflictBox.render();
 }
 
 // Under the list, left of the Default button: gamepad on/off, cursor speed
@@ -1987,7 +1941,7 @@ void OptionsHotKeys::renderPadButton( int which )
 	else
 		cLoadString( padEnabled ? IDS_OPTION_GAMEPAD_ON : IDS_OPTION_GAMEPAD_OFF, text, 255 );
 	const long mx = userInput->getMouseX(), my = userInput->getMouseY();
-	const bool hovered = !bShowDlg && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
+	const bool hovered = !conflictBox.isOpen() && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
 	const DWORD foreground = hovered ? 0xffffb14a : 0xffff941e;
 	const DWORD border = hovered ? 0xffffb14a : 0xffff941e;
 	drawEmptyRect( r, border, border );
@@ -2000,7 +1954,7 @@ void OptionsHotKeys::renderPadButton( int which )
 
 void OptionsHotKeys::update()
 {
-	if ( !bShowDlg && userInput->isLeftClick() )
+	if ( !conflictBox.isOpen() && userInput->isLeftClick() )
 	{
 		static const long speeds[] = { 50, 75, 100, 150, 200 };
 		const long mx = userInput->getMouseX(), my = userInput->getMouseY();
@@ -2025,13 +1979,11 @@ void OptionsHotKeys::update()
 		}
 	}
 
-	if ( bShowDlg )
+	if ( conflictBox.isOpen() )
 	{
-		LogisticsOKDialog::instance()->update();
-		if ( LogisticsOKDialog::instance()->isDone() )
+		if ( conflictBox.update() )
 		{
-			bShowDlg = 0;
-			if ( LogisticsDialog::YES == LogisticsOKDialog::instance()->getStatus() )
+			if ( conflictBox.yes() )
 			{
 				char keysString[256];
 				keysString[0] = 0;
@@ -2120,9 +2072,7 @@ void OptionsHotKeys::update()
 					HotKeyListItem* pTmpItem = (HotKeyListItem*)hotKeyList.GetItem( i );
 					if ( pTmpItem->getHotKey() == curHotKey  && pTmpItem != pItem )
 					{
-						LogisticsOKDialog::instance()->setText( IDS_OPTIONS_HOTKEY_ERROR, IDS_DIALOG_NO, IDS_DIALOG_YES  );
-						LogisticsOKDialog::instance()->begin();
-						bShowDlg = true;
+						conflictBox.ask( IDS_OPTIONS_HOTKEY_ERROR );
 						// Leave the key loop: the dialog decides what happens to
 						// this key; reading on would ask again for the same item.
 						tmpKey = 0;
@@ -2131,7 +2081,7 @@ void OptionsHotKeys::update()
 
 				}
 				
-				if ( !bShowDlg )
+				if ( !conflictBox.isOpen() )
 				{
 					pItem->setHotKey( tmpKey );
 					pItem->setKey( hotKeyString );
@@ -2251,7 +2201,7 @@ void OptionsHotKeys::end()
 		}
 	}
 
-	bShowDlg= 0;
+	conflictBox.close();
 
 	hotKeyList.removeAllItems( true );
 //	MissionInterfaceManager::setHotKey( 

@@ -19,6 +19,7 @@ MPGameBrowser.h			: Interface for the MPGameBrowser component.
 #include"simplecamera.h"
 
 #include"multplyr.h"
+#include "questionbox.h"
 
 #ifndef AANIM_H
 #include"aanim.h"
@@ -104,8 +105,8 @@ private:
 	MPHostGame				hostDlg;
 
 	bool					bHosting;
-	bool					bShowErrorDlg;
-	bool					bVersionDlg;	// version mismatch with a download button
+	QuestionBox				errorBox;
+	QuestionBox				versionBox;		// version mismatch with a download button
 	// True when the room cannot be joined; shows why.
 	bool					showIncompatibleSession( const MC2Session* session, bool afterRefusal );
 
