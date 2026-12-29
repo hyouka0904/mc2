@@ -86,6 +86,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `foreign_quick_save` | Quick Load 一份帶別的版本標記的快速存檔；必須顯示訊息拒絕、沒有 `Loaded game`、任務繼續 |
 | `update_notice` | 本機伺服器（`MC2_UPDATE_URL`）上有較新的版本（9.9.9）：主選單顯示通知，點下去開啟更新對話框，「稍後」關閉（log `[update] dialog 1 ...`） |
 | `update_install` | 同樣的通知，但在 tar.gz 安裝結構（`usr/bin/mc2`、`usr/share/mechcommander2`）：下載，用 `SHA256SUMS.txt` 檢查套件，安裝取代檔案（舊檔留成 `.mc2old`），然後會重新啟動遊戲（`MC2_TEST_NO_RELAUNCH`） |
+| `update_options` | 同一個更新，改從選項 > 遊戲的按鈕：直接下載，回到主選單後詢問是否安裝 |
 | `update_bad_package` | 套件和 `SHA256SUMS.txt` 對不上：顯示失敗對話框，不安裝，檔案保持原樣 |
 | `mp_mode` | 自己開房間，打開房間的遊戲模式選單選合作（F13）：房間載入第一張合作地圖，LOAD MAP 只列出合作地圖（只有一個分組） |
 | `mp_player_prefs` | 自己開房間並打開玩家設定：改名字（最後用數字鍵盤打數字：Num Lock 關時不出字，打開後出數字）、選底色與條紋色和徽章、Accept；`options.cfg` 要存著新的名字、顏色和徽章 |
@@ -97,6 +98,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `group_speed_alone` | 同樣的跑步命令只選 Werewolf：沒有上限，比 `group_speed` 裡跑得快 |
 | `gamepad` | 只用手把（輸入腳本 `pad`、`padaxis`）：從主選單進入戰役第一關、選取部隊（RB）、移動、護衛（十字鍵上）、強制開火（十字鍵左）、捲動與縮放、暫停再繼續（Back）、開選單（Start）並中止任務；被追蹤的單位要移動並收到護衛和攻擊地點命令 |
 | `gamepad_options` | 選項 > 快捷鍵：關掉手把、游標速度調高一級，Accept；`options.cfg` 要存著 `UseGamepad = FALSE`、`GamepadCursorSpeed = 150` |
+| `hotkey_change` | 選項 > 快捷鍵：把 Control + Y 設給一個指令，再設給第二個（會詢問，按「是」後第一個回到預設），第三個設成 Y；`options.cfg` 要存著這三個鍵 |
 | `support_repair` | mc2_01：用除錯鍵 Alt+6 打傷游標下的一台己方機甲，支援面板叫維修車飛進場（log `[support] vehicle 182 called`／`arrived`），選取維修車後對那台機甲下修理命令（`[track]` 出現 `TACTICAL_ORDER_REFIT`） |
 | `support_recovery` | mc2_01：用 Alt+0 讓一台己方機甲失去行動能力，回收小隊的 Karnov 把它吊回來，由新駕駛員接手（log `[support] vehicle 147 called`、`[support] mech recovered`） |
 | `airstrike` | mc2_01 的支援面板：對部隊還看不到的地方叫空襲和感應探測（空襲改成較小、會散開的那種）；log `[artillery] ... called` 和 `[artillery] strike hit` |
@@ -104,6 +106,8 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `minelayer` | mc2_01：布雷車沿路布雷（按 V 再點地面；log `[mine] laid`），派一台機甲走過去會踩到（`[mine] unit of team 0 set one off`）並損失裝甲（`[track]`） |
 | `fixed_artillery` | mc2_01：固定火砲收到攻擊地點命令（按 V 再點地面），站在那裡的機甲損失裝甲 |
 | `right_button_orders` | mc2_01 用預設滑鼠按鍵（左鍵選取、右鍵下令；測試用的使用者資料夾是另一種配置）：跳躍、移動、彈射駕駛員、用按鍵呼叫大型空襲和感測探測、右鍵點小地圖 |
+| `info_window` | mc2_01：左下的單位情報視窗，用捲動鈕、點捲軸下方、拖曳捲軸都能捲；Shift+Q、Q 切換分頁。列出的內容由截圖測試 `info_window` 檢查 |
+| `unit_bar` | mc2_01：下方的單位欄：點選取、Shift 加選、右鍵把鏡頭帶過去、連點兩下選取整個編隊；移動命令要剛好只到那個編隊 |
 | `called_shots` | mc2_17 用預設滑鼠按鍵：瞄準手臂、頭、腿，中距離和短距離，省彈藥，不追擊；每個命令都要送到單位（`[track]` 的 aim、range、type、pursue） |
 | `camera_keys` | mc2_01：記住鏡頭位置（Ctrl+F2 到 F5）、跳回、用方向鍵捲動和旋轉 |
 | `capture_building` | mc2_02：右鍵點資源建築會下佔領命令 |

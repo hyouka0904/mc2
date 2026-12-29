@@ -139,6 +139,13 @@ def drag(frame, x0, y0, x1, y1):
             ["%d up left" % (frame + 42)])
 
 
+def key(frame, name, mods=()):
+    """Press <name> with the modifier keys <mods> held."""
+    lines = ["%d keydown %s" % (frame, m) for m in mods]
+    lines += ["%d keydown %s" % (frame + 2, name), "%d keyup %s" % (frame + 6, name)]
+    return lines + ["%d keyup %s" % (frame + 8, m) for m in reversed(mods)]
+
+
 def button(frame, button_id):
     """Click the button with that GUI id, pressed at `frame` like click().
     The script holds until the button is shown, and later events move back
@@ -207,6 +214,16 @@ FLOWS["gamepad_options"] = {
               click(860, 400, 423) + button(910, OPTIONS_ACCEPT_ID),
     "frames": 1000,
     "expect_cfg": {"UseGamepad": "FALSE", "GamepadCursorSpeed": "150"},
+}
+# Options > Hotkeys: Control + Y for Medium-Range Attack, then for Long-Range
+# Attack too: the question, Yes, and the first one gets its default back
+FLOWS["hotkey_change"] = {
+    "args": [],
+    "script": menu(600, "options") + click(700, 510, 144) + click(760, 300, 220) + key(790, "Y", ["Left Ctrl"]) +
+              click(840, 300, 240) + key(870, "Y", ["Left Ctrl"]) + click(1000, 498, 398) +
+              click(1150, 300, 380) + key(1180, "Y") + button(1250, OPTIONS_ACCEPT_ID),
+    "frames": 1500,
+    "expect_cfg": {"Key1": "77", "Key2": str(0x10000000 | 89), "Key10": "89"},   # M, Control + Y, Y
 }
 # Options > Graphics > Make a bug report (T1): a zip with the run's log,
 # the settings and the system, named in the button. Then `mc2 -report`
@@ -594,13 +611,6 @@ FLOWS["group_speed_alone"] = {
     "check": werewolf_alone,
 }
 
-def key(frame, name, mods=()):
-    """Press <name> with the modifier keys <mods> held."""
-    lines = ["%d keydown %s" % (frame, m) for m in mods]
-    lines += ["%d keydown %s" % (frame + 2, name), "%d keyup %s" % (frame + 6, name)]
-    return lines + ["%d keyup %s" % (frame + 8, m) for m in reversed(mods)]
-
-
 def held_click(frame, name, x, y, button="left"):
     """Click at x, y with <name> held (the order modifiers G, J, Space...)."""
     return (["%d move %d %d" % (frame - 10, x, y), "%d keydown %s" % (frame - 4, name),
@@ -643,6 +653,14 @@ def ordered(unit, code):
     def check(text):
         got = sorted({int(r["order"]) for r in tracks(text).get(unit, [])})
         return [] if code in got else ["unit %d never had order %d, only %s" % (unit, code, got)]
+    return check
+
+
+def never_ordered(unit, code):
+    """[track] lines: the unit is there and never had the tactical order code."""
+    def check(text):
+        got = {int(r["order"]) for r in tracks(text).get(unit, [])}
+        return [] if got and code not in got else ["unit %d had orders %s" % (unit, sorted(got))]
     return check
 
 
@@ -859,6 +877,33 @@ FLOWS["right_button_orders"] = {
     "expect": ["[artillery] large strike called\n", "[artillery] strike hit", "[artillery] sensor strike called"],
 }
 
+# The panel left: Q and Shift+Q change its tab, the unit info window scrolls
+# by its buttons, by a click under the thumb and by dragging the thumb
+# (what it shows: screenshot info_window)
+FLOWS["info_window"] = {
+    "args": ["-mission", "mc2_01"],
+    "script": ["1 move 300 200"] + point_click(600, "unit 0") + click(700, 138, 405) +
+              click(740, 150, 586) + click(760, 150, 480) + click(780, 150, 570) + drag(820, 150, 540, 150, 500) +
+              point_click(900, "unit 1") + key(950, "Q", ["Left Shift"]) + key(1000, "Q"),
+    "frames": 1100,
+    "expect": ["[ui] control panel tab -1\n", "[ui] control panel tab +1"],
+}
+
+# The bar of units at the bottom: left click selects, right click takes the
+# camera there, a double click selects the unit's whole group (Ctrl+1)
+UNIT_BAR = [(206 + 63 * i, 512) for i in range(3)]
+FLOWS["unit_bar"] = {
+    "args": ["-mission", "mc2_01"],
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200"] + click(600, *UNIT_BAR[0]) + ["630 keydown Left Shift"] + click(640, *UNIT_BAR[1]) +
+              ["660 keyup Left Shift"] + key(670, "1", ["Left Ctrl"]) +
+              click(700, *UNIT_BAR[2]) + click(740, *UNIT_BAR[2], "right") + click(800, *UNIT_BAR[0]) + ["804 click left"] +
+              click(900, 330, 280),
+    "frames": 1100,
+    "check": all_of(ordered(0, 2), ordered(1, 2), never_ordered(2, 2)),   # _MOVETO_POINT
+    "expect": ["[ui] camera to Longshot"],
+}
+
 # Ctrl+F2..F5 save camera views, F2/F3 go back to them; arrows with and
 # without Shift
 FLOWS["camera_keys"] = {
@@ -1045,6 +1090,22 @@ FLOWS["update_install"] = {
     # the player's saves live in the user folder: an update leaves them alone
     "seed_dir": "*/After_Mission_mc2_01.fit",
     "expect_files": ["savegame/After_Mission_mc2_01.fit"],
+}
+
+# The same update from Options > Gameplay: the button downloads it (no
+# question), and back in the title menu it is offered for installing
+UPDATE_BUTTON = (500, 294)
+FLOWS["update_options"] = {
+    "args": [],
+    "update_release": "9.9.9",
+    "update_package": True,
+    "quits": True,
+    "script": NOTICE_SHOWN + menu(1200, "options") + click(1300, 390, 144) + click(1400, *UPDATE_BUTTON) +
+              button(1700, OPTIONS_CANCEL_ID) + click(1900, *DIALOG_YES_LEFT),
+    "frames": 2400,
+    "expect": ["[update] dialog 2 for 9.9.9", "[update] dialog 2: yes", "update: installing", "restart: would start"],
+    "forbid": ["[update] dialog 1"],
+    "expect_install": installed_update,
 }
 
 # A package that does not match SHA256SUMS.txt: the failure dialog, and

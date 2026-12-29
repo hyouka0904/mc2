@@ -6,6 +6,7 @@ The player changes graphics, audio, gameplay, hotkey and mod settings on five ta
 
 - `options-tabs` shows Graphics, Audio, Gameplay, Hotkeys and Mods.
 - `options-accept` writes `options.cfg`; `options-cancel` leaves it alone.
+- `hotkey-change` gives a command another key.
 - `language-choose` goes through the installed packs, one per click.
 - `language-restart` asks Later / Restart now after Accept.
 - `language-applied` shows the chosen language from the next start on.
@@ -24,6 +25,7 @@ Preconditions:
 
 - **Choose a language.** Options, Gameplay tab, click `LANGUAGE: ENGLISH`, Accept, `Restart now`. Run `$V run options-language`. Frame 900 shows the changed button, frame 1000 the question, and the game ends with `restart: would start` in the log.
 - **It holds.** Start the game again. Run `$V run options-language-after`. Frame 500 is a Chinese main menu, frame 800 the Chinese Gameplay tab; the log has `language: zh-TW`.
+- **Change a hotkey.** Run `$V flow hotkey_change`: click a row, press the key; a key in use asks first. `options.cfg` holds `Key2 = 268435545` (Control + Y).
 - **Another setting.** Tab ids: Graphics 200, Audio 201, Gameplay 202, Hotkeys 203, Mods 204; Accept 7, Cancel 8. Copy `options-language.txt`, change the click, then `diff game/minprefs.cfg "build/verify/NAME/User Data/MechCommander2/options.cfg"`.
 - **Proof.** `build/verify/options-language/sheet.png` and `build/verify/options-language-after/sheet.png` together: the choice and the next start.
 

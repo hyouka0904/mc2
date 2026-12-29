@@ -28,6 +28,7 @@ Preconditions:
 - **Orders.** Run `$V flow mission_commands`. Frame 700 is before the move order, 1000 has the lance up the slope and the support palette open, 1300 the unit info tab, 1500 another part of the map. The flow fails unless a unit got a move order and went 150 units.
 - **Save and load.** Run `$V run mission-save`. Frame 700 is the Esc menu, 1100 the lance at the runway, 1200 the lance back where it was saved; the log has `Saved game` and `Loaded game`, and `savegame/testgame.ims` exists. The run ends through Exit Game > Yes.
 - **Every key.** Run `$V flow hotkeys`; for the whole menu with Options inside a mission, `$V flow pause_menu`.
+- **Unit info and unit bar.** Run `$V flow info_window unit_bar`. The units in the bar are at (206, 512), (269, 512), (332, 512); the info tab at (138, 405), its scroll buttons at (150, 480) and (150, 586).
 - **Panel buttons.** Run (720, 492), Jump (768, 492), Guard (718, 535), Stop (770, 535), Fire from position (712, 577), Hold position (740, 577), menu (770, 456). Tabs: map (18, 405), support (78, 405), unit info (138, 405). Resting the pointer on one shows its name and key.
 - **Esc menu.** Quick Save (728, 156), Quick Load (728, 182), Options (728, 208), Abort Mission (728, 234), Exit Game (728, 262).
 - **Proof.** Both `sheet.png` files plus the `[track]` lines.

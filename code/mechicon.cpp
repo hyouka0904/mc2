@@ -408,6 +408,7 @@ bool ForceGroupIcon::inRegion( int x, int y )
 
 void ForceGroupIcon::rightClick()
 {
+	fprintf( stderr, "[ui] camera to %s\n", unit->getPilot()->getFileName() );
 	((GameCamera*)eye)->setTarget( unit );
 }
 

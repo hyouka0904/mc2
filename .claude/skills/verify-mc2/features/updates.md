@@ -22,6 +22,7 @@ Preconditions:
 
 - **Notice and Later.** Run `$V flow update_notice`. Frame 1400 is the question `MechCommander 2 9.9.9 is available`.
 - **Install.** Run `$V flow update_install`. Frame 1900 asks to install the checked package; the flow then checks the replaced files.
+- **From the options.** Run `$V flow update_options`: the button (500, 294) on the Gameplay tab downloads, the main menu asks to install.
 - **Bad package.** Run `$V flow update_bad_package`: the failure dialog, no file changed.
 - **Proof.** The `sheet.png` files and the `[update]` lines.
 

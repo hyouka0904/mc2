@@ -86,6 +86,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `foreign_quick_save` | Quick Load of a quick save with another build's stamp; must be refused with a message, no `Loaded game`, the mission goes on |
 | `update_notice` | A newer release (9.9.9) on a local server (`MC2_UPDATE_URL`): the main menu shows the notice, clicking it opens the update dialog, Later closes it (log `[update] dialog 1 ...`) |
 | `update_install` | The same notice in a tar.gz install layout (`usr/bin/mc2`, `usr/share/mechcommander2`): Download, the package is checked against `SHA256SUMS.txt`, Install replaces the files (the old ones kept as `.mc2old`) and would restart the game (`MC2_TEST_NO_RELAUNCH`) |
+| `update_options` | The same update from the button in Options > Gameplay: it downloads at once, the main menu then offers to install it |
 | `update_bad_package` | A package that does not match `SHA256SUMS.txt`: the failure dialog, no install, the files stay as they were |
 | `mp_mode` | Host a room alone, open the room's game mode list and pick co-op (F13): the room loads the first co-op map, and LOAD MAP lists only co-op maps (one heading) |
 | `mp_player_prefs` | Host a room alone and open Player Preferences: rename the player (the last digits typed on the keypad: none with Num Lock off, digits with it on), pick base and stripe colours and an insignia, Accept; `options.cfg` must hold the new name, colours and insignia |
@@ -97,6 +98,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `group_speed_alone` | The same run with only the Werewolf selected: no cap, and it runs faster than in `group_speed` |
 | `gamepad` | Gamepad only (input script `pad`, `padaxis`): from the main menu into the first campaign mission, select the lance (RB), move, guard (d-pad up), force fire (d-pad left), scroll and zoom, pause and resume (Back), the menu (Start) and abort; the tracked units must move and get the guard and attack point orders |
 | `gamepad_options` | Options > Hotkeys: gamepad off and the cursor speed one step up, Accept; `options.cfg` must hold `UseGamepad = FALSE` and `GamepadCursorSpeed = 150` |
+| `hotkey_change` | Options > Hotkeys: Control + Y for one command, then for a second one (the question, Yes: the first gets its default back), Y for a third; `options.cfg` must hold the three keys |
 | `support_repair` | mc2_01: a lance mech is damaged with the debug key Alt+6 (the unit under the cursor), the support palette's repair truck flies in (log `[support] vehicle 182 called` / `arrived`) and, selected, gets the repair order on that mech (`TACTICAL_ORDER_REFIT` in `[track]`) |
 | `support_recovery` | mc2_01: a lance mech is disabled with Alt+0, the recovery team's Karnov picks it up and a new pilot takes it over (log `[support] vehicle 147 called`, `[support] mech recovered`) |
 | `airstrike` | mc2_01 support palette: an air strike and a sensor probe on terrain the lance cannot see yet (the air strike falls back to the small, scattered one); log `[artillery] ... called` and `[artillery] strike hit` |
@@ -104,6 +106,8 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `minelayer` | mc2_01: a minelayer lays mines on its way (V and a click; log `[mine] laid`), a 'Mech sent across them sets one off (`[mine] unit of team 0 set one off`) and loses armor (`[track]`) |
 | `fixed_artillery` | mc2_01: the artillery piece gets an attack point order (V and a click) and the 'Mech standing there loses armor |
 | `right_button_orders` | mc2_01 with the default mouse buttons (left selects, right orders; the test user folder has the other scheme): jump, move, eject a pilot, large strike and sensor probe by key, a right click on the minimap |
+| `info_window` | mc2_01: the unit info window at the bottom left scrolls by its buttons, a click under the thumb and dragging the thumb; Shift+Q and Q change the tab. The screenshot test `info_window` checks what it lists |
+| `unit_bar` | mc2_01: the bar of units at the bottom: click selects, Shift adds, right click takes the camera to the unit, a double click selects its whole group; the move order must reach exactly that group |
 | `called_shots` | mc2_17 with the default mouse buttons: attack orders at the arm, head and leg, at medium and short range, saving ammo, without pursuit; each must reach the units (`[track]` aim, range, type, pursue) |
 | `camera_keys` | mc2_01: save camera views (Ctrl+F2 to F5), go back to them, scroll and turn with the arrows |
 | `capture_building` | mc2_02: a right click on the resource building gives the capture order |
