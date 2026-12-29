@@ -129,6 +129,16 @@ def click(frame, x, y, button="left"):
     return ["%d move %d %d" % (frame - 10, x, y), "%d click %s" % (frame, button)]
 
 
+def drag(frame, x0, y0, x1, y1):
+    """Drag from x0, y0 to x1, y1. The first moves are small: a drag starts
+    after a few pixels, and the mouse must still be over the dragged thing."""
+    path = [(x0 - d, y0) for d in (5, 15, 20)]
+    path += [(x0 + (x1 - x0) * i // 5, y0 + (y1 - y0) * i // 5) for i in range(1, 6)]
+    return (["%d move %d %d" % (frame, x0, y0), "%d down left" % (frame + 10)] +
+            ["%d move %d %d" % (frame + 12 + 3 * i, x, y) for i, (x, y) in enumerate(path)] +
+            ["%d up left" % (frame + 42)])
+
+
 def button(frame, button_id):
     """Click the button with that GUI id, pressed at `frame` like click().
     The script holds until the button is shown, and later events move back
@@ -314,6 +324,22 @@ FLOWS["mech_swap"] = {
                "1770 up left"],
     "frames": 1900,
     "expect": ["mech lab: swapped"],
+}
+
+# 'Mech designs a second time: the parts shown are the new copy's (the old
+# ones are gone). Another part by dragging and by the Add button, the saved
+# design deleted from the save dialog, everything else cancelled
+FLOWS["mech_designs_again"] = {
+    "args": [],
+    "script": FLOWS["mech_designs"]["script"] +
+              click(3000, 402, 433) + click(3700, 605, 500) + click(4010, 85, 270) +
+              click(4060, 440, 126) + drag(4100, 600, 392, 95, 270) +            # remove, drag another in
+              click(4200, 440, 126) + click(4240, 600, 392) + click(4280, 448, 80) +  # the same with Add
+              click(4350, 729, 566) + click(4550, 300, 256) + click(4650, 560, 218) +  # save dialog: Delete
+              click(4900, 498, 398) + click(5150, 243, 437) + click(5300, 65, 566) + click(5500, 65, 566),
+    "frames": 5900,
+    "expect": ["[designs] saved ", "[designs] deleted test"],
+    "absent_files": ["designs/test.var"],
 }
 
 FLOWS["campaign"] = {
@@ -597,16 +623,6 @@ def point_click(frame, what, button="left"):
     """Click a unit wherever it stands: <what> is "unit <number>" ([track]
     line) or "enemy". The script waits until it is in view."""
     return ["%d point %s" % (frame, what), "%d click %s" % (frame + 10, button)]
-
-
-def drag(frame, x0, y0, x1, y1):
-    """Drag from x0, y0 to x1, y1. The first moves are small: a drag starts
-    after a few pixels, and the mouse must still be over the dragged thing."""
-    path = [(x0 - d, y0) for d in (5, 15, 20)]
-    path += [(x0 + (x1 - x0) * i // 5, y0 + (y1 - y0) * i // 5) for i in range(1, 6)]
-    return (["%d move %d %d" % (frame, x0, y0), "%d down left" % (frame + 10)] +
-            ["%d move %d %d" % (frame + 12 + 3 * i, x, y) for i, (x, y) in enumerate(path)] +
-            ["%d up left" % (frame + 42)])
 
 
 def tracks(text):
@@ -1547,6 +1563,8 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
             where = os.path.dirname(os.path.join(user_dir, f))
             found = sorted(os.listdir(where)) if os.path.isdir(where) else "no folder"
             problems.append("no %s (found: %s)" % (f, found))
+    problems += ["%s is still there" % f for f in flow.get("absent_files", [])
+                 if os.path.exists(os.path.join(user_dir, f))]
     # Every run keeps a copy of its output in <user dir>/logs
     logs = glob.glob(os.path.join(user_dir, "logs", "mc2-*.log"))
     if len(logs) != 1:

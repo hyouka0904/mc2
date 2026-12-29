@@ -78,6 +78,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `debug_keys_off` | mc2_01: without `MC2_DEBUG_KEYS` (as players run the game) the in-mission save, load and win debug keys must do nothing |
 | `quick_save` | With hotkeys: Quick Load before any save exists (the mouse must not stay locked), then Quick Save and Quick Load; the log must contain `Saved game` / `Loaded game` |
 | `mech_designs` | Title menu → 'Mech Designs: modify the Atlas, save the design as "test", Back; `designs/test.var` must exist in the user folder |
+| `mech_designs_again` | After `mech_designs`, 'Mech Designs a second time (its data is a new copy; the parts list used to keep the old one and crash): a part removed and another dragged in, the same with Add, the design deleted from the save dialog (`"absent_files"`: `designs/test.var` is gone), everything else cancelled |
 | `mech_swap` | Title menu → 'Mech Designs → Atlas: drag the ER laser onto the LRM rack; the two must trade places (log `mech lab: swapped`) |
 | `pause_menu` | Box-select units, then use the pause menu: Quick Save, Quick Load, Options → Accept, Exit → Yes |
 | `old_campaign_save` | Load Game with the campaign save of every release in `tests/saves`; the log must show the format, 3 'mechs and 80000 C-Bills and nothing left out |

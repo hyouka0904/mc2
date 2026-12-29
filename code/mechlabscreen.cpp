@@ -320,7 +320,7 @@ void MechLabScreen::begin()
 				pButton->press( 0 );
 			}
 		}
-		componentListBox.removeAllItems( 0 );
+		componentListBox.forgetComponents();
 
 		componentListBox.setType( COMPONENT_FORM_WEAPON_BALLISTIC, -1, -1 );
 		getButton( COMPONENT_FORM_WEAPON_BALLISTIC )->press( true );

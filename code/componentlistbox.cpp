@@ -447,6 +447,15 @@ ComponentIconListBox::ComponentIconListBox()
 
 }
 
+void ComponentIconListBox::forgetComponents()
+{
+	removeAllItems( 0 );
+	for ( EList< ComponentListItem*, ComponentListItem* >::EIterator iter = masterComponentList.Begin();
+		!iter.IsDone(); iter++ )
+		delete *iter;
+	masterComponentList.Clear();
+}
+
 ComponentIconListBox::~ComponentIconListBox()
 {
 	masterComponentList.Clear();

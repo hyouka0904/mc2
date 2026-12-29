@@ -2941,6 +2941,7 @@ void LogisticsData::saveDesign( LogisticsVariant* pVar )
 void LogisticsData::deleteDesign( const char* name )
 {
 	DeleteFile( ( designsDirectory() + name + ".var" ).c_str() );
+	fprintf( stderr, "[designs] deleted %s\n", name );
 }
 
 void LogisticsData::enterDesigns()

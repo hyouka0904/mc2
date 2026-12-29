@@ -78,6 +78,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `debug_keys_off` | mc2_01：不設 `MC2_DEBUG_KEYS`（玩家的情況）按任務中存檔、讀檔、直接獲勝的除錯鍵，都不能有反應 |
 | `quick_save` | 用快捷鍵：沒有存檔時先 Quick Load（滑鼠不能被鎖住），再 Quick Save、Quick Load；記錄檔要有 `Saved game` / `Loaded game` |
 | `mech_designs` | 主選單 → 機甲設計：改裝 Atlas、存成「test」、返回；使用者資料夾裡要有 `designs/test.var` |
+| `mech_designs_again` | 接在 `mech_designs` 後面第二次進機甲設計（資料是新的一份；零件清單以前留著舊的那份而當機）：拆一個零件、拖另一個進來，再用「加入」做一次，從存檔視窗刪掉設計（`"absent_files"`：`designs/test.var` 要不見），其他都取消 |
 | `mech_swap` | 主選單 → 機甲設計 → Atlas：把 ER 雷射拖到 LRM 上，兩者要互換位置（log 有 `mech lab: swapped`） |
 | `pause_menu` | 先框選單位，再用暫停選單 Quick Save、Quick Load、Options → Accept、Exit → Yes |
 | `old_campaign_save` | 用 `tests/saves` 裡每個版本的戰役存檔「讀取遊戲」；log 必須顯示格式、3 台機甲、80000 C-Bills，且沒有任何東西被略過 |

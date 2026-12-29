@@ -89,6 +89,7 @@ public:
 	ComponentIconListBox();
 	virtual ~ComponentIconListBox();
 	void setType( int Type, int orThisType, int orThis);
+	void forgetComponents();	// they belong to LogisticsData, which the 'Mech designs replace
 	virtual void update();
 
 	LogisticsComponent* getComponent();
