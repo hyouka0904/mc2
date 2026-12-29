@@ -26,8 +26,8 @@ Preconditions:
 
 - **Host alone.** Run `$V flow mp_mode`. Frame 1400 is the open mode list, 1500 the tutorial question, 1600 the room in Co-op with 1500K C-Bills, 1900 the map list with only co-op maps.
 - **Two players.** Run `timeout 300 python3 scripts/run_net_test.py game --scenario battle --out build/verify/net-battle`. Exit code 0 and `PASS`; it plays host and client through the menus, compares both machines' units every second and prints the greatest distance. `host/` and `client/` each have `game.log`, `state.txt` and `input.txt`.
-- **Chat, support units.** `--scenario chat` (room: base color, message to all, whisper, recipient list at (520, 591)) and `--scenario support` (minelayer and recovery team on `coop01`); captures in `client/`.
-- **Other situations.** `--scenario logistics|away|rejoin|reconnect|kick|abort|hostlost|coop|...`; each is described at the top of `scripts/run_net_test.py`. Whole games of the new modes: [game-modes.md](game-modes.md).
+- **Chat, support units.** `--scenario chat` (room: base color, message to all, whisper, recipient list at (520, 591)) and `--scenario support` (minelayer and recovery team on `coop01`, chat in the mission); captures in `client/`.
+- **Other situations.** `--scenario logistics|away|rejoin|reconnect|kick|boot|abort|hostlost|coop|...`; each is described at the top of `scripts/run_net_test.py`. Whole games of the new modes: [game-modes.md](game-modes.md).
 - **Proof.** `build/verify/mp_mode/sheet.png`; for two players both logs and state files, and the printed comparison.
 
 ## Gotchas

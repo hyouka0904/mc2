@@ -755,10 +755,10 @@ const char* MissionBegin::update()
 
 		if ( pCurScreen->getStatus() == LogisticsScreen::GOTOSPLASH || ( MPlayer && MPlayer->hostLeft ) )
 		{
-			pCurScreen->end();
-			// the main menu says that the host is gone
-			beginSplash( ( MPlayer && MPlayer->hostLeft ) ? MPlayer->lostHostName : NULL );
-			if ( MPlayer &&  MPlayer->hostLeft )
+			// ends the screen; the main menu says that the host is gone or
+			// that it removed this player
+			beginSplash( MPlayer ? MPlayer->lostHostName : NULL );
+			if ( MPlayer )
 			{
 				MPlayer->closeSession();
 				delete MPlayer;

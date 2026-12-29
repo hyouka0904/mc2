@@ -3,7 +3,7 @@
 """LAN multiplayer end to end: two game instances on this machine.
 
     run_net_test.py <game_dir> [--renderer gl|gpu] [--out DIR] [--timeout S]
-                    [--scenario battle|logistics|version|away|rejoin|reconnect|kick|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress|gamemods|groupspeed|chat|support]
+                    [--scenario battle|logistics|version|away|rejoin|reconnect|kick|abort|hostlost|solo|effects|coop|ammo|classic_ammo|tutorial|mission|genmap|stress|gamemods|groupspeed|chat|support|boot]
                     [--language CODE]
 
 Both instances run headless (Xvfb, fixed time step, scripted mouse and
@@ -105,7 +105,11 @@ machines ([track] lines, MC2_TRACK_UNITS).
 something to all and whispers to the host; the host whispers back, says
 something to all and leaves the room.
 --scenario support: on coop01, both on one team, the client's minelayer lays
-mines on its way, and its recovery team takes over the host's fallen 'Mech.
+mines on its way, and its recovery team takes over the host's fallen 'Mech. In the
+mission it says something to all (Enter) and to its team (Shift+Enter).
+--scenario boot: the host locks its room, so the client (joining by address)
+is refused; the host unlocks it, the client joins, and the host removes it
+from the room. The client must be told both times.
 --scenario version: the host pretends to be release 9.9.9 with another
 network protocol (MC2_NET_TEST_VERSION / MC2_NET_TEST_PROTOCOL). The client
 must list the room as incompatible, show the version dialog when Join is
@@ -184,7 +188,7 @@ RUN = {"port": 27015, "args": FAST_ARGS, "language": None, "language_games": ()}
 # Every scenario; scripts/run_e2e.py runs them all
 SCENARIOS = ("battle", "logistics", "version", "away", "rejoin", "abort", "hostlost", "solo",
              "effects", "coop", "ammo", "classic_ammo", "tutorial", "mission", "genmap", "stress",
-             "gamemods", "groupspeed", "reconnect", "kick", "chat", "support")
+             "gamemods", "groupspeed", "reconnect", "kick", "chat", "support", "boot")
 # the maps scripts/genmap_poc.py writes (--stress 120)
 NEEDS_GENERATED_MAPS = ("genmap", "stress")
 
@@ -780,6 +784,9 @@ INTERNET_ID, JOIN_ADDRESS_ID = 1000013, 1000300   # Direct TCP/IP: its panel, Jo
 CHAT_TO = (520, 591)
 CHAT_TO_PLAYER = (520, 574)
 CHAT_TO_ALL = (520, 557)
+LOCK_ROOM_ID, BOOT_ID = 210, 211   # room: lock, remove the selected player
+SECOND_PLAYER = (150, 144)    # room: the second row of the player list
+ONE_BUTTON_OK = (400, 394)    # a message box with only OK
 ROOM_PREFS_ID = 120           # room: Player prefs
 
 
@@ -822,6 +829,23 @@ def check_chat(host_dir, client_dir, host_status, client_status):
     return problems
 
 
+def check_boot(host_dir, client_dir, host_status, client_status):
+    """The locked room refuses the client, the open one takes it, and the
+    host's removal is told to the client (its script waits for the dialog)."""
+    problems = []
+    for name, d, status in (("host", host_dir, host_status), ("client", client_dir, client_status)):
+        log = open(os.path.join(d, "game.log"), errors="replace").read()
+        if status != 0:
+            problems.append("%s exit status %s" % (name, status))
+        problems += ["%s log has %r" % (name, b) for b in FORBIDDEN if b in log]
+        for expect in (("[net] refused join from peer 0", "joined as commander 1") if name == "host" else
+                       ("[net] join failed", "[net] joined as commander 1", "mp: kicked dialog")):
+            times = log.count(expect) - log.count("[input] waited for '%s'" % expect)
+            if times != 1:
+                problems.append("%s: '%s' %d times, expected once" % (name, expect, times))
+    return problems
+
+
 def check_support(host_dir, client_dir):
     """The client's minelayer lays its mines on the host and every one is told
     to the client; the client's recovery team takes the host's fallen 'Mech
@@ -842,6 +866,9 @@ def check_support(host_dir, client_dir):
             problems.append("%s: the host's 'Mech did not change to commander 1" % name)
         elif math.dist([int(v) for v in track[0][:2]], [int(v) for v in track[-1][:2]]) < 100:
             problems.append("%s: the recovered 'Mech did not take the client's order" % name)
+        chat = [bool(c) for c in re.findall(r"\[chat\] commander 1( \(not to all\))?, 2 characters", logs[name])]
+        if chat != [False, True]:
+            problems.append("%s: chat in the mission %s, expected one to all, one to the team" % (name, chat))
         ranges = re.findall(r"\[track\] \d+ %d .* range (-?\d+)" % HOST_UNIT, logs[name])
         if not ranges or ranges[0] == ranges[-1]:
             problems.append("%s: Hold position (H) changed nothing (attack range %s)" % (name, ranges[-1:]))
@@ -1508,6 +1535,14 @@ def main():
                       wait(f + 850, "[net] booted commander 1") + ["%d quit" % (f + 1700)])
             host, host_dir = start("host", script, 15000, game_dir, out, args.renderer, display,
                                    {"MC2_NET_TEST_CHARGE": "1"}, captures="%d" % (f + 460))
+        elif args.scenario == "boot":
+            script = (host_room_script() + button(1300, LOCK_ROOM_ID) +
+                      wait(1400, "[net] refused join from peer") + button(1450, LOCK_ROOM_ID) +
+                      wait(1500, "joined as commander 1") + click(1600, *SECOND_PLAYER) +
+                      button(1650, BOOT_ID) + click(1750, *DIALOG_YES) +
+                      wait(1800, "[net] peer 0 disconnected") + ["1900 quit"])
+            host, host_dir = start("host", script, 12000, game_dir, out, args.renderer, display, {"MC2_NET_LOG": "1"},
+                                   captures="1390")
         elif args.scenario == "chat":
             # answer the client's whisper, say something to all, then leave
             # the room by the System menu
@@ -1589,6 +1624,14 @@ def main():
                       button(4800, SYSTEM_ID) + button(5100, SYSTEM_CLOSE_ID) + play_mission(5300, "away"))
             client, client_dir = start("client", script, 11000, game_dir, out, args.renderer, display, {},
                                        captures="3500,3600,3900,4600,5000")
+        elif args.scenario == "boot":
+            # joins the locked room: refused; OK, and the same again
+            script = (button(600, MAIN_MENU_IDS["multiplayer"]) + button(800, INTERNET_ID) + click(900, 590, 351) +
+                      ["%d key %s" % (920 + 5 * i, k) for i, k in enumerate("127.0.0.1")] +
+                      button(1000, JOIN_ADDRESS_ID) + wait(1100, "[net] join failed") + click(1200, *ONE_BUTTON_OK) +
+                      button(1400, JOIN_ADDRESS_ID) + wait(1500, "mp: kicked dialog") + ["1600 quit"])
+            client, client_dir = start("client", script, 12000, game_dir, out, args.renderer, display,
+                                       {"MC2_NET_LOG": "1"}, captures="1150")
         elif args.scenario == "chat":
             # a new base color (blue), a message to all, a whisper to the host
             # the room is joined by its address (Internet, Direct TCP/IP)
@@ -1682,7 +1725,11 @@ def main():
                     (1590, "button %d" % SUPPORT_TAB_ID), (1610, "button %d" % RECOVERY_ID),
                     (1630, "point unit %d" % HOST_UNIT), (1645, "click left"), (1670, "move 300 200"),
                     (2160, "point unit %d" % HOST_UNIT), (2175, "click left"),
-                    (2200, "move 300 200"), (2215, "click left"), (2300, "key H")))
+                    (2200, "move 300 200"), (2215, "click left"), (2300, "key H"),
+                    # chat in the mission: Enter to all, Shift+Enter to the team
+                    (2320, "key Return"), (2330, "key H"), (2335, "key I"), (2340, "key Return"),
+                    (2360, "keydown Left Shift"), (2362, "key Return"), (2366, "keyup Left Shift"),
+                    (2375, "key Y"), (2380, "key O"), (2385, "key Return")))
             else:
                 script += play_mission(3500, args.scenario)
             env = {"ammo": {"MC2_COOP_TEST_CALL_SUPPLY": str(TEST_CALL_S)},
@@ -1771,6 +1818,8 @@ def main():
         problems = check_version(host_dir, client_dir, statuses["host"], statuses["client"])
     elif hostlost:
         problems = check_hostlost(client_dir, statuses["client"])
+    elif args.scenario == "boot":
+        problems = check_boot(host_dir, client_dir, statuses["host"], statuses["client"])
     elif args.scenario == "chat":
         problems = check_chat(host_dir, client_dir, statuses["host"], statuses["client"])
     elif args.scenario == "kick":

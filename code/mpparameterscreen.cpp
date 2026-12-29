@@ -394,12 +394,7 @@ void MPParameterScreen::end()
 {
 	if ( status == PREVIOUS )
 		MPlayer->closeSession();
-	else if ( status == GOTOSPLASH )
-	{
-		MPlayer->closeSession();
-		delete MPlayer;
-		MPlayer = NULL;
-	}
+	// GOTOSPLASH (removed by the host): MissionBegin::update closes the session
 
 	bLoading = 0;
 	statics[15].setTexture( ( unsigned long)0 );
