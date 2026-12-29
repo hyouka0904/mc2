@@ -64,6 +64,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2026-12-29）
 
+- 看畫面抓到並修正：空襲轟炸機的塗裝色未初始化（每次顏色不同，現為淺灰）；選項→畫面的說明文字印兩次而糊掉。修正前 e2e 全部 48 組綠；修正後 ctest、截圖 20 張、相關流程綠。
 - 單人任務修正：出擊的是玩家買的機甲（原本旗標未初始化，會變成任務預設隊伍）；流程 `solo_mission` 加長到出擊，新增 `support_units`。e2e 的 flows、shots、replay、net-solo、coop-bot 全綠。
 - 文件分語言資料夾 `doc/en/`、`doc/zh-TW/` 已完成（4fd271e）。
 - Mod Studio 介面語言：預設跟隨系統（中文→繁中，其他→英文），選單「Language / 語言」可固定；沒有中文字型時用英文但不改設定。

@@ -718,6 +718,9 @@ void GVAppearance::init (AppearanceTypePtr tree, GameObjectPtr obj)
  
 	localTextureHandle = 0xffffffff;
 	
+	// As the 'Mechs: the air strike's bomber never gets colors of its own
+	psRed = psGreen = psBlue = 0xffffffff;
+
 	nodeUsed = NULL;
 	nodeRecycle = NULL;
 	
