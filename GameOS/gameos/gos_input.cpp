@@ -132,6 +132,10 @@ void scriptedMouseMove(int x, int y) {
     mi->y_ = (float)y;
 }
 
+void scriptedMouseWheel(float notches) {
+    g_mouse_info.wheel_vert_ = notches;
+}
+
 void scriptedMouseButton(int index, bool down) {
     if(index >= 0 && index < MouseInfo::NUM_BUTTONS)
         g_scripted_buttons[index] = down;

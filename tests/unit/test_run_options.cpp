@@ -467,6 +467,16 @@ TEST(run_options_input_script_flag)
     CHECK(!parseArgs({"-input-script"}, o2));
 }
 
+TEST(input_script_parses_the_wheel)
+{
+    std::vector<Event> ev;
+    REQUIRE(input_script::parse("10 wheel -2\n", ev, nullptr));
+    REQUIRE(ev.size() == 1);
+    CHECK(ev[0].type == Type::Wheel && ev[0].value == -2.0f);
+    CHECK(!input_script::parse("10 wheel\n", ev, nullptr));
+    CHECK(!input_script::parse("10 wheel up\n", ev, nullptr));
+}
+
 #include "utils/gamepad_map.h"
 
 TEST(input_script_parses_gamepad_events)

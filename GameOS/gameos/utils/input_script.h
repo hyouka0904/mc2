@@ -10,6 +10,7 @@
 //   <frame> down <button>         press  left | middle | right
 //   <frame> up <button>           release
 //   <frame> click <button>        press now, release two frames later
+//   <frame> wheel <notches>       turn the wheel: up is positive
 //   <frame> keydown <key>         key names as SDL spells them: Escape,
 //   <frame> keyup <key>           Return, Space, A, F1, Left, ...
 //   <frame> key <key>             press now, release two frames later
@@ -50,7 +51,7 @@
 
 namespace input_script {
 
-enum class Type { Move, ButtonDown, ButtonUp, KeyDown, KeyUp, Text, PadDown, PadUp, PadAxis, Wait, PointAtButton, ListButtons, Quit };
+enum class Type { Move, ButtonDown, ButtonUp, Wheel, KeyDown, KeyUp, Text, PadDown, PadUp, PadAxis, Wait, PointAtButton, ListButtons, Quit };
 
 struct Event {
     uint32_t frame = 0;
@@ -60,7 +61,7 @@ struct Event {
                         // the GUI id for PointAtButton (or a unit id,
                         // gos_script.h); for Wait its number
                         // among the script's waits (from 0)
-    float value = 0;    // PadAxis
+    float value = 0;    // PadAxis, Wheel
     std::string key;    // KeyDown / KeyUp; the text for Text and Wait
     int optional = 0;   // 'button? <id>': the click's events share this number (from 1);
                         // they are skipped when the button does not come within

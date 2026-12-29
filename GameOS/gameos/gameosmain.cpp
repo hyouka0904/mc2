@@ -165,6 +165,9 @@ static void apply_script_event(const input_script::Event& e)
     case input_script::Type::ButtonUp:
         input::scriptedMouseButton(e.button, e.type == input_script::Type::ButtonDown);
         break;
+    case input_script::Type::Wheel:
+        input::scriptedMouseWheel(e.value);
+        break;
     case input_script::Type::KeyDown:
     case input_script::Type::KeyUp: {
         SDL_Scancode sc = SDL_GetScancodeFromName(e.key.c_str());

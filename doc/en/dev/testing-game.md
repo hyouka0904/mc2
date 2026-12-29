@@ -89,7 +89,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `update_options` | The same update from the button in Options > Gameplay: it downloads at once, the main menu then offers to install it |
 | `update_bad_package` | A package that does not match `SHA256SUMS.txt`: the failure dialog, no install, the files stay as they were |
 | `mp_mode` | Host a room alone, open the room's game mode list and pick co-op (F13): the room loads the first co-op map, and LOAD MAP lists only co-op maps (one heading) |
-| `mp_player_prefs` | Host a room alone and open Player Preferences: rename the player (the last digits typed on the keypad: none with Num Lock off, digits with it on), pick base and stripe colours and an insignia, Accept; `options.cfg` must hold the new name, colours and insignia |
+| `mp_player_prefs` | Host a room alone and open Player Preferences: rename the player (the last digits typed on the keypad: none with Num Lock off, digits with it on), pick base and stripe colours and an insignia, Accept; `options.cfg` must hold the new name, colours and insignia. Opened again, its Main Menu button opens the system menu |
 | `mp_player_prefs_ime` | The player name typed with keys plus an input method (script `text`): Chinese is added, a commit that does not fit whole is refused, `options.cfg` holds the UTF-8 name |
 | `mission_commands` | mc2_01: box-select, move, run, the three command tabs, guard, a minimap click, arrow-key scrolling and stop; the tracked units must move (`MC2_TRACK_UNITS`) |
 | `save_in_action` | Quick Save in mc2_01 while a minelayer works and an air strike is on its way, then Quick Load: every unit is back where it was with its armor, the minelayer goes on with the mines it had left, the strike hits and a mine goes off |
@@ -104,6 +104,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `gamepad_options` | Options > Hotkeys: gamepad off and the cursor speed one step up, Accept; `options.cfg` must hold `UseGamepad = FALSE` and `GamepadCursorSpeed = 150` |
 | `options_default` | Options: the Default button takes back a changed hotkey (Hotkeys tab), then unlimited ammo and the difficulty (Gameplay tab); Veteran picked after it stays in `options.cfg` |
 | `mp_direct_ip_nobody` | Internet (Direct TCP/IP) with nobody at the address: the search gives up after 20 seconds with a dialog. Then `mc2 -genmap` writes a map's files and refuses a bad seed |
+| `rejoin_failed`, `rejoin_declined` | A LAN game's rejoin ticket whose host is gone: the main menu offers to go back in; Yes tries for a minute and tells that it failed, No forgets the ticket |
 | `hotkey_change` | Options > Hotkeys: Control + Y for one command, then for a second one (the question, Yes: the first gets its default back), Y for a third; `options.cfg` must hold the three keys |
 | `support_repair` | mc2_01: a lance mech is damaged with the debug key Alt+6 (the unit under the cursor), the support palette's repair truck flies in (log `[support] vehicle 182 called` / `arrived`) and, selected, gets the repair order on that mech (`TACTICAL_ORDER_REFIT` in `[track]`) |
 | `support_recovery` | mc2_01: a lance mech is disabled with Alt+0, the recovery team's Karnov picks it up and a new pilot takes it over (log `[support] vehicle 147 called`, `[support] mech recovered`) |
@@ -112,10 +113,10 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `minelayer` | mc2_01: a minelayer lays mines on its way (V and a click; log `[mine] laid`), a 'Mech sent across them sets one off (`[mine] unit of team 0 set one off`) and loses armor (`[track]`) |
 | `fixed_artillery` | mc2_01: the artillery piece gets an attack point order (V and a click) and the 'Mech standing there loses armor |
 | `right_button_orders` | mc2_01 with the default mouse buttons (left selects, right orders; the test user folder has the other scheme): jump, move, eject a pilot, large strike and sensor probe by key, a right click on the minimap |
-| `info_window` | mc2_01: the unit info window at the bottom left scrolls by its buttons, a click under the thumb and dragging the thumb; Shift+Q and Q change the tab. The screenshot test `info_window` checks what it lists |
+| `info_window` | mc2_01: the unit info window at the bottom left scrolls by its buttons, a click under the thumb and dragging the thumb; Shift+Q and Q change the tab; a unit is damaged and repaired (debug keys); the Info command is given up with a click on the ground. The screenshot test `info_window` checks what it lists |
 | `unit_bar` | mc2_01: the bar of units at the bottom: click selects, Shift adds, right click takes the camera to the unit, a double click selects its whole group; the move order must reach exactly that group |
 | `called_shots` | mc2_17 with the default mouse buttons: attack orders at the arm, head and leg, at medium and short range, saving ammo, without pursuit; each must reach the units (`[track]` aim, range, type, pursue) |
-| `camera_keys` | mc2_01: save camera views (Ctrl+F2 to F5), go back to them, scroll and turn with the arrows |
+| `camera_keys` | mc2_01: save camera views (Ctrl+F2 to F5), go back to them, scroll and turn with the arrows, zoom with the wheel (input script `wheel`) |
 | `capture_building` | mc2_02: a right click on the resource building gives the capture order |
 | `repair_bay` | mc2_06: a damaged 'Mech captures a repair bay, is sent into it and has its armor back |
 | `memory_missions`, `memory_rooms` | Five campaign missions / six LAN rooms in a row, back to the main menu each time (`MC2_MEM_REPORT` prints the C allocator's live bytes there); after the first rounds the total must stay within 64 KB per round. GL renderer only: SDL's Vulkan backend grows its descriptor pools for a while |

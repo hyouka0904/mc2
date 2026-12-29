@@ -89,7 +89,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `update_options` | 同一個更新，改從選項 > 遊戲的按鈕：直接下載，回到主選單後詢問是否安裝 |
 | `update_bad_package` | 套件和 `SHA256SUMS.txt` 對不上：顯示失敗對話框，不安裝，檔案保持原樣 |
 | `mp_mode` | 自己開房間，打開房間的遊戲模式選單選合作（F13）：房間載入第一張合作地圖，LOAD MAP 只列出合作地圖（只有一個分組） |
-| `mp_player_prefs` | 自己開房間並打開玩家設定：改名字（最後用數字鍵盤打數字：Num Lock 關時不出字，打開後出數字）、選底色與條紋色和徽章、Accept；`options.cfg` 要存著新的名字、顏色和徽章 |
+| `mp_player_prefs` | 自己開房間並打開玩家設定：改名字（最後用數字鍵盤打數字：Num Lock 關時不出字，打開後出數字）、選底色與條紋色和徽章、Accept；`options.cfg` 要存著新的名字、顏色和徽章。再次打開時，Main Menu 按鈕開出系統選單 |
 | `mp_player_prefs_ime` | 玩家名稱用按鍵加輸入法輸入（腳本的 `text`）：中文會加進去，放不下的整段組字被拒絕，`options.cfg` 存 UTF-8 名稱 |
 | `mission_commands` | mc2_01：框選、移動、跑步、三個指令頁、守衛、點小地圖、方向鍵捲動、停止；被追蹤的單位必須移動（`MC2_TRACK_UNITS`） |
 | `save_in_action` | mc2_01：布雷車佈雷中、空襲在路上時快速存檔再讀回：每個單位的位置和裝甲都要回到存檔時，布雷車接著用剩下的地雷，空襲要命中，地雷要會炸 |
@@ -104,6 +104,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `gamepad_options` | 選項 > 快捷鍵：關掉手把、游標速度調高一級，Accept；`options.cfg` 要存著 `UseGamepad = FALSE`、`GamepadCursorSpeed = 150` |
 | `options_default` | 選項：Default 按鈕還原改過的快捷鍵（快捷鍵頁），以及無限彈藥和難度（遊戲頁）；之後再選的 Veteran 要存進 `options.cfg` |
 | `mp_direct_ip_nobody` | 網際網路（直接 TCP/IP）連到沒有人的位址：找 20 秒後放棄並跳出對話框。接著 `mc2 -genmap` 要寫出地圖檔，並拒絕錯誤的種子 |
+| `rejoin_failed`、`rejoin_declined` | 聯機遊戲的重新加入憑證還在，但主機已經不在：主選單詢問要不要回去；選「是」會試一分鐘後顯示失敗，選「否」則丟掉憑證 |
 | `hotkey_change` | 選項 > 快捷鍵：把 Control + Y 設給一個指令，再設給第二個（會詢問，按「是」後第一個回到預設），第三個設成 Y；`options.cfg` 要存著這三個鍵 |
 | `support_repair` | mc2_01：用除錯鍵 Alt+6 打傷游標下的一台己方機甲，支援面板叫維修車飛進場（log `[support] vehicle 182 called`／`arrived`），選取維修車後對那台機甲下修理命令（`[track]` 出現 `TACTICAL_ORDER_REFIT`） |
 | `support_recovery` | mc2_01：用 Alt+0 讓一台己方機甲失去行動能力，回收小隊的 Karnov 把它吊回來，由新駕駛員接手（log `[support] vehicle 147 called`、`[support] mech recovered`） |
@@ -112,10 +113,10 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `minelayer` | mc2_01：布雷車沿路布雷（按 V 再點地面；log `[mine] laid`），派一台機甲走過去會踩到（`[mine] unit of team 0 set one off`）並損失裝甲（`[track]`） |
 | `fixed_artillery` | mc2_01：固定火砲收到攻擊地點命令（按 V 再點地面），站在那裡的機甲損失裝甲 |
 | `right_button_orders` | mc2_01 用預設滑鼠按鍵（左鍵選取、右鍵下令；測試用的使用者資料夾是另一種配置）：跳躍、移動、彈射駕駛員、用按鍵呼叫大型空襲和感測探測、右鍵點小地圖 |
-| `info_window` | mc2_01：左下的單位情報視窗，用捲動鈕、點捲軸下方、拖曳捲軸都能捲；Shift+Q、Q 切換分頁。列出的內容由截圖測試 `info_window` 檢查 |
+| `info_window` | mc2_01：左下的單位情報視窗，用捲動鈕、點捲軸下方、拖曳捲軸都能捲；Shift+Q、Q 切換分頁；用除錯鍵打傷再修好一個單位；按資訊指令後點地面取消。列出的內容由截圖測試 `info_window` 檢查 |
 | `unit_bar` | mc2_01：下方的單位欄：點選取、Shift 加選、右鍵把鏡頭帶過去、連點兩下選取整個編隊；移動命令要剛好只到那個編隊 |
 | `called_shots` | mc2_17 用預設滑鼠按鍵：瞄準手臂、頭、腿，中距離和短距離，省彈藥，不追擊；每個命令都要送到單位（`[track]` 的 aim、range、type、pursue） |
-| `camera_keys` | mc2_01：記住鏡頭位置（Ctrl+F2 到 F5）、跳回、用方向鍵捲動和旋轉 |
+| `camera_keys` | mc2_01：記住鏡頭位置（Ctrl+F2 到 F5）、跳回、用方向鍵捲動和旋轉，用滾輪縮放（輸入腳本 `wheel`） |
 | `capture_building` | mc2_02：右鍵點資源建築會下佔領命令 |
 | `repair_bay` | mc2_06：受損的機甲佔領維修站，再派進去，裝甲要修回來 |
 | `memory_missions`、`memory_rooms` | 連打 5 場戰役任務／連開 6 次聯機房間，每次回主選單（`MC2_MEM_REPORT` 在那裡印出 C 配置器的存活量）；前幾輪之後，每輪增加不能超過 64 KB。只用 GL 繪圖：SDL 的 Vulkan 後端會先逐漸加大描述子池 |

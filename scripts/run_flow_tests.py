@@ -260,6 +260,26 @@ def genmap_command(exe, game_dir, env):
 # Internet (Direct TCP/IP) with nobody at the address: the search gives up
 # after 20 seconds with a dialog, and the next address can be typed. Then
 # `mc2 -genmap` makes a map from the command line.
+# A ticket of a LAN game whose host is gone: the main menu offers to go back in;
+# a minute without an answer ends the tries. Then the same, with No
+REJOIN_TICKET = "token=77\ncommander=1\naddress=127.0.0.1\nsession=Gone\nsaved=%d\n" % time.time()
+FLOWS["rejoin_failed"] = {
+    "args": [],
+    "env": {"MC2_NET_TEST_PORT": "0"},
+    "user_text": {"rejoin.cfg": REJOIN_TICKET},
+    "script": wait(400, "mp: rejoin dialog") + click(500, *OK_DIALOG["ok"]) + wait(520, "mp: rejoin failed") +
+              click(600, 400, 398) + menu(700, "multiplayer"),
+    "frames": 2900,
+    "expect": ["mp: rejoin dialog (game start), commander 1", "mp: rejoining", "mp: rejoin failed"],
+}
+FLOWS["rejoin_declined"] = {
+    "args": [],
+    "env": {"MC2_NET_TEST_PORT": "0"},
+    "user_text": {"rejoin.cfg": REJOIN_TICKET},
+    "script": wait(400, "mp: rejoin dialog") + click(500, *OK_DIALOG["cancel"]) + menu(700, "multiplayer"),
+    "frames": 1000,
+    "expect": ["mp: rejoin declined"],
+}
 FLOWS["mp_direct_ip_nobody"] = {
     "args": [],
     "env": {"MC2_NET_TEST_PORT": "0", "MC2_REPORT_DIR": "work"},
@@ -491,6 +511,8 @@ def host_room(frame=600):
 
 
 ROOM_PLAYER_PREFS_ID = 120   # room: player preferences
+MSG_MAINMENU_ID = 57         # player preferences: Main Menu
+INFO_COMMAND_ID = 9          # mission: the Info command
 FLOWS["mp_player_prefs"] = {
     "args": [],
     "env": {"MC2_NET_TEST_PORT": "0"},
@@ -504,8 +526,9 @@ FLOWS["mp_player_prefs"] = {
               click(1660, 418, 315) +                       # base colour: blue
               click(1700, 215, 450) + click(1740, 395, 315) +  # stripe colour: cyan
               click(1780, 350, 232) + click(1830, 250, 290) +  # insignia list, another one
-              click(1900, 730, 566),                        # Accept
-    "frames": 2200,
+              click(1900, 730, 566) +                       # Accept
+              button(2200, ROOM_PLAYER_PREFS_ID) + ["2350 buttons"] + button(2400, MSG_MAINMENU_ID),   # opened again, Main Menu
+    "frames": 2600,
     # saved in options.cfg (the colours are the palette's blue and cyan)
     "expect_cfg": {"PlayerName0": "tester42", "BaseColor": "4281282792",
                    "Highlightcolor": "4281395176", "InsigniaFile": "icon054.tga"},
@@ -928,8 +951,12 @@ FLOWS["info_window"] = {
     "args": ["-mission", "mc2_01"],
     "script": ["1 move 300 200"] + point_click(600, "unit 0") + click(700, 138, 405) +
               click(740, 150, 586) + click(760, 150, 480) + click(780, 150, 570) + drag(820, 150, 540, 150, 500) +
-              point_click(900, "unit 1") + key(950, "Q", ["Left Shift"]) + key(1000, "Q"),
-    "frames": 1100,
+              point_click(900, "unit 1") + key(950, "Q", ["Left Shift"]) + key(1000, "Q") +
+              # debug keys: damage it, repair it
+              ["1030 point unit 1"] + key(1050, "6", ["Left Alt"]) + key(1090, "4", ["Left Alt"]) +
+              # the Info command, given up by a click on the ground
+              button(1120, INFO_COMMAND_ID) + click(1150, 400, 150),
+    "frames": 1300,
     "expect": ["[ui] control panel tab -1\n", "[ui] control panel tab +1"],
 }
 
@@ -958,7 +985,8 @@ FLOWS["camera_keys"] = {
               ["700 keydown Down", "720 keyup Down", "730 keydown Right", "750 keyup Right",
                "760 keydown Left Shift", "762 keydown Right", "790 keyup Right",
                "800 keydown Down", "830 keyup Down", "832 keyup Left Shift"] +
-              key(900, "F3") + key(1000, "F2"),
+              key(900, "F3") + key(1000, "F2") +
+              ["%d wheel %d" % (1050 + 10 * i, 1 if i < 5 else -1) for i in range(12)],
     "frames": 1200,
 }
 

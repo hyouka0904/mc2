@@ -67,6 +67,7 @@ const char* takeTextInput();
 void setScriptedInput(bool enabled);
 bool isScriptedInput();
 void scriptedMouseMove(int x, int y);
+void scriptedMouseWheel(float notches);
 void scriptedMouseButton(int index, bool down); // 0 left, 1 middle, 2 right
 void scriptedKey(int scancode, bool down);
 

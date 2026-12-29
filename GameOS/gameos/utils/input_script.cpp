@@ -90,6 +90,12 @@ bool parse(const std::string& text, std::vector<Event>& out, std::string* error)
                 e.frame += 2;
                 events.push_back(e);
             }
+        } else if (action == "wheel") {
+            char* end = nullptr;
+            if (tok.size() != 3 || (e.value = strtof(tok[2].c_str(), &end)) == 0 || *end)
+                return fail("expected 'wheel <notches>'");
+            e.type = Type::Wheel;
+            events.push_back(e);
         } else if (action == "keydown" || action == "keyup" || action == "key") {
             if (tok.size() < 3)
                 return fail("expected '" + action + " <key name>'");
