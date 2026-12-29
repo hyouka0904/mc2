@@ -44,10 +44,9 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import coop_bot  # noqa: E402
 import mc2bot  # noqa: E402
-import run_net_test as rn  # noqa: E402
+import lan_games as lan  # noqa: E402
 import run_coop_bot_test as cb  # noqa: E402
 from log_checks import l10n_problems  # noqa: E402
-from run_screenshot_tests import start_xvfb  # noqa: E402
 
 MAPS = {"capture": "gen1_v00000001_03", "annihilate": "gen1_w00000001_03"}
 HAND_MAPS = {"capture": "pvp01", "annihilate": "pvp02"}  # scripts/coop_maps/pvp0*.json
@@ -187,7 +186,7 @@ def check_logs(out, names, mode, solo=False):
     logs = {n: log_text(out, n) for n in names}
     if solo:
         host = logs[names[0]]
-        problems += ["host log has %r" % b for b in cb.FORBIDDEN if b in host]
+        problems += ["host log has %r" % b for b in lan.FORBIDDEN if b in host]
         problems += l10n_problems(host, names[0])
         if not re.search(r"\[versus\] AI lance plays side 1 \([1-9]\d* units\)", host):
             problems.append("the AI lance did not load for the empty side")
@@ -200,7 +199,7 @@ def check_logs(out, names, mode, solo=False):
         return problems
     guids = {}
     for n, text in logs.items():
-        problems += ["%s log has %r" % (n, b) for b in cb.FORBIDDEN if b in text]
+        problems += ["%s log has %r" % (n, b) for b in lan.FORBIDDEN if b in text]
         problems += l10n_problems(text, n)
         if MAPS[mode].startswith("gen1_"):
             made = re.findall(r"\[gen\] made %s: .* guid ([0-9a-f]{32})" % MAPS[mode], text)
@@ -237,22 +236,20 @@ def run_mode(args, game_dir, mode, port):
     os.makedirs(out, exist_ok=True)
     names = ["host", "client"]
     problems = []
-    xvfb, display = start_xvfb("800x600")
-    procs, clients = [], []
-    rn.RUN["port"] = port
-    deadline = time.time() + args.timeout
+    run = lan.Run(game_dir, out, args.renderer, args.timeout, port)
+    clients = []
+    deadline = run.deadline
     env = {"MC2_GAME_MODE": "versus", "MC2_NET_TEST_MAP": MAPS[mode]}
     try:
         host_prep, host_end = cb.prepare_mechs(1700, 4)
         start_at = host_end + 200
-        host_script = rn.host_room_script() + host_prep
+        host_script = lan.host_room_script() + host_prep
         if not args.solo:
-            host_script += rn.wait(start_at - 10, "[net] commander 1 ready")
-        host_script += rn.button(start_at, rn.START_GAME_ID)
-        host_proc, _ = rn.start(names[0], host_script, 10 ** 7, game_dir, out, args.renderer, display, env,
-                                extra_args=["-bot-port", str(port + 1)], captures=args.capture or "99999999")
-        procs.append(host_proc)
-        clients.append(cb.connect(port + 1, host_proc, deadline))
+            host_script += lan.wait(start_at - 10, "[net] commander 1 ready")
+        host_script += lan.button(start_at, lan.START_GAME_ID)
+        game = run.start(names[0], host_script, 10 ** 7, env, extra_args=["-bot-port", str(port + 1)],
+                         captures=args.capture or "99999999")
+        clients.append(cb.connect(port + 1, game.proc, deadline))
         if args.solo:
             say0 = lambda m: print("  [host] %s" % m, flush=True)  # noqa: E731
             host = cb.Player(names[0], 0, clients[0], say0)
@@ -262,11 +259,9 @@ def run_mode(args, game_dir, mode, port):
             print("  %s solo: played %.0f game seconds in %.0f s" % (mode, host.played, time.time() - t0), flush=True)
             raise StopIteration
         client_prep, _ = cb.prepare_mechs(2200, 1)
-        client_proc, _ = rn.start(names[1], rn.join_room_script() + client_prep, 10 ** 7, game_dir, out,
-                                  args.renderer, display, {}, extra_args=["-bot-port", str(port + 2)],
-                                  captures=args.capture or "99999999")
-        procs.append(client_proc)
-        clients.append(cb.connect(port + 2, client_proc, deadline))
+        game = run.start(names[1], lan.join_room_script() + client_prep, 10 ** 7,
+                         extra_args=["-bot-port", str(port + 2)], captures=args.capture or "99999999")
+        clients.append(cb.connect(port + 2, game.proc, deadline))
         say = [lambda m, n=n: print("  [%s] %s" % (n, m), flush=True) for n in names]
         host = cb.Player(names[0], 0, clients[0], say[0])
         client = cb.Player(names[1], 1, clients[1], say[1])
@@ -282,17 +277,7 @@ def run_mode(args, game_dir, mode, port):
     except (RuntimeError, mc2bot.Error) as e:
         problems.append(str(e))
     finally:
-        for c in clients:
-            try:
-                c.quit()
-            except (OSError, mc2bot.Error):
-                pass
-        for p in procs:
-            try:
-                p.wait(60)
-            except Exception:
-                p.kill()
-        xvfb.terminate()
+        cb.quit_games(run, clients)
     if not problems:
         problems += check_logs(out, names, mode, args.solo)
     return problems

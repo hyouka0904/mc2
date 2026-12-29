@@ -31,6 +31,7 @@
 ### 測試
 
 - `unit_net`（CTest）：本機開主機與客端，互傳 1000 個可靠封包（順序與內容）、64 KB 分片、廣播、房間探索（廣播與直接 IP）、本機網卡列舉（每個位址都能被直接 IP 查到）、連不上時的逾時。
+- 聯機情境的寫法：每個情境是 `scripts/run_net_test.py` 裡的一個類別，寫著它測什麼、每個遊戲做什麼、最後必須發生什麼；基底類別是一般的戰鬥，所以各類別只寫不同的地方。`scripts/lan_games.py` 負責啟動、等待、停止遊戲（`Run`），並讀取留下的記錄（`Game.log`、`Game.state()`），bot 測試也用它。加一個帶 `@scenario` 的類別，`run_e2e.py` 和 CI 就會跑到。`run_net_test.py --help` 列出所有情境。
 - `scripts/run_net_test.py game`：在同一台機器開兩個遊戲實例，用腳本操作主選單 → 開房／加入 → 任務整備 → 開始遊戲，進入 WetWork 作戰。客端下移動命令（`MCMSG_PlayerOrder`），主機要印出 `[net] order ... from commander 1`，客端的單位要真的移動。接著客端叫空襲（`sendPlayerArtillery`；主機先調高房間的資源點，主機印出 `[net] artillery 1 from commander 1`），再按兩下 Pause 鍵，不能暫停任何東西（兩邊的記錄都不能有 `[net] paused`），再按住 Tab 打開局內數據面板（F12），面板要列出兩位玩家和主機送來的數字（`[stats] player ...`）。房間清單要從主機的回應得到房間的遊戲模式（F13：`[net] room "..." mode 0`；`coop` 情境要是 mode 1，客端加入前先把房間清單的篩選切到對戰（合作房間消失）、再切到合作（房間回來））；比對兩邊的擊毀與失能狀態、擊殺數及位置。
 - `scripts/run_net_test.py game --scenario version`：主機假裝成 9.9.9 版、協定也不同；客端的房間列表要顯示「VERSION 9.9.9」，按 Join 要跳出版本對話框，而且不能連上。
 - `scripts/run_net_test.py game --scenario gamemods`：主機開啟 Mod 入門範本，它的武器資料表屬於權威部分（F9）；客端沒有 Mod。客端可以加入並看到遊戲 Mod 不同的提示，主機看到誰不同，主機按「開始」都不能開始任務。（`--scenario away` 測另一邊：主機的貼圖 Mod 只有客端部分，不提示、照常開始。）

@@ -203,7 +203,7 @@ def all_jobs(game_dir, out, renderers, smoke_seconds, frame_pace=3):
                                      "--frame-pace", str(frame_pace)] +
                                     (["--language", next_language()] if packs else []),
                         cpus=1 if s in ("effects", "genmap") else 2,
-                        needs_maps=s in run_net_test.NEEDS_GENERATED_MAPS))
+                        needs_maps=run_net_test.SCENARIOS[s].needs_generated_maps))
     # the same games on a slow, lossy network (T2)
     for s in LOSSY_SCENARIOS:
         jobs.append(Job("net-%s-lossy" % s, [PY, script("run_net_test.py"), game_dir, "--scenario", s,

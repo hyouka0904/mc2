@@ -47,12 +47,10 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import coop_bot  # noqa: E402
 import mc2bot  # noqa: E402
-import run_net_test as rn  # noqa: E402
-from log_checks import SANITIZER_ERRORS, l10n_problems  # noqa: E402
-from run_screenshot_tests import start_xvfb  # noqa: E402
+import lan_games as lan  # noqa: E402
+from log_checks import l10n_problems  # noqa: E402
 from run_flow_tests import optional_button  # noqa: E402
 
-FORBIDDEN = ["STOP: ", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation"] + list(SANITIZER_ERRORS)
 MECHS = 4                   # Catapults each player buys
 MAX_GAME_S = 1500           # the mission must be over by then (game seconds)
 COMPARE_EVERY_S = 60        # two players: compare the machines this often
@@ -65,17 +63,17 @@ def prepare_mechs(frame, n):
     """Briefing -> buy n of the top 'mech -> deploy all -> a pilot each.
     Only the first of each is sure: a roguelike shop's top 'Mech may be so
     heavy that fewer fit the drop (the others are given up, 'button?')."""
-    actions = [rn.PREPARE_ID, rn.NEXT_ID, rn.PURCHASE_TAB_ID]
-    actions += [(619, 104), rn.BUY_ID] + [(619, 104), ("?", rn.BUY_ID)] * (n - 1) + [rn.NEXT_ID]
-    actions += [(625, 104), rn.ADD_ID] + [(625, 104), ("?", rn.ADD_ID)] * (n - 1) + [rn.NEXT_ID]
-    actions += [(635, 105), rn.ASSIGN_ID] + [(635, 105), ("?", rn.ASSIGN_ID)] * (n - 1) + [rn.NEXT_ID]
+    actions = [lan.PREPARE_ID, lan.NEXT_ID, lan.PURCHASE_TAB_ID]
+    actions += [(619, 104), lan.BUY_ID] + [(619, 104), ("?", lan.BUY_ID)] * (n - 1) + [lan.NEXT_ID]
+    actions += [(625, 104), lan.ADD_ID] + [(625, 104), ("?", lan.ADD_ID)] * (n - 1) + [lan.NEXT_ID]
+    actions += [(635, 105), lan.ASSIGN_ID] + [(635, 105), ("?", lan.ASSIGN_ID)] * (n - 1) + [lan.NEXT_ID]
     events = []
     for i, action in enumerate(actions):
         at = frame + 100 * i
         if isinstance(action, tuple) and action[0] == "?":
             events += optional_button(at, action[1])
         else:
-            events += rn.run_actions(at, (action,))
+            events += lan.run_actions(at, (action,))
     return events, frame + 100 * len(actions)
 
 
@@ -242,7 +240,7 @@ def check_logs(out, names, nplayers, map_name, primaries):
     guids = {}
     for name in names:
         log = open(os.path.join(out, name, "game.log"), errors="replace").read()
-        problems += ["%s log has %r" % (name, b) for b in FORBIDDEN if b in log]
+        problems += ["%s log has %r" % (name, b) for b in lan.FORBIDDEN if b in log]
         problems += l10n_problems(log, name)
         made = re.findall(r"\[gen\] made %s: .* guid ([0-9a-f]{32})" % re.escape(map_name), log)
         guids[name] = made[-1] if made else None
@@ -273,40 +271,49 @@ def check_logs(out, names, nplayers, map_name, primaries):
     return problems
 
 
+def quit_games(run, clients):
+    """End a game whose bots are done (or gave up)."""
+    for c in clients:
+        try:
+            c.quit()
+        except (OSError, mc2bot.Error):
+            pass  # the game already went away; its log says why
+    for game in run.games.values():
+        try:
+            game.proc.wait(60)
+        except Exception:
+            pass
+    run.close()
+
+
 def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout, capture=None, env=None, names=None,
              user_from=None, user_text=None, mechs=MECHS):
     """One game; returns problems. map_name None: the room picks it (a
     roguelike run; the played map is read from the log)."""
     problems = []
     primaries = 0
-    xvfb, display = start_xvfb("800x600")
-    procs = []
+    run = lan.Run(game_dir, out, renderer, timeout, port)
     clients = []
     names = names or ["host"] + (["client"] if nplayers > 1 else [])
-    rn.RUN["port"] = port
-    deadline = time.time() + timeout
+    deadline = run.deadline
     try:
         host_prep, host_end = prepare_mechs(1700, mechs)
-        host_script = rn.host_room_script() + host_prep
+        host_script = lan.host_room_script() + host_prep
         start_at = host_end + 200
         if nplayers > 1:
-            host_script += rn.wait(start_at - 10, "[net] commander 1 ready")
-        host_script += rn.button(start_at, rn.START_GAME_ID)
+            host_script += lan.wait(start_at - 10, "[net] commander 1 ready")
+        host_script += lan.button(start_at, lan.START_GAME_ID)
         env = env or {"MC2_GAME_MODE": "coop", "MC2_NET_TEST_MAP": map_name}
-        host, _ = rn.start(names[0], host_script, 10 ** 7, game_dir, out, renderer, display, env,
-                           extra_args=["-bot-port", str(port + 1)], captures=capture or "99999999",
-                           user_from=user_from, user_text=user_text)
-        procs.append(host)
-        clients.append(connect(port + 1, host, deadline))
+        host = run.start(names[0], host_script, 10 ** 7, env, extra_args=["-bot-port", str(port + 1)],
+                         captures=capture or "99999999", user_from=user_from, user_text=user_text)
+        clients.append(connect(port + 1, host.proc, deadline))
         if nplayers > 1:
             client_prep, _ = prepare_mechs(2200, mechs)
-            client, _ = rn.start(names[1], rn.join_room_script() + client_prep, 10 ** 7, game_dir, out,
-                                 renderer, display, {k: ("2" if v == "1" else v) for k, v in (env or {}).items()
-                                                     if k == "MC2_RUN_MOD"},  # R3: the client rerolls its shop
-                                 extra_args=["-bot-port", str(port + 2)],
-                                 captures=capture or "99999999")
-            procs.append(client)
-            clients.append(connect(port + 2, client, deadline))
+            client = run.start(names[1], lan.join_room_script() + client_prep, 10 ** 7,
+                               {k: ("2" if v == "1" else v) for k, v in (env or {}).items()
+                                if k == "MC2_RUN_MOD"},  # R3: the client rerolls its shop
+                               extra_args=["-bot-port", str(port + 2)], captures=capture or "99999999")
+            clients.append(connect(port + 2, client.proc, deadline))
         players = []
         for i, (name, c) in enumerate(zip(names, clients)):
             players.append(Player(name, i, c, lambda m, name=name: print("  [%s] %s" % (name, m), flush=True)))
@@ -332,17 +339,7 @@ def run_game(game_dir, out, renderer, nplayers, map_name, port, timeout, capture
     except (RuntimeError, mc2bot.Error) as e:
         problems.append(str(e))
     finally:
-        for c in clients:
-            try:
-                c.quit()
-            except (OSError, mc2bot.Error):
-                pass  # the game already went away; its log says why
-        for p in procs:
-            try:
-                p.wait(60)
-            except Exception:
-                p.kill()
-        xvfb.terminate()
+        quit_games(run, clients)
     if not problems:
         problems += check_logs(out, names, nplayers, map_name or made_map(out, names[0]) or "?", primaries)
     return problems
