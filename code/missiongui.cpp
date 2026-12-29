@@ -275,13 +275,13 @@ MissionInterfaceManager::Command		MissionInterfaceManager::commands[MAX_COMMAND]
 		REMOVED_KEY,
 		REMOVED_KEY,
 		REMOVED_KEY,
-		ALT | KEY_4,	-1, -1,					false,		&MissionInterfaceManager::damageObject1, 0, -1,
-		ALT | KEY_5,	-1, -1,					false,		&MissionInterfaceManager::damageObject2, 0, -1,
-		ALT | KEY_6,	-1, -1,					false,		&MissionInterfaceManager::damageObject3, 0, -1,
-		ALT | KEY_7,	-1, -1,					false,		&MissionInterfaceManager::damageObject4, 0, -1,
-		ALT | KEY_8,	-1, -1,					false,		&MissionInterfaceManager::damageObject5, 0, -1,
-		ALT | KEY_9,	-1, -1,					false,		&MissionInterfaceManager::damageObject6, 0, -1,
-		ALT | KEY_0,	-1, -1,					false,		&MissionInterfaceManager::damageObject0, 0, -1,
+		ALT | KEY_4,	-1, -1,					false,		&MissionInterfaceManager::repairTarget, 0, -1,
+		REMOVED_KEY,
+		ALT | KEY_6,	-1, -1,					false,		&MissionInterfaceManager::damageTarget, 0, -1,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		REMOVED_KEY,
+		ALT | KEY_0,	-1, -1,					false,		&MissionInterfaceManager::disableTarget, 0, -1,
 		KEY_H,				-1, -1,						true,		&MissionInterfaceManager::toggleHoldPosition, 0, -1,
 		KEY_RETURN,			-1, -1,						true,		&MissionInterfaceManager::handleChatKey, 0, IDS_HOTKEY_CHAT,
 		SHIFT | KEY_RETURN,	-1, -1,				true,		&MissionInterfaceManager::handleTeamChatKey, 0, IDS_HOTKEY_CHAT_TEAM,
@@ -2278,14 +2278,6 @@ int MissionInterfaceManager::bigAirStrike()
 		soundSystem->playSupportSample(SUPPORT_AIRSTRIKE);
 	return 1;
 }
-int MissionInterfaceManager::smlAirStrike()
-{
-	Stuff::Vector3D v = makeAirStrikeTarget( wPos );
-
-	IfaceCallStrike (ARTILLERY_SMALL,&v,NULL);
-		soundSystem->playSupportSample(SUPPORT_AIRSTRIKE);
-	return 1;
-}
 int MissionInterfaceManager::snsAirStrike()
 {
 	Stuff::Vector3D v = makeAirStrikeTarget( wPos );
@@ -3795,8 +3787,6 @@ void MissionInterfaceManager::addAirstrike()
 		return;
 	if ( controlGui.isButtonPressed( ControlGui::LARGE_AIRSTRIKE ) )
 		bigAirStrike();
-	else if ( controlGui.isButtonPressed( ControlGui::LARGE_AIRSTRIKE ) )
-		smlAirStrike();
 	else if ( controlGui.isButtonPressed( ControlGui::SENSOR_PROBE ) )
 		snsAirStrike();
 	else
@@ -4465,7 +4455,7 @@ void damageObject (GameObjectPtr victim, float damage) {
 	}
 }
 
-int MissionInterfaceManager::damageObject1 () 
+int MissionInterfaceManager::repairTarget () 
 {
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) 
@@ -4478,18 +4468,7 @@ int MissionInterfaceManager::damageObject1 ()
 	return(1);
 }
 
-int MissionInterfaceManager::damageObject2 () {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		if (target)
-			damageObject(target, 4.0);
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::damageObject3 () {
+int MissionInterfaceManager::damageTarget () {
 
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
@@ -4500,40 +4479,7 @@ int MissionInterfaceManager::damageObject3 () {
 	return(1);
 }
 
-int MissionInterfaceManager::damageObject4 () {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		if (target)
-			damageObject(target, 16.0);
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::damageObject5 () {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		if (target)
-			damageObject(target, 25.0);
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::damageObject6 () {
-
-	static double lastTime = 0.0;
-	if ((lastTime + 0.5) < gos_GetElapsedTime()) {
-		if (target)
-			damageObject(target, 36.0);
-		lastTime = gos_GetElapsedTime();
-	}
-	return(1);
-}
-
-int MissionInterfaceManager::damageObject0 () {
+int MissionInterfaceManager::disableTarget () {
 
 	static double lastTime = 0.0;
 	if ((lastTime + 0.5) < gos_GetElapsedTime()) 

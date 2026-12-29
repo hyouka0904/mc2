@@ -25,10 +25,9 @@ bool DebugKeysEnabled = InitDebugKeys();
 bool MissionInterfaceManager::isDebugCommand (COMMAND function) {
 	static const COMMAND debug[] = {
 		&MissionInterfaceManager::teleport,
-		&MissionInterfaceManager::damageObject1,
-		&MissionInterfaceManager::damageObject2, &MissionInterfaceManager::damageObject3,
-		&MissionInterfaceManager::damageObject4, &MissionInterfaceManager::damageObject5,
-		&MissionInterfaceManager::damageObject6, &MissionInterfaceManager::damageObject0,
+		&MissionInterfaceManager::repairTarget,
+		&MissionInterfaceManager::damageTarget,
+		&MissionInterfaceManager::disableTarget,
 	};
 	for (size_t i = 0; i < sizeof(debug) / sizeof(debug[0]); i++)
 		if (function == debug[i])

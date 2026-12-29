@@ -362,7 +362,6 @@ public:
 
 
 		int bigAirStrike();
-		int smlAirStrike();
 		int snsAirStrike();
 		
 		int cameraNormal();
@@ -387,13 +386,9 @@ public:
 		void doSalvage();
 
 		int teleport ();
-		int damageObject1 ();
-		int damageObject2 ();
-		int damageObject3 ();
-		int damageObject4 ();
-		int damageObject5 ();
-		int damageObject6 ();
-		int damageObject0 ();
+		int repairTarget ();
+		int damageTarget ();
+		int disableTarget ();
 
 		bool	canAddVehicle( const Stuff::Vector3D& pos );
 		bool	canRecover( const Stuff::Vector3D& pos );

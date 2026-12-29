@@ -124,7 +124,7 @@ The original release build (with `FINAL` defined) has none of these. This port t
 | Ctrl+Alt+Shift+0–9, − | Cheats |
 | Ctrl+Alt+Shift+X / Z | Save / load in the mission |
 | Ctrl+Alt+Shift+P | Resource points set to 100000 |
-| Alt+4–0 | Repair or damage the object under the cursor |
+| Alt+4 / 6 / 0 | Repair, damage or disable the object under the cursor |
 | Alt+T | Teleport the selected units to the cursor |
 | Right Alt+Esc | Quit at once |
 | Right Alt+D | Render debug |

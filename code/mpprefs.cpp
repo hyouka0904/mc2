@@ -119,7 +119,7 @@ int MPPrefs::init( FitIniFile& file )
 			buttons[i].setMessageOnRelease( );
 
 		int id = buttons[i].getID();
-		if ( id != MB_MSG_NEXT && id != MB_MSG_PREV && id != MB_MSG_MAINMENU )
+		if ( id != MB_MSG_NEXT && id != MB_MSG_MAINMENU )
 		{
 			buttons[i].setPressFX( LOG_VIDEOBUTTONS );
 			buttons[i].setHighlightFX( LOG_DIGITALHIGHLIGHT );
@@ -580,11 +580,6 @@ int			MPPrefs::handleMessage( unsigned long message, unsigned long who )
 		saveSettings( );
 		break;
 
-	case MB_MSG_PREV:
-		status = DOWN;
-		cancelSettings();
-		break;
-
 	case MB_MSG_MAINMENU:
 		status = MAINMENU;
 		break;
@@ -657,22 +652,6 @@ void MPPrefs::saveSettings()
 	prefs.save();
 
 
-
-
-}
-
-void MPPrefs::cancelSettings()
-{
-	MC2Player* pInfo = MPlayer->getPlayerInfo( MPlayer->commanderID );
-	if ( !pInfo )
-		return;
-	copyField( pInfo->name, prefs.playerName[0] );
-
-	copyField( pInfo->unitName, prefs.unitName[0] );
-	copyField( pInfo->insigniaFile, prefs.insigniaFile );
-
-	MPlayer->sendPlayerUpdate( 0, 5, -1 );
-	prefs.save();
 
 
 }

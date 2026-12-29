@@ -45,7 +45,6 @@ class MPPrefs: public LogisticsScreen
 		void			initColors();
 
 		void	saveSettings();
-		void	cancelSettings();
 
 
 	private:
