@@ -1665,6 +1665,10 @@ void MechWarrior::setMainGoal (long action, GameObjectPtr obj, Stuff::Vector3D* 
 		mainGoalObjectWID = obj->getWatchID();
 	else
 		mainGoalObjectWID = 0;
+	// An attack or capture order can outlive its target (the mission removed the
+	// unit, then an alarm's order ends and this one goes on): no goal is left
+	if ((mainGoalObjectWID == 0) && ((action == GOAL_ACTION_ATTACK) || (action == GOAL_ACTION_CAPTURE)))
+		mainGoalAction = GOAL_ACTION_NONE;
 	if (location)
 		mainGoalLocation = *location;
 	else
