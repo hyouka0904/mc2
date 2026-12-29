@@ -76,7 +76,7 @@ void LogisticsDialog::setFont( int newFontResID )
 {
 	if ( textCount )
 	{
-		oldFont = textObjects[0].font.getFontID();
+		// (oldFont stays the box's own font, whatever ran before)
 		textObjects[0].font.init( newFontResID );
 	}
 }

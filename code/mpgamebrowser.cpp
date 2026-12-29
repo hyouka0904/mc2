@@ -425,6 +425,7 @@ void MPGameBrowser::update()
 		LogisticsOneButtonDialog::instance()->update();
 		if ( LogisticsOneButtonDialog::instance()->isDone() )
 		{
+			LogisticsOneButtonDialog::instance()->end();	// back to its own font
 			bShowErrorDlg = 0;
 		}
 

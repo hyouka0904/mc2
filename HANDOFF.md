@@ -71,6 +71,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
   4. 新模式任務生命週期（完成）：`code/mission.cpp` 只經由 `code/coop/missionhooks.*` 碰新模式（地圖自帶的敵軍、任務開始／每步／結束），原本散在 15 處。九種模式的單人主機場次，任務中的記錄逐行相同；24 場 bot 戰鬥雜湊相同。
   5. 房間規則（完成）：主機設定的上下限、整備算不算數、能不能開始都在 `code/roomrules.*`（`unit_roomrules`）；按鈕對設定改成兩張表。300 萬個隨機房間，新舊判斷沒有差別。
   6. 詢問玩家的對話框
+  - 順便修正（獨立提交）：開房或加入失敗後，下一個提示框會沿用小字型；「沒有這張地圖」的框會留著上一個問題的按鈕字。
 - 測試補齊、加速與清理舊碼（完成，尚未併入 dev）：
   - 清理：約 650 個檔案、8 萬行（沒人 include 的檔案、沒有建置會編的程式、原版除錯視窗／按鍵／紀錄檔、MSN Zone 大廳、鍵盤駕駛單位）。除錯鍵只剩 `keys.md` 列的幾組。
   - 新測試：流程 `script_functions`（每個任務腳本函式，含命令類）、`objective_types`、`mission_lost`、`campaign_variant`、`resolution_between`、`rejoin_failed`、`rejoin_declined`；聯機情境 `boot`；輸入腳本 `wheel`。

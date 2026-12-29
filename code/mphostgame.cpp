@@ -173,6 +173,7 @@ void MPHostGame::update()
 		LogisticsOneButtonDialog::instance()->update();
 		if ( LogisticsOneButtonDialog::instance()->isDone() )
 		{
+			LogisticsOneButtonDialog::instance()->end();	// back to its own font
 			bShowDlg = 0;
 			status = NO;
 		}

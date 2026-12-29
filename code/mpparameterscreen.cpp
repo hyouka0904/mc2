@@ -1622,6 +1622,7 @@ void MPParameterScreen::setMissionClientOnly( const char* pNewMapName )
 		cLoadString( IDS_MP_PARAM_NO_MAP, tmp, 255 );
 		sprintf( final, tmp, MPlayer->missionSettings.map, MPlayer->missionSettings.url );
 		LogisticsOKDialog::instance()->setFont(IDS_MP_PARAM_NO_MAP_FONT);
+		LogisticsOKDialog::instance()->setText( IDS_MP_PARAM_NO_MAP, IDS_DIALOG_NO, IDS_DIALOG_YES );	// (the buttons)
 		LogisticsOKDialog::instance()->setText( final );
 		LogisticsOKDialog::instance()->begin();
 		bShowNoMapDlg = true;
@@ -1660,6 +1661,7 @@ void MPParameterScreen::checkVersionClientOnly( const char* pNewMapName )
 		cLoadString( IDS_MP_PARAM_MAP_WRONG_VERSION, tmp, 255 );
 		sprintf( final, tmp, MPlayer->missionSettings.url );
 		LogisticsOKDialog::instance()->setFont(IDS_MP_PARAM_NO_MAP_FONT);
+		LogisticsOKDialog::instance()->setText( IDS_MP_PARAM_NO_MAP, IDS_DIALOG_NO, IDS_DIALOG_YES );	// (the buttons)
 		LogisticsOKDialog::instance()->setText( final );
 		LogisticsOKDialog::instance()->begin();
 		bShowNoMapDlg = true;
