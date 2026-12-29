@@ -1256,7 +1256,7 @@ void OptionsGamePlay::render()
 		GUI_RECT r;
 		languageButtonRect( r );
 		char text[256];
-		languageButtonText( text, sizeof(text) );
+		languageButtonText( languageIndex, text, sizeof(text) );
 		renderTextButton( r, text, true );
 	}
 	renderUpdateButton();
@@ -1433,26 +1433,36 @@ const std::string& OptionsGamePlay::selectedLanguage()
 	return languages[languageIndex].code;
 }
 
-// The row of the language button, where a check box would be
+// The row of the language button, where a check box would be. Wide enough
+// for the longest language name, so it keeps its size when clicked; at most
+// as wide as the update button
 void OptionsGamePlay::languageButtonRect( GUI_RECT& rect )
 {
 	aButton* ammo = getButton( MSG_UNLIMITED_AMMO );
 	rect.left = (long)ammo->globalX();
 	rect.top = (long)( ammo->globalY() + 1.5f * testVersionsDY + ( ammo->height() - 16 ) / 2 );
-	rect.right = rect.left + 220;
+	long textWidth = 220 - 12;
+	for ( size_t i = 0; i < languages.size(); i++ )
+	{
+		char text[256];
+		languageButtonText( i, text, sizeof(text) );
+		DWORD width, height;
+		updateFont.getSize( width, height, text );
+		textWidth = std::max( textWidth, (long)width );
+	}
+	rect.right = rect.left + std::min( textWidth + 12, 340L );
 	rect.bottom = rect.top + 16;
 }
 
 // "LANGUAGE: <name>": the running language by its own name, the others by
 // their English names (the running language's font may lack their letters)
-bool OptionsGamePlay::languageButtonText( char* text, size_t size )
+void OptionsGamePlay::languageButtonText( size_t language, char* text, size_t size )
 {
-	const gos_LanguageInfo& choice = languages[languageIndex];
+	const gos_LanguageInfo& choice = languages[language];
 	const char* name = choice.code == gos_LanguageCode() ? choice.name.c_str() : choice.englishName.c_str();
 	char fmt[256];
 	cLoadString( IDS_OPTION_LANGUAGE, fmt, 255 );
 	snprintf( text, size, fmt, name );
-	return true;
 }
 
 void OptionsGamePlay::reset(const CPrefs& newPrefs)

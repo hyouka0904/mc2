@@ -223,7 +223,7 @@ public:
 	size_t			initialLanguageIndex = 0;
 	bool			showLanguageOption = false;
 	void languageButtonRect( GUI_RECT& rect );
-	bool languageButtonText( char* text, size_t size );
+	void languageButtonText( size_t language, char* text, size_t size );
 	void			placeGameplayOptions();
 	// Update button under the test versions box: always there while the box
 	// is ticked or a newer version is known (the main menu notice can be

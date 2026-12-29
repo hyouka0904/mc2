@@ -58,7 +58,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 - 測試前把 `build/mc2` 和 `build/out/res/libmc2res_64.so` 複製到遊戲目錄（Linux 改名 `libmc2res.so`）。
 - 容器重開後要重裝 glslang-tools、spirv-tools、spirv-cross、mesa-vulkan-drivers、libegl1、fonts-noto-cjk，否則 gpu 組和 zh-TW 組會失敗。
-- 看單一功能的實際畫面：`.claude/skills/verify-mc2/drive.py`（`setup`、`doctor`、`run <腳本>`、`clean`；功能地圖在該 skill 的 `features/`）。已知小問題：英文介面選繁中時語言按鈕文字超出外框（未修）。
+- 看單一功能的實際畫面：`.claude/skills/verify-mc2/drive.py`（`setup`、`doctor`、`run <腳本>`、`clean`；功能地圖在該 skill 的 `features/`）。
 - ASan＋UBSan 見 `doc/zh-TW/dev/testing.md`「記憶體與未定義行為檢查」（一次最多 3 個聯機情境）。
 - Blender 無介面測試：scratchpad 的 venv 裝 `pip install bpy` 即可（流程見 `doc/zh-TW/modding-tools.md`「用外部軟體修改」）。
 

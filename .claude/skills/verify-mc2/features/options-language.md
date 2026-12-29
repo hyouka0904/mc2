@@ -32,4 +32,4 @@ Preconditions:
 - The language button is drawn by the tab and has no id: click (457, 266).
 - `--language zh-TW` sets the language from outside; it does not prove the button.
 - The resolution stays 800x600 on the test display unless the script changes it; then coordinates no longer fit.
-- In English the text `LANGUAGE: TRADITIONAL CHINESE` breaks into two lines and leaves its frame (seen 2026-12-29).
+- The button is as wide as the longest language name needs (220 to 340 pixels), so it differs between interface languages.
