@@ -2287,7 +2287,7 @@ int MissionInterfaceManager::aimHead()
 		return 1;
 	}
 
-	return 0;
+	return 1;	// done: a 0 lets the click give a plain attack order too
 }
 
 int MissionInterfaceManager::removeCommand()
