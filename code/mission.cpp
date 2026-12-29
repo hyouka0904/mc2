@@ -416,6 +416,8 @@ long Mission::update (void)
 		if (forcedFrameRate != -1.0f)
 			frameLength /= forcedFrameRate;
 
+		if (missionLineChanged > turn)	// a load starts turn again
+			missionLineChanged = turn;
 		if (DebugKeysEnabled && ((missionLineChanged + 50) < turn))
 		{
 			#ifndef FINAL

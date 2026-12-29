@@ -5268,7 +5268,7 @@ void GroundVehicle::Load (GroundVehicleData *data)
 	recovering               = SavedFlag(data->recovering);          
 	mineSweeper              = SavedFlag(data->mineSweeper);         
 	sweepTime 				 = data->sweepTime;           		
-	mineLayer                = SavedFlag(data->mineLayer);           
+	mineLayer                = data->mineLayer;			// a count: mines left
 	aerospaceSpotter         = SavedFlag(data->aerospaceSpotter);    
 	cellColToMine            = data->cellColToMine;       
 	cellRowToMine            = data->cellRowToMine;       

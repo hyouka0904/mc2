@@ -1169,6 +1169,48 @@ FLOWS["quick_save"] = {
     "frames": 700,
     "expect": ["Saved game", "Loaded game"],
 }
+def load_restores(text):
+    """After Loaded game every unit is where it was at that second before,
+    with the same team and armor ([track] lines)."""
+    parts = re.split(r"^(?:Saved|Loaded) game.*$", text, flags=re.M)
+    if len(parts) < 3:
+        return ["no save and load"]
+    before, after = [{(int(r["time"]), u): r for u, rows in tracks(p).items() for r in rows} for p in parts[1:3]]
+    common = sorted({t for t, u in before} & {t for t, u in after})
+    if not common:
+        return ["no second of the mission seen both before and after the load"]
+    problems = []
+    for (t, u), r in before.items():
+        if t != common[0]:
+            continue
+        q = after.get((t, u))
+        if not q or q["armor"] != r["armor"] or abs(q["x"] - r["x"]) + abs(q["y"] - r["y"]) > 60:
+            problems.append("unit %d at %d s: %s before the load, %s after" % (u, t, r, q))
+    return problems[:3]
+
+
+def mines_go_on(text):
+    """After Loaded game the minelayer goes on with the mines it had."""
+    left = [[int(n) for n in re.findall(r"\[mine\] laid at cell .*, (\d+) left", part)]
+            for part in (text.partition("Saved game")[0], text.partition("Loaded game")[2])]
+    if not left[0] or not left[1] or left[1][0] != left[0][-1] - 1:
+        return ["mines left before the save %s, after the load %s" % (left[0][-2:], left[1][:3])]
+    return []
+
+
+# Saved with mines on the ground, the minelayer at work and an air strike on
+# its way; after the load the strike hits, more mines are laid and they go off
+FLOWS["save_in_action"] = {
+    "args": ["-mission", "mc2_01"],
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200"] + click(600, 78, 405) + click(660, 64, 510) + click(700, 250, 330) +
+              wait(720, "[support] vehicle 120 arrived") +
+              click(1160, 250, 330) + key(1200, "V") + click(1230, 200, 150) +
+              click(1500, 24, 458) + click(1550, 480, 330) + combo(1600, "X") + combo(1680, "Z") +
+              point_click(2000, "unit 1") + click(2060, 180, 260),
+    "frames": 2900,
+    "check": all_of(load_restores, mines_go_on, armor_drops(1, 5)),
+}
 # Without MC2_DEBUG_KEYS (as players run the game) the debug keys do
 # nothing, as in the original's release build
 FLOWS["debug_keys_off"] = {

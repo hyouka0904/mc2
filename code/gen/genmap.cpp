@@ -143,7 +143,9 @@ void TrackUnits()
 {
 	static const char* every = gos_Env(GosEnv::TRACK_UNITS);
 	static float next = 0.0f;
-	if (!every || !ObjectManager || scenarioTime < next)
+	if (!every || !ObjectManager)
+		return;
+	if (scenarioTime < next && scenarioTime + (float)atof(every) >= next)	// else a load went back in time
 		return;
 	next = scenarioTime + (float)atof(every);
 	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
