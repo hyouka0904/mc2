@@ -149,7 +149,6 @@ class MoverGroup {
 		//----------------
 		// Tactical Orders
 
-		virtual long handleTacticalOrder (TacticalOrder tacOrder, long priority, Stuff::Vector3D* jumpGoalList = NULL, bool queueGroupOrder = false);
 
 		//--------------
 		// Combat Events

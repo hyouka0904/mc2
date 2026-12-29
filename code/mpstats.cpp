@@ -15,7 +15,6 @@ MPStats.cpp			: Implementation of the MPStats component.
 #include"mechbayscreen.h"
 #include"logisticsdialog.h"
 
-#define MP_STATS_SAVE	400
 
 
 MPStats::MPStats(  )
@@ -62,7 +61,6 @@ int MPStats::init()
 	for (int i = 0; i < buttonCount; i++ )
 		buttons[i].setMessageOnRelease();
 
-	bSavingStats = 0;
 
 	bHostLeftDlg = 0;
 
@@ -91,7 +89,6 @@ int __cdecl sortStats( const void* pPlayer1, const void* pPlayer2 )
 void MPStats::end()
 {
 	MPlayer->setInProgress(false);
-	bSavingStats = 0;
 }
 
 void MPStats::begin()
@@ -104,7 +101,6 @@ void MPStats::begin()
 	// The mission may end with the chat panel under its scoreboard
 	if ( ChatWindow::instance() )
 		ChatWindow::instance()->restorePlace();
-	bSavingStats = 0;
 	status = RUNNING;
 	beginFadeIn( .5 );
 
@@ -157,15 +153,7 @@ void MPStats::begin()
 
 int MPStats::handleMessage( unsigned long what, unsigned long who )
 {
-	if ( who == MP_STATS_SAVE )
-	{
-		LogisticsVariantDialog::instance()->beginTranscript();
-
-		bSavingStats = true;
-
-	}
-
-	else if ( who == MB_MSG_NEXT )
+	if ( who == MB_MSG_NEXT )
 	{
 		status = NEXT;
 		end();
@@ -194,10 +182,6 @@ void MPStats::render( int xOffset, int yOffset )
 
 	ChatWindow::instance()->render(xOffset, yOffset);
 
-	if ( bSavingStats )
-	{
-		LogisticsVariantDialog::instance()->render();
-	}
 
 	if ( bHostLeftDlg )
 	{
@@ -253,33 +237,7 @@ void MPStats::update()
 		}
 	}
 
-	if ( bSavingStats )
-	{
-		LogisticsVariantDialog::instance()->update();
-		if ( LogisticsVariantDialog::instance()->getStatus() == YES )
-		{
-			EString str = LogisticsVariantDialog::instance()->getFileName();
-
-			FullPathFileName oldPath;
-			FullPathFileName newPath;
-            const char* path = "data" PATH_SEPARATOR "multiplayer" PATH_SEPARATOR "transcripts" PATH_SEPARATOR;
-			newPath.init(path, str, ".txt");
-			oldPath.init(path, "transcript", ".txt" );
-
-			LogisticsVariantDialog::instance()->end();
-			
-			CopyFile(oldPath, newPath,0);
-
-			bSavingStats = 0;
-		}
-		else if ( LogisticsVariantDialog::instance()->getStatus() == NO )
-		{
-			if ( LogisticsVariantDialog::instance()->isDone() )
-				bSavingStats = 0;
-		}
-
-	}
-	else if ( bHostLeftDlg )
+	if ( bHostLeftDlg )
 	{
 		LogisticsOneButtonDialog::instance()->update();
 		if ( LogisticsOneButtonDialog::instance()->isDone() )

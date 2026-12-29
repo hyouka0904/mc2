@@ -1075,7 +1075,6 @@ void __stdcall InitializeGameEngine()
 
 	//Make any directories we need which should be empty.
 	CreateDirectory(savePath,NULL);
-	CreateDirectory(transcriptsPath,NULL);
 
 
 }

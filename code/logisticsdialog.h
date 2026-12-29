@@ -204,7 +204,6 @@ public:
 		static LogisticsVariantDialog* instance(){ return s_instance; }
 
 		virtual void begin();
-		void	beginTranscript();
 		virtual void end();
 		virtual void update();
 		virtual void render();
@@ -224,11 +223,9 @@ protected:
 
 		bool	bPromptOverwrite;
 		bool	bDeletePrompt;
-		bool	bTranscript;
 
 
 		void	initVariantList();
-		void	initTranscript();
 
 
 		aAnimTextListItem templateItem;

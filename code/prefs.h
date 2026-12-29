@@ -71,7 +71,6 @@ public:
 	long	fogPos;
 	char	bitDepth; // 0 == 16, 1 == 32
 
-	bool	saveTranscripts;
 	bool	tutorials;
 	long	modeTutorialsOff;	// M2 S6: bit per coop::TutorialKey (mode or M5 mission), "don't ask again"
 

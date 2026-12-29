@@ -338,7 +338,6 @@ int CPrefs::load( const char* pPath ) {
 			if (bitDepth && (renderer == 3))
 				bitDepth = 16;
 
-			result = prefsFile->readIdBoolean( "SaveTranscripts", saveTranscripts );
 			result = prefsFile->readIdBoolean( "Tutorials", tutorials );
 			if ( result != NO_ERR )
 				tutorials = true;
@@ -436,7 +435,6 @@ int CPrefs::save() {
 			result = prefsFile->writeIdLong( "FogPos",	fogPos );
 			result = prefsFile->writeIdChar( "BitDepth",	bitDepth );
 
-			result = prefsFile->writeIdBoolean( "SaveTranscripts", saveTranscripts );
 			result = prefsFile->writeIdBoolean( "Tutorials", tutorials );
 			result = prefsFile->writeIdLong( "ModeTutorialsOff", modeTutorialsOff );
 			result = prefsFile->writeIdBoolean( "UseGamepad", useGamepad );

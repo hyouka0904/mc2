@@ -1211,7 +1211,6 @@ void LogisticsVariantDialog::begin()
 	status = RUNNING;
 	bPromptOverwrite = 0;
 	bDeletePrompt = 0;
-	bTranscript = 0;
 	
 	// change all the texts
 	textObjects[0].setText( IDS_DIALOG_VARIANT_SAVE );
@@ -1223,60 +1222,6 @@ void LogisticsVariantDialog::begin()
 	LogisticsDialog::begin();
 }
 
-void LogisticsVariantDialog::beginTranscript()
-{
-	edits[0].allowIME( true );
-	edits[0].setFocus(true);
-	status = RUNNING;
-	bPromptOverwrite = 0;
-	bDeletePrompt = 0;
-	bTranscript = 1;
-
-
-	initTranscript();
-	
-	// change all the texts
-	textObjects[0].setText( IDS_DIALOG_TRANSCRIPT_SAVE );
-	textObjects[1].setText( IDS_DIALOG_TRANSCRIPT_LIST );
-
-	buttons[2].setText( IDS_DIALOG_SAVE );
-
-
-	LogisticsDialog::begin();
-
-
-	
-}
-
-void LogisticsVariantDialog::initTranscript()
-{
-	char findString[512];
-	sprintf(findString,"%s*.txt","data" PATH_SEPARATOR "multiplayer" PATH_SEPARATOR "transcripts" PATH_SEPARATOR);
-
-	gameListBox.removeAllItems( true );
-
-
-	WIN32_FIND_DATA	findResult;
-	HANDLE searchHandle = FindFirstFile(findString,&findResult); 
-	if ( searchHandle != INVALID_HANDLE_VALUE )
-	{
-		do
-		{
-			if ((findResult.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 && S_stricmp( findResult.cFileName, "transcript.txt" ) != 0 )
-			{
-				aAnimTextListItem* pEntry = new aAnimTextListItem(IDS_DIALOG_LIST_FONT);
-				*pEntry = s_instance->templateItem;
-				pEntry->setText( findResult.cFileName );
-				pEntry->setColor( edits[0].getColor() );
-				gameListBox.AddItem( pEntry );				
-			}				
-			
-		} while (FindNextFile(searchHandle,&findResult) != 0);
-	}
-
-	edits[0].setEntry( "" );
-
-}
 void LogisticsVariantDialog::initVariantList()
 {
 	gameListBox.removeAllItems( true );
@@ -1323,7 +1268,6 @@ void LogisticsVariantDialog::initVariantList()
 void LogisticsVariantDialog::end()
 {
 	LogisticsDialog::end();
-	bTranscript = 0;
 }
 void LogisticsVariantDialog::update()
 {
@@ -1352,21 +1296,9 @@ void LogisticsVariantDialog::update()
 		LogisticsOKDialog::instance()->update();
 		if ( YES == LogisticsOKDialog::instance()->getStatus() )
 		{
-			if ( bTranscript )
-			{
-				FullPathFileName path;
-				path.init( "data" PATH_SEPARATOR "multiplayer" PATH_SEPARATOR "transcripts" PATH_SEPARATOR, selectedName, ".txt" );
-
-				DeleteFile( path );
-				initTranscript();
-
-			}
-			else
-			{
-				LogisticsData::instance->removeVariant( selectedName );
-				initVariantList();
-				edits[0].getEntry( selectedName );
-			}
+			LogisticsData::instance->removeVariant( selectedName );
+			initVariantList();
+			edits[0].getEntry( selectedName );
 			bDeletePrompt = 0;
 			edits[0].setEntry( "" );	
 		}
@@ -1414,7 +1346,7 @@ void LogisticsVariantDialog::update()
 
 	EString text;
 	edits[0].getEntry( text );
-	if ( ( !bTranscript && !LogisticsData::instance->canReplaceVariant( text ) ) || !text.Length() )
+	if ( !LogisticsData::instance->canReplaceVariant( text ) || !text.Length() )
 	{
 		buttons[2].disable( 1 );	
 	}
@@ -1423,29 +1355,8 @@ void LogisticsVariantDialog::update()
 		buttons[2].disable( 0 );
 	}
 
-	if ( bTranscript || LogisticsData::instance->canDeleteVariant( text ) )
-	{
-		if ( bTranscript )
-		{
-			if ( !text.Length() )
-				buttons[0].disable( true );
-			else
-			{
-				FullPathFileName path;
-				path.init( "data" PATH_SEPARATOR "multiplayer" PATH_SEPARATOR "transcripts" PATH_SEPARATOR, text, ".txt" );
-				if ( fileExists( path ) )
-				{
-					buttons[0].disable( 0 );
-				}
-				else
-					buttons[0].disable( 1 );
-			}
-		}
-
-		else
-			buttons[0].disable( 0 );
-		
-	}
+	if ( LogisticsData::instance->canDeleteVariant( text ) )
+		buttons[0].disable( 0 );
 	else
 		buttons[0].disable( 1 );
 

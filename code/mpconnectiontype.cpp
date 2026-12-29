@@ -93,22 +93,6 @@ void MPConnectionType::init(FitIniFile* file)
 	{
 		char path[256];
 		strcpy( path, artPath );
-		strcat( path, "mcl_mp_contype_zone.fit" );
-		
-		FitIniFile PNfile;
-		if ( NO_ERR != PNfile.open( path ) )
-		{
-			char error[320];
-			snprintf(error, sizeof(error), "couldn't open file %s", path );
-			Assert( 0, 0, error );
-			return;
-		}
-		zonePanel.init(&PNfile, this);
-	}
-
-	{
-		char path[256];
-		strcpy( path, artPath );
 		strcat( path, "mcl_mp_contype_lan.fit" );
 		
 		FitIniFile PNfile;
@@ -166,11 +150,8 @@ void MPConnectionType::init(FitIniFile* file)
 	case 1:
 		pPanel = &lanPanel;
 		break;
-	case 2:
-		pPanel = &tcpipPanel;
-		break;
 	default:
-		pPanel = &zonePanel;
+		pPanel = &tcpipPanel;
 		break;
 	}
 
@@ -302,12 +283,6 @@ int	MPConnectionType::handleMessage( unsigned long message, unsigned long who)
 				status = NEXT;
 			}
 			break;
-		case FIRST_BUTTON_ID+1:
-			{
-				connectionType = 0;
-				pPanel = &zonePanel;
-			}
-			break;
 		case FIRST_BUTTON_ID+2:
 			{
 				connectionType = 1;
@@ -343,16 +318,6 @@ int	MPConnectionType::handleMessage( unsigned long message, unsigned long who)
 			{
 				bHosting = true;
 				hostDlg.begin();
-			}
-			break;
-
-		case ZONE_PANEL_FIRST_BUTTON_ID:
-			{
-				MPlayer->launchBrowser( NULL );
-				(*ppConnectionScreen) = pMPPlaceHolderScreen;
-				// now I need to pop a connecting dialog...
-				status = NEXT;
-				quitGame = true;
 			}
 			break;
 		}
@@ -407,74 +372,6 @@ void MPConnectionType::update()
 
 
 
-}
-
-
-void aZonePanel::init(FitIniFile* pFile, LogisticsScreen* pParent)
-{
-	FitIniFile &file = (*pFile);
-
-	button.init( file, "Button0" );
-	button.setMessageOnRelease();
-
-	button.setPressFX( LOG_VIDEOBUTTONS );
-	button.setHighlightFX( LOG_DIGITALHIGHLIGHT );
-	button.setDisabledFX( LOG_WRONGBUTTON );
-	if (button.getID() == 0)
-	{
-		button.setID(ZONE_PANEL_FIRST_BUTTON_ID);
-	}
-	addChild(&button);
-
-	text.init( &file, "Text0" );
-	addChild(&text);
-	pParentScreen = pParent;
-	bShowWarning = 0;
-}
-
-void aZonePanel::update()
-{
-	if ( bShowWarning )
-	{
-		LogisticsOKDialog::instance()->update();
-		if ( LogisticsOKDialog::instance()->isDone() )
-		{
-			if ( LogisticsOKDialog::instance()->getStatus() == LogisticsScreen::YES )
-			{
-				pParentScreen->handleMessage( ZONE_PANEL_FIRST_BUTTON_ID, ZONE_PANEL_FIRST_BUTTON_ID );
-				quitGame = true;
-			}
-
-			LogisticsOKDialog::instance()->end();
-			bShowWarning = 0;
-		}
-	}
-	else
-		aObject::update();
-
-
-	
-}
-
-void aZonePanel::render()
-{
-	aObject::render();
-	
-	if ( bShowWarning )
-	{
-		LogisticsOKDialog::instance()->render();
-	}
-
-
-}
-
-int aZonePanel::handleMessage( unsigned long, unsigned long )
-{
-	bShowWarning = true;
-	
-	LogisticsOKDialog::instance()->begin();
-	LogisticsOKDialog::instance()->setText( IDS_MP_CON_ZONE_WARNING, IDS_PM_CANCEL, IDS_MP_CON_ZONE_WARNING_NEXT );
-	return 1;
 }
 
 void aLanPanel::update()

@@ -27,25 +27,6 @@ MPConnectionType.h			: Interface for the MPConnectionType component.
 
 #include"assert.h"
 
-static const int ZONE_PANEL_FIRST_BUTTON_ID = 1000100;
-
-class aZonePanel : public aObject
-{
-public:
-	void init(FitIniFile* pFile, LogisticsScreen* pParent);
-	virtual int			handleMessage( unsigned long, unsigned long );
-	virtual void		update();
-	virtual void		render();
-
-private:
-	LogisticsScreen *pParentScreen;
-
-	aAnimButton button;
-	aText text;
-
-	bool	bShowWarning;
-};
-
 
 static const int LAN_PANEL_FIRST_BUTTON_ID = 1000200;
 
@@ -131,7 +112,6 @@ public:
 private:
 	int indexOfButtonWithID(int id);
 
-	aZonePanel zonePanel;
 	aLanPanel lanPanel;
 	aTcpipPanel tcpipPanel;
 	aObject *pPanel;

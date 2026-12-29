@@ -45,7 +45,6 @@ char CDmoviePath[80]		= "data" PATH_SEPARATOR "movies"    PATH_SEPARATOR;
 char CDspritePath[80]		= "data" PATH_SEPARATOR "sprites"   PATH_SEPARATOR;
 char CDsoundPath[80]		= "data" PATH_SEPARATOR "sound"     PATH_SEPARATOR;
 							
-char transcriptsPath[80]	= "data" PATH_SEPARATOR "multiplayer" PATH_SEPARATOR "transcripts";
 
 //---------------------------------------------------------------------------
 // Free Functions

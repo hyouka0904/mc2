@@ -65,7 +65,6 @@ extern SoundSystem *sndSystem;
 #define MSG_UNLIMITED_AMMO	406
 #define MSG_LEFT_CLICK		407
 #define MSG_TEST_VERSIONS	408
-#define MSG_SAVE_TRANSCRIPT	408
 #define MSG_TUTORIALS		409
 
 #define CTRL	0x10000000
@@ -315,7 +314,7 @@ static void logPrefChanges( const CPrefs& a, const CPrefs& b )
 	LOG_PREF( useLeftRightMouseProfile ) LOG_COLOR( baseColor ) LOG_COLOR( highlightColor )
 	LOG_PREF( faction ) LOG_PREF( pilotVideos ) LOG_PREF( useNonWeaponEffects )
 	LOG_PREF( useLocalShadows ) LOG_PREF( asyncMouse ) LOG_PREF( fogPos ) LOG_PREF( bitDepth )
-	LOG_PREF( saveTranscripts ) LOG_PREF( tutorials )
+	LOG_PREF( tutorials )
 	LOG_PREF( useGamepad ) LOG_PREF( gamepadCursorSpeed )
 #undef LOG_PREF
 #undef LOG_COLOR

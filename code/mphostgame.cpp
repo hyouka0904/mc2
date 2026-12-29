@@ -201,59 +201,6 @@ void MPHostGame::update()
 
 }
 
-
-
-long aStyle5TextListItem::init( FitIniFile* file, const char* blockName )
-{
-	file->seekBlock( blockName );
-
-	long fontResID = 0;
-	file->readIdLong( "Font", fontResID );
-	long textID = 0;
-	file->readIdLong( "TextID", textID );
-	aTextListItem::init(fontResID);
-	setText(textID);
-	long color = 0xff808080;
-	file->readIdLong( "Color", color );
-	normalColor = color;
-	setColor(color);
-
-	char tmpStr[64];
-	strcpy(tmpStr, "");
-	file->readIdString( "Animation", tmpStr, 63 );
-	if (0 == strcmp("", tmpStr))
-	{
-		hasAnimation = false;
-	}
-	else
-	{
-		hasAnimation = true;
-		animGroup.init(file, tmpStr);
-	}
-
-	return 0;
-}
-
-void aStyle5TextListItem::render()
-{
-	float color;
-	if (aListItem::SELECTED == getState())
-	{
-		color = 0.33 * ((unsigned long)normalColor) + 0.67 * ((unsigned long)0xffffffff);
-	}
-	else if (aListItem::HIGHLITE == getState())
-	{
-		color = 0.67 * ((unsigned long)normalColor) + 0.33 * ((unsigned long)0xffffffff);
-	}
-	else
-	{
-		color = normalColor;
-	}
-	aTextListItem::setColor((unsigned long)color);
-
-	aTextListItem::render();
-}
-
 //////////////////////////////////////////////
 
 

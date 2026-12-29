@@ -36,7 +36,6 @@ extern char texturePath[];
 extern char tglPath[];
 extern char effectsPath[];
 extern char campaignPath[];
-extern char transcriptsPath[];
 //---------------------------------------------------------------------------
 // Free Functions
 

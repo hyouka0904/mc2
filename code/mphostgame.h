@@ -23,19 +23,6 @@ MPHostGame.h			: Interface for the MPHostGame component.
 #endif
 
 
-class aStyle5TextListItem : public aTextListItem
-{
-public:
-	aStyle5TextListItem() { hasAnimation = false; normalColor = 0xff808080; }
-	virtual long	init( FitIniFile* file, const char* blockName );
-	virtual void		render();
-
-protected:
-	bool hasAnimation;
-	aAnimGroup animGroup;
-	int normalColor;
-};
-
 class MPHostGame : public LogisticsDialog
 {
 public:
