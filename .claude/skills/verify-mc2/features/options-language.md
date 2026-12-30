@@ -27,6 +27,7 @@ Preconditions:
 - **It holds.** Start the game again. Run `$V run options-language-after`. Frame 500 is a Chinese main menu, frame 800 the Chinese Gameplay tab; the log has `language: zh-TW`.
 - **Change a hotkey.** Run `$V flow hotkey_change`: click a row, press the key; a key in use asks first. `options.cfg` holds `Key2 = 268435545` (Control + Y).
 - **Another setting.** Tab ids: Graphics 200, Audio 201, Gameplay 202, Hotkeys 203, Mods 204; Accept 7, Cancel 8. Copy `options-language.txt`, change the click, then `diff game/minprefs.cfg "build/verify/NAME/User Data/MechCommander2/options.cfg"`.
+- **Default button.** Run `$V flow options_default`: a changed hotkey, unlimited ammo and the difficulty go back; Veteran picked after it stays in `options.cfg`.
 - **Proof.** `build/verify/options-language/sheet.png` and `build/verify/options-language-after/sheet.png` together: the choice and the next start.
 
 ## Gotchas

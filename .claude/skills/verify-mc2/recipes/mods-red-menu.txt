@@ -1,0 +1,4 @@
+# The next start (--user-from) after flow mods_tab: the red main menu mod is on, the blue one off
+#: user-from mods_tab
+#: frames 600
+#: expect "1. red_main_menu 1.0.0"

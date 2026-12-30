@@ -28,12 +28,13 @@ Preconditions:
 - **Two players.** Run `timeout 300 python3 scripts/run_net_test.py game --scenario battle --out build/verify/net-battle`. Exit code 0 and `PASS`; it plays host and client through the menus, compares both machines' units every second and prints the greatest distance. `host/` and `client/` each have `game.log`, `state.txt` and `input.txt`.
 - **Chat, support units.** `--scenario chat` (room: base color, message to all, whisper, recipient list at (520, 591)) and `--scenario support` (minelayer and recovery team on `coop01`, chat in the mission); captures in `client/`.
 - **Other situations.** `--scenario logistics|away|rejoin|reconnect|kick|boot|abort|hostlost|coop|...`; `scripts/run_net_test.py --help` describes each. Whole games of the new modes: [game-modes.md](game-modes.md).
+- **When nobody answers.** Run `$V flow mp_direct_ip_nobody rejoin_failed rejoin_declined`: the address search gives up with a dialog; the main menu offers to go back into a game whose host is gone (Yes tries for a minute, No forgets it).
 - **Proof.** `build/verify/mp_mode/sheet.png`; for two players both logs and state files, and the printed comparison.
 
 ## Gotchas
 
 - Room ids: Local Network 1000012, Host Game 1000201, Load Map 101, Map Info 121, Player Prefs 120, Prepare 221, Back 51, System 57. The mode box has no id of its own: (755, 72).
-- `mp_connection_back` and `mp_player_prefs` are flows for the connection screen and the player settings.
+- `mp_connection_back` and `mp_player_prefs` are flows for the connection screen and the player settings; `mp_player_prefs_ime` types a Chinese name.
 - A room hosted alone proves no networking. Any change to messages or state needs a two-player run.
 - Two frame-scripted games drift apart on a busy machine: do not run `run_net_test.py` beside a build, or raise `--frame-pace`.
 - A scenario takes 10 to 80 seconds; always keep the `timeout`.

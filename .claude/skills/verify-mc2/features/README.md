@@ -33,4 +33,4 @@ What a player can do, how to get there, how to drive it, and what proves it. Rea
 - [Mods and Mod Studio](mods.md): turn a mod on in the game, make one with `mc2mod`, the studio window.
 - [Updates](updates.md): the notice, download and install.
 
-Not mapped: bug reports (flow `bug_report`), player preferences (`mp_player_prefs`), all hotkeys (`hotkeys`), weather (`rain_mission`), replays and bots (`doc/en/dev/bot.md`).
+Not mapped: bug reports (flow `bug_report`), player preferences (`mp_player_prefs`), all hotkeys (`hotkeys`), weather (`rain_mission`), scripts and objectives made for tests (`script_functions`, `objective_types`), memory growth (`memory_missions`, `memory_rooms`), replays and bots (`doc/en/dev/bot.md`).

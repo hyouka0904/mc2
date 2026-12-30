@@ -19,6 +19,7 @@ Preconditions:
 - A campaign save with a finished mission; the flow plays `campaign` first to get one.
 
 - **Buy and launch.** Run `$V flow solo_mission`. Frame 700 is the map list with `SCOUTING PATROL`, 800 the briefing, 1300 the shop, 1800 the Atlas in the deployment team, 2100 its pilot Worm, 2900 the mission.
+- **Buttons and dragging.** Run `$V flow trade_and_drag`: buy, sell, deploy, take back and pilots, each both ways; the `[logistics]` lines count stored and deployed 'Mechs after every step.
 - **Proof.** `build/verify/solo_mission/sheet.png`: frame 2900 has one Atlas and one unit card, `WORM`. The flow counts the player's units in the `[track]` lines and fails unless there is exactly one.
 
 ## Gotchas

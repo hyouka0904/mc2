@@ -25,7 +25,7 @@ Preconditions:
 - `game/mods/starter_kit.mc2mod` exists (`drive.py setup` makes it with the game folder); it is off by default.
 
 - **Turn a mod on or off.** Run `$V flow mods_tab`. Its user folder holds a blue and a red main menu mod. Frame 900 shows the blue one `OFF AFTER RESTART`, frame 2400 the question before the restart; `mods.cfg` has `blue_main_menu = off`.
-- **See it after the restart.** Run `$V flow mods_after_restart`: the main menu is red. `$V flow starter_kit` plays the kit: a `MOD STARTER KIT` sign and changed button texts.
+- **See it after the restart.** Run `$V run mods-red-menu` after `mods_tab`: frame 600 is the main menu with red blocks at the top left and below the buttons. The flow `mods_after_restart` checks only the load order in the log and ends before the menu. `$V flow starter_kit` plays the kit: a `MOD STARTER KIT` sign and changed button texts; `$V flow mod_text` has a mod that changes only texts.
 - **Make a mod.** The four commands must exit 0 and `check` prints `ok:`:
 
   ```bash

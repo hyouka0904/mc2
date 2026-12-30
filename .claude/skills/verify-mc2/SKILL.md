@@ -37,7 +37,7 @@ $V run my.txt --name try1 --frames 900 --every 50
 $V run options-language-after                  # goes on from the user folder of options-language
 ```
 
-Look for a flow first: about 55 cover nearly every screen, and `flow` plays them unchanged with a picture every 100 frames. Write a recipe only for what no flow does. When a change needs a lasting check, add or extend a flow in `scripts/run_flow_tests.py` (and its row in `doc/<lang>/dev/testing-game.md`), not a recipe.
+Look for a flow first: over 70 cover nearly every screen, and `flow` plays them unchanged with a picture every 100 frames. Write a recipe only for what no flow does. When a change needs a lasting check, add or extend a flow in `scripts/run_flow_tests.py` (and its row in `doc/<lang>/dev/testing-game.md`), not a recipe.
 
 A recipe is an input script; lines starting `#:` are `run` options. Times are frames, 30 per second of game time. The full command list is in `GameOS/gameos/utils/input_script.h`; what you need most:
 

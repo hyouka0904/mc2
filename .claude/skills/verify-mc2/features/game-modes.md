@@ -21,7 +21,7 @@ Preconditions:
 
 - **Co-op.** Run `timeout 300 python3 scripts/run_coop_bot_test.py game --players 1 --map coop01 --out build/verify/coop --capture 1400,5000,9000,15000`. It ends with `1 player(s): ok` when every objective is done. `--players 2` plays host and client and compares them.
 - **Roguelike.** The same with `--rogue defense --levels 1 --start-level 3 --out build/verify/rogue` in place of `--map`. Frame 1400 is the room with `RUN: LEVEL 3 OF 10`, shop and curses; 9000 announces the next wave.
-- **Versus.** Run `timeout 300 python3 scripts/run_versus_bot_test.py game --solo --out build/verify/versus --capture 1400,5000,9000,12000`. Both modes end with `ok`; in `capture`, frame 12000 has the two bars and the points A to E. Without `--solo` two machines play.
+- **Versus.** Run `timeout 300 python3 scripts/run_versus_bot_test.py game --solo --out build/verify/versus --capture 1400,5000,9000`. Both modes end with `ok`; in `capture`, frame 9000 has the two bars and the five points (two `BASE`, C, D, E). `seed 1: the AI side won` before the `ok` is no failure: the bot gets up to four games. Without `--solo` two machines play.
 - **Proof.** The final `ok` lines, `game.log` with `[coop] result:` or `[versus] result:`, and the captures under `build/verify/<out>/`.
 
 ## Gotchas
