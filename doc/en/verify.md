@@ -33,7 +33,7 @@ Everything the automated tests cannot check is gathered here, so one session cov
 16. **Effect preview** (F17, from test.109): in Mod Studio (default data), "Effects" tab, play `PPC_Hit` or any other effect and compare it with the game (a PPC hitting a building in `mc2 -mission mc2_01`): colours, size and speed look alike. Then export one, change `red`, `green` or `start_count` in `effect.txt`, save and see the preview change; "Put into the mod" and "Start the game" show the same change.
 17. **Mod Studio language** (from test.109): with Windows in Chinese the first start shows Traditional Chinese; "Language / 語言" > "English" changes it at once and stays after a restart; "Same as the system" goes back. With another display language first in Windows (Spanish, for example) "Same as the system" shows English.
 18. **Solo Mission lance** (from test.111): finish a campaign mission, then main menu > Solo Mission; buy 'Mechs, add them, give them pilots and launch: the mission has the 'Mechs you bought, not three preset ones.
-19. **Turrets** (dev build after test.111): turrets on screen now turn at the speed in their data; before, they turned twice as fast whenever the camera saw them. Play mc2_10 or any mission with turrets: they still turn to your units and hit, and do not feel broken.
+19. **Turrets** (from test.113): turrets on screen now turn at the speed in their data; before, they turned twice as fast whenever the camera saw them. Play mc2_10 or any mission with turrets: they still turn to your units and hit, and do not feel broken.
 
 ## Group B: two computers on a LAN, about 40 minutes
 
