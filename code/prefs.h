@@ -62,7 +62,7 @@ public:
 	char insigniaFile[256];
 	char unitName[10][256];
 	char playerName[10][256];
-	char ipAddresses[10][24];
+	char ipAddresses[10][256];
 
 	bool	pilotVideos;
 	bool	useNonWeaponEffects;

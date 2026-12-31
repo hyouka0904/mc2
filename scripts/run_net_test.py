@@ -100,6 +100,14 @@ def join_by_address():
             ["%d key %s" % (920 + 5 * i, k) for i, k in enumerate("127.0.0.1")] + button(1000, JOIN_ADDRESS_ID))
 
 
+def ten_addresses(game_dir):
+    """options.cfg with a full list of addresses joined before."""
+    with open(os.path.join(game_dir, "minprefs.cfg"), newline="") as f:
+        prefs = f.read()
+    prefs = prefs.replace("b Tutorials = TRUE\r\n", "b Tutorials = TRUE\r\nl ModeTutorialsOff = 1022\r\n")
+    return re.sub(r'(IPAddress(\d) = )""', r'\1"10.0.0.\2"', prefs)
+
+
 def play_mission(frame, frames, actions=()):
     """Client: hold at frame until its mission started, then the actions
     (frame offsets from then) and leave after so many frames of mission."""
@@ -1329,7 +1337,14 @@ class Chat(Scenario):
     says something to all and whispers to the host; the host whispers back,
     says something to all and leaves the room. The messages must arrive in
     order on both sides, the client's new color too, and the host's leaving
-    must be told to the client."""
+    must be told to the client. The client's list of addresses is full: the
+    new one goes to its front and the oldest one is dropped."""
+
+    def play(self, run):
+        self.start_host(run)
+        client = self.client()
+        client.options["user_text"] = {"options.cfg": ten_addresses(run.game_dir)}
+        self.start(run, "client", client)
 
     def host(self):
         # answer the whisper, say something to all, leave by the System menu
@@ -1360,8 +1375,10 @@ class Chat(Scenario):
                             (colors, shown))
         if "mp: host lost dialog" not in run["client"].log:
             problems.append("client: no dialog when the host left")
-        if '"127.0.0.1"' not in open(run["client"].user_file("options.cfg"), errors="replace").read():
-            problems.append("client: the address joined was not remembered")
+        options = open(run["client"].user_file("options.cfg"), errors="replace").read()
+        known = re.findall(r'IPAddress\d = "(.*?)"', options)
+        if known != ["127.0.0.1"] + ["10.0.0.%d" % i for i in range(9)]:
+            problems.append("client: the address joined was not remembered: %s" % known)
         return problems
 
 

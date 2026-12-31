@@ -531,115 +531,32 @@ int CPrefs::applyPrefs(bool applyRes) {
 	return 0;
 }
 
+// Moves a name to the front of a list of recent ones; a new name takes the
+// place of the first empty entry, or of the oldest one when the list is full
+template <int N>
+static void moveToFront( char (&list)[10][N], const char* pNew )
+{
+	if ( !pNew )
+		return;
+	const std::string name = pNew;	// it may be an entry of the list
+	int i = 0;
+	while ( i < 9 && list[i][0] && S_stricmp( name.c_str(), list[i] ) )
+		i++;
+	memmove( list[1], list[0], i * N );
+	S_snprintf( list[0], N, "%s", name.c_str() );
+}
+
 void CPrefs::setNewName( const char* pNewName )
 {
-	if ( !pNewName )
-		return;
-	// check and see if this name is already in here
-    int i = 0;
-	for ( ; i < 10; i++ )
-	{
-		if ( !S_stricmp( pNewName, playerName[i] ) )
-		{
-			// found the same one so now we just shuffle
-			for ( int j = i; j < 9; j++ )
-			{
-				strcpy( playerName[j], playerName[j+1] );
-			}
-
-			memmove( playerName[1], playerName[0], sizeof( char ) * 9 * 256 );
-			strcpy( playerName[0], pNewName );
-
-			break;
-		}
-		else if ( !strlen( playerName[i] ) )
-		{
-			// found the last one...
-
-			memmove( playerName[1], playerName[0], sizeof( char ) * 9 * 256 );
-			strcpy( playerName[0], pNewName );
-
-			break;
-		}
-	}
-
-	if ( i == 10 )
-	{
-		memmove( playerName[1], playerName[0], sizeof( char ) * 9 * 256 );
-		strcpy( playerName[0], pNewName );
-	}
+	moveToFront( playerName, pNewName );
 }
 
 void CPrefs::setNewIP( const char* pNewIP )
 {
-	if ( !pNewIP )
-		return;
-	// check and see if this name is already in here
-	for ( int i = 0; i < 10; i++ )
-	{
-		if ( !S_stricmp( pNewIP, ipAddresses[i] ) )
-		{
-			// found the same one so now we just shuffle
-			for ( int j = i; j < 9; j++ )
-			{
-				strcpy( ipAddresses[j], ipAddresses[j+1] );
-			}
-
-			memmove( ipAddresses[1], ipAddresses[0], sizeof( char ) * 9 * 24 );
-			strcpy( ipAddresses[0], pNewIP );
-
-			break;
-		}
-		else if ( !strlen( ipAddresses[i] ) )
-		{
-			// found the last one...
-
-			memmove( ipAddresses[1], ipAddresses[0], sizeof( char ) * 9 * 24 );
-			strcpy( ipAddresses[0], pNewIP );
-
-			break;
-		}
-	}
+	moveToFront( ipAddresses, pNewIP );
 }
 
 void CPrefs::setNewUnit( const char* pNewUnit )
 {
-	if ( !pNewUnit )
-		return;
-// check and see if this name is already in here
-    int i = 0;
-	for ( ; i < 10; i++ )
-	{
-		if ( !S_stricmp( pNewUnit, unitName[i] ) )
-		{
-			// found the same one so now we just shuffle
-			for ( int j = i; j < 9; j++ )
-			{
-				strcpy( unitName[j], unitName[j+1] );
-			}
-
-			memmove( unitName[1], unitName[0], sizeof( char ) * 9 * 256 );
-			strcpy( unitName[0], pNewUnit );
-
-			break;
-		}
-		else if ( !strlen( unitName[i] ) )
-		{
-			// found the last one...
-
-			memmove( unitName[1], unitName[0], sizeof( char ) * 9 * 256 );
-			strcpy( unitName[0], pNewUnit );
-
-			break;
-		}
-	}
-
-	if ( i == 10 )
-	{
-		memmove( unitName[1], unitName[0], sizeof( char ) * 9 * 256 );
-		strcpy( unitName[0], pNewUnit );
-	}
+	moveToFront( unitName, pNewUnit );
 }
-
-
-
