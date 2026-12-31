@@ -1371,6 +1371,45 @@ FLOWS["save_in_action"] = {
     "frames": 2900,
     "check": all_of(load_restores, mines_go_on, armor_drops(1, 5)),
 }
+
+
+def arrives_on_time(text):
+    """The vehicle comes at the same second of the mission in both runs, the
+    one that saved and the one after the load ([track] lines tell the time)."""
+    seconds, now = [], 0
+    for line in text.splitlines():
+        if line.startswith("[track] "):
+            now = float(line.split()[1])
+        elif line.startswith("[support] vehicle 120 arrived"):
+            seconds.append(now)
+    if len(seconds) != 2 or abs(seconds[0] - seconds[1]) > 1:
+        return ["the vehicle arrived at %s s, expected twice the same" % seconds]
+    return []
+
+
+# Quick Save while the transport is still on its way in, Quick Load after it
+# dropped the minelayer: it goes on from where it was at the save
+FLOWS["save_transport"] = {
+    "args": ["-mission", "mc2_01"],
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200"] + click(600, 78, 405) + click(660, 64, 510) + click(700, 250, 330) +
+              combo(800, "X") + combo(880, "Z"),
+    "frames": 1200,
+    "check": all_of(load_restores, arrives_on_time),
+}
+
+
+# Quick Load on a map with the last of the 21 skies
+FLOWS["load_sky"] = {
+    "args": ["-mission", "tut_01"],
+    "script": combo(600, "X") + combo(700, "Z"),
+    "frames": 900,
+    "expect": ["Loaded game"],
+    "check": lambda text: [] if re.findall(r"\[camera\] sky (\d+)", text) == ["21", "21"] else
+             ["skies %s, expected 21 before and after the load" % re.findall(r"\[camera\] sky (\d+)", text)],
+}
+
+
 def one_gate_falls(text):
     """The strike takes the gate down once; the one after the load finds it down."""
     n = text.count("[gate] destroyed at 64 -3904")

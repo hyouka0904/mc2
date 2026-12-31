@@ -1,7 +1,7 @@
 # 交接資訊（HANDOFF）
 
 > 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/zh-TW/code-map.md)，計畫看 [ROADMAP](doc/zh-TW/roadmap.md)（各里程碑在 `doc/zh-TW/roadmap/`），新需求看 [BACKLOG](doc/zh-TW/backlog.md)。
-> 最後更新：2026-12-30
+> 最後更新：2026-12-31
 
 ## 任務目標
 
@@ -62,7 +62,10 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - ASan＋UBSan 見 `doc/zh-TW/dev/testing.md`「記憶體與未定義行為檢查」（一次最多 3 個聯機情境）。
 - Blender 無介面測試：scratchpad 的 venv 裝 `pip install bpy` 即可（流程見 `doc/zh-TW/modding-tools.md`「用外部軟體修改」）。
 
-## 最近一次結果（2026-12-29）
+## 最近一次結果（2026-12-31）
+
+- 第二輪架構整理（進行中，使用者 2026-12-31 指定）：先重現並修四個 bug，再依序做：支援呼叫、世界建立共用、玩家設定一張表、LAN 訊息目錄、模擬與畫面分開、測試啟動器。遊戲行為不變，每項各自提交。
+  - 已修：讀檔後運輸機從頭飛（流程 `save_transport`）、天空 21 讀檔後變色（`load_sky`）、連線位址滿 10 個就不再記新的（聯機情境 `chat`）、options.cfg 過長的位址寫壞記憶體（ASan 重現）。
 
 - 重播分歧與閃退（完成，已併入 dev）：mc2_01–24 的 bot 局各錄 5400 步（mc2_02、09、14 較早結束），重播全部相符、不閃退；改前只有 mc2_01 相符，mc2_10、15、23 閃退。
   - 原因都是模擬受畫面影響或沒錄到：下令時給目標的編號、鏡頭位置（決定單位是否在畫面內）、砲塔在畫面內每步更新兩次、機甲「這一格受到的傷害」和任務結算的計時放在繪圖裡、第一次繪圖前沒有視窗大小。

@@ -914,7 +914,7 @@ void Mission::load (const char *loadFileName)
 		if (result != NO_ERR)
 			theSkyNumber = DEFAULT_SKY;
 			
-		if ((theSkyNumber < 1) || (theSkyNumber > 20))
+		if ((theSkyNumber < 1) || (theSkyNumber > 21))
 			theSkyNumber = DEFAULT_SKY;
 	}
 		

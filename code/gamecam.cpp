@@ -427,6 +427,7 @@ long GameCamera::activate (void)
 	theSky->init((GenericAppearanceType*)genericAppearanceType, NULL);
 	
 	theSky->setSkyNumber(mission->theSkyNumber);
+	fprintf(stderr, "[camera] sky %ld\n", mission->theSkyNumber);
 			
  	return NO_ERR;
 }

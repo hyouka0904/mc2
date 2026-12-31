@@ -4892,11 +4892,13 @@ void MissionInterfaceManager::Load (FitIniFilePtr file)
 		file->readIdLong("SalvageMechWID", mechWID);
 		mechToRecover[vtolNum] = (MoverPtr)ObjectManager->getByWatchID(mechWID);
 
-		file->readIdFloat("VTOLFrame",vTol[vtolNum]->currentFrame);
-
 		long gestureId = 0;
 		file->readIdLong("VTOLGesture",gestureId);
-		vTol[vtolNum]->setGesture(gestureId);
+		vTol[vtolNum]->setGesture(gestureId);	// starts the gesture at its first frame
+
+		long frame = 0;
+		if (file->readIdLong("VTOLFrame",frame) == NO_ERR)
+			vTol[vtolNum]->currentFrame = frame;
 
 		//Now setup everything else.
 		// Pretty much same code as beginVtol
