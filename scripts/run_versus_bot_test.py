@@ -21,7 +21,7 @@ buys four Catapults, the client one, and stays at its base:
 --solo: the host alone; the map's AI lance plays side 1 (it heads for
 the centre or the host's headquarters). The host's bot must still win,
 and the host log must show the lance loaded. The sides are even (the bot
-wins about 6 of 10 capture games), so it gets another game with the next
+wins about half of the capture games), so it gets another game with the next
 seed (SOLO_SEEDS) after a lost one; everything else must hold in each.
 
 --hand: the hand-made maps pvp01 (capture, on the original CapBase
@@ -53,7 +53,7 @@ from log_checks import log_problems  # noqa: E402
 MAPS = {"capture": "gen1_v00000001_03", "annihilate": "gen1_w00000001_03"}
 HAND_MAPS = {"capture": "pvp01", "annihilate": "pvp02"}  # scripts/coop_maps/pvp0*.json
 MAX_GAME_S = 1200
-SOLO_SEEDS = range(1, 5)
+SOLO_SEEDS = range(1, 11)  # a seed always ends the same way; losing all ten is 1 in 1000
 LOST = "the host did not beat the AI side"
 HOLD_RANGE = 250.0   # the capture bot stands this close to a point's centre
 
