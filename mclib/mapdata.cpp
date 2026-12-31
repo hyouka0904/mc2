@@ -66,7 +66,9 @@ PostcompVertex::PostcompVertex()
 	localRGBLight = 0;
 	terrainType = 0;
 	selected = 0;
-
+	water = 0;
+	shadow = 0;
+	highlighted = 0;
 }
 
 //---------------------------------------------------------------------------
