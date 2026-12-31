@@ -154,6 +154,7 @@ set(SOURCES
     "code/ablmc2.cpp"
     "code/gamecam.cpp"
     "code/mission.cpp"
+    "code/missionworld.cpp"
     "code/mission2.cpp"
     "code/objective.cpp"
     "code/saveload.cpp"
