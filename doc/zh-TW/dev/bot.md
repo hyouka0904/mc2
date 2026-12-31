@@ -55,7 +55,7 @@ python3 python/mc2gym/examples/selfplay.py game --runs 2
 ## 找出不一致
 
 - 決定性被打破時（同種子同指令結果不同），`replay` 會報出從哪一步開始分歧；自我對打每步比對雜湊。
-- 模擬不能讀牆鐘或即時音訊：任務腳本問音樂、語音是否在播時，回答依 WAV 長度和任務時間計算；無線電台詞用自己的亂數。也不能在繪圖時推進或歸零任何模擬狀態：bot 局很多步才畫一次。新程式碼若讓模擬依賴畫面、音效或系統時間，`selfplay`、`replay` 會抓到。
+- 模擬不能讀牆鐘或即時音訊：任務腳本問音樂、語音是否在播時，回答依 WAV 長度和任務時間計算；無線電台詞用自己的亂數。也不能在繪圖時推進或歸零任何模擬狀態：bot 局很多步才畫一次。介面也不能改到模擬：由第一個詢問者定下來的值（單位從多高看出去）要由模擬每步算好（`Mover::updateSightHeights`），不能看滑鼠指到哪裡。新程式碼若讓模擬依賴畫面、音效或系統時間，`selfplay`、`replay` 會抓到。
 
 ## 由 bot 玩的端對端測試
 
@@ -70,6 +70,6 @@ python3 python/mc2gym/examples/selfplay.py game --runs 2
 | `gen-bot`、`gen-bot-defense` | `run_coop_bot_test.py --map gen1_...`：腳本玩家打完生成的攻堅地圖（單人和雙人）和防守地圖；必要目標從觀察資料取（api 5 的目標帶 `targets`，即條件指到的單位和建築的監看編號），攻堅地圖最後一個必須是撤離，每台機器記錄的 `[gen] made ... guid` 必須相同。生成地圖有戰爭迷霧（M4 G9）：每台機器的 `[fog] mission end: explored` 要大於 0、主客端相差不超過 1.5%，每 30 秒的探索比例也要一致（api 6 的觀察資料有 `explored`，千分比）。`--capture 9000,16000` 存下每台機器那幾幀（lockstep 一次跑多步時跨過的幀也會拍） |
 | `coop-bot` | `scripts/run_coop_bot_test.py`：腳本玩家（`scripts/coop_bot.py`，每局一個，經 `-bot-port`）單人和兩人（主機加客端，各局由自己的執行緒推進，因為加入和載入握手會在一幀裡等另一台）各打通一次 coop01。檢查主要目標依序完成、主機 log `[coop] result: success, objectives 5/5`；兩人時每遊戲分鐘比對主客端的觀察（目標狀態、被摧毀的建築和單位、自己的單位位置差在 400 以內） |
 
-另外兩項：`bot`（`scripts/run_bot_test.py`：mc2_01 用兩種切法各跑 1500 步、其中一輪每 5 步觀察一次，單位軌跡必須相同；檢查觀察內容、指令效果和錯誤）、`replay`（`scripts/run_replay_test.py`：錄 mc2_01 的 bot 局、mc2_10 和 mc2_02 的戰鬥（後者打到任務結束）、點滑鼠並移動鏡頭的局、即時模式的局，再重播，竄改過的檔案必須報出分歧的步數）。
+另外兩項：`bot`（`scripts/run_bot_test.py`：mc2_01 用兩種切法各跑 1500 步、其中一輪每 5 步觀察一次，單位軌跡必須相同；檢查觀察內容、指令效果和錯誤）、`replay`（`scripts/run_replay_test.py`：錄 mc2_01 的 bot 局、mc2_10、mc2_02（打到任務結束）和 mc2_12 的戰鬥、點滑鼠並移動鏡頭的局、即時模式的局，再重播，竄改過的檔案必須報出分歧的步數）。
 
 闖關測試用的環境變數：`MC2_GAME_MODE`、`MC2_RUN_SEED`、`MC2_RUN_PICK`、`MC2_RUN_MOD`、`MC2_RUN_TEST_HIT`（說明在 `GameOS/include/gos_env.h`）。

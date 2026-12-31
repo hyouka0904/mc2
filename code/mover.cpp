@@ -6255,6 +6255,20 @@ void Mover::joinOrderGroup (void) {
 }
 
 //---------------------------------------------------------------------------
+// The first look from a unit fixes how high it sees from, in the pose it has
+// then. The interface looks as well (what the mouse points at), so the step
+// must do it first: where the mouse is must not change the battle.
+
+void Mover::updateSightHeights (void) {
+
+	for (long i = 0; i < ObjectManager->getNumMovers(); i++) {
+		MoverPtr mover = ObjectManager->getMover(i);
+		if (mover && mover->getExists())
+			mover->getLOSPosition();
+	}
+}
+
+//---------------------------------------------------------------------------
 
 void Mover::updateGroupSpeedCaps (void) {
 

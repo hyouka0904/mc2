@@ -1553,6 +1553,7 @@ class Mover : public GameObject {
 		void joinOrderGroup (void);
 
 		static void updateGroupSpeedCaps (void);
+		static void updateSightHeights (void);
 
 		virtual Stuff::Vector3D getPositionFromHS (long weaponType) 
 		{

@@ -419,6 +419,7 @@ long Mission::update (void)
 				SimTimer t(SimUnits);
 				Mover::updateGroupSpeedCaps();
 				ObjectManager->update(true, true, true);
+				Mover::updateSightHeights();
 			}
 			coop::MissionStep(frameLength);	// new LAN modes
 		}

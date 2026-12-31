@@ -10,9 +10,10 @@ which quits with status 0 only when every state hash in the file matched:
   bot:      a bot (scripts/mc2bot.py) moves, attacks and stops units in
             fixed steps; the replay runs on its own. Every StepDone's state
             hash must also be the same in a second run with the same orders.
-  battle:   whole lances attack buildings and units on mc2_10 and mc2_02
-            (turrets, targets that get their watch id by the order, hits,
-            the end of the mission), drawn once per bot step when recorded
+  battle:   whole lances attack buildings and units on mc2_10, mc2_02 and
+            mc2_12 (turrets, targets that get their watch id by the order,
+            hits, the end of the mission, on mc2_12 where units stop to see
+            their target), drawn once per bot step when recorded
             and at every step when replayed.
   gui:      the player clicks (tests/replay/orders.txt: select, move, queue
             waypoints with Ctrl, pause and go on, move the camera); the
@@ -224,9 +225,9 @@ def main():
         problems += p
         print("bot: %s" % r)
 
-        for mission in ("mc2_10", "mc2_02"):
+        for mission, steps in (("mc2_10", 1200), ("mc2_02", 1200), ("mc2_12", 2700)):
             rec = os.path.join(out, mission + ".mc2replay")
-            p, _ = bot_game(*g, mission + "-record", FIXED, display, args.renderer, rec, args.timeout, 1200, mission)
+            p, _ = bot_game(*g, mission + "-record", FIXED, display, args.renderer, rec, args.timeout, steps, mission)
             problems += p
             p, r = replay(*g, mission + "-replay", FIXED, display, args.renderer, rec, args.timeout)
             problems += p
