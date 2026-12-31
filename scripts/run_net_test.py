@@ -47,7 +47,7 @@ from lan_games import (  # noqa: E402
     TUTORIAL_YES_ID, UNLIMITED_AMMO_ID, host_room_script, join_room_script, lan_browser,
     prepare_mech, prepare_two_mechs)
 from run_flow_tests import MAIN_MENU_IDS, button, click, key, wait  # noqa: E402
-from run_screenshot_tests import FAST_ARGS, FIXED_ARGS  # noqa: E402
+from game_run import FAST_ARGS, FIXED_ARGS  # noqa: E402
 
 CLIENT_MOVE_TO = (300, 200)   # mission: terrain up and left of the screen centre
 CLIENT_STRIKE_AT = (400, 250)  # mission: where the client's air strike lands

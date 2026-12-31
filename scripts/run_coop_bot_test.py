@@ -48,7 +48,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import coop_bot  # noqa: E402
 import mc2bot  # noqa: E402
 import lan_games as lan  # noqa: E402
-from log_checks import l10n_problems  # noqa: E402
+from log_checks import log_problems  # noqa: E402
 from run_flow_tests import optional_button  # noqa: E402
 
 MECHS = 4                   # Catapults each player buys
@@ -240,8 +240,7 @@ def check_logs(out, names, nplayers, map_name, primaries):
     guids = {}
     for name in names:
         log = open(os.path.join(out, name, "game.log"), errors="replace").read()
-        problems += ["%s log has %r" % (name, b) for b in lan.FORBIDDEN if b in log]
-        problems += l10n_problems(log, name)
+        problems += log_problems(log, name)
         made = re.findall(r"\[gen\] made %s: .* guid ([0-9a-f]{32})" % re.escape(map_name), log)
         guids[name] = made[-1] if made else None
     if map_name.startswith("gen1_"):

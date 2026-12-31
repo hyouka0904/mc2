@@ -97,7 +97,6 @@ import hashlib
 import io
 import math
 import os
-import random
 import re
 import shutil
 import subprocess
@@ -114,8 +113,8 @@ from concurrent.futures import ThreadPoolExecutor
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 import test_mods  # noqa: E402
-from run_screenshot_tests import FAST_ARGS, FIXED_ARGS, start_xvfb  # noqa: E402
-from log_checks import L10N_ERRORS, SANITIZER_ERRORS, SCRIPT_ERRORS  # noqa: E402
+from game_run import FAST_ARGS, FIXED_ARGS, game_env, play, prepare_user_dir, start_xvfb  # noqa: E402
+from log_checks import log_problems  # noqa: E402
 
 
 def combo(frame, key):
@@ -265,7 +264,6 @@ def genmap_command(exe, game_dir, env):
 REJOIN_TICKET = "token=77\ncommander=1\naddress=127.0.0.1\nsession=Gone\nsaved=%d\n" % time.time()
 FLOWS["rejoin_failed"] = {
     "args": [],
-    "env": {"MC2_NET_TEST_PORT": "0"},
     "user_text": {"rejoin.cfg": REJOIN_TICKET},
     "script": wait(400, "mp: rejoin dialog") + click(500, *OK_DIALOG["ok"]) + wait(520, "mp: rejoin failed") +
               click(600, 400, 398) + menu(700, "multiplayer"),
@@ -274,7 +272,6 @@ FLOWS["rejoin_failed"] = {
 }
 FLOWS["rejoin_declined"] = {
     "args": [],
-    "env": {"MC2_NET_TEST_PORT": "0"},
     "user_text": {"rejoin.cfg": REJOIN_TICKET},
     "script": wait(400, "mp: rejoin dialog") + click(500, *OK_DIALOG["cancel"]) + menu(700, "multiplayer"),
     "frames": 1000,
@@ -282,7 +279,7 @@ FLOWS["rejoin_declined"] = {
 }
 FLOWS["mp_direct_ip_nobody"] = {
     "args": [],
-    "env": {"MC2_NET_TEST_PORT": "0", "MC2_REPORT_DIR": "work"},
+    "env": {"MC2_REPORT_DIR": "work"},
     "script": menu(600, "multiplayer") + button(800, 1000013) + click(900, 590, 351) +
               ["%d key %s" % (920 + 5 * i, k) for i, k in enumerate("127.0.0.1")] +
               button(1000, 1000300) + wait(1020, "mp: direct address: no game found") + click(1080, 498, 398),
@@ -516,7 +513,6 @@ INFO_COMMAND_ID = 9          # mission: the Info command
 MODIFY_MECH_ID = 55          # mech bay: Modify Mech
 FLOWS["mp_player_prefs"] = {
     "args": [],
-    "env": {"MC2_NET_TEST_PORT": "0"},
     "script": host_room() + button(1300, ROOM_PLAYER_PREFS_ID) +
               click(1500, 250, 108) + ["1505 key End"] +
               ["%d key Backspace" % (1510 + 5 * i) for i in range(16)] +
@@ -541,7 +537,6 @@ FLOWS["mp_player_prefs"] = {
 # is saved as UTF-8, and a commit that does not fit whole is refused
 FLOWS["mp_player_prefs_ime"] = {
     "args": [],
-    "env": {"MC2_NET_TEST_PORT": "0"},
     "script": host_room() + button(1300, ROOM_PLAYER_PREFS_ID) +
               click(1500, 250, 108) + ["1505 key End"] +
               ["%d key Backspace" % (1510 + 5 * i) for i in range(16)] +
@@ -1477,7 +1472,6 @@ FLOWS["debug_keys_off"] = {
 # (coop01 and the three generated M5 missions)
 FLOWS["mp_mode"] = {
     "args": [],
-    "env": {"MC2_NET_TEST_PORT": "0"},
     "script": host_room() + click(1300, 755, 72) + ["1340 move 755 205"] + click(1400, 755, 205) +
               click(1500, 399, 338) + click(1600, 700, 120),
     "frames": 1900,
@@ -1677,7 +1671,7 @@ FLOWS["memory_missions"] = {
 FLOWS["memory_rooms"] = {
     "renderers": ["gl"],
     "args": [],
-    "env": {"MC2_MEM_REPORT": "1", "MC2_NET_TEST_PORT": "0"},
+    "env": {"MC2_MEM_REPORT": "1"},
     "script": sum((room_round(i * 1100) for i in range(6)), []),
     "frames": 6 * 1100 + 800,
     "check": memory_flat(),
@@ -1687,11 +1681,6 @@ FLOWS["memory_rooms"] = {
 # wider text, the localized resource strings): run_e2e.py does that with
 # one renderer, so each flow runs once in English and once translated.
 # Needs the pack in the game directory (scripts/build_language_pack.py).
-
-# a misspelt key in a script would silently test nothing
-FORBIDDEN = ["STOP: ", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation",
-             "input script: unknown key"] + list(L10N_ERRORS) + list(SCRIPT_ERRORS) + list(SANITIZER_ERRORS)
-
 
 def print_thumbnails(work):
     """Small JPEGs of some captures as base64 lines, for CI runs whose
@@ -1785,10 +1774,7 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
              language=None, capture_every=300):
     work = os.path.join(out, name)
     shutil.rmtree(work, ignore_errors=True)
-    user_dir = os.path.join(work, "User Data", "MechCommander2")
-    os.makedirs(user_dir)
-    for cfg in ("options.cfg", "orgprefs.cfg"):
-        shutil.copy(os.path.join(game_dir, "minprefs.cfg"), os.path.join(user_dir, cfg))
+    user_dir = prepare_user_dir(game_dir, os.path.join(work, "User Data", "MechCommander2"))
     prefs = dict(flow.get("prefs", {}))
     if language:
         # pilots talk with their picture or video: the lookup by name runs
@@ -1856,17 +1842,12 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     per_language = flow.get("by_language", {}).get(language or "en", {})
     # MC2_DEBUG_KEYS: the original's debug keys (quick save, damage) that
     # flows use; players do not have them
-    env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
-               MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir, MC2_DEBUG_KEYS="1")
+    env = game_env(display, user_dir, MC2_DEBUG_KEYS="1")
     env.update(flow.get("env", {}))
     env.update(per_language.get("env", {}))
     if env.get("MC2_REPORT_DIR") == "work":
         # bug report bundles in the flow's folder, not on the desktop
         env["MC2_REPORT_DIR"] = os.path.join(work, "reports")
-    if env.get("MC2_NET_TEST_PORT") == "0":
-        # rooms of flows running at the same time must not share a port
-        # (net tests use 28000-32000, screenshots 32000-36000)
-        env["MC2_NET_TEST_PORT"] = str(random.randrange(24000, 28000, 2))
     expect = list(flow.get("expect", [])) + list(per_language.get("expect", []))
     if language:
         if not os.path.exists(os.path.join(game_dir, "localization", language, "strings.tsv")):
@@ -1874,28 +1855,23 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
         env["MC2_LANGUAGE"] = language
         env["MC2_L10N_MARK"] = "1"  # untranslated text counts as translated
         expect.append("language: " + language)
-    exe = os.path.join(game_dir, "mc2")
+    exe = None
     package_files = None
     if flow.get("update_package"):
         install, package_files = tarball_install(work, game_dir, flow["update_release"],
                                                  flow.get("bad_sum", False))
         exe = os.path.join(install, "usr", "bin", "mc2")
         env["MC2_TEST_NO_RELAUNCH"] = "1"
-    cmd = ([exe] + args + fixed_args +
-           ["-renderer", renderer, "-input-script", script, "-exit-after", str(frames),
-            "-capture-frames", ",".join(map(str, captures)), "-capture-dir", work])
+    args = (args + fixed_args +
+            ["-renderer", renderer, "-input-script", script, "-exit-after", str(frames),
+             "-capture-frames", ",".join(map(str, captures)), "-capture-dir", work])
     server = None
     if "update_release" in flow:
         server = release_server(flow["update_release"], package_files)
         env.pop("MC2_NO_UPDATE_CHECK", None)
         env["MC2_UPDATE_URL"] = "http://127.0.0.1:%d/latest" % server.server_address[1]
     log_path = os.path.join(work, "game.log")
-    with open(log_path, "w") as log:
-        try:
-            status = subprocess.call(cmd, cwd=game_dir, env=env, stdout=log,
-                                     stderr=subprocess.STDOUT, timeout=timeout)
-        except subprocess.TimeoutExpired:
-            status = "timeout (the game hung)"
+    status = play(game_dir, args, env, log_path, timeout, exe)
     if server:
         server.shutdown()
     text = open(log_path, errors="replace").read()
@@ -1909,12 +1885,12 @@ def run_flow(name, flow, game_dir, out, renderer, display, timeout, fixed_args=F
     elif not last:
         problems.append("no capture of frame %d" % frames)
     problems += ["log lacks %r" % e for e in expect if e not in text]
-    problems += ["log has %r" % b for b in FORBIDDEN if b in text]
+    problems += log_problems(text)
     if "check" in flow:
         problems += flow["check"](text)
     if "after" in flow:
         # a second run of the game, after the flow (with its user folder)
-        problems += flow["after"](exe, game_dir, env)
+        problems += flow["after"](exe or os.path.join(game_dir, "mc2"), game_dir, env)
     problems += ["log has %r" % b for b in list(flow.get("forbid", [])) + list(per_language.get("forbid", []))
                  if b in text]
     for f in flow.get("expect_files", []):

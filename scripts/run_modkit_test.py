@@ -30,8 +30,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from log_checks import l10n_problems  # noqa: E402
-from run_screenshot_tests import FAST_ARGS, REPO, prepare_user_dir, start_xvfb  # noqa: E402
+from game_run import FAST_ARGS, REPO, game_env, play as play_game, prepare_user_dir, start_xvfb  # noqa: E402
+from log_checks import log_problems  # noqa: E402
 
 STAND, WALK = 600, 780
 MODEL = "data/tgl/bushwacker.tgl"
@@ -41,7 +41,6 @@ TEXTURE = "data/tgl/128/bushwackerrgb.tga"
 WIDER = ("bw_torso", "bw_hip")
 # where the Werewolf stands in the 800x600 capture
 WEREWOLF = (432, 243, 452, 290)
-BAD_WORDS = ("STOP", "FATAL", "ASSERT", "MSGBOX", "Segmentation")
 
 
 class Gltf:
@@ -185,22 +184,14 @@ def main():
     def play(name):
         shots = os.path.join(out, name)
         os.makedirs(shots)
-        env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1",
-                   MC2_NO_DIALOGS="1", MC2_NO_MOVIES="1",
-                   MC2_USER_DIR=prepare_user_dir(game, os.path.join(out, "UserDir", name)))
-        cmd = ["./mc2", "-mission", "mc2_01"] + FAST_ARGS + ["-renderer", args.renderer, "-input-script", script,
-               "-capture-frames", "%d,%d" % (STAND, WALK), "-capture-dir", shots]
+        env = game_env(display, prepare_user_dir(game, os.path.join(out, "UserDir", name)))
+        game_args = ["-mission", "mc2_01"] + FAST_ARGS + ["-renderer", args.renderer, "-input-script", script,
+                     "-capture-frames", "%d,%d" % (STAND, WALK), "-capture-dir", shots]
         if name != "base":
-            cmd += ["-mods", os.path.join(out, "mods-" + name)]
-        with open(os.path.join(out, name + ".log"), "w") as log:
-            try:
-                status = subprocess.call(cmd, cwd=game, env=env, stdout=log, stderr=subprocess.STDOUT,
-                                         timeout=args.timeout)
-            except subprocess.TimeoutExpired:
-                status = "timeout"
-        text = open(os.path.join(out, name + ".log"), errors="replace").read()
-        bad = ["%s: log has %s" % (name, w) for w in BAD_WORDS if w in text]
-        bad += ["%s: %s" % (name, p) for p in l10n_problems(text)]
+            game_args += ["-mods", os.path.join(out, "mods-" + name)]
+        log_path = os.path.join(out, name + ".log")
+        status = play_game(game, game_args, env, log_path, args.timeout)
+        bad = log_problems(open(log_path, errors="replace").read(), name)
         if status != 0:
             bad.append("%s: the game exited with %s" % (name, status))
         return bad

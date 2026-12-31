@@ -26,17 +26,16 @@ Resumes and the tick must keep moving on its own before it quits.
 
 import argparse
 import os
-import random
 import shutil
-import subprocess
 import sys
 import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mc2bot  # noqa: E402
-from log_checks import SANITIZER_ERRORS, SCRIPT_ERRORS  # noqa: E402
-from run_screenshot_tests import FAST_ARGS, start_xvfb  # noqa: E402
+from game_run import (FAST_ARGS, connect_bot, free_port, game_env, prepare_user_dir, running,  # noqa: E402
+                      start_xvfb)
+from log_checks import log_problems  # noqa: E402
 
 TOTAL = 1500  # logic steps of 33 ms: the mission is loaded and units move
 STEP_S = 0.033
@@ -163,36 +162,19 @@ def order_steps(c, tick, state):
     return problems
 
 
-def connect(port, proc, deadline):
-    while time.time() < deadline:
-        if proc.poll() is not None:
-            raise RuntimeError("the game ended before the bot connected (status %s)" % proc.returncode)
-        try:
-            return mc2bot.Client(port, timeout=60)
-        except OSError:
-            time.sleep(0.2)
-    raise RuntimeError("could not connect to 127.0.0.1:%d" % port)
-
-
 def run(name, chunk, game_dir, out, renderer, display, timeout):
     work = os.path.join(out, name)
     shutil.rmtree(work, ignore_errors=True)
-    user_dir = os.path.join(work, "User Data", "MechCommander2")
-    os.makedirs(user_dir)
-    for cfg in ("options.cfg", "orgprefs.cfg"):
-        shutil.copy(os.path.join(game_dir, "minprefs.cfg"), os.path.join(user_dir, cfg))
-    port = random.randrange(24000, 26000)
-    env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
-               MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir, MC2_TRACK_UNITS="5")
-    cmd = [os.path.join(game_dir, "mc2"), "-mission", "mc2_01"] + FAST_ARGS + \
-          ["-renderer", renderer, "-bot-port", str(port)]
+    user_dir = prepare_user_dir(game_dir, os.path.join(work, "User Data", "MechCommander2"))
+    port = free_port()
+    env = game_env(display, user_dir, MC2_TRACK_UNITS="5")
+    game_args = ["-mission", "mc2_01"] + FAST_ARGS + ["-renderer", renderer, "-bot-port", str(port)]
     log_path = os.path.join(work, "game.log")
     problems = []
     deadline = time.time() + timeout
-    with open(log_path, "w") as log:
-        proc = subprocess.Popen(cmd, cwd=game_dir, env=env, stdout=log, stderr=subprocess.STDOUT)
-        try:
-            c = connect(port, proc, deadline)
+    try:
+        with running(game_dir, game_args, env, log_path) as proc:
+            c = connect_bot(port, proc, deadline)
             if not c.ping():
                 problems.append("no Pong")
             info = c.info()
@@ -249,16 +231,10 @@ def run(name, chunk, game_dir, out, renderer, display, timeout):
             proc.wait(timeout=max(5, deadline - time.time()))
             if proc.returncode != 0:
                 problems.append("exit status %s" % proc.returncode)
-        except Exception as e:  # noqa: BLE001
-            problems.append(str(e))
-        finally:
-            if proc.poll() is None:
-                proc.kill()
-                proc.wait()
+    except Exception as e:  # noqa: BLE001
+        problems.append(str(e))
     text = open(log_path, errors="replace").read()
-    for bad in list(SCRIPT_ERRORS) + list(SANITIZER_ERRORS):
-        if bad in text:
-            problems.append("log has %r" % bad)
+    problems += log_problems(text)
     for want in ("[bot] listening on", "[bot] client connected", "[bot] quit requested"):
         if want not in text:
             problems.append("log lacks %r" % want)

@@ -20,7 +20,6 @@ must end where they end without mods (effects are only pictures), and the logs m
 
 import argparse
 import os
-import random
 import re
 import shutil
 import subprocess
@@ -30,11 +29,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mc2bot  # noqa: E402
-from log_checks import l10n_problems  # noqa: E402
-from run_bot_test import connect  # noqa: E402
-from run_screenshot_tests import FAST_ARGS, REPO, prepare_user_dir, start_xvfb  # noqa: E402
+from game_run import (FAST_ARGS, REPO, connect_bot, free_port, game_env, prepare_user_dir, running,  # noqa: E402
+                      start_xvfb)
+from log_checks import log_problems  # noqa: E402
 
-BAD_WORDS = ("STOP", "FATAL", "ASSERT", "MSGBOX", "Segmentation", "crash:")
 ORDER_AT, END = 600, 1240
 FRAMES = range(1040, 1236, 5)
 TARGET = (2850.0, -900.0)
@@ -138,27 +136,23 @@ def main():
     def play(name):
         shots = os.path.join(out, name)
         os.makedirs(shots)
-        port = random.randrange(20000, 24000) // 8 * 8 + names.index(name)
+        port = free_port()
         user = prepare_user_dir(game, os.path.join(out, "UserDir", name))
         for cfg in ("options.cfg", "orgprefs.cfg"):  # the lowest settings leave out hits on the ground
             with open(os.path.join(user, cfg), newline="") as f:
                 text = f.read()
             with open(os.path.join(user, cfg), "w", newline="") as f:
                 f.write(re.sub(r"(UseNonWeaponEffects = )\w+", r"\1TRUE", text))
-        env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1",
-                   MC2_NO_DIALOGS="1", MC2_NO_MOVIES="1",
-                   MC2_USER_DIR=user)
-        cmd = ["./mc2", "-mission", "mc2_01"] + FAST_ARGS + \
-              ["-renderer", args.renderer, "-input-script", script, "-bot-port", str(port),
+        game_args = ["-mission", "mc2_01"] + FAST_ARGS + \
+                    ["-renderer", args.renderer, "-input-script", script, "-bot-port", str(port),
                "-capture-frames", ",".join(map(str, FRAMES)), "-capture-dir", shots, "-exit-after", "100000"]
         if name != "base":
-            cmd += ["-mods", os.path.join(out, "mods-" + name)]
+            game_args += ["-mods", os.path.join(out, "mods-" + name)]
         bad = []
         log_path = os.path.join(out, name + ".log")
-        with open(log_path, "w") as log:
-            proc = subprocess.Popen(cmd, cwd=game, env=env, stdout=log, stderr=subprocess.STDOUT)
-            try:
-                c = connect(port, proc, time.time() + args.timeout)
+        try:
+            with running(game, game_args, game_env(display, user), log_path) as proc:
+                c = connect_bot(port, proc, time.time() + args.timeout)
                 tick = 0
                 while tick < END:
                     n = 20 if tick < FRAMES[0] - 20 else 5  # one picture per step
@@ -172,16 +166,11 @@ def main():
                 ends[name] = [(u["id"], u["x"], u["y"]) for u in c.observe()["units"]]
                 c.quit()
                 proc.wait(timeout=60)
-            except Exception as e:  # noqa: BLE001 - every failure is reported with the log
-                bad.append("%s: %s: %s" % (name, type(e).__name__, e))
-            finally:
-                if proc.poll() is None:
-                    proc.kill()
-                    proc.wait()
+        except Exception as e:  # noqa: BLE001 - every failure is reported with the log
+            bad.append("%s: %s: %s" % (name, type(e).__name__, e))
         with open(log_path, errors="replace") as f:
             text = f.read()
-        bad += ["%s: log has %s" % (name, w) for w in BAD_WORDS if w in text]
-        bad += ["%s: %s" % (name, p) for p in l10n_problems(text)]
+        bad += log_problems(text, name)
         bad += ["%s: %s" % (name, line) for line in text.splitlines() if "[mods]" in line and "skipped" in line]
         for want, who in (("effect replaced: data/effects/ppc_miss.fx", "ppc"),
                           ("effect added: data/effects/test_boom.fx", "boom")):

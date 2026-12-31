@@ -18,7 +18,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from run_flow_tests import FLOWS, run_flow  # noqa: E402
-from run_screenshot_tests import start_xvfb  # noqa: E402
+from game_run import start_xvfb  # noqa: E402
 
 STEPS = (1, 2, 3)
 

@@ -12,7 +12,6 @@ with it.
 """
 
 import os
-import random
 import re
 import shutil
 import subprocess
@@ -20,11 +19,10 @@ import sys
 import time
 from collections import defaultdict
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "scripts"))
-from log_checks import l10n_problems  # noqa: E402
-from run_flow_tests import FORBIDDEN, MAIN_MENU_IDS, button, click, wait  # noqa: E402
-from run_screenshot_tests import FAST_ARGS, start_xvfb  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from game_run import FAST_ARGS, REPO, free_port, game_env, prepare_user_dir, start_xvfb  # noqa: E402
+from log_checks import log_problems  # noqa: E402
+from run_flow_tests import MAIN_MENU_IDS, button, click, wait  # noqa: E402
 
 HOST_NAME_EDIT = (297, 219)   # host dialog
 # GUI ids (input script 'button'): connection type and LAN panel
@@ -211,8 +209,7 @@ class Game:
         """What is wrong with any game: its exit status, errors in the log."""
         log = self.log
         problems = ["%s exit status %s" % (self.name, self.status)] if self.status != 0 else []
-        problems += ["%s log has %r" % (self.name, b) for b in FORBIDDEN if b in log]
-        return problems + l10n_problems(log, self.name)
+        return problems + log_problems(log, self.name)
 
 
 class Run:
@@ -223,7 +220,7 @@ class Run:
                  language_games=()):
         self.game_dir, self.out, self.renderer = game_dir, out, renderer
         # each run uses its own UDP port, so several can go on at once
-        self.port = port or random.randrange(28000, 29700, 2)
+        self.port = port or free_port()
         self.ports = [self.port]
         self.args, self.language, self.language_games = args, language, language_games
         self.deadline = time.time() + timeout
@@ -237,7 +234,7 @@ class Run:
         """A room port no other game of this run uses, for a game that runs
         beside the others without meeting them."""
         while True:
-            p = random.randrange(28000, 29700, 2)
+            p = free_port()
             if p not in self.ports:
                 self.ports.append(p)
                 return p
@@ -258,8 +255,8 @@ class Run:
         if user_from:
             shutil.copytree(os.path.join(self.out, user_from, "User Data", "MechCommander2"), user_dir)
         else:
-            os.makedirs(user_dir)
-            with open(os.path.join(self.game_dir, "minprefs.cfg"), newline="") as f:
+            prepare_user_dir(self.game_dir, user_dir)
+            with open(os.path.join(user_dir, "options.cfg"), newline="") as f:
                 prefs = f.read()
             if not tutorials:
                 # every mode, M5 mission and M7 versus map
@@ -285,10 +282,9 @@ class Run:
             # the M2 framework scenarios play on WetWork (no enemy force); a
             # mode's own map is chosen with MC2_NET_TEST_MAP
             env.setdefault("MC2_NET_TEST_MAP", "mc2_m01")
-        env = dict(os.environ, DISPLAY=self.display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
-                   MC2_NO_MOVIES="1", MC2_USER_DIR=user_dir,
-                   MC2_NET_STATEFILE=os.path.join(work, "state.txt"),
-                   MC2_NET_TEST_PORT=str(port or self.port), **env)
+        env = game_env(self.display, user_dir,
+                       MC2_NET_STATEFILE=os.path.join(work, "state.txt"),
+                       **dict({"MC2_NET_TEST_PORT": str(port or self.port)}, **env))
         if translated:
             env["MC2_LANGUAGE"] = self.language
             env["MC2_L10N_MARK"] = "1"  # untranslated text counts as translated

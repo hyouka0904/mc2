@@ -48,7 +48,7 @@ import coop_bot  # noqa: E402
 import mc2bot  # noqa: E402
 import lan_games as lan  # noqa: E402
 import run_coop_bot_test as cb  # noqa: E402
-from log_checks import l10n_problems  # noqa: E402
+from log_checks import log_problems  # noqa: E402
 
 MAPS = {"capture": "gen1_v00000001_03", "annihilate": "gen1_w00000001_03"}
 HAND_MAPS = {"capture": "pvp01", "annihilate": "pvp02"}  # scripts/coop_maps/pvp0*.json
@@ -190,8 +190,7 @@ def check_logs(out, names, mode, solo=False):
     logs = {n: log_text(out, n) for n in names}
     if solo:
         host = logs[names[0]]
-        problems += ["host log has %r" % b for b in lan.FORBIDDEN if b in host]
-        problems += l10n_problems(host, names[0])
+        problems += log_problems(host, names[0])
         if not re.search(r"\[versus\] AI lance plays side 1 \([1-9]\d* units\)", host):
             problems.append("the AI lance did not load for the empty side")
         # annihilate pays for neutral kills (the host's bot fights the pirates on its way)
@@ -205,8 +204,7 @@ def check_logs(out, names, mode, solo=False):
         return problems
     guids = {}
     for n, text in logs.items():
-        problems += ["%s log has %r" % (n, b) for b in lan.FORBIDDEN if b in text]
-        problems += l10n_problems(text, n)
+        problems += log_problems(text, n)
         if MAPS[mode].startswith("gen1_"):
             made = re.findall(r"\[gen\] made %s: .* guid ([0-9a-f]{32})" % MAPS[mode], text)
             guids[n] = made[-1] if made else None

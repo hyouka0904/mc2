@@ -25,27 +25,23 @@ import argparse
 import json
 import os
 import statistics
-import subprocess
 import sys
 import tempfile
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "scripts"))
-from run_screenshot_tests import FIXED_ARGS, prepare_user_dir, start_xvfb  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from game_run import FIXED_ARGS, game_env, play, prepare_user_dir, start_xvfb  # noqa: E402
 
 SKIP_FRAMES = 100
 
 
 def run_once(game_dir, display, mission, frames, renderer, tmp, exe="mc2"):
     csv_path = os.path.join(tmp, "perf_%s.csv" % mission)
-    env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
-               MC2_NO_MOVIES="1", MC2_USER_DIR=prepare_user_dir(game_dir, os.path.join(tmp, "UserDir")))
-    cmd = [os.path.join(game_dir, exe)] + FIXED_ARGS + [
+    env = game_env(display, prepare_user_dir(game_dir, os.path.join(tmp, "UserDir")))
+    args = FIXED_ARGS + [
         "-mission", mission, "-exit-after", str(frames), "-perf-csv", csv_path]
     if renderer:
-        cmd += ["-renderer", renderer]
-    subprocess.run(cmd, cwd=game_dir, env=env, stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL, timeout=900, check=False)
+        args += ["-renderer", renderer]
+    play(game_dir, args, env, os.path.join(tmp, "game.log"), 900, os.path.join(game_dir, exe))
     ms, cpu, draws = [], [], []
     with open(csv_path) as f:
         header = f.readline().strip().split(",")

@@ -31,44 +31,31 @@ which quits with status 0 only when every state hash in the file matched:
 
 import argparse
 import os
-import random
 import re
 import shutil
 import struct
-import subprocess
 import sys
 import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mc2bot  # noqa: E402
-from log_checks import SANITIZER_ERRORS, SCRIPT_ERRORS  # noqa: E402
-from run_screenshot_tests import start_xvfb  # noqa: E402
+from game_run import connect_bot, free_port, game_env, play, prepare_user_dir, running, start_xvfb  # noqa: E402
+from log_checks import log_problems  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIXED = ["-fixedstep", "33", "-seed", "1"]
 COMMON = ["-windowed", "-draw-captures-only"]
 
 
-def user_env(work, name, display):
-    ud = os.path.join(work, name, "User Data", "MechCommander2")
+def env_for(game_dir, work, name, display):
     shutil.rmtree(os.path.join(work, name), ignore_errors=True)
-    os.makedirs(ud)
-    return ud
-
-
-def env_for(ud, display, game_dir):
-    for cfg in ("options.cfg", "orgprefs.cfg"):
-        shutil.copy(os.path.join(game_dir, "minprefs.cfg"), os.path.join(ud, cfg))
-    return dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1",
-                MC2_NO_MOVIES="1", MC2_USER_DIR=ud)
+    return game_env(display, prepare_user_dir(game_dir, os.path.join(work, name, "User Data", "MechCommander2")))
 
 
 def check_log(path, problems, name):
     text = open(path, errors="replace").read()
-    for bad in list(SCRIPT_ERRORS) + list(SANITIZER_ERRORS):
-        if bad in text:
-            problems.append("%s: log has %r" % (name, bad))
+    problems += log_problems(text, name)
     return text
 
 
@@ -110,23 +97,15 @@ def play_battle(c, steps):
 def bot_game(game_dir, work, name, args, display, renderer, record, timeout, steps, battle=None):
     """Plays mc2_01 (or the mission `battle`) with bot orders; returns (problems, state hashes)."""
     problems, hashes = [], []
-    port = random.randrange(26000, 28000)
-    env = env_for(user_env(work, name, display), display, game_dir)
-    cmd = [os.path.join(game_dir, "mc2"), "-mission", battle or "mc2_01"] + args + COMMON + \
+    port = free_port()
+    env = env_for(game_dir, work, name, display)
+    args = ["-mission", battle or "mc2_01"] + args + COMMON + \
           ["-renderer", renderer, "-bot-port", str(port)] + (["-record", record] if record else [])
     log = os.path.join(work, name + ".log")
     deadline = time.time() + timeout
-    with open(log, "w") as out:
-        proc = subprocess.Popen(cmd, cwd=game_dir, env=env, stdout=out, stderr=subprocess.STDOUT)
-        try:
-            c = None
-            while time.time() < deadline and c is None:
-                if proc.poll() is not None:
-                    raise RuntimeError("the game ended (status %s)" % proc.returncode)
-                try:
-                    c = mc2bot.Client(port, timeout=60)
-                except OSError:
-                    time.sleep(0.2)
+    try:
+        with running(game_dir, args, env, log) as proc:
+            c = connect_bot(port, proc, deadline)
             plan = {steps // 3: "move", steps // 2: "attack", 2 * steps // 3: "stop"}
             tick, state = 0, {}
             if battle:
@@ -155,12 +134,8 @@ def bot_game(game_dir, work, name, args, display, renderer, record, timeout, ste
             c.quit()
             c.close()
             proc.wait(timeout=max(5, deadline - time.time()))
-        except Exception as e:  # noqa: BLE001
-            problems.append("%s: %s" % (name, e))
-        finally:
-            if proc.poll() is None:
-                proc.kill()
-                proc.wait()
+    except Exception as e:  # noqa: BLE001
+        problems.append("%s: %s" % (name, e))
     check_log(log, problems, name)
     if not any(h for _, h in hashes):
         problems.append("%s: no state hashes in StepDone" % name)
@@ -169,30 +144,28 @@ def bot_game(game_dir, work, name, args, display, renderer, record, timeout, ste
 
 def gui_game(game_dir, work, name, args, display, renderer, record, script, timeout):
     problems = []
-    env = env_for(user_env(work, name, display), display, game_dir)
-    cmd = [os.path.join(game_dir, "mc2"), "-mission", "mc2_01"] + args + COMMON + \
+    env = env_for(game_dir, work, name, display)
+    args = ["-mission", "mc2_01"] + args + COMMON + \
           ["-renderer", renderer, "-input-script", script, "-record", record]
     log = os.path.join(work, name + ".log")
-    with open(log, "w") as out:
-        r = subprocess.run(cmd, cwd=game_dir, env=env, stdout=out, stderr=subprocess.STDOUT, timeout=timeout)
-    if r.returncode != 0:
-        problems.append("%s: exit status %s" % (name, r.returncode))
+    status = play(game_dir, args, env, log, timeout)
+    if status != 0:
+        problems.append("%s: exit status %s" % (name, status))
     check_log(log, problems, name)
     return problems
 
 
 def replay(game_dir, work, name, args, display, renderer, record, timeout, want_status=0, script=None):
     problems = []
-    env = env_for(user_env(work, name, display), display, game_dir)
-    cmd = [os.path.join(game_dir, "mc2"), "-replay", record, "-replay-check"] + args + COMMON + \
+    env = env_for(game_dir, work, name, display)
+    args = ["-replay", record, "-replay-check"] + args + COMMON + \
           ["-renderer", renderer] + (["-input-script", script] if script else [])
     log = os.path.join(work, name + ".log")
-    with open(log, "w") as out:
-        r = subprocess.run(cmd, cwd=game_dir, env=env, stdout=out, stderr=subprocess.STDOUT, timeout=timeout)
+    status = play(game_dir, args, env, log, timeout)
     text = check_log(log, problems, name)
     result = [l for l in text.splitlines() if l.startswith("[replay] finished") or l.startswith("[replay] stopped")]
-    if r.returncode != want_status:
-        problems.append("%s: exit status %s, expected %s: %r" % (name, r.returncode, want_status, result))
+    if status != want_status:
+        problems.append("%s: exit status %s, expected %s: %r" % (name, status, want_status, result))
     if want_status == 0 and not any("all matched" in l for l in result):
         problems.append("%s: %r" % (name, result))
     if want_status == 3 and "[replay] diverged at step" not in text:

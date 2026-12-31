@@ -36,7 +36,6 @@ import filecmp
 import glob
 import json
 import os
-import random
 import shlex
 import shutil
 import signal
@@ -52,12 +51,9 @@ STAMP = os.path.join(OUT, ".setup")  # written before the last good build
 # built file -> its names in the game folder (the game loads libmc2res.so)
 BINARIES = {"mc2": ["mc2"], "out/res/libmc2res_64.so": ["libmc2res.so", "libmc2res_64.so"]}
 sys.path.insert(0, os.path.join(REPO, "scripts"))
-from log_checks import L10N_ERRORS, SANITIZER_ERRORS, SCRIPT_ERRORS  # noqa: E402
+from log_checks import log_problems  # noqa: E402
 from run_flow_tests import FLOWS  # noqa: E402
-from run_screenshot_tests import FAST_ARGS, prepare_user_dir, start_xvfb  # noqa: E402
-
-BAD = ("STOP [", "FATAL", "ASSERT:", "VERIFY:", "MSGBOX:", "Segmentation", "input script: unknown key",
-       "[input] no button") + L10N_ERRORS + SCRIPT_ERRORS + SANITIZER_ERRORS
+from game_run import FAST_ARGS, game_env, prepare_user_dir, start_xvfb  # noqa: E402
 
 
 def user_dir(name):
@@ -209,9 +205,8 @@ def run(argv):
     else:
         prepare_user_dir(GAME, user)
     script = shutil.copy(args.recipe, os.path.join(work, "input.txt"))
-    env = dict(os.environ, SDL_AUDIODRIVER="dummy", MC2_NO_DIALOGS="1", MC2_NO_MOVIES="1", MC2_USER_DIR=user,
-               MC2_NO_UPDATE_CHECK="1", MC2_TEST_NO_RELAUNCH="1",
-               MC2_NET_TEST_PORT=str(random.randrange(16000, 20000, 2)))  # beside other tests and games
+    xvfb, display = start_xvfb("800x600")
+    env = game_env(display, user, MC2_NO_UPDATE_CHECK="1", MC2_TEST_NO_RELAUNCH="1")
     if args.language:
         env["MC2_LANGUAGE"] = args.language
     env.update(e.split("=", 1) for e in args.env)
@@ -220,7 +215,6 @@ def run(argv):
         ["-mods", os.path.abspath(args.mods)] if args.mods else []) + FAST_ARGS + [
         "-renderer", args.renderer, "-input-script", script, "-exit-after", str(args.frames),
         "-capture-frames", ",".join(map(str, frames)), "-capture-dir", work]
-    xvfb, env["DISPLAY"] = start_xvfb("800x600")
     log_path, begin, pids = os.path.join(work, "game.log"), time.time(), os.path.join(work, "pids.json")
     try:
         with open(log_path, "w") as log:
@@ -246,7 +240,8 @@ def run(argv):
     if ended == args.quits:
         problems.append("still running at frame %d" % args.frames if ended else "no capture of frame %d" % args.frames)
     problems += ["log lacks %r" % e for e in args.expect if e not in text]
-    problems += ["log has " + l.strip() for l in text.splitlines() if any(b in l for b in BAD)][:8]
+    problems += log_problems(text)
+    problems += ["log has " + l.strip() for l in text.splitlines() if "[input] no button" in l][:5]
     problems += ["no %s in the user folder" % f for f in args.expect_file if not os.path.exists(os.path.join(user, f))]
     sheet(work)
     head = subprocess.run(["git", "describe", "--always", "--dirty"], cwd=REPO, capture_output=True, text=True).stdout.strip()

@@ -27,9 +27,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "python", "mc2gym"))
 sys.path.insert(0, HERE)
 import mc2gym  # noqa: E402
 from mc2gym.selfplay import play_match  # noqa: E402
-from log_checks import SANITIZER_ERRORS, SCRIPT_ERRORS  # noqa: E402
+from log_checks import log_problems  # noqa: E402
 
-FATAL = ("FATAL", "ASSERT", "MSGBOX", "Segmentation", "STOP: ") + SCRIPT_ERRORS + SANITIZER_ERRORS
 SEED = 7
 
 
@@ -45,7 +44,7 @@ def run_once(args, name):
         env.close()
     with open(os.path.join(work, "game.log"), errors="replace") as f:
         log = f.read()
-    record["fatal"] = [l.strip() for l in log.splitlines() if any(b in l for b in FATAL)]
+    record["fatal"] = log_problems(log)
     record["headless"] = "headless: video driver" in log
     return record
 

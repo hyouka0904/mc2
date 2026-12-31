@@ -29,28 +29,20 @@ Exit status: 0 pass, 1 mismatch or capture failure, 2 setup error.
 
 import argparse
 import os
-import random
 import re
 import shlex
 import shutil
-import subprocess
 import sys
 import tempfile
-import time
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GOLDEN = os.path.join(REPO, "tests", "golden")
-sys.path.insert(0, os.path.join(REPO, "scripts"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import compare_screenshots  # noqa: E402
-from log_checks import l10n_problems  # noqa: E402
+from game_run import FAST_ARGS, FIXED_ARGS, REPO, game_env, play, prepare_user_dir, start_xvfb  # noqa: E402
+from log_checks import log_problems  # noqa: E402
 
-FIXED_ARGS = ["-fixedstep", "33", "-seed", "1", "-windowed"]
-# Frames that are not captured run all of the game's code but are not drawn:
-# software rendering is most of a headless run's time, and every frame is
-# drawn from scratch, so captures look the same either way.
-FAST_ARGS = FIXED_ARGS + ["-draw-captures-only"]
+GOLDEN = os.path.join(REPO, "tests", "golden")
 
 
 # Colours the project draws itself (drawRect, the untextured gos_vertex
@@ -85,18 +77,6 @@ def pixel_problems(name, path):
         return problems
 
 
-def prepare_user_dir(game_dir, user_dir):
-    """A fresh user data directory (MC2_USER_DIR) with the low settings
-    preset, which the golden images were made with; a first launch without
-    options.cfg would start with the high preset. Callers give it a name
-    with upper case letters, like the real ~/.local/share/MechCommander2."""
-    shutil.rmtree(user_dir, ignore_errors=True)
-    os.makedirs(user_dir)
-    for name in ("options.cfg", "orgprefs.cfg"):
-        shutil.copy(os.path.join(game_dir, "minprefs.cfg"), os.path.join(user_dir, name))
-    return user_dir
-
-
 def read_manifest(path):
     rows = []
     with open(path) as f:
@@ -115,31 +95,6 @@ def read_manifest(path):
             args = [os.path.join(GOLDEN, a[1:]) if a.startswith("@") else a for a in rest]
             rows.append((parts[0], int(parts[1]), env + args))
     return rows
-
-
-def start_xvfb(screen):
-    """A private Xvfb on a display number the server picks itself (-displayfd).
-
-    Picking a random number and probing it with xdpyinfo raced with parallel
-    test runs: when the number was taken, our Xvfb quit, the probe reached
-    the other run's server, and the game died with it (Xlib exits with 1 on
-    a lost connection) when that run finished."""
-    for _ in range(3):
-        read_fd, write_fd = os.pipe()
-        proc = subprocess.Popen(["Xvfb", "-displayfd", str(write_fd), "-screen", "0", screen + "x24",
-                                 "-nolisten", "tcp", "-noreset"], pass_fds=(write_fd,),
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        os.close(write_fd)
-        with os.fdopen(read_fd) as f:
-            number = f.readline().strip()  # empty when the server quits
-        if number.isdigit():
-            display = ":" + number
-            if subprocess.call(["xdpyinfo", "-display", display],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) == 0:
-                return proc, display
-        proc.kill()
-        proc.wait()
-    raise SystemExit("could not start Xvfb")
 
 
 def main():
@@ -191,12 +146,7 @@ def main():
 
     xvfb, display = start_xvfb(args.screen)
     shutil.rmtree(os.path.join(out_dir, "UserDir"), ignore_errors=True)
-    env = dict(os.environ, DISPLAY=display, SDL_AUDIODRIVER="dummy", LIBGL_ALWAYS_SOFTWARE="1",
-               MC2_NO_DIALOGS="1", MC2_NO_MOVIES="1",  # frames independent of the movie files
-               MC2_DEBUG_KEYS="1")  # campaign_screens wins its mission with Ctrl+Alt+Shift+W
-    # the tutorial rows host a LAN room: a port of its own, so that runs in
-    # parallel (run_e2e.py: gl and gpu) do not meet on the default one
-    env.setdefault("MC2_NET_TEST_PORT", str(random.randrange(20000, 24000, 2)))
+    env = {"MC2_DEBUG_KEYS": "1"}  # campaign_screens wins its mission with Ctrl+Alt+Shift+W
     if args.gpu_validation:
         env["MC2_GPU_DEBUG"] = "1"
     if args.language:
@@ -213,8 +163,8 @@ def main():
         tmp = tempfile.mkdtemp(prefix="mc2cap")
         # each run starts from its own copy of the user folder (runs go side
         # by side)
-        run_env = dict(env, MC2_USER_DIR=prepare_user_dir(
-            game_dir, os.path.join(out_dir, "UserDir", "Run%02d" % (run_index + 1))))
+        run_env = game_env(display, prepare_user_dir(
+            game_dir, os.path.join(out_dir, "UserDir", "Run%02d" % (run_index + 1))), **env)
         run_args = []
         for a in game_args:
             if re.match(r"^[A-Z][A-Z0-9_]*=", a):
@@ -222,18 +172,13 @@ def main():
                 run_env[name] = value
             else:
                 run_args.append(a)
-        cmd = ["./mc2"] + run_args + fixed_args + ["-capture-frames", frames, "-capture-dir", tmp]
         log_path = os.path.join(out_dir, "run%02d.log" % (run_index + 1))
-        with open(log_path, "w") as log:
-            try:
-                status = subprocess.call(cmd, cwd=game_dir, env=run_env, stdout=log,
-                                         stderr=subprocess.STDOUT, timeout=args.timeout)
-            except subprocess.TimeoutExpired:
-                status = "timeout"
+        status = play(game_dir, run_args + fixed_args + ["-capture-frames", frames, "-capture-dir", tmp],
+                      run_env, log_path, args.timeout)
         if status != 0:
             lines.append("  FAIL: game exited with %s (log: %s)" % (status, log_path))
             bad = True
-        for p in l10n_problems(open(log_path, errors="replace").read()):
+        for p in log_problems(open(log_path, errors="replace").read()):
             lines.append("  FAIL: " + p)
             bad = True
         if args.gpu_validation:
