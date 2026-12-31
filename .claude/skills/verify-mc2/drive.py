@@ -18,7 +18,7 @@ run options (each can also stand in the recipe as a line "#: option value"):
   --every N          a capture every N frames (default 100)
   --mission NAME     start in this mission instead of the main menu
   --user-from NAME   start with the user folder (saves, settings) another run left
-  --mods DIR         turn on every mod in this folder (mc2 -mods)
+  --mods DIR         play with the enabled mods in this folder (mc2 -mods)
   --language CODE    play in that language pack without choosing it in the game
   --renderer gl|gpu  (default gl)
   --env K=V          repeatable

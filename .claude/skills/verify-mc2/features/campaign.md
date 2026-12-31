@@ -5,7 +5,7 @@ The player starts the Carver V campaign, plays a mission, sees the results, and 
 ## Sub-features
 
 - `campaign-new` starts mission 1 from the main menu.
-- `campaign-results` shows objectives, salvage and the pilot review.
+- `campaign-results` shows salvage, when the mission has any, and the pilot review.
 - `campaign-prepare` goes through mission selection, briefing, 'Mech bay and pilot screen.
 - `campaign-launch` starts the next mission with that lance.
 - `campaign-autosave` writes `savegame/After_Mission_mc2_01.fit`.
@@ -15,6 +15,7 @@ The player starts the Carver V campaign, plays a mission, sees the results, and 
 
 - Main menu > New Campaign > Carver V Campaign > Load.
 - Main menu > Load Game > a save > Load.
+- New Campaign also lists Training Simulations; no flow plays it.
 - After a mission: Done, then Next on each screen; Back goes the other way.
 
 ## Driving it with drive.py
@@ -32,6 +33,7 @@ Preconditions:
 ## Gotchas
 
 - The flow wins with the debug key Ctrl+Alt+Shift+W (`MC2_DEBUG_KEYS=1`). It proves the screens around a mission, not that the mission can be won.
-- Next is button 50 except on the salvage and pilot review screens, where the id is shared: click (710, 536).
+- Next is button 50. On the salvage and pilot review screens it is Done and the id is shared: click (710, 536).
 - On logistics screens System is button 57.
+- No flow reaches the end of the campaign (final movie, `AfterGame.fit`) or deletes a save from the list.
 - Old saves must keep loading: after a change to save code also run `$V flow old_campaign_save old_quick_save`.

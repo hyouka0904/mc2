@@ -25,7 +25,7 @@ Preconditions:
 - `game/mods/starter_kit.mc2mod` exists (`drive.py setup` makes it with the game folder); it is off by default.
 
 - **Turn a mod on or off.** Run `$V flow mods_tab`. Its user folder holds a blue and a red main menu mod. Frame 900 shows the blue one `OFF AFTER RESTART`, frame 2400 the question before the restart; `mods.cfg` has `blue_main_menu = off`.
-- **See it after the restart.** Run `$V run mods-red-menu` after `mods_tab`: frame 600 is the main menu with red blocks at the top left and below the buttons. The flow `mods_after_restart` checks only the load order in the log and ends before the menu. `$V flow starter_kit` plays the kit: a `MOD STARTER KIT` sign and changed button texts; `$V flow mod_text` has a mod that changes only texts.
+- **See it after the restart.** Run `$V run mods-red-menu` after `mods_tab`: frame 600 is the main menu with red blocks at the top left and below the buttons. The flow `mods_after_restart` checks only the load order in the log and ends before the menu. `$V flow starter_kit` plays the kit: a `MOD STARTER KIT` sign, another font and the button `ENCYCLOPEDIA (MOD)`; `$V flow mod_text` has a mod that changes only texts.
 - **Make a mod.** The four commands must exit 0 and `check` prints `ok:`:
 
   ```bash
@@ -44,6 +44,7 @@ Preconditions:
 
 ## Gotchas
 
-- `--screenshot` starts the studio, draws a few frames and quits; it takes no clicks. Tabs come from options: `--text en`, `--fx PPC_Hit --fx-time 0.4`, `--import FILE`. For menu clicks use an Xvfb display and XTest.
+- `--screenshot` starts the studio, draws a few frames and quits; it takes no clicks. Tabs come from options: `--text en`, `--fx PPC_Hit --fx-time 0.4`. `--import FILE` puts the file in place of the one named by `--select`. For menu clicks use an Xvfb display and XTest.
 - `--screenshot` ignores the last game and mod of the settings but follows the language: pass `--lang`.
-- Mods whose files count as game part (stats, missions) must match between LAN players; pictures and sounds need not.
+- With `-mods` (`--mods`) or `-modpack` the Mods tab is read only, and only mods with `enabled = true` load.
+- Mods whose files count as game part (stats, missions) must match between LAN players (`run_net_test.py --scenario gamemods`); pictures and sounds need not.

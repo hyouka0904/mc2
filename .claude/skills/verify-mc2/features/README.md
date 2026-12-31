@@ -26,7 +26,7 @@ What a player can do, how to get there, how to drive it, and what proves it. Rea
 - ['Mech designs and 'Mech lab](mech-lab.md): change a 'Mech, swap parts, save the design.
 - [Encyclopedia](encyclopedia.md): its six sections.
 - [Mission control](mission-control.md): select, move, run, stop, panels, camera, pause menu, quick save and load.
-- [Support](support.md): air strike, sensor probe, artillery, repair truck, scout, minelayer, salvage craft.
+- [Support](support.md): air strike, sensor probe, artillery, repair truck, scout, minelayer, salvage craft; saving during a flight.
 - [Gamepad](gamepad.md): a mission with nothing but a gamepad, its settings.
 - [LAN multiplayer](lan-multiplayer.md): host a room, modes and maps, two players in one battle.
 - [Co-op, roguelike and versus](game-modes.md): whole games of the new modes.
