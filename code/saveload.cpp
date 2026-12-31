@@ -15,6 +15,7 @@
 #endif
 
 #ifndef MISSION_H
+#include "supportcalls.h"
 #include"mission.h"
 #endif
 
@@ -394,7 +395,7 @@ void Mission::save (const char *saveFileName)
 	//Save Support Palette data at least from here.
 	// VTOL current State, IF Needed.
 	// Karnov current State, IF Needed.
-	missionInterface->Save( &tempFile );
+	support::Save( &tempFile );
 
 	loadProgress = 40.0f;
 
@@ -1326,7 +1327,7 @@ void Mission::load (const char *loadFileName)
 	
 	missionInterface->init(&missionLoader);
 	missionInterface->initMechs();
-	missionInterface->Load(&missionFile);
+	support::Load( &missionFile);
 	missionLoader.close();
 	
 	//----------------------------------------------------------------------------

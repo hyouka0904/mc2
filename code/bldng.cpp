@@ -841,7 +841,7 @@ long Building::setTeamId (long _teamId, bool setup)
 	{
 		if (MPlayer) {
 			if (MPlayer->isServer())
-				MPlayer->sendReinforcement(((BuildingTypePtr)getObjectType())->resourcePoints, 0, "noname", commanderId, getPosition(), 6);
+				MPlayer->sendResourcePoints(commanderId, ((BuildingTypePtr)getObjectType())->resourcePoints);
 			if (teamId == Team::home->getId())
 				soundSystem->playBettySample(BETTY_RESOURCES);
 		}

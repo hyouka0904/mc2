@@ -19,6 +19,7 @@
 #include"gen/genmap.h"
 
 #ifndef MISSION_H
+#include "supportcalls.h"
 #include"mission.h"
 #endif
 
@@ -386,7 +387,7 @@ long Mission::update (void)
 		
 		eye->update();
 		
-		missionInterface->updateVTol();
+		support::Update(missionInterface->isPaused());
 		
 		land->update();
 

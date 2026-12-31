@@ -342,8 +342,6 @@ void MultiPlayer::init (void) {
 			commandersToLoad[i][j] = -1;
 		for (long j = 0; j < 12; j++)
 			mechData[i][j].objNumber = -1;
-		reinforcements[i][0] = -1;
-		reinforcements[i][1] = -1;
 	}
 	for (long i = 0; i < MAX_COLORS; i++)
 		colorsCID[i] = -1;

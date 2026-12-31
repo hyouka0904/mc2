@@ -100,6 +100,7 @@
 
 #include "../res/resource.h"
 #include "unitorders.h"
+#include "supportcalls.h"
 #include "coop/versus_game.h"
 #include "coop/resupply_game.h"
 #include "missiontutorial.h"
@@ -174,7 +175,6 @@ extern bool useFaceLighting;
 extern bool useVertexLighting;
 extern bool useLeftRightMouseProfile;
 bool drawGUIOn = true;				//Used to shut off GUI for Screen Shots and Movie Mode
-bool paintingMyVtol = false;
 
 long			MissionInterfaceManager::OldKeys[MAX_COMMAND] = {-1};
 
@@ -309,17 +309,8 @@ void MissionInterfaceManager::init (void)
 	isDragging = FALSE;	
 	terrainLineChanged = 0;
 	
-	for (long i=0;i<MAX_TEAMS;i++)
-	{
-		vTol[i] = 0;
-		paintingVtol[i] = 0;
-		vTolTime[i] = 0.0f;
-		dustCloud[i] = NULL;
-		recoveryBeam[i] = NULL;
-		mechRecovered[i] = false;
-		mechToRecover[i] = 0;
-		vehicleID[i] = 0;
-	}
+	support::Reset();
+
 	
 	bPaused = 0;
 	bPausedWithoutMenu = 0;
@@ -350,7 +341,6 @@ void MissionInterfaceManager::init (void)
 	targetButtonId = -1;
 	buttonNumFlashes = 0;
 	guiFrozen = false;
-	reinforcement = NULL;
 	bForcedShot = false;
 	bAimedShot = false;
 }
@@ -863,277 +853,6 @@ void MissionInterfaceManager::update (void)
 	updateRollovers();
 }
 
-// The Karnov's 'Mech stands again, under a new pilot of the commander who
-// called for it (in multiplayer on every machine, when the host says so)
-void MissionInterfaceManager::finishRecovery (long commanderID)
-{
-	MoverPtr mech = mechToRecover[commanderID];
-	if (!mech || mechRecovered[commanderID] || mech->isDestroyed())
-		return;
-
-	//STAY in recover until its done.  I know it shouldn't be possible but trust me, its happening.
-	while (mech->recover() == false)
-		;
-
-	if (mech->isDisabled())
-	{
-		mech->setStatus(OBJECT_STATUS_SHUTDOWN,true);
-		mech->getSensorSystem()->broken = false;
-		mech->timeLeft = 1.0f;
-		mech->exploding = false;
-	}
-	char* newPilotName = NULL;
-	if (MPlayer)
-		newPilotName = MPlayer->reinforcementPilot[commanderID];
-	else
-		newPilotName = (char*)LogisticsData::instance->getBestPilot( mech->tonnage );
-
-	mission->tradeMover(mech, Commander::commanders[commanderID]->getTeam()->getId(), commanderID, newPilotName, "pbrain");
-	mechRecovered[commanderID] = true;
-	fprintf(stderr, "[support] mech recovered\n");
-	mech->getPilot()->orderPowerUp(true, ORDER_ORIGIN_SELF);
-}
-
-void MissionInterfaceManager::updateVTol()
-{
-	//We're probably going to use this alot!
-	long commanderID = Commander::home->getId();
-	paintingMyVtol = paintingVtol[commanderID];
-	
-	for (long vtolNum = 0;vtolNum < MAX_TEAMS; vtolNum++)
-	{
-		// update the vtol, if it needs it
-		if ( paintingVtol[vtolNum] && (!bPaused || MPlayer))
-		{
-			if (vehicleID[vtolNum] != 147)		//We are the standard vtol.
-			{
-				if (!vehicleDropped[vtolNum] && (vTol[vtolNum]->currentFrame >= 145))
-				{
-					vehicleDropped[vtolNum] = true;
-					soundSystem->playDigitalSample(VTOL_DROP,vPos[vtolNum]);
-					
-					//OK, if this is another persons vtol, I probably shouldn't do this
-					// Glenn, what should it do?
-					// Just check my commanderID against the vtolNum and if they match do it?
-					// Otherwise do nothing?
-					// Help Me, Spock!
-					// -fs
-					if (MPlayer) 
-					{
-						if (commanderID == vtolNum)
-						{
-							//--------------------------------------------------------
-							// This will get the other machines to enable the mover...
-							MPlayer->sendReinforcement(vehicleID[vtolNum], MPlayer->reinforcements[commanderID][0], "noname", commanderID, vPos[vtolNum], 2);
-						}
-					}
-					else
-						addVehicle( vPos[vtolNum] );
-				}
-				else if (vTol[vtolNum]->currentFrame >= 300)
-				{
-					paintingVtol[vtolNum] = 0;
-					delete vTol[vtolNum]; 
-					vTol[vtolNum] = NULL;
-					
-					if (dustCloud[vtolNum])
-					{
-						dustCloud[vtolNum]->Kill();
-						delete dustCloud[vtolNum];
-						dustCloud[vtolNum] = NULL;
-					}
-					
-					if (recoveryBeam[vtolNum])
-					{
-						recoveryBeam[vtolNum]->Kill();
-						delete recoveryBeam[vtolNum];
-						recoveryBeam[vtolNum] = NULL;
-					}
-
-					//We should have set this when the helo was brought in.
-					// Let it takeoff now that the vtol is out of the way.
-					if (MPlayer) {
-						// The host starts it; every machine hears of it
-						const long index = MPlayer->reinforcements[vtolNum][0];
-						if (MPlayer->isServer() && (index >= 0) && MPlayer->moverRoster[index]) {
-							TacticalOrder tacOrder;
-							tacOrder.init(ORDER_ORIGIN_PLAYER, TACTICAL_ORDER_POWERUP, true);
-							tacOrder.pack(NULL, NULL);
-							MPlayer->moverRoster[index]->handleTacticalOrder(tacOrder);
-						}
-						MPlayer->reinforcements[vtolNum][0] = -1;
-						}
-					else if (reinforcement)
-					{
-						reinforcement->getPilot()->orderPowerUp(true, ORDER_ORIGIN_SELF);
-						reinforcement = NULL;
-					}
-
-					if ( !MPlayer || vtolNum == MPlayer->commanderID )
-						controlGui.unPressAllVehicleButtons();
-				}
-			}
-			else	//Update the KARNOV animation
-			{
-				if ((vTol[vtolNum]->getCurrentGestureId() == 1) && !vTol[vtolNum]->getInTransition())
-				{
-					vTol[vtolNum]->setGesture(0);
-
-					//Needs to STAY false, probably in MPlayer too because
-					// If the mech we are about to recover gets destroyed, we need to abort!!
-					// Probably in Multiplayer now its possible to recover even if destroyed!
-					if (!MPlayer)
-						mechRecovered[vtolNum] = false;		//Need to know when mech is done so Karnov can fly away.
-
-					vTolTime[vtolNum] = scenarioTime;
-					
-					//Start GOsFX - We are now hovering.
-					if (recoveryBeam[vtolNum])
-					{
-						Stuff::LinearMatrix4D 	shapeOrigin;
-						Stuff::LinearMatrix4D	localToWorld;
-						Stuff::LinearMatrix4D	localResult;
-									
-						Stuff::Vector3D dustPos = vTol[vtolNum]->position;
-						Stuff::Point3D wakePos;
-						wakePos.x = -dustPos.x;
-						wakePos.y = dustPos.z;
-						wakePos.z = dustPos.y;
-							
-						shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-						shapeOrigin.BuildTranslation(wakePos);
-									
-						gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
-					
-						recoveryBeam[vtolNum]->SetLoopOff();
-						recoveryBeam[vtolNum]->SetExecuteOn();
-						recoveryBeam[vtolNum]->Start(&info);
-					}
-
-					//Actually the Karnov Deploy Sound Effect!
-					soundSystem->playDigitalSample(RADAR_HUM,vTol[vtolNum]->position,false);
-				}
-				else if ((vTol[vtolNum]->getCurrentGestureId() == 0) && !mechRecovered[vtolNum] && mechToRecover[vtolNum] && !mechToRecover[vtolNum]->isDestroyed())
-				{
-					if (scenarioTime > vTolTime[vtolNum] + Mover::recoverTime)
-					{
-						if (!MPlayer)
-							finishRecovery(vtolNum);
-						else if ((commanderID == vtolNum) && (MPlayer->reinforcements[vtolNum][1] >= 0))
-						{
-							// Asked once; every machine finishes the recovery when the host says so
-							MPlayer->sendReinforcement(vehicleID[vtolNum], MPlayer->reinforcements[vtolNum][1], MPlayer->reinforcementPilot[vtolNum], vtolNum, vPos[vtolNum], 5);
-							MPlayer->reinforcements[vtolNum][1] = -1;
-						}
-					}
-				}
-				else if ((vTol[vtolNum]->getCurrentGestureId() == 0) && (mechRecovered[vtolNum] || mechToRecover[vtolNum]->isDestroyed()) && (!vTol[vtolNum]->getInTransition()))
-				{
-					vTol[vtolNum]->setGesture(2);	//Fly Away!!
-				}
-				else if ((vTol[vtolNum]->getCurrentGestureId() == 2) && (!vTol[vtolNum]->getInTransition()))
-				{
-					paintingVtol[vtolNum] = 0;
-					delete vTol[vtolNum];
-					vTol[vtolNum] = NULL;
-					
-					if (dustCloud[vtolNum])
-					{
-						dustCloud[vtolNum]->Kill();
-						delete dustCloud[vtolNum];
-						dustCloud[vtolNum] = NULL;
-					}
-					
-					if (recoveryBeam[vtolNum])
-					{
-						recoveryBeam[vtolNum]->Kill();
-						delete recoveryBeam[vtolNum];
-						recoveryBeam[vtolNum] = NULL;
-					}
-
-					//Check if mech was recovered.  If not, restore the resource points!!!
-					// This can happen if we call in a recovery vehicle and the mech is destroyed
-					// BEFORE the recovery vehicle recovers it!!
-					if (!mechRecovered[vtolNum]) {
-						if (MPlayer) {
-							if (MPlayer->isServer()) {
-								Stuff::Vector3D pos;
-								MPlayer->sendReinforcement(10000, 0, "noname", vtolNum, pos, 6);
-							}
-							}
-						else
-							LogisticsData::instance->addResourcePoints(10000);
-					}
-
-					if ( !MPlayer || vtolNum == MPlayer->commanderID )
-						controlGui.unPressAllVehicleButtons();
-				}
-			}
-	
-			if (dustCloud[vtolNum] && dustCloud[vtolNum]->IsExecuted())
-			{
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
-				Stuff::LinearMatrix4D	localResult;
-						
-				Stuff::Vector3D dustPos = vTol[vtolNum]->position;
-				Stuff::Point3D wakePos;
-				wakePos.x = -dustPos.x;
-				wakePos.y = dustPos.z;
-				wakePos.z = dustPos.y;
-				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(wakePos);
-						
-				Stuff::OBB boundingBox;
-				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
-				
-				dustCloud[vtolNum]->Execute(&info);
-			}
-			
-			if (recoveryBeam[vtolNum] && recoveryBeam[vtolNum]->IsExecuted())
-			{
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
-				Stuff::LinearMatrix4D	localResult;
-						
-				Stuff::Vector3D dustPos = vTol[vtolNum]->position;
-				Stuff::Point3D wakePos;
-				wakePos.x = -dustPos.x;
-				wakePos.y = dustPos.z;
-				wakePos.z = dustPos.y;
-				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(wakePos);
-						
-				Stuff::OBB boundingBox;
-				gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,&boundingBox);
-				
-				recoveryBeam[vtolNum]->Execute(&info);
-			}
-				
-			if (vTol[vtolNum])	//Might have been deleted above!!
-			{
-				vTol[vtolNum]->recalcBounds();
-				vTol[vtolNum]->update();			//Must update even if not on screen!
-			}
-		}
-		else if (paintingVtol[vtolNum] && bPaused)
-		{
-			if (vTol[vtolNum])	//Might have been deleted above!!
-			{
-				long cFrame = vTol[vtolNum]->currentFrame;
-				
-				vTol[vtolNum]->recalcBounds();
-				vTol[vtolNum]->update();			//Must update even if not on screen!
-				
-				//If we are paused, do not animate.
-				vTol[vtolNum]->currentFrame = cFrame;
-			}
-		}
-	}
-}
-
 	
 void MissionInterfaceManager::updateTarget( bool bGui)
 {
@@ -1263,23 +982,20 @@ void MissionInterfaceManager::updateOldStyle( bool shiftDn, bool altDn, bool ctr
 	if ( userInput->leftMouseReleased() && !userInput->wasLeftDrag() && !bGui && !lastUpdateDoubleClick) // move on the mouse ups
 	{
 
-		if ( (controlGui.isAddingVehicle() && !paintingVtol[commanderID] && canAddVehicle( wPos )) || 
-			(controlGui.isAddingSalvage() && !paintingVtol[commanderID] && canRecover( wPos )))
+		if ( (controlGui.isAddingVehicle() && !support::InTheAir(commanderID) && canAddVehicle( wPos )) || 
+			(controlGui.isAddingSalvage() && !support::InTheAir(commanderID) && canRecover( wPos )))
 		{
-			// Target has already been confirmed  as a mover(BattleMech) by canRecover
-			// OR it doesn't matter because the canAddVehicle part of the beginVtol function doesn't reference it!
-			// Again, Its OK because we only use it for salvage craft.
-			// Need to pass this in so that Multiplayer can pass it in.
-			beginVtol(-1,commanderID,NULL,(MoverPtr)target);	//In Single player, this should always be zero?
+			// target counts for the recovery team only: canRecover made sure it is a fallen 'Mech
+			support::Call( controlGui.pressedVehicle(), wPos, (MoverPtr)target );
 			return;
 		}
-		else if ( (controlGui.isAddingVehicle() && !paintingVtol[commanderID] && !canAddVehicle( wPos )) || 
-				(controlGui.isAddingSalvage() && !paintingVtol[commanderID] && !canRecover( wPos )))
+		else if ( (controlGui.isAddingVehicle() && !support::InTheAir(commanderID) && !canAddVehicle( wPos )) || 
+				(controlGui.isAddingSalvage() && !support::InTheAir(commanderID) && !canRecover( wPos )))
 		{
 			soundSystem->playDigitalSample( INVALID_GUI );
 			return;
 		}
-		else if ( controlGui.isAddingAirstrike() && !paintingVtol[commanderID] ) // if we're painting the vtol, carry on
+		else if ( controlGui.isAddingAirstrike() && !support::InTheAir(commanderID) ) // if we're painting the vtol, carry on
 		{
 			addAirstrike();
 			return;
@@ -1454,23 +1170,20 @@ void MissionInterfaceManager::updateAOEStyle(bool shiftDn, bool altDn, bool ctrl
 	if ( userInput->rightMouseReleased() && !userInput->wasRightDrag() && !bGui) // move on the mouse ups
 	{
 
-		if ( (controlGui.isAddingVehicle() && !paintingVtol[commanderID] && canAddVehicle( wPos )) || 
-			(controlGui.isAddingSalvage() && !paintingVtol[commanderID] && canRecover( wPos )))
+		if ( (controlGui.isAddingVehicle() && !support::InTheAir(commanderID) && canAddVehicle( wPos )) || 
+			(controlGui.isAddingSalvage() && !support::InTheAir(commanderID) && canRecover( wPos )))
 		{
-			// Target has already been confirmed  as a mover(BattleMech) by canRecover
-			// OR it doesn't matter because the canAddVehicle part of the beginVtol function doesn't reference it!
-			// Again, Its OK because we only use it for salvage craft.
-			// Need to pass this in so that Multiplayer can pass it in.
-			beginVtol(-1,commanderID,NULL,(MoverPtr)target);	//In Single player, this should always be zero?
+			// target counts for the recovery team only: canRecover made sure it is a fallen 'Mech
+			support::Call( controlGui.pressedVehicle(), wPos, (MoverPtr)target );
 			return;
 		}
-		else if ( (controlGui.isAddingVehicle() && !paintingVtol[commanderID] && !canAddVehicle( wPos )) || 
-				(controlGui.isAddingSalvage() && !paintingVtol[commanderID] && !canRecover( wPos )))
+		else if ( (controlGui.isAddingVehicle() && !support::InTheAir(commanderID) && !canAddVehicle( wPos )) || 
+				(controlGui.isAddingSalvage() && !support::InTheAir(commanderID) && !canRecover( wPos )))
 		{
 			soundSystem->playDigitalSample( INVALID_GUI );
 			return;
 		}
-		else if ( controlGui.isAddingAirstrike() && !paintingVtol[commanderID] ) // if we're painting the vtol, carry on
+		else if ( controlGui.isAddingAirstrike() && !support::InTheAir(commanderID) ) // if we're painting the vtol, carry on
 		{
 			addAirstrike();
 			return;
@@ -1530,23 +1243,20 @@ void MissionInterfaceManager::updateAOEStyle(bool shiftDn, bool altDn, bool ctrl
 	{
 			//We clicked on a target.  If mouse cursor is normal, we want to select a friendly.
 				//if the mouse cursor is some form of attack, attack the target.
-		if ( (controlGui.isAddingVehicle() && !paintingVtol[commanderID] && canAddVehicle( wPos )) || 
-			(controlGui.isAddingSalvage() && !paintingVtol[commanderID] && canRecover( wPos )))
+		if ( (controlGui.isAddingVehicle() && !support::InTheAir(commanderID) && canAddVehicle( wPos )) || 
+			(controlGui.isAddingSalvage() && !support::InTheAir(commanderID) && canRecover( wPos )))
 		{
-			// Target has already been confirmed  as a mover(BattleMech) by canRecover.
-			// OR it doesn't matter because the canAddVehicle part of the beginVtol function doesn't reference it!
-			// Again, Its OK because we only use it for salvage craft.
-			// Need to pass this in so that Multiplayer can pass it in.
-			beginVtol(-1,commanderID,NULL,(MoverPtr)target);	//In Single player, this should always be zero?
+			// target counts for the recovery team only: canRecover made sure it is a fallen 'Mech
+			support::Call( controlGui.pressedVehicle(), wPos, (MoverPtr)target );
 			return;
 		}
-		else if ( (controlGui.isAddingVehicle() && !paintingVtol[commanderID] && !canAddVehicle( wPos )) || 
-				(controlGui.isAddingSalvage() && !paintingVtol[commanderID] && !canRecover( wPos )))
+		else if ( (controlGui.isAddingVehicle() && !support::InTheAir(commanderID) && !canAddVehicle( wPos )) || 
+				(controlGui.isAddingSalvage() && !support::InTheAir(commanderID) && !canRecover( wPos )))
 		{
 			soundSystem->playDigitalSample( INVALID_GUI );
 			return;
 		}
-		else if ( controlGui.isAddingAirstrike() && !paintingVtol[commanderID] ) // if we're painting the vtol, carry on
+		else if ( controlGui.isAddingAirstrike() && !support::InTheAir(commanderID) ) // if we're painting the vtol, carry on
 		{
 			addAirstrike();
 			return;
@@ -2565,64 +2275,6 @@ void MissionInterfaceManager::destroy (void)
 //--------------------------------------------------------------------------------------
 
 //--------------------------------------------------------------------------------------
-void MissionInterfaceManager::drawVTOL (void)
-{
-	for (long vtolNum = 0;vtolNum < MAX_TEAMS; vtolNum++)
-	{
-		if ( paintingVtol[vtolNum] && vTol[vtolNum] )
-		{
-			vTol[vtolNum]->render();
-			vTol[vtolNum]->renderShadows();
-			
-			if (dustCloud[vtolNum] && dustCloud[vtolNum]->IsExecuted())
-			{
-				gosFX::Effect::DrawInfo drawInfo;
-				drawInfo.m_clipper = theClipper;
-	
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
-				Stuff::LinearMatrix4D	localResult;
-						
-				Stuff::Vector3D dustPos = vTol[vtolNum]->position;
-				Stuff::Point3D wakePos;
-				wakePos.x = -dustPos.x;
-				wakePos.y = dustPos.z;
-				wakePos.z = dustPos.y;
-				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(wakePos);
-						
-				drawInfo.m_parentToWorld = &shapeOrigin;
-				if (!MLRVertexLimitReached)
-					dustCloud[vtolNum]->Draw(&drawInfo);
-			}
-			
-			if (recoveryBeam[vtolNum] && recoveryBeam[vtolNum]->IsExecuted())
-			{
-				gosFX::Effect::DrawInfo drawInfo;
-				drawInfo.m_clipper = theClipper;
-	
-				Stuff::LinearMatrix4D 	shapeOrigin;
-				Stuff::LinearMatrix4D	localToWorld;
-				Stuff::LinearMatrix4D	localResult;
-						
-				Stuff::Vector3D dustPos = vTol[vtolNum]->position;
-				Stuff::Point3D wakePos;
-				wakePos.x = -dustPos.x;
-				wakePos.y = dustPos.z;
-				wakePos.z = dustPos.y;
-				
-				shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-				shapeOrigin.BuildTranslation(wakePos);
-						
-				drawInfo.m_parentToWorld = &shapeOrigin;
-				if (!MLRVertexLimitReached)
-					recoveryBeam[vtolNum]->Draw(&drawInfo);
-			}
-		}
-	}
-}
-
 //--------------------------------------------------------------------------------------
 void MissionInterfaceManager::render (void)
 {
@@ -3258,7 +2910,7 @@ bool MissionInterfaceManager::canAddVehicle( const Stuff::Vector3D& pos )
 	//We're probably going to use this alot!
 	long commanderID = Commander::home->getId();
 
- 	if ( paintingVtol[commanderID] )
+ 	if ( support::InTheAir(commanderID) )
 		return 0;
 	int tileI, tileJ;
 	land->worldToTile( pos, tileJ, tileI );
@@ -3285,7 +2937,7 @@ bool MissionInterfaceManager::canRecover( const Stuff::Vector3D& pos )
 	//We're probably going to use this alot!
 	long commanderID = Commander::home->getId();
 
- 	if ( paintingVtol[commanderID] )
+ 	if ( support::InTheAir(commanderID) )
 		return 0;
 		
 	int tileI, tileJ;
@@ -3335,13 +2987,13 @@ long MissionInterfaceManager::makeTargetCursor( bool lineOfSight, long moverCoun
 		return currentCursor;
 	}
 	
-	else if ( controlGui.isAddingVehicle() && !paintingVtol[commanderID] )
+	else if ( controlGui.isAddingVehicle() && !support::InTheAir(commanderID) )
 	{
 		currentCursor = mState_DONT;
 		return currentCursor;
 	}
 
-	else if ( controlGui.isAddingSalvage() && !paintingVtol[commanderID] )
+	else if ( controlGui.isAddingSalvage() && !support::InTheAir(commanderID) )
 	{
 		if ( canSalvage(target) )
 		{
@@ -3353,7 +3005,7 @@ long MissionInterfaceManager::makeTargetCursor( bool lineOfSight, long moverCoun
 
 		return currentCursor;
 	}
-	else if ( controlGui.isAddingAirstrike() && !paintingVtol[commanderID] )
+	else if ( controlGui.isAddingAirstrike() && !support::InTheAir(commanderID) )
 	{
 		if ( controlGui.getButton( ControlGui::SENSOR_PROBE )->state == ControlButton::PRESSED )
 		{
@@ -3611,7 +3263,7 @@ long MissionInterfaceManager::makeNoTargetCursor( bool passable, bool lineOfSigh
 		cursorType = mState_DONT;
 		return cursorType;
 	}
-	else if ( controlGui.isAddingAirstrike() && !paintingVtol[commanderID] )
+	else if ( controlGui.isAddingAirstrike() && !support::InTheAir(commanderID) )
 	{
 		if ( bGui && (!controlGui.isOverTacMap() || !controlGui.isButtonPressed( ControlGui::SENSOR_PROBE)) )
 			cursorType = mState_NORMAL;
@@ -3630,7 +3282,7 @@ long MissionInterfaceManager::makeNoTargetCursor( bool passable, bool lineOfSigh
 	{
 		if ( canAddVehicle( wPos ) && !bGui)
 			cursorType = mState_VEHICLE;
-		else if ( !paintingVtol[commanderID] && ! bGui)
+		else if ( !support::InTheAir(commanderID) && ! bGui)
 			cursorType = mState_CANTVEHICLE;
 		else if ( bGui )
 			cursorType = mState_NORMAL;
@@ -3639,7 +3291,7 @@ long MissionInterfaceManager::makeNoTargetCursor( bool passable, bool lineOfSigh
 	{
 		if ( canRecover( wPos ) && !bGui )
 			cursorType = mState_SALVAGE;
-		else if ( !paintingVtol[commanderID] & !bGui) 
+		else if ( !support::InTheAir(commanderID) & !bGui) 
 			cursorType = mState_XSALVAGE;
 		else if ( bGui )
 			cursorType = mState_NORMAL;
@@ -3754,318 +3406,7 @@ void MissionInterfaceManager::addAirstrike()
 
 //-----------------------------------------------------------------------------
 
-MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderID, Stuff::Vector3D pos, bool exists) {
-
-	MoverInitData data;
-	memset( &data, 0, sizeof( data ) );
-	char* vehicleFile = (char*)MissionInterfaceManager::instance()->getSupportVehicleNameFromID(vehicleID);
-	if (!vehicleFile) {
-		char s[1024];
-		sprintf(s, "BringInReinforcement: null behicleFile (%ld)", vehicleID);
-		STOP((s));
-	}
-	strcpy( data.pilotFileName, vehicleFile );
-	strcpy( data.brainFileName, "pbrain" );
-	data.controlType = 2;
-	data.controlDataType = 2;
-	data.rosterIndex = rosterIndex;
-	data.objNumber = vehicleID;
-	data.position = pos;
-	data.rotation = 0;
-	data.teamID = Commander::commanders[commanderID]->team->getId();
-	data.commanderID = commanderID;
-	data.active = 1;
-	data.exists = exists;
-	data.capturable = 0;
-	data.baseColor = paintColorFromArgb(prefs.baseColor);
-	data.highlightColor1 = paintColorFromArgb(prefs.highlightColor);
-	data.highlightColor2 = paintColorFromArgb(prefs.highlightColor);
-
-	if ( MPlayer )
-	{
-		MC2Player* pInfo = MPlayer->getPlayerInfo( commanderID );
-		if ( pInfo )
-		{
-			data.baseColor = paintColorFromArgb(MPlayer->colors[pInfo->baseColor[BASECOLOR_TEAM]]);
-			data.highlightColor1 = paintColorFromArgb(MPlayer->colors[pInfo->stripeColor]);
-			data.highlightColor2 = paintColorFromArgb(MPlayer->colors[pInfo->stripeColor]);
-		}
-	}
-
-	long moverId = mission->addMover( &data );
-	
-	if ((moverId != -1) && (moverId != 0))
-	{
-		//Start the helicopters landed!!
-		MoverPtr newMover = (MoverPtr)ObjectManager->get(moverId);
-		if (!newMover)
-			return NULL;
-
-		if (newMover->getMoveType() == MOVETYPE_AIR)
-			newMover->startShutDown();
-
-		if (!MPlayer)
-			newMover->setLocalMoverId(0);
-
-		//Somehow this is set during a quickLoad?
-		newMover->disableThisFrame = false;
-
-		return(newMover);
-	}
-
-	return NULL;
-}
-
 //-----------------------------------------------------------------------------
-
-void MissionInterfaceManager::addVehicle( const Stuff::Vector3D& pos )
-{
-	
-//	LogisticsPilot* pPilot = LogisticsData::instance->getFirstAvailablePilot();
-
-
-	// Check if vehicleFile is NULL.  If it is, simply get it.
-	// Can happen if we get here BEFORE beginVtol?
-	// Happens when we select a vehicle which costs exactly the number of points we have left.
-	// Heidi deletes the points, which shuts off the button, which causes getVehicleName to return NULL.
-	// D'OH!!!
-	// Delete the points in getVehicleName when the vehicle is actually added!!!
-	//
-	// -fs
-	if (!vehicleFile)
-		vehicleFile = controlGui.getVehicleName(vehicleID[Commander::home->getId()]);
-
-	if ( !vehicleFile )
-		return;
-
-	reinforcement = BringInReinforcement(vehicleID[Commander::home->getId()], 255, Commander::home->getId(), pos, true);
-	if (reinforcement)
-		fprintf(stderr, "[support] vehicle %ld arrived\n", vehicleID[Commander::home->getId()]);
-}
-
-void MissionInterfaceManager::beginVtol (long supportID, long commanderID, Stuff::Vector3D* reinforcePos, MoverPtr salvageTarget)
-{
-	if (!MPlayer && !replay::SupportPower("support vehicle"))
-		return;
-	Stuff::Vector3D vtolPos = wPos;
-	if (reinforcePos)
-		vtolPos = *reinforcePos;
-
-	if (supportID == -1) {
-		vehicleFile = controlGui.getVehicleName( vehicleID[commanderID] );
-		}
-	else 
-	{
-		//-----------------------
-		// used in multiplayer...
-		vehicleID[commanderID] = supportID;
-		vehicleFile = controlGui.getVehicleNameFromID(supportID);
-	}
-
-	if (vehicleID[commanderID] == 0) {
-		char s[1024];
-		sprintf(s, "beginvtol: supportID = %ld, commanderID = %ld, vehicleID = %ld, vehicleFile = %s", supportID, commanderID, vehicleID[commanderID], vehicleFile);
-		PAUSE((s));
-	}
-
-	if ( !vTol[commanderID] )
-	{
-		fprintf(stderr, "[support] vehicle %ld called\n", vehicleID[commanderID]);
-		if (vehicleID[commanderID] != 147)		//NOT a recovery vehicle.  Standard VTOL
-		{
-			if (supportID == -1) 
-			{
-				//Do not call this unless the commanderID passed in equals us or will you do something outside here?
-				if (MPlayer && !reinforcePos) 
-				{
-					vPos[commanderID] = vtolPos;
-					MPlayer->sendReinforcement(vehicleID[commanderID], 255, "noone", commanderID, vPos[commanderID], 0);
-					return;
-				}
-			}
-			
-			AppearanceType* appearanceType = appearanceTypeList->getAppearance( BLDG_TYPE << 24, "vtol" );
-			vTol[commanderID] = new BldgAppearance;
-			vTol[commanderID]->init( appearanceType );
-			
-			if (!dustCloud[commanderID] && prefs.useNonWeaponEffects)
-			{
-				if (strcmp(weaponEffects->GetEffectName(VTOL_DUST_CLOUD),"NONE") != 0)
-				{
-					//--------------------------------------------
-					// Yes, load it on up.
-					unsigned flags = 0;
-		
-					Check_Object(gosFX::EffectLibrary::Instance);
-					gosFX::Effect::Specification* gosEffectSpec = gosFX::EffectLibrary::Instance->Find(weaponEffects->GetEffectName(VTOL_DUST_CLOUD));
-					
-					if (gosEffectSpec)
-					{
-						dustCloud[commanderID] = gosFX::EffectLibrary::Instance->MakeEffect(gosEffectSpec->m_effectID, flags);
-						gosASSERT(dustCloud[commanderID] != NULL);
-						
-						MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
-					}
-				}
-			}
-		}
-		else						//IS a recovery vehicle.  DO NOT create VTOL, use KARNOV instead.  NO Vehicle created either
-		{
-			if (supportID == -1) 
-			{
-				if (MPlayer && !reinforcePos) 	//Probably same as above here, too.
-				{
-					vPos[commanderID] = vtolPos;
-					if (!salvageTarget)
-						STOP(("MissionGUI.beginvtol: null target PASSED IN."));
-					char* newPilotName = (char*)LogisticsData::instance->getBestPilot( salvageTarget->tonnage );
-					if (vehicleID[commanderID] != 147)
-						STOP(("missiongui.beginvtol: bad vehicleID"));
-					MPlayer->sendReinforcement(vehicleID[commanderID], salvageTarget->netRosterIndex, newPilotName, commanderID, vPos[commanderID], 3);
-					return;
-				}
-			}
-
-			AppearanceType* appearanceType = appearanceTypeList->getAppearance( BLDG_TYPE << 24, "karnov" );
-			vTol[commanderID] = new BldgAppearance;
-			vTol[commanderID]->init( appearanceType );
-			
-			if (MPlayer)
-				mechToRecover[commanderID] = MPlayer->moverRoster[MPlayer->reinforcements[commanderID][1]];
-			else
-				mechToRecover[commanderID] = salvageTarget;
-			mechRecovered[commanderID] = false;	//Need to know when mech is done so Karnov can fly away.
-			
-			if (!dustCloud[commanderID] && prefs.useNonWeaponEffects)
-			{
-				if (strcmp(weaponEffects->GetEffectName(KARNOV_DUST_CLOUD),"NONE") != 0)
-				{
-					//--------------------------------------------
-					// Yes, load it on up.
-					unsigned flags = 0;
-		
-					Check_Object(gosFX::EffectLibrary::Instance);
-					gosFX::Effect::Specification* gosEffectSpec = gosFX::EffectLibrary::Instance->Find(weaponEffects->GetEffectName(KARNOV_DUST_CLOUD));
-					
-					if (gosEffectSpec)
-					{
-						dustCloud[commanderID] = gosFX::EffectLibrary::Instance->MakeEffect(gosEffectSpec->m_effectID, flags);
-						gosASSERT(dustCloud[commanderID] != NULL);
-						
-						MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
-					}
-				}
-			}
-			
-			if (!recoveryBeam[commanderID])
-			{
-				if (strcmp(weaponEffects->GetEffectName(KARNOV_RECOVERY_BEAM),"NONE") != 0)
-				{
-					//--------------------------------------------
-					// Yes, load it on up.
-					unsigned flags = 0;
-		
-					Check_Object(gosFX::EffectLibrary::Instance);
-					gosFX::Effect::Specification* gosEffectSpec = gosFX::EffectLibrary::Instance->Find(weaponEffects->GetEffectName(KARNOV_RECOVERY_BEAM));
-					
-					if (gosEffectSpec)
-					{
-						recoveryBeam[commanderID] = gosFX::EffectLibrary::Instance->MakeEffect(gosEffectSpec->m_effectID, flags);
-						gosASSERT(recoveryBeam[commanderID] != NULL);
-						
-						MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
-					}
-				}
-			}
-		}
-	}
-
-	if (commanderID == Commander::home->getId())
-	{
-		switch (vehicleID[commanderID])
-		{
-			case 120:	//Minelayer
-				soundSystem->playSupportSample(SUPPORT_MINELAYER);
-			break;
-
-			case 182:	//Repair
-				soundSystem->playSupportSample(SUPPORT_REPAIR);
-			break;
-
-			case 393:	//Scout
-				soundSystem->playSupportSample(SUPPORT_SCOUT);
-			break;
-
-			case 147:	//Recovery
-				soundSystem->playSupportSample(SUPPORT_RECOVER);
-			break;
-
-			case 415:	//Artillery
-				soundSystem->playSupportSample(SUPPORT_ARTILLERY);
-
-			break;
-		}
-	}
-
-	Stuff::Vector3D newPos = vtolPos;
-	float rotation = 0.f;  // this needs to be pointing 180 degrees from drop point
-	
-	if (vehicleID[commanderID] == 147)
-	{
-		//Move wPos to be over the cockpit of the downed mech.
-		if (mechToRecover[commanderID] && mechToRecover[commanderID]->appearance)
-			newPos = mechToRecover[commanderID]->appearance->getNodeNamePosition("cockpit");
-	}
-	
-	if (vehicleID[commanderID] != 147)
-		soundSystem->playDigitalSample(VTOL_ANIMATE,newPos);
-	else
-		soundSystem->playDigitalSample(SALVAGE_CRAFT,newPos);
-	
-	vTol[commanderID]->setObjectParameters( newPos, 0, false, Team::home->id, 0);
-	eye->update();
-	vTol[commanderID]->update();
-	vTol[commanderID]->setInView( true );
-	vTol[commanderID]->setVisibility( 1, 1 );
-	vTol[commanderID]->rotation = rotation;
-	
-	if (vehicleID[commanderID] != 147)
-		vTol[commanderID]->setGesture(0);		//Start Animation at beginning
-	else
-		vTol[commanderID]->setGesture(1);		//Start Animation with Landing -- KARNOV
-
-	if (dustCloud[commanderID])
-	{
-		Stuff::LinearMatrix4D 	shapeOrigin;
-		Stuff::LinearMatrix4D	localToWorld;
-		Stuff::LinearMatrix4D	localResult;
-					
-		Stuff::Vector3D dustPos = vTol[commanderID]->position;
-		Stuff::Point3D wakePos;
-		wakePos.x = -dustPos.x;
-		wakePos.y = dustPos.z;
-		wakePos.z = dustPos.y;
-			
-		shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-		shapeOrigin.BuildTranslation(wakePos);
-					
-		gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
-	
-		dustCloud[commanderID]->SetLoopOff();
-		dustCloud[commanderID]->SetExecuteOn();
-		dustCloud[commanderID]->Start(&info);
-	}
-				
-  	paintingVtol[commanderID] = 1;
-	vTolSpeed = -75.f;
-
-	vPos[commanderID] = vtolPos;
-
-	vehicleDropped[commanderID] = false;
-	
-	if ( !MPlayer || commanderID == MPlayer->commanderID )
-		controlGui.disableAllVehicleButtons();
-}
 
 bool MissionInterfaceManager::canSalvage( GameObject* pMover )
 {
@@ -4832,199 +4173,7 @@ long MissionInterfaceManager::calcRotation()
 }
 
 //--------------------------------------------------------------------------------------
-void MissionInterfaceManager::Save (FitIniFilePtr file)
-{
-	//If VTOL or Karnov are active AND HAVEN'T FINISHED THEIR OPERATION, save them, what vehicle they are going to drop or what mech they were fixing.
-	long vtolNum = Commander::home->getId();
-
-	if (vTol[vtolNum] && paintingVtol[vtolNum] && (!vehicleDropped[vtolNum] && !mechRecovered[vtolNum]))
-	{
-		//Save 'em
-		file->writeBlock("VTOLData");
-
-		file->writeIdFloat("VtolPosX",vPos[vtolNum].x);
-		file->writeIdFloat("VtolPosY",vPos[vtolNum].y);
-		file->writeIdFloat("VtolPosZ",vPos[vtolNum].z);
-
-		file->writeIdLong("VehicleID",vehicleID[vtolNum]);
-
-		if (mechToRecover[vtolNum])
-			file->writeIdLong("SalvageMechWID", mechToRecover[vtolNum]->getWatchID());
-		else
-			file->writeIdLong("SalvageMechWID", 0);
-
-		file->writeIdLong("VTOLFrame",vTol[vtolNum]->currentFrame);
-		file->writeIdLong("VTOLGesture",vTol[vtolNum]->getCurrentGestureId());
-	}
-}
-
 //--------------------------------------------------------------------------------------
-void MissionInterfaceManager::Load (FitIniFilePtr file)
-{
-	//Is there any VTOL data here?  OK if not!
-	long vtolNum = Commander::home->getId();
-	long commanderID = vtolNum;
-
-	if (file->seekBlock("VTOLData") == NO_ERR)
-	{
-		//Load 'em
-		file->readIdFloat("VtolPosX",vPos[vtolNum].x);
-		file->readIdFloat("VtolPosY",vPos[vtolNum].y);
-		file->readIdFloat("VtolPosZ",vPos[vtolNum].z);
-
-		file->readIdLong("VehicleID",vehicleID[vtolNum]);
-
-		if (vehicleID[vtolNum] != 147)		//NOT a recovery vehicle.  Standard VTOL
-		{
-			//Go ahead and make a VTOL.  We're gonna need it!
-			AppearanceType* appearanceType = appearanceTypeList->getAppearance( BLDG_TYPE << 24, "vtol" );
-			vTol[commanderID] = new BldgAppearance;
-			vTol[commanderID]->init( appearanceType );
-		}
-		else
-		{
-			AppearanceType* appearanceType = appearanceTypeList->getAppearance( BLDG_TYPE << 24, "karnov" );
-			vTol[commanderID] = new BldgAppearance;
-			vTol[commanderID]->init( appearanceType );
-		}
-
-		long mechWID = 0;
-		file->readIdLong("SalvageMechWID", mechWID);
-		mechToRecover[vtolNum] = (MoverPtr)ObjectManager->getByWatchID(mechWID);
-
-		long gestureId = 0;
-		file->readIdLong("VTOLGesture",gestureId);
-		vTol[vtolNum]->setGesture(gestureId);	// starts the gesture at its first frame
-
-		long frame = 0;
-		if (file->readIdLong("VTOLFrame",frame) == NO_ERR)
-			vTol[vtolNum]->currentFrame = frame;
-
-		//Now setup everything else.
-		// Pretty much same code as beginVtol
-		vehicleFile = controlGui.getVehicleNameFromID(vehicleID[vtolNum]);
-
-		{
-			if (vehicleID[vtolNum] != 147)		//NOT a recovery vehicle.  Standard VTOL
-			{
-				if (!dustCloud[commanderID] && prefs.useNonWeaponEffects)
-				{
-					if (strcmp(weaponEffects->GetEffectName(VTOL_DUST_CLOUD),"NONE") != 0)
-					{
-						//--------------------------------------------
-						// Yes, load it on up.
-						unsigned flags = 0;
-
-						Check_Object(gosFX::EffectLibrary::Instance);
-						gosFX::Effect::Specification* gosEffectSpec = gosFX::EffectLibrary::Instance->Find(weaponEffects->GetEffectName(VTOL_DUST_CLOUD));
-
-						if (gosEffectSpec)
-						{
-							dustCloud[commanderID] = gosFX::EffectLibrary::Instance->MakeEffect(gosEffectSpec->m_effectID, flags);
-							gosASSERT(dustCloud[commanderID] != NULL);
-
-							MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
-						}
-					}
-				}
-			}
-			else						//IS a recovery vehicle.  DO NOT create VTOL, use KARNOV instead.  NO Vehicle created either
-			{
-				mechRecovered[commanderID] = false;	//Need to know when mech is done so Karnov can fly away.
-
-				if (!dustCloud[commanderID] && prefs.useNonWeaponEffects)
-				{
-					if (strcmp(weaponEffects->GetEffectName(KARNOV_DUST_CLOUD),"NONE") != 0)
-					{
-						//--------------------------------------------
-						// Yes, load it on up.
-						unsigned flags = 0;
-
-						Check_Object(gosFX::EffectLibrary::Instance);
-						gosFX::Effect::Specification* gosEffectSpec = gosFX::EffectLibrary::Instance->Find(weaponEffects->GetEffectName(KARNOV_DUST_CLOUD));
-
-						if (gosEffectSpec)
-						{
-							dustCloud[commanderID] = gosFX::EffectLibrary::Instance->MakeEffect(gosEffectSpec->m_effectID, flags);
-							gosASSERT(dustCloud[commanderID] != NULL);
-
-							MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
-						}
-					}
-				}
-
-				if (!recoveryBeam[commanderID])
-				{
-					if (strcmp(weaponEffects->GetEffectName(KARNOV_RECOVERY_BEAM),"NONE") != 0)
-					{
-						//--------------------------------------------
-						// Yes, load it on up.
-						unsigned flags = 0;
-
-						Check_Object(gosFX::EffectLibrary::Instance);
-						gosFX::Effect::Specification* gosEffectSpec = gosFX::EffectLibrary::Instance->Find(weaponEffects->GetEffectName(KARNOV_RECOVERY_BEAM));
-
-						if (gosEffectSpec)
-						{
-							recoveryBeam[commanderID] = gosFX::EffectLibrary::Instance->MakeEffect(gosEffectSpec->m_effectID, flags);
-							gosASSERT(recoveryBeam[commanderID] != NULL);
-
-							MidLevelRenderer::MLRTexturePool::Instance->LoadImages();
-						}
-					}
-				}
-			}
-		}
-
-		//Should we play another sample to let them know what is coming in after the load?
-		//For now, no!
-
-		if (vehicleID[commanderID] != 147)
-			soundSystem->playDigitalSample(VTOL_ANIMATE,vPos[commanderID]);
-		else
-			soundSystem->playDigitalSample(SALVAGE_CRAFT,vPos[commanderID]);
-
-		Stuff::Vector3D newPos = vPos[commanderID];
-		float rotation = 0.f;  // this needs to be pointing 180 degrees from drop point
-
-		vTol[commanderID]->setObjectParameters( newPos, 0, false, Team::home->id, 0);
-		vTol[commanderID]->update();
-		vTol[commanderID]->setInView( true );
-		vTol[commanderID]->setVisibility( 1, 1 );
-		vTol[commanderID]->rotation = rotation;
-
-		if (dustCloud[commanderID])
-		{
-			Stuff::LinearMatrix4D 	shapeOrigin;
-			Stuff::LinearMatrix4D	localToWorld;
-			Stuff::LinearMatrix4D	localResult;
-
-			Stuff::Vector3D dustPos = vTol[commanderID]->position;
-			Stuff::Point3D wakePos;
-			wakePos.x = -dustPos.x;
-			wakePos.y = dustPos.z;
-			wakePos.z = dustPos.y;
-
-			shapeOrigin.BuildRotation(Stuff::EulerAngles(0.0f,0.0f,0.0f));
-			shapeOrigin.BuildTranslation(wakePos);
-
-			gosFX::Effect::ExecuteInfo info((Stuff::Time)scenarioTime,&shapeOrigin,NULL);
-
-			dustCloud[commanderID]->SetLoopOff();
-			dustCloud[commanderID]->SetExecuteOn();
-			dustCloud[commanderID]->Start(&info);
-		}
-
-		paintingVtol[commanderID] = 1;
-		vTolSpeed = -75.f;
-
-		vehicleDropped[commanderID] = false;
-		mechRecovered[commanderID] = false;
-
-		controlGui.disableAllVehicleButtons();
-	}
-}
-
 void MissionInterfaceManager::updateRollovers()
 {
 /*	For all (both LOS and non-LOS) the run cursors, use strings 45149/45150

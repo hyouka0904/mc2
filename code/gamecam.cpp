@@ -12,6 +12,7 @@
 // Include Files
 #ifndef GAMECAM_H
 #include"gamecam.h"
+#include "supportcalls.h"
 #endif
 
 #ifndef OBJMGR_H
@@ -159,7 +160,7 @@ void GameCamera::render (void)
 			ObjectManager->renderShadows(true, true, true);
 
 		if (mission && mission->missionInterface)
-			mission->missionInterface->drawVTOL();
+			support::Draw();
 			
 		if (!drawOldWay && !inMovieMode)
 		{

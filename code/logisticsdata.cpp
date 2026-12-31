@@ -34,14 +34,14 @@ void LogisticsData::addResourcePoints(int amount)
 	resourcePoints += amount;
 	rpJustAdded = true;
 	if (MPlayer)
-		MPlayer->sendReinforcement(amount, 0, nullptr, MPlayer->commanderID, Stuff::Vector3D(0, 0, 0), 6);
+		MPlayer->sendResourcePoints(MPlayer->commanderID, amount);
 }
 
 void LogisticsData::decrementResourcePoints(int amount)
 {
 	resourcePoints -= amount;
 	if (MPlayer)
-		MPlayer->sendReinforcement(-amount, 0, nullptr, MPlayer->commanderID, Stuff::Vector3D(0, 0, 0), 6);
+		MPlayer->sendResourcePoints(MPlayer->commanderID, -amount);
 }
 
 void LogisticsData::syncResourcePoints(int amount)

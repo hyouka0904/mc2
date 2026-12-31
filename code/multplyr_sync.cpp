@@ -119,9 +119,9 @@
 
 #include <chrono>
 #include "mprejoin.h"
+#include "supportcalls.h"
 
 extern UserHeapPtr systemHeap;
-extern MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderID, Stuff::Vector3D pos, bool exists);
 extern bool FromMP;
 extern long CurMultiplayCode;
 extern long CurMultiplayParam;
@@ -865,9 +865,14 @@ void MultiPlayer::sendReinforcement (long vehicleID, long rosterIndex, const cha
 }
 
 //---------------------------------------------------------------------------
-// stage 0: call a support VTOL; 2: it landed, bring in the vehicle;
-// 3: call a recovery Karnov; 5: recovered; 6: resource point change;
-// 7: drop a mover from its force. Clients ask, the host checks and applies,
+
+void MultiPlayer::sendResourcePoints (long commanderID, long amount) {
+
+	sendReinforcement(amount, 0, NULL, commanderID, Stuff::Vector3D(0.0f, 0.0f, 0.0f), 6);
+}
+
+//---------------------------------------------------------------------------
+// stage: support::Stage, or 6: resource point change. Clients ask, the host checks and applies,
 // then tells everybody (stage + 100 = already validated by the host).
 
 void MultiPlayer::handleReinforcement (NETPLAYER sender, MCMSG_Reinforcement* msg) {
@@ -912,34 +917,7 @@ void MultiPlayer::handleReinforcement (NETPLAYER sender, MCMSG_Reinforcement* ms
 	pos.x = msg->location[0];
 	pos.y = msg->location[1];
 	pos.z = land->getTerrainElevation(pos);
-	MissionInterfaceManagerPtr iface = MissionInterfaceManager::instance();
-	switch (stage) {
-		case 0:
-			reinforcements[cid][0] = -1;
-			if (iface)
-				iface->beginVtol(msg->vehicleID, cid, &pos);
-			break;
-		case 2:
-			nextSpawnVehicle = (short)msg->vehicleID;
-			if (MoverPtr mover = BringInReinforcement(msg->vehicleID, 255, cid, pos, true))
-				reinforcements[cid][0] = mover->getNetRosterIndex();	// started when the VTOL is gone
-			nextSpawnVehicle = -1;
-			break;
-		case 3:
-			if ((msg->rosterIndex < MAX_MULTIPLAYER_MOVERS) && moverRoster[msg->rosterIndex]) {
-				reinforcements[cid][1] = msg->rosterIndex;
-				strncpy(reinforcementPilot[cid], msg->pilotName, sizeof(reinforcementPilot[cid]) - 1);
-				if (iface)
-					iface->beginVtol(msg->vehicleID, cid, &pos, moverRoster[msg->rosterIndex]);
-			}
-			break;
-		case 5:
-			if (iface)
-				iface->finishRecovery(cid);
-			break;
-		default:
-			break;
-	}
+	support::CarryOut(stage, msg->vehicleID, cid, pos, msg->rosterIndex, msg->pilotName);
 }
 
 //***************************************************************************

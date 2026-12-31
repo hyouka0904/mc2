@@ -169,8 +169,7 @@ class ControlGui
 		bool pushButton (long buttonId);
 		bool flashRPTotal (long numFlashes);
 
-		const char* getVehicleName( long& ID );
-		const char* getVehicleNameFromID (long ID);
+		long pressedVehicle();	// support::Vehicle of the pressed support button, 0: none
 		void swapResolutions( int newResolutionX, int resolutionY );
 
 		GameTacMap						tacMap;
@@ -316,9 +315,6 @@ class ControlGui
 		ControlButton*		vehicleButtons;
 		static ButtonData*	buttonData;
 		static ButtonData*	vehicleData;
-		static const char*	vehicleNames[5];
-		static long			vehicleIDs[5];
-		static const char*	vehiclePilots[5];
 
 
 		static long			vehicleCosts[LAST_VEHICLE];

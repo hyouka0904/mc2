@@ -6,6 +6,7 @@ controlGui.cpp			: Implementation of the controlGui component.
 \*************************************************************************************************/
 
 #include"controlgui.h"
+#include "supportcalls.h"
 #include"team.h"
 #include"gamesound.h"
 #include"comndr.h"
@@ -73,7 +74,6 @@ long ControlGui::RPTOP = 0;
 
 extern bool useLeftRightMouseProfile;
 extern bool drawGUIOn;				//Used to shut off GUI for Screen Shots and Movie Mode
-extern bool paintingMyVtol;
 
 #define TEXT_SKIP 5.f * Environment.screenHeight/600.f
 #define CHAT_DISPLAY_TIME 30
@@ -91,34 +91,6 @@ long ControlGui::vehicleCosts[LAST_VEHICLE] =
 	10000,
 	0
 };
-
-const char* ControlGui::vehicleNames[5] = {
-	"repairTruck",
-	"scout",
-	"minelayer",
-	"pv20600",
-	"guardTower"// needs to be recovery
-
-};
-
-long ControlGui::vehicleIDs[5] = 
-{
-	182,
-	393,
-	120,
-	147,
-	415
-};
-
-const char* ControlGui::vehiclePilots[5] =
-{
-	"PMWRepair",
-	"PMWScout",
-	"PMWMinelayer",
-	"PMWRecover",
-	"PMWGuardTower"
-};
-
 
 unsigned long ControlGui::WALK =	0;
 unsigned long ControlGui::RUN =		0x01;
@@ -1975,7 +1947,7 @@ void ControlGui::handleVehicleClick( int ID )
 		return;
 	}
 
-	if ((ID == STOP_VEHICLE) && paintingMyVtol)
+	if ((ID == STOP_VEHICLE) && support::InTheAir(Commander::home->getId()))
 	{
 		//You cannot stop it once the VTOL is in flight, no matter what the button looks like.
 		soundSystem->playDigitalSample(INVALID_GUI);
@@ -2073,31 +2045,16 @@ void ControlGui::disableAllVehicleButtons()
 
 }
 
-const char* ControlGui::getVehicleName( long& ID)
+long ControlGui::pressedVehicle()
 {
-	for ( int i = GUARD_TOWER; i <= RECOVERY_TEAM; i++ )
-	{
-		if ( getButton( i )->state & ControlButton::PRESSED )
-		{
-			if ( i == GUARD_TOWER)
-			{
-				ID = vehicleIDs[4];
-				return vehiclePilots[4];
-			}
-			ID = vehicleIDs[i - REPAIR_VEHICLE];
-			return vehiclePilots[i - REPAIR_VEHICLE];
-		}
-	}
-
+	static const struct { long button; long vehicle; } vehicles[] = {
+		{ REPAIR_VEHICLE, support::REPAIR_TRUCK }, { PEGASUS_SCOUT, support::SCOUT },
+		{ MINELAYER, support::MINELAYER }, { RECOVERY_TEAM, support::RECOVERY_TEAM },
+		{ GUARD_TOWER, support::ARTILLERY_PIECE } };
+	for ( const auto& v : vehicles )
+		if ( getButton( v.button )->state & ControlButton::PRESSED )
+			return v.vehicle;
 	return 0;
-}
-
-const char* ControlGui::getVehicleNameFromID (long ID) {
-
-	for (long i = 0; i < 5; i++)
-		if (vehicleIDs[i] == ID)
-			return(vehiclePilots[i]);
-	return(NULL);
 }
 
 bool ControlGui::getMines()

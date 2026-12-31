@@ -138,9 +138,6 @@ public:
 		//----------------------------------------------
 		// Mouse Event Data
 		bool						isDragging;
-		float						vTolSpeed;
-		const char*					vehicleFile;
-		long						vehicleID[MAX_TEAMS];
 		Stuff::Vector3D				dragStart;
 		Stuff::Vector3D				dragEnd;
 		bool						selectClicked;			// left click
@@ -150,16 +147,6 @@ public:
 		ControlGui					controlGui;
 		Stuff::Vector3D				wPos;					//World Position of camera cursor.
 		
-		//vTol
-		Stuff::Vector3D				vPos[MAX_TEAMS];		// vehicle position
-		BldgAppearance*				vTol[MAX_TEAMS];
-		bool						paintingVtol[MAX_TEAMS];
-		float						vTolTime[MAX_TEAMS];
-		gosFX::Effect				*recoveryBeam[MAX_TEAMS];
-		gosFX::Effect				*dustCloud[MAX_TEAMS];
-		bool						mechRecovered[MAX_TEAMS];
-		bool						vehicleDropped[MAX_TEAMS];
-		MoverPtr					mechToRecover[MAX_TEAMS];
 		
 		bool						bPaused;
 		bool						bPausedWithoutMenu;
@@ -215,20 +202,16 @@ public:
 		virtual void destroy (void);
 		
 		virtual void update (void);
-		virtual void drawVTOL (void);
 		virtual void render (void);
 						
 		void	initMechs(){ controlGui.initMechs(); }	
 
-		const char* getSupportVehicleNameFromID (long ID) { return controlGui.getVehicleNameFromID(ID); }
 
 		void	addMover (MoverPtr mover){ controlGui.addMover(mover); }	
 		void	removeMover (MoverPtr mover){ controlGui.removeMover(mover); }	
 
 		int update( bool bLeftClick, bool bRightClick, int mouseX, int mouseY, GameObject* pTarget, bool bLOS ); // check for each key in the list
 		
-		void	updateVTol();
-		void finishRecovery (long commanderID);
 		
 		ControlGui *getControlGui (void)
 		{
@@ -277,7 +260,6 @@ public:
 		void	doMove(const Stuff::Vector3D& pos);
 		void	doGuard(GameObject* pObj);
 		int toggleHotKeys();
-		void	beginVtol(long supportID, long commanderID = 0, Stuff::Vector3D* reinforcePos = NULL, MoverPtr salvageTarget = NULL);
 
 		//Tutorial Stuff goes here.
 		bool startAnimation(long buttonId,bool isButton,bool isPressed,float timeToScroll,long numFlashes);
@@ -294,8 +276,6 @@ public:
 		}
 
 		//In-Mission Save
-		void Save (FitIniFilePtr file);
-		void Load (FitIniFilePtr file);
 
 	private:
 
@@ -404,7 +384,6 @@ public:
 
 
 		void	addAirstrike();
-		void	addVehicle( const Stuff::Vector3D& pos );
 		void	updateTarget(bool bCursorIsInGui);
 		void	drawWayPointPaths();
 
@@ -434,7 +413,6 @@ public:
 
 		KeyboardRef*	keyboardRef;
 
-		MoverPtr		reinforcement;
 };
 
 typedef MissionInterfaceManager *MissionInterfaceManagerPtr;

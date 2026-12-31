@@ -32,9 +32,9 @@ extern bool FromMP;
 
 #include <cstdio>
 #include <cstring>
+#include "supportcalls.h"
 
 extern float scenarioTime;
-extern MoverPtr BringInReinforcement (long vehicleID, long rosterIndex, long commanderID, Stuff::Vector3D pos, bool exists);
 
 namespace {
 
@@ -442,10 +442,8 @@ void MultiPlayer::handleRejoin (NETPLAYER sender, const unsigned char* data, int
 				pos.y = u.pos[1];
 				pos.z = land->getTerrainElevation(pos);
 				forcedRosterIndex = u.index;
-				nextSpawnVehicle = u.spawnVehicle;
-				BringInReinforcement(u.spawnVehicle, 255, u.commanderID, pos, true);
+				support::BringIn(u.spawnVehicle, u.commanderID, pos);
 				forcedRosterIndex = -1;
-				nextSpawnVehicle = -1;
 				if (moverRoster[u.index])
 					made++;
 			}

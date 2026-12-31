@@ -1466,10 +1466,6 @@ void ForceGroupIcon::drawDeathEffect()
 	{
 		drawRect( selectionRect[locationIndex], animationInfos[i].color );
 		unit->addToUnitGroup( -1 );
-		//------------------------------------------------------------
-		// This tells all machines to drop this mover from the team...
-		if (MPlayer)
-			MPlayer->sendReinforcement(0, unit->netRosterIndex, "noname", 0, unit->getPosition(), 7);
 	}
 }
 

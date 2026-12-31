@@ -1365,8 +1365,6 @@ class MultiPlayer {
 		long				numWorldChunks;
 		unsigned long		worldChunks[MAX_WORLD_CHUNKS];
 		unsigned long		serverOrder[MAX_MC_PLAYERS];
-		long				reinforcements[MAX_MC_PLAYERS][2];	// index 0 = current reinforcement, index 1 = current recoverery
-		char				reinforcementPilot[MAX_MC_PLAYERS][32];
 		
 		bool				isMPlayerGame;
 		long				badSessionCounter;
@@ -1453,7 +1451,7 @@ class MultiPlayer {
 		unsigned char		rejoinStage[MAX_MC_PLAYERS];	// host: REJOIN_*
 		long				rejoinCursor[MAX_MC_PLAYERS];	// host: where the snapshot is
 		short				rosterSpawn[MAX_MULTIPLAYER_MOVERS];	// reinforcement vehicle per slot (-1: mission load)
-		short				nextSpawnVehicle;				// set around BringInReinforcement
+		short				nextSpawnVehicle;				// set by support::BringIn
 		short				forcedRosterIndex;				// client: the slot the host named (-1: first free)
 		unsigned int		myRejoinToken;					// client: the host's token for us
 		unsigned int		wantRejoinToken;				// client: join to come back to this slot
@@ -1719,6 +1717,7 @@ class MultiPlayer {
 		void sendEndMission (long result);
 
 		void sendReinforcement (long vehicleID, long rosterIndex, const char pilotName[16], long commanderID, Stuff::Vector3D pos, unsigned char stage);
+		void sendResourcePoints (long commanderID, long amount);	// amount: gained, or < 0: spent
 
 		// Client: one unit's order to the host (called by unitorders.cpp only)
 		void sendPlayerOrder (TacticalOrder& order, MoverPtr mover, bool queued);

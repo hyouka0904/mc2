@@ -199,6 +199,10 @@ mc2_add_unit_test(unit_roomrules
     SOURCES unit/test_roomrules.cpp unit/savelayout_stubs.cpp ${CMAKE_SOURCE_DIR}/code/roomrules.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/code)
 
+mc2_add_unit_test(unit_supportflight
+    SOURCES unit/test_supportflight.cpp
+    INCLUDES ${CMAKE_SOURCE_DIR}/code)
+
 mc2_add_unit_test(unit_foggrid
     SOURCES unit/test_foggrid.cpp ${CMAKE_SOURCE_DIR}/code/coop/foggrid.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/code/coop)

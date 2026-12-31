@@ -2813,7 +2813,7 @@ void Mover::creditKill (GameObjectPtr attacker) {
 	const bool ownKill = (attacker->getCommanderId() == getCommanderId());
 	if (isMech && (moveType != MOVETYPE_AIR) && !ownKill) {
 		if (MPlayer->missionSettings.resourceForMechs)
-			MPlayer->sendReinforcement(((BattleMechPtr)this)->getResourcePointValue(), 0, "noname", attacker->getCommanderId(), attacker->getPosition(), 6);
+			MPlayer->sendResourcePoints(attacker->getCommanderId(), ((BattleMechPtr)this)->getResourcePointValue());
 		if (MPlayer->missionSettings.missionType == MISSION_TYPE_ELIMINATION)
 			MPlayer->addTeamScore(MPlayer->playerInfo[attacker->getCommanderId()].team, ((BattleMechPtr)this)->cBills / 100);
 	}
