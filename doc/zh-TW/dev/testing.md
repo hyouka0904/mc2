@@ -32,6 +32,7 @@ ctest --test-dir build --output-on-failure -j 4
 | `unit_update` | 版本檢查，見[版本檢查](updates-saves.md#版本檢查) |
 | `unit_savelayout` | 快速存檔寫入的資料結構大小，見[存檔相容性](updates-saves.md#存檔相容性) |
 | `unit_netlayout` | 聯機訊息與封包結構的大小和協定 stamp 相符 |
+| `unit_netmessages` | 一台機器收哪些聯機訊息：方向、最小長度，以及重連玩家在世界備妥前要丟掉的 |
 | `unit_roomrules` | 聯機房間的規則：主機數值的上下限、整備何時算數、何時能開始 |
 | `unit_supportflight` | 支援運輸機何時投放、回收機甲、離開 |
 | `unit_prefs` | `options.cfg`：每項設定與名稱清單存取一輪、缺漏或超出範圍時用預設值、最早版本的單一名稱 |

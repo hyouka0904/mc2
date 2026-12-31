@@ -671,7 +671,10 @@ void __stdcall InitializeGameEngine()
 	// Read in Prefs.cfg
 	FitIniFilePtr prefsFile = new FitIniFile;
 
-	long prefsOpenResult = prefsFile->open("prefs.cfg");
+#ifdef _DEBUG
+	long prefsOpenResult =
+#endif
+		prefsFile->open("prefs.cfg");
 
 	gosASSERT (prefsOpenResult == NO_ERR);
 	

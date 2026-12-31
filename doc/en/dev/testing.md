@@ -32,6 +32,7 @@ ctest --test-dir build --output-on-failure -j 4
 | `unit_update` | Update check, see [Update check](updates-saves.md#update-check) |
 | `unit_savelayout` | Sizes of the structures the quick save stores, see [Save game compatibility](updates-saves.md#save-game-compatibility) |
 | `unit_netlayout` | Sizes of the LAN messages and wire structures match the protocol stamp |
+| `unit_netmessages` | Which LAN messages a machine takes: direction, smallest size, and what a rejoining player drops until the world is there |
 | `unit_roomrules` | The LAN room's rules: limits of the host's numbers, when a prepared drop counts, when the game may start |
 | `unit_supportflight` | When a support transport drops, recovers a 'Mech and leaves |
 | `unit_prefs` | `options.cfg`: a round trip of every setting and name list, defaults for missing or out-of-range values, the first versions' single name |

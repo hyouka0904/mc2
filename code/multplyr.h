@@ -1655,7 +1655,6 @@ class MultiPlayer {
 		void hostRejoinLoaded (long cid);
 		void updateRejoins (void);
 		void handleRejoin (NETPLAYER sender, const unsigned char* data, int size);
-		bool rejoinDropsMessage (unsigned char type) const;
 		void rememberRejoinTicket (void);
 
 		bool calcMissionStatus (void);
@@ -1673,7 +1672,6 @@ class MultiPlayer {
 
 		void handleMissionSetup (NETPLAYER sender, MCMSG_MissionSetup* msg);
 
-		void handleStartMission (NETPLAYER sender);
 		
 		void handleEndMission (NETPLAYER sender, MCMSG_EndMission* msg);
 		
@@ -1685,7 +1683,6 @@ class MultiPlayer {
 
 		void handlePlayerOrder (NETPLAYER sender, MCMSG_PlayerOrder* msg);
 
-		void handlePlayerMoverGroup (NETPLAYER sender, MCMSG_PlayerMoverGroup* msg);
 		
 		void handlePlayerArtillery (NETPLAYER sender, MCMSG_PlayerArtillery* msg);
 
@@ -1697,7 +1694,6 @@ class MultiPlayer {
 
 		void handleTurretWeaponFireUpdate (NETPLAYER sender, MCMSG_TurretWeaponFireUpdate* msg);
 
-		void handleMoverCriticalUpdate (NETPLAYER sender, MCMSG_MoverCriticalUpdate* msg);
 
 		void handleWeaponHitUpdate (NETPLAYER sender, MCMSG_WeaponHitUpdate* msg);
 

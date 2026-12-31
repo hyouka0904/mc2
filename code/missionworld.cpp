@@ -339,6 +339,7 @@ void StartInterface (Mission& mission, PacketFile& pakFile) {
 	FitIniFile missionLoader;
 	long result = missionLoader.open(missionScreenName);
 	gosASSERT(result == NO_ERR);
+	(void)result;
 	
 	missionInterface->init(&missionLoader);
 	missionInterface->initMechs();

@@ -322,31 +322,6 @@ void MultiPlayer::updateRejoins (void) {
 // Client
 //***************************************************************************
 
-// Until the snapshot begins, the updates of the running game have no world
-// to go to (or would make units the snapshot makes in its own order).
-bool MultiPlayer::rejoinDropsMessage (unsigned char type) const {
-
-	if (!rejoinLoading)
-		return(false);
-	switch (type) {
-		case MCMSG_MOVER_UPDATE:
-		case MCMSG_TURRET_UPDATE:
-		case MCMSG_MOVER_WEAPONFIRE_UPDATE:
-		case MCMSG_TURRET_WEAPONFIRE_UPDATE:
-		case MCMSG_MOVER_CRITICAL_UPDATE:
-		case MCMSG_WEAPONHIT_UPDATE:
-		case MCMSG_WORLD_UPDATE:
-		case MCMSG_AMMO_UPDATE:
-		case MCMSG_REINFORCEMENT:
-		case MCMSG_PLAYER_ARTILLERY:
-			return(true);
-		default:
-			return(false);
-	}
-}
-
-//---------------------------------------------------------------------------
-
 void MultiPlayer::rememberRejoinTicket (void) {
 
 	if (iAmHost || !myRejoinToken || (commanderID < 0) || !sessionIPAddress[0])
@@ -407,7 +382,7 @@ static void ApplyRejoinUnit (MultiPlayer* mp, const NetRejoinUnit& u) {
 
 void MultiPlayer::handleRejoin (NETPLAYER sender, const unsigned char* data, int size) {
 
-	if (!rejoining || (size < (int)sizeof(NetRejoin)) || !mission || !ObjectManager)
+	if (!rejoining || !mission || !ObjectManager)
 		return;
 	NetRejoin hdr;
 	memcpy(&hdr, data, sizeof(hdr));

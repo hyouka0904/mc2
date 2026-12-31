@@ -202,6 +202,7 @@ void ShutdownNetworking (void) {
 // play together. Network ids (NETPLAYER): 1 = host, 2 + n = host peer n.
 //***************************************************************************
 
+#include "netmessages.h"
 #include "netlayout.h"
 #include "gos_language.h"
 #include <chrono>
@@ -1921,8 +1922,6 @@ void MultiPlayer::handlePlayerUpdate (NETPLAYER sender, MCMSG_PlayerUpdate* msg)
 
 void MultiPlayer::handlePlayerCID (NETPLAYER sender, MCMSG_PlayerCID* msg) {
 
-	if (iAmHost)
-		return;
 	if (msg->subType == 0) {
 		if ((msg->commanderID < 0) || (msg->commanderID >= MAX_MC_PLAYERS)) {
 			joinResult = MPLAYER_ERR_NO_CONNECTION;
@@ -1958,8 +1957,6 @@ void MultiPlayer::sendMissionSettingsUpdate (NETPLAYER receiver) {
 
 void MultiPlayer::handleMissionSettingsUpdate (NETPLAYER sender, MCMSG_MissionSettingsUpdate* msg) {
 
-	if (iAmHost)
-		return;
 	memcpy(&missionSettings, &msg->missionSettings, sizeof(missionSettings));
 	missionSettings.map[MAXLEN_MAP_NAME - 1] = '\0';
 	missionSettings.name[MAXLEN_MAP_DESC - 1] = '\0';
@@ -2154,148 +2151,101 @@ void MultiPlayer::processNetMessage (NETPLAYER sender, const unsigned char* data
 		&& (size >= (int)sizeof(MCMSG_PlayerUpdate)) && (((MCMSG_PlayerUpdate*)m)->stage == 0)))
 		return;
 
-	// F14: until the host's snapshot starts, a player coming back has no
-	// world to apply the game's updates to
-	if (!iAmHost && rejoinDropsMessage(type))
+	// Direction, size and, for a player coming back, whether there is a world
+	// yet (F14) are in one table: code/netmessages.cpp
+	if (!netmsg::Accepts(type, size, iAmHost, rejoinLoading))
 		return;
 
-#define NEED(T) if (size < (int)sizeof(T)) return
 	switch (type) {
 		case MCMSG_CHAT:
-			NEED(MCMSG_Chat);
-            if (size <= (int)sizeof(MCMSG_Chat) || size > (int)sizeof(MCMSG_Chat) + MAX_CHAT_LENGTH)
-                return;
+			if (size > (int)sizeof(MCMSG_Chat) + MAX_CHAT_LENGTH)
+				return;
 			handleChat(sender, (MCMSG_Chat*)m);
 			break;
 		case MCMSG_PLAYER_CID:
-			NEED(MCMSG_PlayerCID);
 			handlePlayerCID(sender, (MCMSG_PlayerCID*)m);
 			break;
 		case MCMSG_PLAYER_UPDATE:
-			NEED(MCMSG_PlayerUpdate);
 			handlePlayerUpdate(sender, (MCMSG_PlayerUpdate*)m);
 			break;
 		case MCMSG_MISSION_SETTINGS_UPDATE:
-			NEED(MCMSG_MissionSettingsUpdate);
 			handleMissionSettingsUpdate(sender, (MCMSG_MissionSettingsUpdate*)m);
 			break;
 		case MCMSG_MISSION_SETUP:
-			NEED(MCMSG_MissionSetup);
 			handleMissionSetup(sender, (MCMSG_MissionSetup*)m);
 			break;
 		case MCMSG_LEAVE_SESSION:
-			NEED(MCMSG_LeaveSession);
 			handleLeaveSession(sender, (MCMSG_LeaveSession*)m);
 			break;
-		case MCMSG_START_MISSION:
-			handleStartMission(sender);
-			break;
 		case MCMSG_END_MISSION:
-			NEED(MCMSG_EndMission);
 			handleEndMission(sender, (MCMSG_EndMission*)m);
 			break;
 		case MCMSG_PLAYER_ORDER:
-			NEED(MCMSG_PlayerOrder);
 			handlePlayerOrder(sender, (MCMSG_PlayerOrder*)m);
 			break;
 		case MCMSG_HOLD_POSITION:
-			NEED(MCMSG_HoldPosition);
 			handleHoldPosition(sender, (MCMSG_HoldPosition*)m);
 			break;
-		case MCMSG_PLAYER_MOVERGROUP:
-			NEED(MCMSG_PlayerMoverGroup);
-			handlePlayerMoverGroup(sender, (MCMSG_PlayerMoverGroup*)m);
-			break;
 		case MCMSG_PLAYER_ARTILLERY:
-			NEED(MCMSG_PlayerArtillery);
 			handlePlayerArtillery(sender, (MCMSG_PlayerArtillery*)m);
 			break;
 		case MCMSG_REINFORCEMENT:
-			NEED(MCMSG_Reinforcement);
 			handleReinforcement(sender, (MCMSG_Reinforcement*)m);
 			break;
 		case MCMSG_MOVER_UPDATE:
-			if (iAmHost) return;
-			NEED(MCMSG_MoverUpdate);
 			handleMoverUpdate(sender, (MCMSG_MoverUpdate*)m);
 			break;
 		case MCMSG_TURRET_UPDATE:
-			if (iAmHost) return;
-			NEED(MCMSG_TurretUpdate);
 			handleTurretUpdate(sender, (MCMSG_TurretUpdate*)m);
 			break;
 		case MCMSG_MOVER_WEAPONFIRE_UPDATE:
-			if (iAmHost) return;
-			NEED(MCMSG_MoverWeaponFireUpdate);
 			handleMoverWeaponFireUpdate(sender, (MCMSG_MoverWeaponFireUpdate*)m);
 			break;
 		case MCMSG_TURRET_WEAPONFIRE_UPDATE:
-			if (iAmHost) return;
-			NEED(MCMSG_TurretWeaponFireUpdate);
 			handleTurretWeaponFireUpdate(sender, (MCMSG_TurretWeaponFireUpdate*)m);
 			break;
-		case MCMSG_MOVER_CRITICAL_UPDATE:
-			if (iAmHost) return;
-			NEED(MCMSG_MoverCriticalUpdate);
-			handleMoverCriticalUpdate(sender, (MCMSG_MoverCriticalUpdate*)m);
-			break;
 		case MCMSG_WEAPONHIT_UPDATE:
-			if (iAmHost) return;
-			NEED(MCMSG_WeaponHitUpdate);
 			handleWeaponHitUpdate(sender, (MCMSG_WeaponHitUpdate*)m);
 			break;
 		case MCMSG_LOADOUT:
 			handleLoadout(sender, buffer, size);
 			break;
 		case MCMSG_AMMO_UPDATE:
-			if (iAmHost) return;
 			handleAmmoUpdate(sender, buffer, size);
 			break;
 		case MCMSG_COOP_RESULT:
-			if (iAmHost) return;
 			handleCoopResult(sender, buffer, size);
 			break;
 		case MCMSG_REJOIN:
-			if (iAmHost) return;
 			handleRejoin(sender, buffer, size);
 			break;
 		case MCMSG_OBJECTIVES:
-			if (iAmHost) return;
 			handleObjectives(sender, buffer, size);
 			break;
 		case MCMSG_FOG:
-			if (iAmHost) return;
 			handleFog(sender, buffer, size);
 			break;
 		case MCMSG_RUN:
-			if (iAmHost) return;
 			handleRunState(sender, buffer, size);
 			break;
 		case MCMSG_RUN_MOD:
-			if (!iAmHost) return;
 			handleRunMod(sender, buffer, size);
 			break;
 		case MCMSG_VERSUS:
-			if (iAmHost) return;
 			handleVersus(sender, buffer, size);
 			break;
 		case MCMSG_RESUPPLY:
-			if (iAmHost) return;
 			handleResupply(sender, buffer, size);
 			break;
 		case MCMSG_RESUPPLY_CALL:
-			if (!iAmHost) return;
 			handleResupplyCall(sender, buffer, size);
 			break;
 		case MCMSG_WORLD_UPDATE:
-			if (iAmHost) return;
-			NEED(MCMSG_WorldUpdate);
 			handleWorldUpdate(sender, (MCMSG_WorldUpdate*)m);
 			break;
 		default:
 			break;
 	}
-#undef NEED
 }
 
 //---------------------------------------------------------------------------

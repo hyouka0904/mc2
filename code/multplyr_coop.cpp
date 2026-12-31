@@ -98,7 +98,7 @@ void MultiPlayer::sendLoadoutIfChanged (void) {
 
 void MultiPlayer::handleLoadout (NETPLAYER sender, const unsigned char* data, int size) {
 
-	if (!IsNewGameMode(missionSettings) || (size < (int)sizeof(NetLoadout)))
+	if (!IsNewGameMode(missionSettings))
 		return;
 	NetLoadout msg;
 	memcpy(&msg, data, sizeof(msg));
@@ -194,7 +194,7 @@ void MultiPlayer::sendAmmoUpdate (void) {
 
 void MultiPlayer::handleAmmoUpdate (NETPLAYER sender, const unsigned char* data, int size) {
 
-	if (!IsNewGameMode(missionSettings) || (size < (int)sizeof(NetAmmoUpdate)))
+	if (!IsNewGameMode(missionSettings))
 		return;
 	NetAmmoUpdate hdr;
 	memcpy(&hdr, data, sizeof(hdr));
@@ -251,8 +251,6 @@ void MultiPlayer::sendCoopResult (bool success) {
 
 void MultiPlayer::handleCoopResult (NETPLAYER sender, const unsigned char* data, int size) {
 
-	if (size < (int)sizeof(NetCoopResult))
-		return;
 	NetCoopResult msg;
 	memcpy(&msg, data, sizeof(msg));
 	coop::CoopResult result;
@@ -315,7 +313,7 @@ void MultiPlayer::sendObjectives (void) {
 void MultiPlayer::handleObjectives (NETPLAYER sender, const unsigned char* data, int size) {
 
 	// A late message can arrive after the mission ended (results screen): nothing to update.
-	if ((size < (int)sizeof(NetObjectives)) || !Team::home || !CObjective::hostDecides || !mission ||
+	if (!Team::home || !CObjective::hostDecides || !mission ||
 		!mission->isActive() || !mission->missionInterface)
 		return;
 	NetObjectives msg;
@@ -349,8 +347,6 @@ void MultiPlayer::sendFog (void) {
 
 void MultiPlayer::handleFog (NETPLAYER sender, const unsigned char* data, int size) {
 
-	if (size < (int)sizeof(NetFogRows))
-		return;
 	NetFogRows msg;
 	memcpy(&msg, data, sizeof(msg));
 	coop::FogApplyRows(msg);
@@ -370,7 +366,7 @@ void MultiPlayer::sendVersus (void) {
 
 void MultiPlayer::handleVersus (NETPLAYER sender, const unsigned char* data, int size) {
 
-	if ((size < (int)sizeof(NetVersus)) || !mission || !mission->isActive())
+	if (!mission || !mission->isActive())
 		return;
 	NetVersus msg;
 	memcpy(&msg, data, sizeof(msg));
@@ -392,7 +388,7 @@ void MultiPlayer::sendResupply (void) {
 
 void MultiPlayer::handleResupply (NETPLAYER sender, const unsigned char* data, int size) {
 
-	if ((size < (int)sizeof(NetResupply)) || !mission || !mission->isActive())
+	if (!mission || !mission->isActive())
 		return;
 	NetResupply msg;
 	memcpy(&msg, data, sizeof(msg));
@@ -412,7 +408,7 @@ void MultiPlayer::sendResupplyCall (float x, float y) {
 
 void MultiPlayer::handleResupplyCall (NETPLAYER sender, const unsigned char* data, int size) {
 
-	if ((size < (int)sizeof(NetResupplyCall)) || !mission || !mission->isActive())
+	if (!mission || !mission->isActive())
 		return;
 	NetResupplyCall msg;
 	memcpy(&msg, data, sizeof(msg));
@@ -558,8 +554,6 @@ void MultiPlayer::sendRunState (bool force) {
 
 void MultiPlayer::handleRunState (NETPLAYER sender, const unsigned char* data, int size) {
 
-	if (size < (int)sizeof(NetRunState))
-		return;
 	NetRunState msg;
 	memcpy(&msg, data, sizeof(msg));
 	coop::RunState run;
@@ -616,7 +610,7 @@ bool MultiPlayer::requestRunMod (int action, int slot, int mod) {
 
 void MultiPlayer::handleRunMod (NETPLAYER sender, const unsigned char* data, int size) {
 
-	if (!iAmHost || (size < (int)sizeof(NetRunMod)) || missionSettings.inProgress)
+	if (missionSettings.inProgress)
 		return;
 	NetRunMod msg;
 	memcpy(&msg, data, sizeof(msg));

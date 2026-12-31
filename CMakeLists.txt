@@ -239,6 +239,7 @@ set(SOURCES
     "code/multplyr_rejoin.cpp"
     "code/mprejoin.cpp"
     "code/netlayout.cpp"
+    "code/netmessages.cpp"
     "code/coop/coopconfig.cpp"
     "code/coop/coopconfig_load.cpp"
     "code/coop/coopmission.cpp"

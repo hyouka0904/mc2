@@ -448,8 +448,6 @@ long MultiPlayer::addPilotKillStat (MoverPtr mover, long vehicleClass) {
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
 long MultiPlayer::addKillLossChunk (long killerCID, long loserCID, bool mech, const Stuff::Vector3D* where) {
 
 	// The host keeps the tallies; they travel in every mover update. After
@@ -480,8 +478,6 @@ long MultiPlayer::addKillLossChunk (long killerCID, long loserCID, bool mech, co
 	coop::ResupplyOnKill(killerCID, loserCID, where);	// roguelike salvage crates (M2 S3)
 	return(0);
 }
-
-//---------------------------------------------------------------------------
 
 //---------------------------------------------------------------------------
 
@@ -607,8 +603,6 @@ long MultiPlayer::addWeaponHitChunk (GameObjectPtr target, WeaponShotInfoPtr sho
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
 long MultiPlayer::updateWeaponHitChunks (void) {
 
 	if (!numWeaponHitChunks)
@@ -638,8 +632,6 @@ bool MPClientSkipsLocalHit (void) {
 void MultiPlayer::handleWeaponHitUpdate (NETPLAYER sender, MCMSG_WeaponHitUpdate* msg) {
 
 	const NetChunkList* hdr = (const NetChunkList*)msg;
-	if (lastMessageSize < (long)sizeof(NetChunkList))
-		return;
 	long count = hdr->count;
 	if ((long)(sizeof(NetChunkList) + count * 4) > lastMessageSize)
 		return;
@@ -808,13 +800,6 @@ void MultiPlayer::handleHoldPosition (NETPLAYER sender, MCMSG_HoldPosition* msg)
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
-void MultiPlayer::handlePlayerMoverGroup (NETPLAYER sender, MCMSG_PlayerMoverGroup* msg) {
-}
-
-//---------------------------------------------------------------------------
-
 void MultiPlayer::sendPlayerArtillery (long strikeType, Stuff::Vector3D location, long seconds) {
 
 	MCMSG_PlayerArtillery msg;
@@ -926,13 +911,6 @@ void MultiPlayer::handleReinforcement (NETPLAYER sender, MCMSG_Reinforcement* ms
 
 //---------------------------------------------------------------------------
 
-void MultiPlayer::handleStartMission (NETPLAYER sender) {
-
-	startMission = true;
-}
-
-//---------------------------------------------------------------------------
-
 void MultiPlayer::sendEndMission (long result) {
 
 	if (!isServer())
@@ -962,8 +940,6 @@ void MultiPlayer::sendEndMission (long result) {
 
 void MultiPlayer::handleEndMission (NETPLAYER sender, MCMSG_EndMission* msg) {
 
-	if (iAmHost)
-		return;
 	mprejoin::Forget();	// the game is over: nothing to come back to (F14)
 	for (long i = 0; i < MAX_MC_PLAYERS; i++) {
 		teamScore[i] = msg->teamScore[i];
@@ -1208,8 +1184,6 @@ void MultiPlayer::sendMoverUpdate (void) {
 
 void MultiPlayer::handleMoverUpdate (NETPLAYER sender, MCMSG_MoverUpdate* msg) {
 
-	if (lastMessageSize < (long)sizeof(NetMoverUpdate))
-		return;
 	NetMoverUpdate hdr;
 	memcpy(&hdr, msg, sizeof(hdr));
 	if ((long)(sizeof(NetMoverUpdate) + hdr.numEntries * sizeof(NetMoverEntry)) > lastMessageSize)
@@ -1294,8 +1268,6 @@ void MultiPlayer::sendTurretUpdate (void) {
 
 void MultiPlayer::handleTurretUpdate (NETPLAYER sender, MCMSG_TurretUpdate* msg) {
 
-	if (lastMessageSize < (long)sizeof(NetTurretUpdate))
-		return;
 	const NetTurretUpdate* hdr = (const NetTurretUpdate*)msg;
 	long n = hdr->numEntries;
 	if ((long)(sizeof(NetTurretUpdate) + n * sizeof(NetTurretEntry)) > lastMessageSize)
@@ -1377,8 +1349,6 @@ void MultiPlayer::handleMoverWeaponFireUpdate (NETPLAYER sender, MCMSG_MoverWeap
 
 	const unsigned char* data = (const unsigned char*)msg;
 	long size = lastMessageSize;
-	if (size < (long)sizeof(NetMoverEventsHeader))
-		return;
 	long count = ((const NetMoverEventsHeader*)data)->numMovers;
 	long pos = sizeof(NetMoverEventsHeader);
 	for (long i = 0; i < count; i++) {
@@ -1457,8 +1427,6 @@ void MultiPlayer::handleTurretWeaponFireUpdate (NETPLAYER sender, MCMSG_TurretWe
 
 	const unsigned char* data = (const unsigned char*)msg;
 	long size = lastMessageSize;
-	if (size < (long)sizeof(NetMoverEventsHeader))
-		return;
 	long count = ((const NetMoverEventsHeader*)data)->numMovers;
 	long pos = sizeof(NetMoverEventsHeader);
 	for (long i = 0; i < count; i++) {
@@ -1487,21 +1455,8 @@ void MultiPlayer::handleTurretWeaponFireUpdate (NETPLAYER sender, MCMSG_TurretWe
 
 //---------------------------------------------------------------------------
 
-//---------------------------------------------------------------------------
-
-void MultiPlayer::handleMoverCriticalUpdate (NETPLAYER sender, MCMSG_MoverCriticalUpdate* msg) {
-}
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
-//---------------------------------------------------------------------------
-
 void MultiPlayer::handleWorldUpdate (NETPLAYER sender, MCMSG_WorldUpdate* msg) {
 
-	if (lastMessageSize < (long)sizeof(NetChunkList))
-		return;
 	const NetChunkList* hdr = (const NetChunkList*)msg;
 	long count = hdr->count;
 	if ((long)(sizeof(NetChunkList) + count * sizeof(NetWorldEvent)) > lastMessageSize)
