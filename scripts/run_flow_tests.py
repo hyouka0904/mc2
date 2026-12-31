@@ -1399,6 +1399,25 @@ FLOWS["save_transport"] = {
 }
 
 
+def leaves_after_load(text):
+    """The transport flies off once in each run and its vehicle came once."""
+    before, _, after = text.partition("Loaded game")
+    gone = "[support] transport of commander 0 gone"
+    counts = (text.count("[support] vehicle 120 arrived"), before.count(gone), after.count(gone))
+    return [] if counts == (1, 1, 1) else ["vehicles arrived, transports gone before and after the load: %s" % (counts,)]
+
+
+# Quick Save after the drop, while the transport is still flying off
+FLOWS["save_transport_leaving"] = {
+    "args": ["-mission", "mc2_01"],
+    "env": {"MC2_TRACK_UNITS": "1"},
+    "script": ["1 move 300 200"] + click(600, 78, 405) + click(660, 64, 510) + click(700, 250, 330) +
+              combo(930, "X") + combo(1100, "Z"),
+    "frames": 1300,
+    "check": all_of(load_restores, leaves_after_load),
+}
+
+
 # Quick Load on a map with the last of the 21 skies
 FLOWS["load_sky"] = {
     "args": ["-mission", "tut_01"],

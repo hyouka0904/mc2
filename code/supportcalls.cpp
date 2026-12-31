@@ -201,6 +201,7 @@ void FlyIn (long commanderID, long vehicle, const Stuff::Vector3D& pos, MoverPtr
 void Remove (long commanderID)
 {
 	Transport& t = transports[commanderID];
+	fprintf(stderr, "[support] transport of commander %ld gone\n", commanderID);
 	delete t.craft;
 	t.craft = NULL;
 	KillEffect(t.dustCloud);
@@ -488,7 +489,7 @@ Mover* BringIn (long vehicle, long commanderID, const Stuff::Vector3D& pos)
 void Save (FitIniFile* file)
 {
 	const Transport& t = transports[Commander::home->getId()];
-	if (!t.craft || t.delivered)
+	if (!t.craft)
 		return;
 	file->writeBlock("VTOLData");
 	file->writeIdFloat("VtolPosX", t.pos.x);
@@ -498,6 +499,9 @@ void Save (FitIniFile* file)
 	file->writeIdLong("SalvageMechWID", t.mech ? t.mech->getWatchID() : 0);
 	file->writeIdLong("VTOLFrame", t.craft->currentFrame);
 	file->writeIdLong("VTOLGesture", t.craft->getCurrentGestureId());
+	file->writeIdBoolean("Delivered", t.delivered);
+	file->writeIdLong("DroppedWID", t.dropped ? t.dropped->getWatchID() : 0);
+	file->writeIdFloat("HoverStart", t.hoverStart);
 }
 
 void Load (FitIniFile* file)
@@ -521,6 +525,14 @@ void Load (FitIniFile* file)
 	long frame = 0;
 	if (file->readIdLong("VTOLFrame", frame) == NO_ERR)
 		t.craft->currentFrame = frame;
+
+	// older saves lack these: they left a transport on its way out aside
+	if (file->readIdBoolean("Delivered", t.delivered) != NO_ERR)
+		t.delivered = false;
+	long droppedWID = 0;
+	file->readIdLong("DroppedWID", droppedWID);
+	t.dropped = droppedWID ? (MoverPtr)ObjectManager->getByWatchID(droppedWID) : NULL;
+	file->readIdFloat("HoverStart", t.hoverStart);
 
 	soundSystem->playDigitalSample(t.isRecovery() ? SALVAGE_CRAFT : VTOL_ANIMATE, t.pos);
 	PlaceCraft(t, t.pos);

@@ -98,6 +98,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `mission_commands` | mc2_01: box-select, move, run, the three command tabs, guard, a minimap click, arrow-key scrolling and stop; the tracked units must move (`MC2_TRACK_UNITS`) |
 | `save_in_action` | Quick Save in mc2_01 while a minelayer works and an air strike is on its way, then Quick Load: every unit is back where it was with its armor, the minelayer goes on with the mines it had left, the strike hits and a mine goes off |
 | `save_transport` | mc2_01: Quick Save while the transport brings a minelayer, Quick Load after the drop: it goes on from where it was, so the vehicle arrives at the same second |
+| `save_transport_leaving` | The same after the drop: the transport is back in the air after the load and flies off; the vehicle does not come twice |
 | `load_sky` | tut_01: the map's sky (the last of 21) is the same after Quick Save and Quick Load |
 | `rain_mission` | mc2_10 with non-weapon effects on (`"prefs"` overrides a line of the copied `minprefs.cfg`): the rain runs (log `[weather] active: rain level 3.0`), then Quick Save and Quick Load |
 | `objective_types` | A mission made by `scripts/test_mods.py` whose eight objectives use every condition and action (destroy, capture, dead or fled, move, guard, areas, flags, timers); saved and loaded, then won (`[objective] All: done`) |
