@@ -68,6 +68,7 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
   - 已修：讀檔後運輸機從頭飛（流程 `save_transport`）、天空 21 讀檔後變色（`load_sky`）、連線位址滿 10 個就不再記新的（聯機情境 `chat`）、options.cfg 過長的位址寫壞記憶體（ASan 重現）。
   1. 支援呼叫（完成）：`code/supportcalls.*`＋`code/supportflight.h`（`unit_supportflight`），missiongui.cpp 少約 900 行。7 條支援流程改前改後記錄逐行相同，411 張畫面只有駕駛說話的外框閃爍不同（舊程式自己跑也會）；LAN `support`、`rejoin` 通過。
   2. 世界建立共用（完成）：`code/missionworld.*`，`Mission::init`／`load` 共少約 600 行。過程中多修兩個 bug：借用別張圖貼圖的地圖快速讀檔後地面變洋紅；地圖邊緣外的地面明暗隨機（未初始化）。運輸機離開途中存檔也會保留了。
+  3. 玩家設定（完成）：`code/prefsfile.*` 一張表（`unit_prefs`），啟動時重複讀 `options.cfg` 的那份已刪。5 條設定流程的記錄、畫面、設定檔與改前相同。
 
 - 重播分歧與閃退（完成，已併入 dev）：mc2_01–24 的 bot 局各錄 5400 步（mc2_02、09、14 較早結束），重播全部相符、不閃退；改前只有 mc2_01 相符，mc2_10、15、23 閃退。
   - 原因都是模擬受畫面影響或沒錄到：下令時給目標的編號、鏡頭位置（決定單位是否在畫面內）、砲塔在畫面內每步更新兩次、機甲「這一格受到的傷害」和任務結算的計時放在繪圖裡、第一次繪圖前沒有視窗大小。

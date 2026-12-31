@@ -14,6 +14,7 @@
 #include"platform_io.h" // for _chmod()
 
 #include"prefs.h"
+#include "prefsfile.h"
 #include "gos_language.h"
 #include"gamesound.h"
 #include"missiongui.h"
@@ -49,44 +50,7 @@ extern volatile bool mc2UseAsyncMouse;		//Should mouse draw and update in separa
 
 
 CPrefs::CPrefs() {
-	DigitalMasterVolume = 255;
-	modeTutorialsOff = 0;
-	useGamepad = true;
-	gamepadCursorSpeed = 100;
-	MusicVolume = 64;
-	sfxVolume = 64;
-	RadioVolume = 64;
-	BettyVolume = 64;
-
-	useShadows = true;
-	useWaterInterestTexture = true;
-	useHighObjectDetail = true;
-
-	GameDifficulty = 0;
-	useUnlimitedAmmo = true;
-
-	renderer = 0;
-    resolutionX = 800;
-    resolutionY = 600;
-    bitDepth = 32;
-
-	fullScreen = false;
-	gammaLevel = 0;
-	useLeftRightMouseProfile = true; // if false, use old style commands
-	for ( int i = 0; i < 10; i++ )
-		playerName[i][0] = 0;
-
-	for (int i = 0; i < 10; i++ )
-		ipAddresses[i][0] = 0;
-
-
-	baseColor = 0xffff7e00;
-	highlightColor = 0xffff7e00;
-	faction = 0;
-	insigniaFile[0] = 0;
-	for (int i = 0; i < 10; i++ )
-		unitName[i][0] = 0;
-
+	prefsfile::SetDefaults( *this );
 }
 
 char gOptionsCfgPath[1024] = "options.cfg";
@@ -164,201 +128,12 @@ bool savePreferredLanguage(const std::string& language)
 }
 
 int CPrefs::load( const char* pPath ) {
-	long result = 0;
-
-	const char* prefsPathname = pPath ? pPath : gOptionsCfgPath;
-	FitIniFilePtr prefsFile = new FitIniFile;
-
-#ifdef _DEBUG
-	long prefsOpenResult = 
-#endif
-	prefsFile->open(prefsPathname);
-
-	gosASSERT (prefsOpenResult == NO_ERR);
-	{
-#ifdef _DEBUG
-		long prefsBlockResult = 
-#endif
-			prefsFile->seekBlock("MechCommander2");
-		gosASSERT(prefsBlockResult == NO_ERR);
-		{
-			// store volume settings in global variable since soundsystem 
-			// does not exist yet.  These will be set in SoundSystem::init()
-			result = prefsFile->readIdLong("DigitalMasterVolume",DigitalMasterVolume);
-			if (result != NO_ERR)
-				DigitalMasterVolume = 255;
-
-			result = prefsFile->readIdLong("MusicVolume",MusicVolume);
-			if (result != NO_ERR)
-				MusicVolume = 64;
-
-			result = prefsFile->readIdLong("RadioVolume",RadioVolume);
-			if (result != NO_ERR)
-				RadioVolume = 64;
-
-			result = prefsFile->readIdLong("SFXVolume",sfxVolume);
-			if (result != NO_ERR)
-				sfxVolume = 64;
-
-			result = prefsFile->readIdLong("BettyVolume",BettyVolume);
-			if (result != NO_ERR)
-				BettyVolume = 64;
-
-			result = prefsFile->readIdBoolean( "Shadows", useShadows);
-			if (result != NO_ERR)
-				useShadows = true;
-
-			result = prefsFile->readIdBoolean( "DetailTexture", useWaterInterestTexture);
-			if (result != NO_ERR)
-				useWaterInterestTexture = true;
-
-			result = prefsFile->readIdBoolean( "HighObjectDetail", useHighObjectDetail );
-			if ( result != NO_ERR )
-				useHighObjectDetail = true;
-
-			result = prefsFile->readIdLong("Difficulty",GameDifficulty);
-			if (result != NO_ERR)
-				GameDifficulty = 1;
-
-			result = prefsFile->readIdBoolean("UnlimitedAmmo",useUnlimitedAmmo);
-			if (result != NO_ERR)
-				useUnlimitedAmmo = true;
-
-			result = prefsFile->readIdLong("Rasterizer",renderer);
-			if (result != NO_ERR)
-				renderer = 0;
-
-			if ((renderer < 0) || (renderer > 3))
-				renderer = 0;
-
-			//Force use of video card which is above min spec.
-			// Used ONLY if they are using a below minSpec Primary with an above minSpec secondary.
-			if ((renderer >= 0) && (renderer < 3) && 
-				(gos_GetMachineInformation(gos_Info_GetDeviceLocalMemory, renderer) +
-				gos_GetMachineInformation(gos_Info_GetDeviceAGPMemory, renderer)) < 6291456)
-			{
-				long testRender = 0;
-				while (testRender < 3)
-				{
-					if ((gos_GetMachineInformation(gos_Info_GetDeviceLocalMemory, testRender) +
-						gos_GetMachineInformation(gos_Info_GetDeviceAGPMemory, testRender)) >= 6291456)
-						break;
-
-					testRender++;
-				}
-
-				if (testRender == 3)
-				{
-					//No video card in the machine above MinSpec.  Just set it to the first one.
-					renderer = 0;
-				}
-			}
-				
-			result = prefsFile->readIdInt("ResolutionX",resolutionX);
-			if (result != NO_ERR)
-				resolutionX = 800;
-
-			result = prefsFile->readIdInt("ResolutionY",resolutionY);
-			if (result != NO_ERR)
-				resolutionY = 600;
-
-			result = prefsFile->readIdBoolean("FullScreen",fullScreen);
-			if (result != NO_ERR)
-				fullScreen = false;
-
-			result = prefsFile->readIdLong("Brightness",gammaLevel);
-			if (result != NO_ERR)
-				gammaLevel = 0;
-
-			result = prefsFile->readIdBoolean( "useLeftRightMouseProfile", useLeftRightMouseProfile );
-			if ( result != NO_ERR )
-				useLeftRightMouseProfile = true;
-
-			char blockName[64];
-			for ( int i = 0; i < 10; i++ )
-			{	
-				sprintf( blockName, "PlayerName%d", i );
-				result = prefsFile->readIdString( blockName, &playerName[i][0], 255 );
-
-				if ( result != NO_ERR && i == 0 )
-				{
-					result = prefsFile->readIdString( "PlayerName", &playerName[0][0], 255 );
-					result = prefsFile->readIdString( "UnitName", &unitName[0][0], 255 );
-					break;
-				}
-
-				sprintf( blockName, "IPAddress%d", i );
-				result = prefsFile->readIdString( blockName, &ipAddresses[i][0], 255 );
-
-
-				sprintf( blockName, "UnitName%d", i );
-				result = prefsFile->readIdString( blockName, &unitName[i][0], 255 );
-
-			}
-
-		
-			result = prefsFile->readIdLong( "BaseColor", baseColor );
-			if ( result != NO_ERR )	
-				baseColor = 0xffff7e00;
-			result = prefsFile->readIdLong( "Highlightcolor", highlightColor );
-			if ( result != NO_ERR )	
-				highlightColor = 0xffff7e00;
-			
-			result = prefsFile->readIdLong( "faction", faction );
-			result = prefsFile->readIdString( "InsigniaFile", insigniaFile, 255 );
-
-			result = prefsFile->readIdBoolean( "PilotVideos",	pilotVideos );
-			if ( result != NO_ERR )
-			{
-				pilotVideos = true;
-			}
-			result = prefsFile->readIdBoolean( "UseLocalShadows",	useLocalShadows );
-			if ( result != NO_ERR )
-			{
-				useLocalShadows = true;
-			}
-			result = prefsFile->readIdBoolean( "UseNonWeaponEffects",	useNonWeaponEffects );
-			if ( result != NO_ERR )
-			{
-				useNonWeaponEffects = 0;
-			}
-			result = prefsFile->readIdBoolean( "AsyncMouse",	asyncMouse );
-			if ( result != NO_ERR )
-				asyncMouse = 0;
-
-			result = prefsFile->readIdLong( "FogPos",	fogPos );
-			if ( result != NO_ERR )
-			{
-				fogPos = 50;
-			}
-			result = prefsFile->readIdChar( "BitDepth",	bitDepth );
-			if ( result != NO_ERR )
-				bitDepth = 32;
-
-			if (bitDepth && (renderer == 3))
-				bitDepth = 16;
-
-			result = prefsFile->readIdBoolean( "Tutorials", tutorials );
-			if ( result != NO_ERR )
-				tutorials = true;
-			// M2 S6: one bit per new LAN mode whose tutorial question is off
-			if ( prefsFile->readIdLong( "ModeTutorialsOff", modeTutorialsOff ) != NO_ERR )
-				modeTutorialsOff = 0;
-			if ( prefsFile->readIdBoolean( "UseGamepad", useGamepad ) != NO_ERR )
-				useGamepad = true;
-			if ( prefsFile->readIdLong( "GamepadCursorSpeed", gamepadCursorSpeed ) != NO_ERR ||
-				 gamepadCursorSpeed < 25 || gamepadCursorSpeed > 400 )
-				gamepadCursorSpeed = 100;
-
-		}
-
-	}
-	MissionInterfaceManager::loadHotKeys( *prefsFile);
-	prefsFile->close();
-	
-	delete prefsFile;
-	prefsFile = NULL;
-
+	FitIniFile prefsFile;
+	if ( prefsFile.open( pPath ? pPath : gOptionsCfgPath ) != NO_ERR )
+		fprintf( stderr, "options: cannot read %s\n", pPath ? pPath : gOptionsCfgPath );
+	prefsfile::Read( *this, prefsFile );
+	MissionInterfaceManager::loadHotKeys( prefsFile );
+	prefsFile.close();
 	return 0;
 }
 
@@ -374,81 +149,15 @@ int CPrefs::save() {
 	remove(backupPath);
 	rename(originalPath, backupPath);
 
-	FitIniFilePtr prefsFile = new FitIniFile;
-	int result = prefsFile->create( (char*)originalPath );
-	if (result != NO_ERR)
+	FitIniFile prefsFile;
+	if ( prefsFile.create( originalPath ) != NO_ERR )
 	{
 		gosASSERT( false );
 		return -1;
 	}
-
-	{
-#ifdef _DEBUG
-		long prefsBlockResult = 
-#endif
-		prefsFile->writeBlock("MechCommander2");
-		gosASSERT(prefsBlockResult == strlen("\r\n[") + strlen("MechCommander2") + strlen("]\r\n"));
-		{
-			result = prefsFile->writeIdLong("DigitalMasterVolume",DigitalMasterVolume);
-			result = prefsFile->writeIdLong("MusicVolume",MusicVolume);
-			result = prefsFile->writeIdLong("RadioVolume",RadioVolume);
-			result = prefsFile->writeIdLong("SFXVolume",sfxVolume);
-			result = prefsFile->writeIdLong("BettyVolume",BettyVolume);
-
-			result = prefsFile->writeIdBoolean( "Shadows", useShadows );
-			result = prefsFile->writeIdBoolean( "DetailTexture", useWaterInterestTexture );
-			result = prefsFile->writeIdBoolean( "HighObjectDetail", useHighObjectDetail );
-
-			result = prefsFile->writeIdLong("Difficulty",GameDifficulty);
-			result = prefsFile->writeIdBoolean("UnlimitedAmmo",useUnlimitedAmmo);
-
-			result = prefsFile->writeIdLong("Rasterizer",renderer);
-			result = prefsFile->writeIdLong("ResolutionX",resolutionX);
-			result = prefsFile->writeIdLong("ResolutionY",resolutionY);
-			result = prefsFile->writeIdBoolean("FullScreen",fullScreen);
-			result = prefsFile->writeIdLong("Brightness",gammaLevel);
-			result = prefsFile->writeIdBoolean( "useLeftRightMouseProfile", useLeftRightMouseProfile );
-			char blockName[64];
-			for ( int i = 0; i < 10; i++ )
-			{	
-				
-				sprintf( blockName, "PlayerName%d", i );
-				result = prefsFile->writeIdString( blockName, &playerName[i][0] );
-
-				sprintf( blockName, "UnitName%d", i );
-				result = prefsFile->writeIdString( blockName, &unitName[i][0] );
-
-				sprintf( blockName, "IPAddress%d", i );
-				result = prefsFile->writeIdString( blockName, &ipAddresses[i][0] );
-
-			}
-
-			result = prefsFile->writeIdLong( "BaseColor", baseColor );
-			result = prefsFile->writeIdLong( "Highlightcolor", highlightColor );
-			result = prefsFile->writeIdLong( "faction", faction );
-			result = prefsFile->writeIdString( "InsigniaFile", insigniaFile );
-
-			result = prefsFile->writeIdBoolean( "PilotVideos",	pilotVideos );
-			result = prefsFile->writeIdBoolean( "UseLocalShadows",	useLocalShadows );
-			result = prefsFile->writeIdBoolean( "UseNonWeaponEffects",	useNonWeaponEffects );
-			result = prefsFile->writeIdBoolean( "AsyncMouse",	asyncMouse );
-			result = prefsFile->writeIdLong( "FogPos",	fogPos );
-			result = prefsFile->writeIdChar( "BitDepth",	bitDepth );
-
-			result = prefsFile->writeIdBoolean( "Tutorials", tutorials );
-			result = prefsFile->writeIdLong( "ModeTutorialsOff", modeTutorialsOff );
-			result = prefsFile->writeIdBoolean( "UseGamepad", useGamepad );
-			result = prefsFile->writeIdLong( "GamepadCursorSpeed", gamepadCursorSpeed );
-
-		}
-	}
-	MissionInterfaceManager::saveHotKeys( *prefsFile);
-	prefsFile->close();
-	
-	
-	delete prefsFile;
-	prefsFile = NULL;
-
+	prefsfile::Write( *this, prefsFile );
+	MissionInterfaceManager::saveHotKeys( prefsFile );
+	prefsFile.close();
 	return 0;
 }
 
@@ -469,6 +178,13 @@ int CPrefs::applyPrefs(bool applyRes) {
 		sndSystem->setMusicVolume(this->MusicVolume);
 		sndSystem->setBettyVolume(this->BettyVolume);
 	}
+
+	// At the start there is no sound system yet: its init() reads these
+	::DigitalMasterVolume = this->DigitalMasterVolume;
+	::MusicVolume = this->MusicVolume;
+	::sfxVolume = this->sfxVolume;
+	::RadioVolume = this->RadioVolume;
+	::BettyVolume = this->BettyVolume;
 
 	::useShadows = this->useShadows;
 	::useLocalShadows = this->useLocalShadows;

@@ -199,6 +199,11 @@ mc2_add_unit_test(unit_roomrules
     SOURCES unit/test_roomrules.cpp unit/savelayout_stubs.cpp ${CMAKE_SOURCE_DIR}/code/roomrules.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/code)
 
+mc2_add_unit_test(unit_prefs
+    SOURCES unit/test_prefs.cpp ${CMAKE_SOURCE_DIR}/code/prefsfile.cpp
+    INCLUDES ${COMMON_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/mclib ${CMAKE_SOURCE_DIR}/code
+    LIBS mclib stuff gameos windows MC2::SDL MC2::Mixer ZLIB::ZLIB ${ADDITIONAL_LIBS})
+
 mc2_add_unit_test(unit_supportflight
     SOURCES unit/test_supportflight.cpp
     INCLUDES ${CMAKE_SOURCE_DIR}/code)

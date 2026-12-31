@@ -196,6 +196,7 @@ set(SOURCES
     "code/optionsscreenwrapper.cpp"
     "code/pausewindow.cpp"
     "code/prefs.cpp"
+    "code/prefsfile.cpp"
     "code/simplecamera.cpp"
     "code/componentlistbox.cpp"
     "code/loadscreen.cpp"

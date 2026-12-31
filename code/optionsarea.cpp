@@ -9,6 +9,7 @@ OptionsArea.cpp			: Implementation of the OptionsArea component.
 #include"optionsarea.h"
 #include "gos_language.h"
 #include"prefs.h"
+#include "prefsfile.h"
 #include"inifile.h"
 #include"userinput.h"
 #include "../res/resource.h"
@@ -288,35 +289,9 @@ void OptionsXScreen::render()
 	modsWarningBox.render();
 }
 
-// Writes each setting the player changed to the log, so a bug report shows it
 static void logPrefChanges( const CPrefs& a, const CPrefs& b )
 {
-	int n = 0;
-#define LOG_PREF( field ) \
-	if ( a.field != b.field ) \
-	{ \
-		fprintf( stderr, "options: %s %ld -> %ld\n", #field, (long)a.field, (long)b.field ); \
-		n++; \
-	}
-	// The colour swatches add an opaque alpha byte to the stored colour
-#define LOG_COLOR( field ) \
-	if ( (a.field & 0xffffff) != (b.field & 0xffffff) ) \
-	{ \
-		fprintf( stderr, "options: %s %06lx -> %06lx\n", #field, a.field & 0xffffffL, b.field & 0xffffffL ); \
-		n++; \
-	}
-	LOG_PREF( DigitalMasterVolume ) LOG_PREF( MusicVolume ) LOG_PREF( sfxVolume )
-	LOG_PREF( RadioVolume ) LOG_PREF( BettyVolume )
-	LOG_PREF( useShadows ) LOG_PREF( useWaterInterestTexture ) LOG_PREF( useHighObjectDetail )
-	LOG_PREF( GameDifficulty ) LOG_PREF( useUnlimitedAmmo ) LOG_PREF( renderer )
-	LOG_PREF( resolutionX ) LOG_PREF( resolutionY ) LOG_PREF( fullScreen ) LOG_PREF( gammaLevel )
-	LOG_PREF( useLeftRightMouseProfile ) LOG_COLOR( baseColor ) LOG_COLOR( highlightColor )
-	LOG_PREF( faction ) LOG_PREF( pilotVideos ) LOG_PREF( useNonWeaponEffects )
-	LOG_PREF( useLocalShadows ) LOG_PREF( asyncMouse ) LOG_PREF( fogPos ) LOG_PREF( bitDepth )
-	LOG_PREF( tutorials )
-	LOG_PREF( useGamepad ) LOG_PREF( gamepadCursorSpeed )
-#undef LOG_PREF
-#undef LOG_COLOR
+	const int n = prefsfile::LogChanges( a, b );
 	fprintf( stderr, "options: saved (%d setting%s changed)\n", n, n == 1 ? "" : "s" );
 }
 

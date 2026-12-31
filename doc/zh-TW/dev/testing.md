@@ -33,6 +33,8 @@ ctest --test-dir build --output-on-failure -j 4
 | `unit_savelayout` | 快速存檔寫入的資料結構大小，見[存檔相容性](updates-saves.md#存檔相容性) |
 | `unit_netlayout` | 聯機訊息與封包結構的大小和協定 stamp 相符 |
 | `unit_roomrules` | 聯機房間的規則：主機數值的上下限、整備何時算數、何時能開始 |
+| `unit_supportflight` | 支援運輸機何時投放、回收機甲、離開 |
+| `unit_prefs` | `options.cfg`：每項設定與名稱清單存取一輪、缺漏或超出範圍時用預設值、最早版本的單一名稱 |
 | `unit_foggrid` | 戰爭迷霧格（M4 G9）：感測器圓、`MCMSG_FOG` 的列打包、探索千分比 |
 | `unit_versus` | 雙人對戰的佔領規則（M7）：佔領、雙方都在時暫停、倒退、勝利條和勝方、`data/coop/pvp.fit` 的 `[Capture]` |
 | `translations` | 每個語言包 `localization/<代碼>/`：`language.ini` 的代碼和資料夾同名；`strings.txt` 每個名稱都存在且有英文原文、沒有重複、printf 佔位符一致，原文是檔名（例如字型 `AgencyFB11.d3f`）的字串只能譯成 ASCII 檔名（`scripts/check_translations.py`） |

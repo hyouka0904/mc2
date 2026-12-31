@@ -87,11 +87,6 @@ long		maxFastFiles = 0;
 
 long GameDifficulty = 0;
 long gammaLevel = 0;
-extern long DigitalMasterVolume;
-extern long MusicVolume;
-extern long sfxVolume;
-extern long RadioVolume;
-extern long BettyVolume;
 long resolutionX = 0;
 long resolutionY = 0;
 long renderer = 0;
@@ -103,8 +98,6 @@ bool hasGuardBand = false;
 bool canMultiTextureDetail = false;
 bool useUnlimitedAmmo = true;
 bool useLeftRightMouseProfile = true; // if false, use old style commands
-extern bool useWaterInterestTexture;
-extern bool useShadows;
 
 extern bool aborted;
 
@@ -676,16 +669,10 @@ void __stdcall InitializeGameEngine()
 
 	//--------------------------------------------------------------
 	// Read in Prefs.cfg
-	bool fullScreen = false;
 	FitIniFilePtr prefsFile = new FitIniFile;
-	FitIniFilePtr optsFile = new FitIniFile;
 
 	long prefsOpenResult = prefsFile->open("prefs.cfg");
 
-	gosASSERT (prefsOpenResult == NO_ERR);
-	
-	prefsOpenResult = optsFile->open(gOptionsCfgPath);
-	
 	gosASSERT (prefsOpenResult == NO_ERR);
 	
 	{
@@ -693,93 +680,11 @@ void __stdcall InitializeGameEngine()
 		long prefsBlockResult = 
 #endif
 			prefsFile->seekBlock("MechCommander2");
-			optsFile->seekBlock("MechCommander2");
 		gosASSERT(prefsBlockResult == NO_ERR);
 		{
-			/*The following commented out options have been moved to "options.cfg" and are
-			handled by the CPrefs class (in "prefs.h"). They have been moved to CPrefs
-			because these options are potentially affected by the options screen and may
-			need to support "apply, cancel and save" functionality.
-			
-			Understood.  Game must also know about them know or it cannot start up correctly!!
-			-fs
-			*/
-			
-			// store volume settings in global variable since soundsystem 
-			// does not exist yet.  These will be set in SoundSystem::init()
-			long result = optsFile->readIdLong("DigitalMasterVolume",DigitalMasterVolume);
-			if (result != NO_ERR)
-				DigitalMasterVolume = 255;
-
-			result = optsFile->readIdLong("MusicVolume",MusicVolume);
-			if (result != NO_ERR)
-				MusicVolume = 64;
-
-			result = optsFile->readIdLong("RadioVolume",RadioVolume);
-			if (result != NO_ERR)
-				RadioVolume = 64;
-
-			result = optsFile->readIdLong("SFXVolume",sfxVolume);
-			if (result != NO_ERR)
-				sfxVolume = 64;
-
-			result = optsFile->readIdLong("BettyVolume",BettyVolume);
-			if (result != NO_ERR)
-				BettyVolume = 64;
-
-			result = optsFile->readIdBoolean( "Shadows", useShadows);
-			if (result != NO_ERR)
-				useShadows = true;
-
-			result = optsFile->readIdBoolean( "DetailTexture", useWaterInterestTexture);
-			if (result != NO_ERR)
-				useWaterInterestTexture = true;
-
-			result = optsFile->readIdLong("Difficulty",GameDifficulty);
-			if (result != NO_ERR)
-				GameDifficulty = 1;
-				
-			result = optsFile->readIdBoolean("UnlimitedAmmo",useUnlimitedAmmo);
-			if (result != NO_ERR)
-				useUnlimitedAmmo = true;
-
-			result = optsFile->readIdLong("Rasterizer",renderer);
-			if (result != NO_ERR)
-				renderer = 0;
-
-			if ((renderer < 0) || (renderer > 3))
-				renderer = 0;
-
-                
-			result = optsFile->readIdLong("ResolutionX",resolutionX);
-			if (result != NO_ERR)
-				resolutionX = 800;
-                
-			result = optsFile->readIdLong("ResolutionY",resolutionY);
-			if (result != NO_ERR)
-				resolutionY = 600;
-
-			result = optsFile->readIdBoolean("FullScreen",fullScreen);
-			if (result != NO_ERR)
-				fullScreen = true;
-
-			result = optsFile->readIdLong("Brightness",gammaLevel);
-			if (result != NO_ERR)
-				gammaLevel = 0;
-
-			result = optsFile->readIdBoolean( "useLeftRightMouseProfile", useLeftRightMouseProfile );
-			if ( result != NO_ERR )
-				useLeftRightMouseProfile = true;
-
-			bool asyncMouse = false;
-			result = optsFile->readIdBoolean( "useAsyncMouse", asyncMouse );
-			if ( result != NO_ERR )
-				asyncMouse = false;
-
-			mc2UseAsyncMouse = asyncMouse;
-
+			// The player's own settings are in options.cfg: prefs.load() below
 			long filterSetting = 0;
-			result = prefsFile->readIdLong("FilterState",filterSetting);
+			long result = prefsFile->readIdLong("FilterState",filterSetting);
 			if (result == NO_ERR)
 			{
 				switch (filterSetting)
@@ -879,13 +784,9 @@ void __stdcall InitializeGameEngine()
 	}
 	
 	prefsFile->close();
-	optsFile->close();
 	
 	delete prefsFile;
 	prefsFile = NULL;
-	
-	delete optsFile;
-	optsFile = NULL;
 	
 	//---------------------------------------------------------------------
 	//void __stdcall gos_SetScreenMode( DWORD Width, DWORD Height, DWORD bitDepth=16, DWORD Device=0, bool disableZBuffer=0, bool AntiAlias=0, bool RenderToVram=0, bool GotoFullScreen=0, int DirtyRectangle=0, bool GotoWindowMode=0, bool EnableStencil=0, DWORD Renderer=0 );
