@@ -373,6 +373,7 @@ long Terrain::init( unsigned long verticesPerMapSide, PacketFile* pakFile, unsig
 		{
 			terrainTextures2 = new TerrainColorMap;		//Otherwise, this will stay NULL and we know not to use them
 		}
+		fprintf(stderr, "[terrain] ground %s\n", terrainTextures2 ? name : "(no texture)");
 	}
 
 	percent += percentRange/5.f;

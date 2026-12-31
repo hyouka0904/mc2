@@ -100,6 +100,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `save_transport` | mc2_01: Quick Save while the transport brings a minelayer, Quick Load after the drop: it goes on from where it was, so the vehicle arrives at the same second |
 | `save_transport_leaving` | The same after the drop: the transport is back in the air after the load and flies off; the vehicle does not come twice |
 | `load_sky` | tut_01: the map's sky (the last of 21) is the same after Quick Save and Quick Load |
+| `load_borrowed_ground` | Quick load on a map that borrows its ground texture from another one (mc2_m02a): the ground keeps it |
 | `rain_mission` | mc2_10 with non-weapon effects on (`"prefs"` overrides a line of the copied `minprefs.cfg`): the rain runs (log `[weather] active: rain level 3.0`), then Quick Save and Quick Load |
 | `objective_types` | A mission made by `scripts/test_mods.py` whose eight objectives use every condition and action (destroy, capture, dead or fled, move, guard, areas, flags, timers); saved and loaded, then won (`[objective] All: done`) |
 | `script_functions` | mc2_01 and a pilot with scripts made by `scripts/test_mods.py` that call every script function with sensible and with wrong values; a sensor strike in the log shows that all calls are through |

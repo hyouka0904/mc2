@@ -100,6 +100,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `save_transport` | mc2_01：運輸機載布雷車飛來途中快速存檔，投放後再讀回：運輸機從存檔時的位置繼續，車輛在同一秒抵達 |
 | `save_transport_leaving` | 同上，但在投放後存檔：讀回後運輸機仍在空中並飛離，車輛不會來兩次 |
 | `load_sky` | tut_01：快速存檔再讀回後，地圖的天空（21 種的最後一種）不變 |
+| `load_borrowed_ground` | 在地面借用別張圖貼圖的地圖（mc2_m02a）快速讀檔：地面貼圖不變 |
 | `rain_mission` | 開啟非武器特效的 mc2_10（`"prefs"` 改掉複製來的 `minprefs.cfg` 其中一行）：下雨（log `[weather] active: rain level 3.0`），再 Quick Save、Quick Load |
 | `objective_types` | `scripts/test_mods.py` 產生的任務，八個目標用到每一種條件與動作（摧毀、佔領、死亡或逃離、移動、守衛、區域、旗標、計時）；存檔再載入，然後獲勝（`[objective] All: done`） |
 | `script_functions` | mc2_01 與一名駕駛員改用 `scripts/test_mods.py` 產生的腳本，用合理與錯誤的數值呼叫每一個腳本函式；全部呼叫完會發動一次感測器打擊，寫進 log |

@@ -1429,6 +1429,18 @@ FLOWS["load_sky"] = {
 }
 
 
+# Quick Load on a map that borrows its ground texture from another map
+FLOWS["load_borrowed_ground"] = {
+    "args": ["-mission", "mc2_m02a"],
+    "script": combo(200, "X") + combo(300, "Z"),
+    "frames": 480,
+    "expect": ["Loaded game"],
+    "check": lambda text: [] if re.findall(r"\[terrain\] ground (\S+)", text) == ["mc2_m02"] * 2 else
+             ["ground textures %s, expected mc2_m02 before and after the load" %
+              re.findall(r"\[terrain\] ground (.*)", text)],
+}
+
+
 def one_gate_falls(text):
     """The strike takes the gate down once; the one after the load finds it down."""
     n = text.count("[gate] destroyed at 64 -3904")

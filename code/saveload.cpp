@@ -968,6 +968,15 @@ void Mission::load (const char *loadFileName)
 	land = new Terrain;
 	gosASSERT(land != NULL);
 
+	// The save has no ground texture name; the mission's own file has it.
+	{
+		FullPathFileName ownFileName;
+		ownFileName.init(missionPath, missionFileName, ".fit");
+		FitIniFile ownFile;
+		if (ownFile.open(ownFileName) == NO_ERR)
+			land->getColorMapName(&ownFile);
+	}
+
 	loadProgress = 15.0f;
 
 	long terrainInitResult = land->init(&pakFile, 0, GameVisibleVertices, loadProgress, 15.0 );
