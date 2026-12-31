@@ -65,6 +65,7 @@
 #endif
 
 #include "../res/resource.h"
+#include "simview.h"
 //***************************************************************************
 
 
@@ -1238,9 +1239,8 @@ Stuff::Vector3D Turret::getPositionFromHS (long nodeId)
 //---------------------------------------------------------------------------
 Stuff::Vector3D Turret::getLOSPosition (void)
 {
-	Stuff::Vector3D nodePos = appearance->getWeaponNodePosition(0);
 	Stuff::Vector3D losPos = position;
-	losPos.z = nodePos.z;
+	losPos.z = simview::TurretSightZ(this);
 	return(losPos);
 }
 

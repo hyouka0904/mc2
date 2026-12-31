@@ -40,6 +40,7 @@
 
 #include<gameos.hpp>
 #include"fxoverride.h"
+#include "simview.h"
 
 //---------------------------------------------------------------------------
 extern bool hasGuardBand;
@@ -438,7 +439,7 @@ long WeaponBolt::update (void)
 		GameObjectPtr myOwner = ObjectManager->getByWatchID(ownerWID);
 		if (myOwner)
 		{
-			position = myOwner->getPositionFromHS(hotSpotNumber);
+			position = simview::MuzzleSpot(myOwner,hotSpotNumber);
 		}
 
 		//-------------------------------------------------------------------
@@ -459,19 +460,7 @@ long WeaponBolt::update (void)
 		Stuff::Vector3D targetPos;
 		targetPos.Zero();
 		if (target)
-		{
-			if (!target->isMech())
-			{
-				setTargetPosition(target->getPositionFromHS(targetHotSpot));
-			}
-			else
-			{
-				if (targetHotSpot)
-					setTargetPosition(target->appearance->getHitNodeLeft());
-				else
-					setTargetPosition(target->appearance->getHitNodeRight()); 
-			}
-		}
+			setTargetPosition(simview::HitSpot(target,targetHotSpot));
 			
 		if (targetPosition)
 		{
@@ -562,7 +551,7 @@ long WeaponBolt::update (void)
 	// Update position relative to my owner
 	GameObjectPtr myOwner = ObjectManager->getByWatchID(ownerWID);
 	if (myOwner)
-		position = myOwner->getPositionFromHS(hotSpotNumber);
+		position = simview::MuzzleSpot(myOwner,hotSpotNumber);
 	
 	bool inView = TRUE;
 
@@ -598,19 +587,7 @@ long WeaponBolt::update (void)
 	Stuff::Vector3D targetPos;
 	targetPos.Zero();
 	if (target && (!hitTarget || ((WeaponBoltTypePtr)getObjectType())->isBeam))
-	{
-		if (!target->isMech())
-		{
-			setTargetPosition(target->getPositionFromHS(targetHotSpot));
-		}
-		else
-		{
-			if (targetHotSpot)
-				setTargetPosition(target->appearance->getHitNodeLeft());
-			else
-				setTargetPosition(target->appearance->getHitNodeRight()); 
-		}
-	}
+		setTargetPosition(simview::HitSpot(target,targetHotSpot));
 		
 	if (targetPosition)
 	{
@@ -660,16 +637,7 @@ long WeaponBolt::update (void)
 			
 				if (target)
 				{
-					Stuff::Vector3D hotSpot = target->getPositionFromHS(targetHotSpot);
-
-					if (target->isMech())
-					{
-						if (targetHotSpot)
-							hotSpot = target->appearance->getHitNodeLeft();
-						else
-							hotSpot = target->appearance->getHitNodeRight(); 
-
-					}
+					Stuff::Vector3D hotSpot = simview::HitSpot(target,targetHotSpot);
 
 					if (hitEffect && hitEffect->IsExecuted())
 					{
@@ -920,14 +888,7 @@ long WeaponBolt::update (void)
 				
 				if (target)
 				{
-					Stuff::Vector3D hotSpot = target->getPositionFromHS(targetHotSpot);
-					if (target->isMech())
-					{
-						if (targetHotSpot)
-							hotSpot = target->appearance->getHitNodeLeft();
-						else
-							hotSpot = target->appearance->getHitNodeRight(); 
-					}
+					Stuff::Vector3D hotSpot = simview::HitSpot(target,targetHotSpot);
 
 					if (hitEffect && hitEffect->IsExecuted())
 					{
@@ -1328,19 +1289,7 @@ long WeaponBolt::update (void)
 
    		hsPos = *targetPosition;
    		if (target)
-		{
-			if (!target->isMech())
-			{
-				hsPos = target->getPositionFromHS(targetHotSpot);
-			}
-			else
-			{
-				if (targetHotSpot)
-					hsPos = target->appearance->getHitNodeLeft();
-				else
-					hsPos = target->appearance->getHitNodeRight(); 
-			}
-		}
+   			hsPos = simview::HitSpot(target,targetHotSpot);
 
 		//-------------------------------------------
 		// Wiggle the hotspot.
@@ -1406,19 +1355,7 @@ long WeaponBolt::update (void)
 		{
 			Stuff::Vector3D hotSpot = *targetPosition;
 			if (target)
-			{
-				if (!target->isMech())
-				{
-					hotSpot = target->getPositionFromHS(targetHotSpot);
-				}
-				else
-				{
-					if (targetHotSpot)
-						hotSpot = target->appearance->getHitNodeLeft();
-					else
-						hotSpot = target->appearance->getHitNodeRight(); 
-				}
-			}
+				hotSpot = simview::HitSpot(target,targetHotSpot);
 				
 			Stuff::Point3D tPosition;
 			tPosition.x = -hotSpot.x;
@@ -1483,19 +1420,7 @@ long WeaponBolt::update (void)
 		{
 			Stuff::Vector3D hotSpot = *targetPosition;
 			if (target)
-			{
-				if (!target->isMech())
-				{
-					hotSpot = target->getPositionFromHS(targetHotSpot);
-				}
-				else
-				{
-					if (targetHotSpot)
-						hotSpot = target->appearance->getHitNodeLeft();
-					else
-						hotSpot = target->appearance->getHitNodeRight(); 
-				}
-			}
+				hotSpot = simview::HitSpot(target,targetHotSpot);
 				
 			Stuff::Point3D tPosition;
 			tPosition.x = -hotSpot.x;
@@ -1560,19 +1485,7 @@ long WeaponBolt::update (void)
 		{
 			Stuff::Vector3D hotSpot = *targetPosition;
 			if (target)
-			{
-				if (!target->isMech())
-				{
-					hotSpot = target->getPositionFromHS(targetHotSpot);
-				}
-				else
-				{
-					if (targetHotSpot)
-						hotSpot = target->appearance->getHitNodeLeft();
-					else
-						hotSpot = target->appearance->getHitNodeRight(); 
-				}
-			}
+				hotSpot = simview::HitSpot(target,targetHotSpot);
 				
 			Stuff::Point3D tPosition;
 			tPosition.x = -hotSpot.x;
@@ -1930,19 +1843,7 @@ void WeaponBolt::render (void)
 			Stuff::Vector3D hotSpot = *targetPosition;
 			GameObjectPtr target = ObjectManager->getByWatchID(targetWID);
 			if (target)
-			{
-				if (!target->isMech())
-				{
-					hotSpot = target->getPositionFromHS(targetHotSpot);
-				}
-				else
-				{
-					if (targetHotSpot)
-						hotSpot = target->appearance->getHitNodeLeft();
-					else
-						hotSpot = target->appearance->getHitNodeRight(); 
-				}
-			}
+				hotSpot = simview::HitSpot(target,targetHotSpot);
 				
 			Stuff::Vector3D length;
 			length.Subtract(hotSpot,position);
@@ -2157,19 +2058,7 @@ void WeaponBolt::render (void)
 				Stuff::Vector3D hotSpot = *targetPosition;
 				GameObjectPtr target = ObjectManager->getByWatchID(targetWID);
 				if (target)
-				{
-					if (!target->isMech())
-					{
-						hotSpot = target->getPositionFromHS(targetHotSpot);
-					}
-					else
-					{
-						if (targetHotSpot)
-							hotSpot = target->appearance->getHitNodeLeft();
-						else
-							hotSpot = target->appearance->getHitNodeRight(); 
-					}
-				}
+					hotSpot = simview::HitSpot(target,targetHotSpot);
 	
 				actualPosition.x = -hotSpot.x;	//Play the beam hitting effect at the hit location
 				actualPosition.y = hotSpot.z;
@@ -2254,19 +2143,7 @@ void WeaponBolt::render (void)
 			Stuff::Vector3D hotSpot = *targetPosition;
 			GameObjectPtr target = ObjectManager->getByWatchID(targetWID);
 			if (target)
-			{
-				if (!target->isMech())
-				{
-					hotSpot = target->getPositionFromHS(targetHotSpot);
-				}
-				else
-				{
-					if (targetHotSpot)
-						hotSpot = target->appearance->getHitNodeLeft();
-					else
-						hotSpot = target->appearance->getHitNodeRight(); 
-				}
-			}
+				hotSpot = simview::HitSpot(target,targetHotSpot);
 
 			Stuff::Point3D tPosition;
 			tPosition.x = -hotSpot.x;

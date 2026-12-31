@@ -106,6 +106,7 @@
 #endif
 
 #include "../res/resource.h"
+#include "simview.h"
 
 
 #define TURN_THRESHOLD		20.0
@@ -3135,11 +3136,11 @@ long GroundVehicle::update (void)
 		velMag = velocityMag;
 
 
-	if (withdrawing && !inView && (pilot->getStatus() != WARRIOR_STATUS_WITHDRAWN))
+	if (withdrawing && !simview::OnScreen(inView) && (pilot->getStatus() != WARRIOR_STATUS_WITHDRAWN))
 		getObjectType()->handleDestruction(this, NULL);
 
 	//We are a vehicle pilot.  Whack us when we are no longer in view.
-	if (isVehiclePilot && !inView)
+	if (isVehiclePilot && !simview::OnScreen(inView))
 		setExists(false);
 
 	//We are a Vehicle Pilot. Check If I have nothing to do.  If not, move 'em out!

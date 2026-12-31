@@ -175,6 +175,7 @@ set(SOURCES
     "code/matchstats.cpp"
     "code/questionbox.cpp"
     "code/roomrules.cpp"
+    "code/simview.cpp"
     "code/statsoverlay.cpp"
     "code/statsicons.cpp"
     "code/coopresults.cpp"

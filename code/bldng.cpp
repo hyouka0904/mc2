@@ -81,6 +81,7 @@ extern float scenarioTime;
 
 //#ifndef SOUNDS_H
 #include"sounds.h"
+#include "simview.h"
 //#endif
 
 //extern ObjectMapPtr GameObjectMap;
@@ -1218,7 +1219,7 @@ long Building::handleWeaponHit (WeaponShotInfoPtr shotInfo, bool addMultiplayChu
 				//-----------------------------------------------------
 				// Now, blow the building up using its type->explosion
 				// ONLY if the building has no special MAGIC gos FX version!
-				Stuff::Vector3D hitNodePos = appearance->getHitNode();
+				Stuff::Vector3D hitNodePos = simview::BlastSpot(this);
 				if (!appearance->playDestruction())
 					ObjectManager->createExplosion(BUILDING_EXPLOSION_ID,NULL,hitNodePos,explDamage,explRadius);
 				else	//Play the sound effect and do splash damage but don't draw any effect.  We are playing a magical GosFX one!!

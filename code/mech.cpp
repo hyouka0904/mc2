@@ -112,6 +112,7 @@
 #endif
 
 #include "../res/resource.h"
+#include "simview.h"
 
 //--------
 // DEFINES
@@ -5241,7 +5242,7 @@ long BattleMech::update (void)
 		if (inView)
 			windowsVisible = turn;
 			
-		if (withdrawing && !inView && (pilot->getStatus() != WARRIOR_STATUS_WITHDRAWN))
+		if (withdrawing && !simview::OnScreen(inView) && (pilot->getStatus() != WARRIOR_STATUS_WITHDRAWN))
 			ObjectManager->getObjectType(typeHandle)->handleDestruction(this, NULL);
 
 		if (appearance) {

@@ -15,6 +15,10 @@ which quits with status 0 only when every state hash in the file matched:
             hits, the end of the mission, on mc2_12 where units stop to see
             their target), drawn once per bot step when recorded
             and at every step when replayed.
+  camera:   mc2_10 with MC2_SIM_OFFSCREEN (the simulation takes everything as
+            off screen) and replayed with the camera held in a corner of the
+            map: a read of the view that does not go through code/simview.*
+            makes it diverge.
   gui:      the player clicks (tests/replay/orders.txt: select, move, queue
             waypoints with Ctrl, pause and go on, move the camera); the
             replay gets other clicks and camera moves
@@ -30,6 +34,7 @@ import os
 import random
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -195,6 +200,24 @@ def replay(game_dir, work, name, args, display, renderer, record, timeout, want_
     return problems, result
 
 
+def hold_camera(path, out, x, y):
+    """Writes the recording with the camera at x, y in every step instead of where the player had it."""
+    def bits(v):
+        return "%x" % struct.unpack("<I", struct.pack("<f", v))[0]
+    # the fields of CameraPose (code/gamecam.h)
+    pose = " ".join([bits(v) for v in (x, y, 500, 500, 0, 0, 0, 35, 1200, 1200, 1, 45, .92)] + ["0", "0"])
+    held, steps = [], {}
+    for l in open(path).read().splitlines():
+        if not re.match(r"[a-z] \d+ ", l):
+            held.append(l)  # the header
+        elif l[0] != "c":
+            steps.setdefault(int(l.split()[1]), []).append(l)
+    for step in range(1, max(steps) + 1):
+        now = steps.get(step, [])
+        held += [l for l in now if l[0] not in "he"] + ["c %d %s" % (step, pose)] + [l for l in now if l[0] in "he"]
+    open(out, "w").write("\n".join(held) + "\n")
+
+
 def kinds(path):
     return {l.split()[0] for l in open(path) if l.strip()}
 
@@ -235,6 +258,16 @@ def main():
             # an older program did not write these: orders pointed at other targets
             if mission == "mc2_10" and "w" not in kinds(rec):
                 problems.append("battle: no watch id lines in the recording")
+
+        os.environ["MC2_SIM_OFFSCREEN"] = "1"
+        rec, held = (os.path.join(out, n + ".mc2replay") for n in ("camera", "camera-held"))
+        p, _ = bot_game(*g, "camera-record", FIXED, display, args.renderer, rec, args.timeout, 1200, "mc2_10")
+        problems += p
+        hold_camera(rec, held, -6000, 6000)
+        p, r = replay(*g, "camera-replay", FIXED, display, args.renderer, held, args.timeout)
+        problems += p
+        print("camera: %s" % r)
+        del os.environ["MC2_SIM_OFFSCREEN"]
 
         gui = os.path.join(out, "gui.mc2replay")
         problems += gui_game(*g, "gui-record", FIXED, display, args.renderer, gui,

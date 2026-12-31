@@ -49,7 +49,7 @@ python3 python/mc2gym/examples/selfplay.py game --runs 2
 - 限制：只支援 `-mission` 啟動的單人任務；支援火力（空襲、支援車輛）不錄，用了會標記，重播時擋掉；不同平台之間的浮點數學是否一致未驗證。
 - 錯誤回報包（選項 → 畫面 → 產生錯誤回報，或 `mc2 -report`）會附上 `replays/`。
 
-- 鏡頭看得到什麼會影響模擬，原版就是如此（砲彈從哪裡發射、打中哪裡，撤退的單位何時消失）。所以重播會跟著錄下的鏡頭走；觀看者自己移動鏡頭後就交還給他，訊息會寫出是哪一步，之後的過程可能不同。`-replay-check` 一律用錄下的鏡頭。重播時畫面大小要和錄製時相同，不同會印出警告。
+- 鏡頭看得到什麼會影響模擬，原版就是如此（砲彈從哪裡發射、打中哪裡，撤退的單位何時消失）。模擬只透過 `code/simview.*` 詢問。所以重播會跟著錄下的鏡頭走；觀看者自己移動鏡頭後就交還給他，訊息會寫出是哪一步，之後的過程可能不同。`-replay-check` 一律用錄下的鏡頭。重播時畫面大小要和錄製時相同，不同會印出警告。
 - 2026-12-29 以前錄的檔案沒有目標編號和鏡頭，大多會分歧。
 
 ## 找出不一致
@@ -70,6 +70,6 @@ python3 python/mc2gym/examples/selfplay.py game --runs 2
 | `gen-bot`、`gen-bot-defense` | `run_coop_bot_test.py --map gen1_...`：腳本玩家打完生成的攻堅地圖（單人和雙人）和防守地圖；必要目標從觀察資料取（api 5 的目標帶 `targets`，即條件指到的單位和建築的監看編號），攻堅地圖最後一個必須是撤離，每台機器記錄的 `[gen] made ... guid` 必須相同。生成地圖有戰爭迷霧（M4 G9）：每台機器的 `[fog] mission end: explored` 要大於 0、主客端相差不超過 1.5%，每 30 秒的探索比例也要一致（api 6 的觀察資料有 `explored`，千分比）。`--capture 9000,16000` 存下每台機器那幾幀（lockstep 一次跑多步時跨過的幀也會拍） |
 | `coop-bot` | `scripts/run_coop_bot_test.py`：腳本玩家（`scripts/coop_bot.py`，每局一個，經 `-bot-port`）單人和兩人（主機加客端，各局由自己的執行緒推進，因為加入和載入握手會在一幀裡等另一台）各打通一次 coop01。檢查主要目標依序完成、主機 log `[coop] result: success, objectives 5/5`；兩人時每遊戲分鐘比對主客端的觀察（目標狀態、被摧毀的建築和單位、自己的單位位置差在 400 以內） |
 
-另外兩項：`bot`（`scripts/run_bot_test.py`：mc2_01 用兩種切法各跑 1500 步、其中一輪每 5 步觀察一次，單位軌跡必須相同；檢查觀察內容、指令效果和錯誤）、`replay`（`scripts/run_replay_test.py`：錄 mc2_01 的 bot 局、mc2_10、mc2_02（打到任務結束）和 mc2_12 的戰鬥、點滑鼠並移動鏡頭的局、即時模式的局，再重播，竄改過的檔案必須報出分歧的步數）。
+另外兩項：`bot`（`scripts/run_bot_test.py`：mc2_01 用兩種切法各跑 1500 步、其中一輪每 5 步觀察一次，單位軌跡必須相同；檢查觀察內容、指令效果和錯誤）、`replay`（`scripts/run_replay_test.py`：錄 mc2_01 的 bot 局、mc2_10、mc2_02（打到任務結束）和 mc2_12 的戰鬥、開 `MC2_SIM_OFFSCREEN` 並把鏡頭固定在地圖角落的 mc2_10（結果不可受影響）、點滑鼠並移動鏡頭的局、即時模式的局，再重播，竄改過的檔案必須報出分歧的步數）。
 
 闖關測試用的環境變數：`MC2_GAME_MODE`、`MC2_RUN_SEED`、`MC2_RUN_PICK`、`MC2_RUN_MOD`、`MC2_RUN_TEST_HIT`（說明在 `GameOS/include/gos_env.h`）。

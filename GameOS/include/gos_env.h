@@ -47,6 +47,7 @@
 	X(NET_LATENCY_LOG,        "set: print each order's round trip on the client") \
 	X(NET_STATEFILE,          "file the game writes its unit states to every second") \
 	X(NET_DEBUG_COMBAT,       "set: print every hit, damage and destruction in LAN games") \
+	X(SIM_OFFSCREEN,          "set: the simulation takes everything as off screen, so the camera cannot change the battle") \
 	X(TRACK_UNITS,            "seconds between [track] unit position lines") \
 	/* tests: co-op */ \
 	X(COOP_TEST_OBJECTIVES,   "seconds between automatic objective completions") \
