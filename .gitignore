@@ -26,6 +26,7 @@ data
 !/data/missions/
 # data of the test mods
 !/tests/fixtures/**/data/
+!/tests/fixtures/skin_mods/**/*.tga
 unpacked_data
 unpacked_data--
 data-orig
