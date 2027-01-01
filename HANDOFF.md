@@ -9,7 +9,7 @@
 
 ## 目前狀態
 
-- 正式版 v0.1.1（master `9c04233`，2026-12-01）。最新測試版 [v0.1.2-test.113](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.113)（dev `55e03bd`，清理舊碼、架構整理、重播與多個閃退修正）。
+- 正式版 v0.1.1（master `9c04233`，2026-12-01）。最新測試版 [v0.1.2-test.115](https://github.com/hyouka0904/mc2/releases/tag/v0.1.2-test.115)（dev `c8ba98b`，F18 介面圖片、第二輪架構整理、讀檔與設定的修正；沒有 macOS 安裝檔）。
 - 完成：
   - 移植與基礎：SDL3、GPU／GL 雙後端、三平台、影片、打包、存檔相容、自動更新（測試版頻道、區塊更新）、手把、繁中語言包、Mod 與 Mod Studio、機甲設計。
   - 聯機：M1 區網對戰；F14 斷線重連（不暫停世界、AI 代管）；F15 房主任務中踢人；聯機沒有暫停和快速存讀檔。
@@ -64,11 +64,11 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 
 ## 最近一次結果（2027-01-01）
 
-- F18 介面圖片（完成，未併入 dev）：新增的面板、按鈕、進度條、圖示都能用 `data/art/ui/<元件>.tga`、`.fit` 換掉，遊戲資料夾和 mod 走同一條路；共 53 個元件，清單在 `gui/uiskin_elements.h` 和 `modding.md`「介面圖片」。範例 mod `examples/mods/ui_skin`。
+- F18 介面圖片（完成，已併入 dev）：新增的面板、按鈕、進度條、圖示都能用 `data/art/ui/<元件>.tga`、`.fit` 換掉，遊戲資料夾和 mod 走同一條路；共 53 個元件，清單在 `gui/uiskin_elements.h` 和 `modding.md`「介面圖片」。範例 mod `examples/mods/ui_skin`。
   - 沒放圖時，新舊程式比對約一千張截圖，只有本來就會變的畫面（戰況、動畫、隨機數字）不同。每個元件放測試圖後都實際畫到過。
   - ctest 51/51、完整 e2e 54/54。之後只改了戰績圖示圖片的染色，重跑 ctest 和流程 `match_stats` 通過。
 
-- 第二輪架構整理（完成，使用者 2026-12-31 說先不要併入 dev；使用者 2026-12-31 指定）：先重現並修四個 bug，再依序做：支援呼叫、世界建立共用、玩家設定一張表、LAN 訊息目錄、模擬與畫面分開、測試啟動器。遊戲行為不變，每項各自提交。
+- 第二輪架構整理（完成，已併入 dev；使用者 2026-12-31 指定）：先重現並修四個 bug，再依序做：支援呼叫、世界建立共用、玩家設定一張表、LAN 訊息目錄、模擬與畫面分開、測試啟動器。遊戲行為不變，每項各自提交。
   - 已修：讀檔後運輸機從頭飛（流程 `save_transport`）、天空 21 讀檔後變色（`load_sky`）、連線位址滿 10 個就不再記新的（聯機情境 `chat`）、options.cfg 過長的位址寫壞記憶體（ASan 重現）。
   1. 支援呼叫（完成）：`code/supportcalls.*`＋`code/supportflight.h`（`unit_supportflight`），missiongui.cpp 少約 900 行。7 條支援流程改前改後記錄逐行相同，411 張畫面只有駕駛說話的外框閃爍不同（舊程式自己跑也會）；LAN `support`、`rejoin` 通過。
   2. 世界建立共用（完成）：`code/missionworld.*`，`Mission::init`／`load` 共少約 600 行。過程中多修兩個 bug：借用別張圖貼圖的地圖快速讀檔後地面變洋紅；地圖邊緣外的地面明暗隨機（未初始化）。運輸機離開途中存檔也會保留了。
