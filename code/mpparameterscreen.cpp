@@ -20,6 +20,7 @@ MPParameterScreen.cpp			: Implementation of the MPParameterScreen component.
 #include"assert.h"
 #include"multplyr.h"
 #include "net/gos_net.h"
+#include "uiskin.h"
 #include"mechbayscreen.h"
 #include"logisticsdata.h"
 #include"comndr.h"
@@ -518,11 +519,10 @@ void MPParameterScreen::renderHoverLabel()
     const long left = button->globalLeft() + (button->width() - width) / 2;
     const long top = button->globalTop() - height - 2;
     const GUI_RECT bounds = {left, top, left + width, top + height};
-    drawRect(bounds, 0xe0000000);
-    drawEmptyRect(bounds, 0xffff941e, 0xffff941e); // orange
+    uiskin::Draw(uiskin::TOOLTIP, bounds);
     // A region exactly as wide as the measured text wraps the last word.
     hoverLabelFont.render(text, left + padding, top + padding, width + 16, height - 2 * padding,
-                          0xffffffff, false, 0);
+                          uiskin::TextColor(uiskin::TOOLTIP), false, 0);
 }
 
 void MPParameterScreen::renderLobbyAction(aButton& button, int labelId, int xOffset, int yOffset)

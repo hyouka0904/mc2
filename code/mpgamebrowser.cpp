@@ -19,6 +19,7 @@ MPGameBrowser.cpp			: Implementation of the MPGameBrowser component.
 #include"mechbayscreen.h"
 #include "net/gos_net.h"
 #include "update/gos_update.h"
+#include "uiskin.h"
 
 #ifndef GAMESOUND_H
 #include"gamesound.h"
@@ -211,9 +212,8 @@ void MPGameBrowser::renderFilter()
 	const GUI_RECT r = filterRect();
 	const long x = userInput->getMouseX(), y = userInput->getMouseY();
 	const bool hovered = x >= r.left && x < r.right && y >= r.top && y < r.bottom;
-	const DWORD color = hovered ? 0xffffb14a : 0xffff941e;
-	drawRect( r, 0xe0000000 );
-	drawEmptyRect( r, color, color );
+	const uiskin::Element look = hovered ? uiskin::FILTER_HOVER : uiskin::FILTER;
+	uiskin::Draw( look, r );
 	static const int names[FILTER_COUNT] = { IDS_MP_FILTER_ALL, IDS_MP_FILTER_VERSUS, IDS_MP_FILTER_COOP };
 	char fmt[64], name[64], text[160];
 	cLoadString( IDS_MP_BROWSER_FILTER, fmt, sizeof(fmt) - 1 );
@@ -223,7 +223,7 @@ void MPGameBrowser::renderFilter()
 	filterFont.getSize( width, height, text );
 	const long left = r.left + (r.right - r.left - (long)width) / 2;
 	const long top = r.top + (r.bottom - r.top - (long)height) / 2;
-	filterFont.render( text, left, top, r.right - left, r.bottom - top, color, false, 0 );
+	filterFont.render( text, left, top, r.right - left, r.bottom - top, uiskin::TextColor( look ), false, 0 );
 }
 
 // Rooms whose mode is not known (hosts before MC2NET-14) show under All only.

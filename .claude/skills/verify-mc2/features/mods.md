@@ -6,6 +6,7 @@ A player turns mods on in Options > Mods and restarts. A modder makes them with 
 
 - `mods-enable` ticks a mod, applies and asks to restart.
 - `mods-loaded` shows the mod's changes from the next start on.
+- `mods-pictures` gives the panels, buttons, bars and icons the port draws other pictures (`data/art/ui/`).
 - `mods-make` creates a mod and copies a game file into it.
 - `mods-check` reports what is wrong with a mod.
 - `studio-open` shows a mod's file beside the game's own.
@@ -26,6 +27,7 @@ Preconditions:
 
 - **Turn a mod on or off.** Run `$V flow mods_tab`. Its user folder holds a blue and a red main menu mod. Frame 900 shows the blue one `OFF AFTER RESTART`, frame 2400 the question before the restart; `mods.cfg` has `blue_main_menu = off`.
 - **See it after the restart.** Run `$V run mods-red-menu` after `mods_tab`: frame 600 is the main menu with red blocks at the top left and below the buttons. The flow `mods_after_restart` checks only the load order in the log and ends before the menu. `$V flow starter_kit` plays the kit: a `MOD STARTER KIT` sign, another font and the button `ENCYCLOPEDIA (MOD)`; `$V flow mod_text` has a mod that changes only texts.
+- **Interface pictures.** Run `scripts/run_screenshot_tests.py game build/verify/skin --only ui_skin_ask ui_skin_card` and look at the two images: rounded blue panels and buttons instead of black boxes with orange lines. For your own pictures pass the mod with `--mods`; the log has one `[skin]` line per file it took or refused. Elements and file names: `doc/en/modding.md`, "Pictures for the interface".
 - **Make a mod.** The four commands must exit 0 and `check` prints `ok:`:
 
   ```bash

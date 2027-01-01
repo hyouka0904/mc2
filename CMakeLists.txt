@@ -212,6 +212,7 @@ set(SOURCES
     "code/logisticspilot.cpp"
     "code/logisticspilotlistbox.cpp"
     "gui/logisticsscreen.cpp"
+    "gui/uiskin.cpp"
     "code/logisticsvariant.cpp"
     "code/mainmenu.cpp"
     "code/mechbayscreen.cpp"

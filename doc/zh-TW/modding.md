@@ -18,6 +18,7 @@
 | 任務與地圖（新增任務後可用 `-mission <名稱>` 直接啟動） | `data/missions/`、`data/terrain/` |
 | 遊戲邏輯與 AI（ABL 腳本） | `data/missions/*.abl`、`data/missions/warriors/` 等 |
 | 介面版面與圖片 | `data/art/*.fit`、`*.tga` |
+| 這個移植版新增的面板、按鈕、卡片、進度條和圖示（見[介面圖片](#interface-pictures)） | `data/art/ui/<元件>.tga`、`.fit` |
 | 3D 模型（機甲、載具、建築；匯出成 glTF、FBX、OBJ 或 Collada 在 Blender 等軟體修改，見[製作工具](modding-tools.md#用外部軟體修改)） | `data/tgl/*.tgl` |
 | 模型的動作（走、跑、倒下、開門、砲塔；見[製作工具](modding-tools.md#動畫)） | `data/tgl/*.agl` |
 | 武器特效和爆炸（一個特效一個檔案），以及每種武器的光束、彈體外觀（見[製作工具](modding-tools.md#武器特效)） | `data/effects/<名稱>.fx`、`data/effects/weapon_<列號>.fit`；特效貼圖 `data/tgl/128/fx*.tga` |
@@ -63,6 +64,70 @@ old_lasers = *
 
 版本要求語法：`*`、`1.2.3`（完全相同）、`>=1.0`、`>1.0`、`<=2`、`<2`、`^1.2`（≥1.2.0 且 <2.0.0）、
 `~1.2`（≥1.2.0 且 <1.3.0），多個條件以逗號連接表示「且」：`>=1.0, <1.5`。
+
+<a id="interface-pictures"></a>
+## 介面圖片
+
+這個移植版新增的面板、按鈕、卡片、進度條和圖示由程式畫，用原版畫面的單純顏色。每一個都可以換成圖片。把檔案放進遊戲資料夾，或 mod 的 `content/` 就好，不用改任何清單，幾個 mod 也可以各帶一部分：
+
+| 檔案 | 作用 |
+|---|---|
+| `data/art/ui/<元件>.tga` | 元件的圖片，24 或 32 位元 TGA（32 位元可以透明），邊長最多 4096。會取代底色和外框 |
+| `data/art/ui/<元件>.fit` | 可選：顏色和切圖方式 |
+
+圖片會切成九塊：四角大小不變，邊只往一個方向拉長，中間往兩個方向拉，所以一張圖適合任何大小的框。沒有 `.fit` 時，每邊各三分之一算邊緣。圖示不切，整張縮放。`.fit` 的內容如下，每一行都可以省略：
+
+```ini
+FITini
+
+[Skin]
+ul Fill = 0xff101820
+ul Border = 0xff80c0ff
+ul Text = 0xffffffff
+f MarginLeft = 22.0
+f MarginTop = 22.0
+f MarginRight = 22.0
+f MarginBottom = 22.0
+f Scale = 0.5
+
+FITend
+```
+
+- `Fill`、`Border`、`Text`：底色、外框、文字的顏色，寫成 `0xAARRGGBB`（透明度、紅、綠、藍）。`Fill` 和 `Border` 只在沒有圖片時使用。`Text` 是主要文字，用特殊顏色的名字和警告不變。
+- `Margin...`：圖片那一側有幾個像素算邊緣。
+- `Scale`：圖片的一個像素在畫面上是幾個像素。畫面以 800×600 排版再拉伸到視窗，所以圖可以畫兩倍或三倍大，寫 `0.5` 或 `0.3333`，大視窗也清楚。
+
+沒有圖片的元件會用家族的圖片（含切法，不含顏色）：只放 `panel.tga` 就能換掉所有面板，只放 `button.tga` 就能換掉按鈕的所有狀態。滑鼠指到和不能按的狀態最好各有一張圖，玩家才分得出來。標示「會染色」的圖片會乘上隊伍或玩家的顏色，請用白色和灰色畫。
+
+記錄檔會用 `[skin] ...` 列出用到的每個檔案，圖片不能用時也會寫原因。元件第一次出現時才讀檔，改了圖要重新啟動遊戲。
+
+| 元件 | 位置 | 家族 |
+|---|---|---|
+| `button`, `button_hover`, `button_disabled` | 文字按鈕：選項、教學、教學詢問 | `button` |
+| `checkbox`, `checkbox_disabled`, `tick`, `tick_disabled` | 「選項 > 模組」的勾選框和勾 | `checkbox`, `tick` |
+| `mod_list`, `mod_list_chosen` | 同一頁的清單，和選中的那列 |  |
+| `dropdown`, `dropdown_hover`, `dropdown_disabled` | 多人房間的模式選單 | `dropdown` |
+| `dropdown_list`, `dropdown_row_hover` | 打開的選單，和滑鼠指到的那列 |  |
+| `filter`, `filter_hover` | 區網房間清單下方的模式過濾 | `dropdown`, `filter` |
+| `chat_target`, `chat_target_chosen` | 聊天對象選單的各列 |  |
+| `panel` | 只當家族圖：下面家族是 `panel` 的都會用 |  |
+| `system_menu` | 多人畫面的系統選單 | `panel` |
+| `question` | 有按鈕的詢問視窗（要不要看教學） | `panel` |
+| `tutorial_card`, `mission_card` | 房間裡和任務中的教學卡 | `panel` |
+| `tutorial_frame` | 教學卡所指位置的外框，中間要留透明 |  |
+| `tooltip`, `address_list` | 房間按鈕的名稱提示；本機位址清單 | `panel` |
+| `design_hint`, `loadout` | 機甲設計的空白說明區；房間裡查看隊友配裝 | `panel` |
+| `stats_panel`, `score_panel` | 戰績面板（按住 Tab）；對戰模式的雙方分數 | `panel` |
+| `score_bar`, `share_bar`, `bar_fill` | 對戰和結算的空進度條；所有進度條填滿的部分（會染色） | `score_bar` |
+| `score_point` | 佔領點的方塊（會染色） |  |
+| `shop_item`, `shop_item_hover`, `shop_item_chosen`, `shop_item_locked` | 闖關模式商店的商品；等級顏色的外框會畫在上面 | `shop_item` |
+| `results_panel`, `results_won`, `results_lost` | 新模式的結算：背景、勝利和失敗的橫幅 |  |
+| `results_card`, `results_award`, `results_row`, `results_row_odd` | 玩家卡片、獎項、數字列 | `panel`, `results_row` |
+| `icon_kills`, `icon_mech_kills`, `icon_losses`, `icon_damage_dealt`, `icon_damage_taken` | 戰績圖示（會染色；11×11 像素的倍數） |  |
+| `icon_arrow_down`, `icon_arrow_up` | 下拉選單的箭頭（8×4 像素） |  |
+| `icon_supply_crate` | 地圖上的補給箱（18×18，大視窗 28×28） |  |
+
+框的位置和大小不變。原版畫面有自己的版面和圖片（`data/art/*.fit`、`*.tga`）；原版遊戲自己用程式畫的部分（血條、單位資訊）不能放圖片。
 
 ## 遊戲文字
 
@@ -150,7 +215,7 @@ Mod 的檔案依遊戲路徑自動分成兩部分（`mod.ini` 不用設定）：
 
 ## 範例
 
-`examples/mods/` 有兩個範例 Mod，都替換主選單的背景貼圖 `data/art/mcl_mm_1.tga`（原檔在 `art.fst` 內）：
+`examples/mods/` 有幾個小範例 Mod。其中兩個替換主選單的背景貼圖 `data/art/mcl_mm_1.tga`（原檔在 `art.fst` 內）：
 `red_main_menu`（紅）與 `blue_main_menu`（藍，`priority = 5`）。兩者同時啟用時藍色勝出；
 `examples/modpacks/red_menu_pack` 以 `[priority]` 覆寫，讓紅色勝出。
 
@@ -160,6 +225,12 @@ Mod 的檔案依遊戲路徑自動分成兩部分（`mod.ini` 不用設定）：
 
 ```bash
 ./mc2 -mods ../examples/mods -modpack ../examples/modpacks/red_menu_pack/modpack.ini
+```
+
+`ui_skin` 替新增的面板和按鈕換上兩倍大的[圖片](#interface-pictures)：一張家族圖、按鈕每種狀態各一張，加上 `.fit`（由 `scripts/make_ui_skin_example.py` 畫出）。預設關閉，用它的 modpack 開啟：
+
+```bash
+./mc2 -mods ../examples/mods -modpack ../examples/modpacks/ui_skin_pack/modpack.ini
 ```
 
 ## Mod 入門範本
@@ -186,3 +257,4 @@ Mod 的檔案依遊戲路徑自動分成兩部分（`mod.ini` 不用設定）：
 | `tool_mc2mod`、`tool_modstudio`（入門範本） | 範本有效、每個例子都在；`new-from` 和 Mod Studio 的 `--new-from-kit` 做出可用的複本 |
 | 流程 `starter_kit`、`starter_kit_stats`、`starter_kit_off` | 啟用範本（`mods.cfg`）時六個檔案都被開啟（`MC2_TEST_MOD_FILES`）、兩種語言都顯示它的文字、機甲實驗室顯示 9.9；裝了但未啟用時完全不使用 |
 | 截圖比對 `main_menu_mods` / `main_menu_modpack` | 實際啟動遊戲載入範例 Mod 與 Modpack，確認畫面上的貼圖分別被換成藍色與紅色 |
+| 截圖比對 `ui_skin_ask` / `ui_skin_card`、流程 `ui_skin_files`、ctest `ui_skin_docs` | 面板和按鈕用上 `ui_skin` 的圖片；壞掉的圖片檔會略過；上面的元件表和程式一致 |

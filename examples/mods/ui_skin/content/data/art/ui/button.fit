@@ -1,0 +1,12 @@
+FITini
+
+; The corners are 16 pixels; drawn in double resolution
+[Skin]
+ul Text = 0xffb8dcf0
+f MarginLeft = 16.0
+f MarginTop = 16.0
+f MarginRight = 16.0
+f MarginBottom = 16.0
+f Scale = 0.5
+
+FITend

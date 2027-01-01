@@ -36,6 +36,11 @@ main_menu_modpack     600      -mods @../../examples/mods -modpack @../../exampl
 tutorial_ask          1400     MC2_GAME_MODE=coop MC2_TEST_LAN_ADDRESS=192.0.2.1 -input-script @scripts/coop_tutorial.txt
 tutorial_card         1550     MC2_GAME_MODE=coop MC2_TEST_LAN_ADDRESS=192.0.2.1 -input-script @scripts/coop_tutorial.txt
 
+# The same two screens with pictures from a mod (examples/mods/ui_skin): every
+# panel takes the family picture, each button state its own
+ui_skin_ask           1400     MC2_GAME_MODE=coop MC2_TEST_LAN_ADDRESS=192.0.2.1 -input-script @scripts/coop_tutorial.txt -mods @../../examples/mods -modpack @../../examples/modpacks/ui_skin_pack/modpack.ini
+ui_skin_card          1550     MC2_GAME_MODE=coop MC2_TEST_LAN_ADDRESS=192.0.2.1 -input-script @scripts/coop_tutorial.txt -mods @../../examples/mods -modpack @../../examples/modpacks/ui_skin_pack/modpack.ini
+
 # The unit info window of a mission: long names take two lines, and only the
 # equipment the unit has is listed
 info_window           840      -mission mc2_01 -input-script @scripts/info_window.txt

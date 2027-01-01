@@ -18,6 +18,7 @@ Almost all of MechCommander 2's content is data files, so mods can change or add
 | Missions and maps (a new mission can be started with `-mission <name>`) | `data/missions/`, `data/terrain/` |
 | Game logic and AI (ABL scripts) | `data/missions/*.abl`, `data/missions/warriors/` and others |
 | UI layouts and images | `data/art/*.fit`, `*.tga` |
+| Panels, buttons, cards, bars and icons this port added (see [Pictures for the interface](#interface-pictures)) | `data/art/ui/<element>.tga`, `.fit` |
 | 3D models ('Mechs, vehicles, buildings; export to glTF, FBX, OBJ or Collada and edit in Blender and others, see [tools](modding-tools.md#editing-in-outside-programs)) | `data/tgl/*.tgl` |
 | Movement of models (walk, run, fall, doors, turrets; see [tools](modding-tools.md#animations)) | `data/tgl/*.agl` |
 | Weapon effects and explosions, one file per effect, and how each weapon's beam or shot looks (see [tools](modding-tools.md#weapon-effects)) | `data/effects/<name>.fx`, `data/effects/weapon_<row>.fit`; effect textures `data/tgl/128/fx*.tga` |
@@ -63,6 +64,70 @@ old_lasers = *
 
 Version requirements: `*`, `1.2.3` (exactly), `>=1.0`, `>1.0`, `<=2`, `<2`, `^1.2` (≥1.2.0 and <2.0.0),
 `~1.2` (≥1.2.0 and <1.3.0); join several with commas for "and": `>=1.0, <1.5`.
+
+<a id="interface-pictures"></a>
+## Pictures for the interface
+
+The panels, buttons, cards, bars and icons this port added are drawn by the program, in the plain colours of the original screens. Each of them can take a picture instead. Put the files in the game folder, or in a mod's `content/`; no list has to be edited, and several mods can each bring some of them:
+
+| File | What it does |
+|---|---|
+| `data/art/ui/<element>.tga` | The element's picture, 24 or 32 bit TGA (32 bit has transparency), any size up to 4096. It replaces the fill and the border |
+| `data/art/ui/<element>.fit` | Optional: colours and how the picture is cut |
+
+A picture is cut in nine: the corners keep their size, the edges stretch one way and the middle both ways, so one picture fits a box of any size. Without a `.fit` a third of the picture on each side belongs to the edges. Icons are not cut, they are scaled as a whole. The `.fit` file, every line optional:
+
+```ini
+FITini
+
+[Skin]
+ul Fill = 0xff101820
+ul Border = 0xff80c0ff
+ul Text = 0xffffffff
+f MarginLeft = 22.0
+f MarginTop = 22.0
+f MarginRight = 22.0
+f MarginBottom = 22.0
+f Scale = 0.5
+
+FITend
+```
+
+- `Fill`, `Border`, `Text`: colours as `0xAARRGGBB` (alpha, red, green, blue). `Fill` and `Border` show only without a picture. `Text` is the main text; names and warnings in special colours keep theirs.
+- `Margin...`: pixels of the picture that belong to that edge.
+- `Scale`: screen pixels per picture pixel. The screens are laid out for 800×600 and stretched to the window, so draw pictures in double or triple size and write `0.5` or `0.3333`: they stay sharp in a big window.
+
+An element without a picture takes the one of its family (and how it is cut, never its colours): `panel.tga` alone changes every panel, `button.tga` every button state. Give the hovered and disabled state their own pictures so that players can tell them apart. "Tinted" pictures are multiplied with the colour of a side or player: paint them white and grey.
+
+The log lists every file it took as `[skin] ...`, and says why when a picture cannot be used. Files are read when the element first shows: restart the game to see a change.
+
+| Element | Where | Family |
+|---|---|---|
+| `button`, `button_hover`, `button_disabled` | Text buttons: Options, tutorial, the questions before a mission | `button` |
+| `checkbox`, `checkbox_disabled`, `tick`, `tick_disabled` | Check box and its tick in Options > Mods | `checkbox`, `tick` |
+| `mod_list`, `mod_list_chosen` | The list there, and its chosen row |  |
+| `dropdown`, `dropdown_hover`, `dropdown_disabled` | Mode box of the multiplayer room | `dropdown` |
+| `dropdown_list`, `dropdown_row_hover` | Its open list, and the row under the pointer |  |
+| `filter`, `filter_hover` | Mode filter under the LAN room list | `dropdown`, `filter` |
+| `chat_target`, `chat_target_chosen` | Rows of the box that says who gets a chat message |  |
+| `panel` | Family picture only: every box below that has the family `panel` |  |
+| `system_menu` | System menu of the multiplayer screens | `panel` |
+| `question` | Question with buttons ("see the tutorial?") | `panel` |
+| `tutorial_card`, `mission_card` | Tutorial cards in the room, and in a mission | `panel` |
+| `tutorial_frame` | Frame around what a tutorial card is about; leave the middle clear |  |
+| `tooltip`, `address_list` | Name of a room button under the pointer; the computer's addresses | `panel` |
+| `design_hint`, `loadout` | Empty design area in 'Mech Designs; a player's loadout in the room | `panel` |
+| `stats_panel`, `score_panel` | Match stats (hold Tab); score of the two sides in versus | `panel` |
+| `score_bar`, `share_bar`, `bar_fill` | Empty bar in versus and on the results screen; the filled part of every bar (tinted) | `score_bar` |
+| `score_point` | Box of a capture point (tinted) |  |
+| `shop_item`, `shop_item_hover`, `shop_item_chosen`, `shop_item_locked` | Offers in the shop of a roguelike run; the frame in the tier's colour is drawn over them | `shop_item` |
+| `results_panel`, `results_won`, `results_lost` | Results of the new modes: background, banner of a won and a lost mission |  |
+| `results_card`, `results_award`, `results_row`, `results_row_odd` | A player's card, its award, and its rows of numbers | `panel`, `results_row` |
+| `icon_kills`, `icon_mech_kills`, `icon_losses`, `icon_damage_dealt`, `icon_damage_taken` | Statistics (tinted; 11×11 pixels and multiples) |  |
+| `icon_arrow_down`, `icon_arrow_up` | Arrow of a drop-down box (8×4 pixels) |  |
+| `icon_supply_crate` | Supply crate on the map (18×18, in big windows 28×28) |  |
+
+The boxes keep their place and size. Original screens have their own layouts and pictures (`data/art/*.fit`, `*.tga`), and the original game's own code-drawn parts (health bars, unit information) take no pictures.
 
 ## Game text
 
@@ -150,7 +215,7 @@ The `mc2mod` command line tool to create, check and package mods, the visual Mod
 
 ## Examples
 
-`examples/mods/` has two example mods; both replace the main menu background `data/art/mcl_mm_1.tga` (originally inside `art.fst`):
+`examples/mods/` has small example mods. Two replace the main menu background `data/art/mcl_mm_1.tga` (originally inside `art.fst`):
 `red_main_menu` (red) and `blue_main_menu` (blue, `priority = 5`). With both enabled, blue wins;
 `examples/modpacks/red_menu_pack` overrides that with `[priority]` so red wins.
 
@@ -160,6 +225,12 @@ The `mc2mod` command line tool to create, check and package mods, the visual Mod
 
 ```bash
 ./mc2 -mods ../examples/mods -modpack ../examples/modpacks/red_menu_pack/modpack.ini
+```
+
+`ui_skin` gives the panels and buttons this port added [pictures](#interface-pictures) in double size, with a family picture, one per button state and their `.fit` files (`scripts/make_ui_skin_example.py` draws them). It is off by default; its modpack turns it on:
+
+```bash
+./mc2 -mods ../examples/mods -modpack ../examples/modpacks/ui_skin_pack/modpack.ini
 ```
 
 ## Mod Starter Kit
@@ -186,3 +257,4 @@ To try it: Options, Mods tab, tick "Mod Starter Kit", Apply and restart. To lear
 | `tool_mc2mod`, `tool_modstudio` (starter kit) | The kit is valid and has every example; `new-from` and Mod Studio's `--new-from-kit` make a working copy |
 | Flows `starter_kit`, `starter_kit_stats`, `starter_kit_off` | With the kit on (`mods.cfg`), all six files are opened (`MC2_TEST_MOD_FILES`), its text shows in both languages and the 'Mech lab shows 9.9; installed but off, nothing of it is used |
 | Screenshot tests `main_menu_mods` / `main_menu_modpack` | Start the game with the example mod and modpack and check that the menu background turns blue and red respectively |
+| Screenshot tests `ui_skin_ask` / `ui_skin_card`, flow `ui_skin_files`, ctest `ui_skin_docs` | Panels and buttons take the pictures of `ui_skin`; broken picture files are refused; the element tables above match the code |

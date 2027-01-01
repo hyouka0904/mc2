@@ -30,16 +30,3 @@ Sizes as in the roadmap: **S** ≈ under half a day, **M** ≈ 1–2 days, **L**
 Next number: F19
 
 None.
-
-### F18 Pictures for the interface drawn by code (L)
-
-- Source: 2027-01-01, "much of the UI is drawn by the program now; is there an interface for art to come later, replaced by me or by a mod?"
-- Goal: whoever makes art (the project or a modder) replaces the new panels, buttons, cards, bars and icons with files, without touching C++
-- Scope: one table of named elements with their default colours; an optional picture `data/art/ui/<element>.tga`, cut in nine so that it fits any size, at any resolution; optional colours and margins in `data/art/ui/<element>.fit`; families (one picture for every panel or button); every screen the project added uses it. Not: the art itself, the original game's own code-drawn parts (health bars, unit info), moving or resizing things
-- Depends on: none
-- Acceptance:
-  - Without files every screen is pixel for pixel as before
-  - A picture in the game folder or in a mod shows in its place; two mods can each bring some elements
-  - The elements are listed in the modding page, and a test fails when the list and the code differ
-- Tests: unit test of the cutting, a flow and a screenshot with a test mod, comparison of old and new captures
-- Open questions: none

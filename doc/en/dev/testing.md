@@ -24,6 +24,7 @@ ctest --test-dir build --output-on-failure -j 4
 | `unit_kv_registry` | Windows registry emulation (read / write, format, edge cases) |
 | `unit_image_tga` | TGA decoding: uncompressed and RLE, 24/32/16 bit, corrupt data |
 | `unit_pqueue` | Pathfinding priority queue, including randomized tests against a reference model |
+| `unit_nineslice` | How an interface picture is cut in nine: corners keep their size, high resolution, boxes smaller than the corners |
 | `unit_run_options` | Deterministic-mode options, PNG screenshot encoding, fixed-step clock, input script parsing, gamepad dead zone, cursor speed and layout |
 | `unit_sound` | Audio API (SDL3_mixer): play once / loop / pause / stop, linear volume, panning, freeing resources; 3D audio distance attenuation, listener-relative panning, Doppler, moving listener; output limiter (quiet sounds unchanged, loud sounds not clipped and recover, several loud sounds at once not clipped); needs no sound card |
 | `unit_heap` | GameOS memory heaps: `gos_Malloc` / `new` are tracked per current heap, `gos_DestroyMemoryHeap(heap, false)` frees what is left, `(heap, true)` only reports leaks and the blocks stay usable |
@@ -84,6 +85,8 @@ python3 scripts/build_language_pack.py game --all   # every pack; fonts named in
 ### Environment variables
 
 Every `MC2_*` variable the game reads is listed, with its purpose, in `GameOS/include/gos_env.h` (`GOS_ENV_LIST`) and read through `gos_Env(GosEnv::NAME)`. ctest `env_vars` (`scripts/check_env_vars.py`) fails on a direct `getenv("MC2_...")` in game code and on a variable a script, workflow or document sets that is not listed. Most are test or debugging hooks; `MC2_GAME_MODE` changes the rules of a room (tests only).
+
+Interface pictures: ctest `ui_skin_docs` (`scripts/check_ui_skin.py`) fails when the elements in `gui/uiskin_elements.h` and the tables of `doc/<lang>/modding.md` differ.
 
 Mission script functions: ctest `script_functions` (`scripts/check_script_functions.py`) checks that every function `code/ablmc2.cpp` offers to scripts takes the parameters and gives the result it declares; a function that does not makes the script interpreter lose its place. The flow `script_functions` then calls them all in a running mission.
 

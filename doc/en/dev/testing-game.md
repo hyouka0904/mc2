@@ -93,6 +93,7 @@ Scripted mouse and keyboard input plays through every screen for real. Each flow
 | `update_options` | The same update from the button in Options > Gameplay: it downloads at once, the main menu then offers to install it |
 | `update_bad_package` | A package that does not match `SHA256SUMS.txt`: the failure dialog, no install, the files stay as they were |
 | `mp_mode` | Host a room alone, open the room's game mode list and pick co-op (F13): the room loads the first co-op map, and LOAD MAP lists only co-op maps (one heading) |
+| `ui_skin_files` | A mod brings interface pictures (F18), three of its files broken: each is refused with its reason in the log and the game goes on; the good one is used |
 | `mp_player_prefs` | Host a room alone and open Player Preferences: rename the player (the last digits typed on the keypad: none with Num Lock off, digits with it on), type a unit name, pick base and stripe colours and an insignia, Accept; `options.cfg` must hold the new names, colours and insignia. Opened again, its Main Menu button opens the system menu |
 | `mp_player_prefs_ime` | The player name typed with keys plus an input method (script `text`): Chinese is added, a commit that does not fit whole is refused, `options.cfg` holds the UTF-8 name |
 | `mission_commands` | mc2_01: box-select, move, run, the three command tabs, guard, a minimap click, arrow-key scrolling and stop; the tracked units must move (`MC2_TRACK_UNITS`) |

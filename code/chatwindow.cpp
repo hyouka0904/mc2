@@ -10,6 +10,7 @@
 #include"mclib.h"
 #include"multplyr.h"
 #include "../res/resource.h"
+#include "uiskin.h"
 
 ChatWindow* ChatWindow::s_instance = NULL;
 
@@ -314,7 +315,8 @@ void ChatWindow::render( int xOffset, int yOffset )
         rect.right += xOffset;
         rect.top += yOffset;
         rect.bottom += yOffset;
-        drawRect(rect, target == audience ? 0xff5a4923 : 0xff201b15);
+        const uiskin::Element look = target == audience ? uiskin::CHAT_TARGET_CHOSEN : uiskin::CHAT_TARGET;
+        uiskin::Draw(look, rect);
         char label[132];
         if (!row && target >= 0 && !validRecipient())
             cLoadString(IDS_MP_CHAT_RECIPIENT_MISSING, label, sizeof(label) - 1);
@@ -333,13 +335,16 @@ void ChatWindow::render( int xOffset, int yOffset )
                 strcpy(label + end, "...");
             } while (end && audienceFont.width(label) > static_cast<unsigned>(labelWidth));
         }
-        audienceFont.render(label, rect.left + 4, rect.top, labelWidth, AudienceHeight, 0xffffffff, false, 3);
+        audienceFont.render(label, rect.left + 4, rect.top, labelWidth, AudienceHeight, uiskin::TextColor(look),
+                            false, 3);
         if (!row)
         {
             // The menu opens upwards: point up while closed, down while open.
             const long cx = rect.right - 8;
             const long cy = rect.top + AudienceHeight / 2;
-            for (long k = 0; k < 4; ++k)
+            const uiskin::Element arrow = audienceOpen ? uiskin::ICON_ARROW_DOWN : uiskin::ICON_ARROW_UP;
+            const bool pictured = uiskin::DrawPicture(arrow, {cx - 4, cy - 2, cx + 4, cy + 2});
+            for (long k = 0; k < 4 && !pictured; ++k)
             {
                 const long y = audienceOpen ? cy + 1 - k : cy - 2 + k;
                 drawRect({cx - k, y, cx + k + 1, y + 1}, 0xffffffff);

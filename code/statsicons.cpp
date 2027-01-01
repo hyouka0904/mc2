@@ -5,6 +5,7 @@
 
 #include "statsicons.h"
 #include "mclib.h"
+#include "uiskin.h"
 
 namespace {
 
@@ -36,6 +37,10 @@ void Fill (long x, long y, long w, long h, DWORD color) {
 
 void DrawStatIcon (StatIcon icon, long x, long y, long px, DWORD color) {
 	if ((icon < 0) || (icon >= STAT_ICON_COUNT))
+		return;
+	static const uiskin::Element kPictures[STAT_ICON_COUNT] = { uiskin::ICON_KILLS, uiskin::ICON_MECH_KILLS,
+		uiskin::ICON_LOSSES, uiskin::ICON_DAMAGE_DEALT, uiskin::ICON_DAMAGE_TAKEN };
+	if (uiskin::DrawPicture(kPictures[icon], GUI_RECT{ x, y, x + kStatIconCells * px, y + kStatIconCells * px }, color))
 		return;
 	const char* const* rows = kIcons[icon];
 	for (long r = 0; r < kStatIconCells; r++)

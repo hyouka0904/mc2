@@ -13,6 +13,7 @@
 #include "team.h"
 #include "mover.h"
 #include "../res/resource.h"
+#include "uiskin.h"
 
 #include <cstdio>
 #include <cstring>
@@ -249,16 +250,13 @@ void VersusApply(const NetVersus& msg)
 
 namespace {
 
-const DWORD kPanel = 0xa0080c10;
 const DWORD kOurs = 0xff40c040;
 const DWORD kTheirs = 0xffd04030;
 const DWORD kNeutral = 0xff8a8a8a;
-const DWORD kText = 0xffe8e8e8;
 
-void Fill(long x, long y, long w, long h, DWORD color)
+void Box(uiskin::Element element, long x, long y, long w, long h, DWORD tint = 0xffffffff)
 {
-	GUI_RECT r = {x, y, x + w, y + h};
-	drawRect(r, color);
+	uiskin::Draw(element, GUI_RECT{x, y, x + w, y + h}, tint);
 }
 
 void Text(aFont& font, const char* s, long x, long y, long w, DWORD color)
@@ -286,15 +284,15 @@ void DrawVersusHud(aFont& font)
 	if (g_state.mode == VERSUS_ANNIHILATE) {
 		cLoadString(IDS_VS_ANNIHILATE_HUD, line, 255);
 		const long w = 360 * scale;
-		Fill(sw / 2 - w / 2, top, w, fh + 6, kPanel);
-		Text(font, line, sw / 2 - w / 2, top + 3, w, kText);
+		Box(uiskin::SCORE_PANEL, sw / 2 - w / 2, top, w, fh + 6);
+		Text(font, line, sw / 2 - w / 2, top + 3, w, uiskin::TextColor(uiskin::SCORE_PANEL));
 		return;
 	}
 	// victory bars: ours on the left, theirs on the right
 	const long barW = 150 * scale, barH = 8 * scale, gap = 12 * scale;
 	const long panelW = 2 * barW + 3 * gap + 60 * scale;
 	const long px = sw / 2 - panelW / 2;
-	Fill(px, top, panelW, fh * 2 + barH + 14 * scale, kPanel);
+	Box(uiskin::SCORE_PANEL, px, top, panelW, fh * 2 + barH + 14 * scale);
 	const int target = (g_rules.barTarget > 0 ? g_rules.barTarget : 1) * 1000;
 	const int sides[2] = {(int)home, (int)(home ^ 1)};
 	for (int i = 0; i < 2; i++) {
@@ -304,9 +302,9 @@ void DrawVersusHud(aFont& font)
 		cLoadString(i == 0 ? IDS_VS_YOU : IDS_VS_ENEMY, label, 63);
 		snprintf(line, sizeof(line), "%s %d/%d", label, g_state.barMs[s] / 1000, target / 1000);
 		Text(font, line, bx, top + 2, barW, i == 0 ? kOurs : kTheirs);
-		Fill(bx, top + fh + 4, barW, barH, 0xff202020);
+		Box(uiskin::SCORE_BAR, bx, top + fh + 4, barW, barH);
 		const long fill = (long)((long long)barW * (g_state.barMs[s] > target ? target : g_state.barMs[s]) / target);
-		Fill(bx, top + fh + 4, fill, barH, i == 0 ? kOurs : kTheirs);
+		Box(uiskin::BAR_FILL, bx, top + fh + 4, fill, barH, i == 0 ? kOurs : kTheirs);
 	}
 	// points: a box per point in its owner's colour, the capture bar under
 	// it; the bases are wider and named
@@ -321,12 +319,12 @@ void DrawVersusHud(aFont& font)
 	for (int k = 0; k < g_state.numPoints; k++) {
 		const CapturePoint& p = g_state.points[k];
 		const long w = p.base >= 0 ? (baseW > boxW ? baseW : boxW) : boxW;
-		Fill(x, y, w, boxH, (SideColor(p.owner, home) & 0x00ffffff) | 0xc0000000);
+		Box(uiskin::SCORE_POINT, x, y, w, boxH, (SideColor(p.owner, home) & 0x00ffffff) | 0xc0000000);
 		const char name[2] = {PointLetter(k), 0};
-		Text(font, p.base >= 0 ? base : name, x, y + 1, w, kText);
+		Text(font, p.base >= 0 ? base : name, x, y + 1, w, uiskin::TextColor(uiskin::SCORE_POINT));
 		if (p.capturer >= 0 && p.progressMs > 0) {
 			const long f = (long)((long long)w * p.progressMs / (g_rules.captureMs > 0 ? g_rules.captureMs : 1));
-			Fill(x, y + boxH - 3 * scale, f > w ? w : f, 3 * scale, SideColor(p.capturer, home));
+			Box(uiskin::BAR_FILL, x, y + boxH - 3 * scale, f > w ? w : f, 3 * scale, SideColor(p.capturer, home));
 		}
 		x += w + pad;
 	}

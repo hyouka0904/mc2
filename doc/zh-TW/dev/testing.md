@@ -24,6 +24,7 @@ ctest --test-dir build --output-on-failure -j 4
 | `unit_kv_registry` | Windows 登錄檔模擬（讀寫、格式、邊界情況） |
 | `unit_image_tga` | TGA 貼圖解碼：未壓縮與 RLE 壓縮、24/32/16 位元、損壞資料 |
 | `unit_pqueue` | 路徑搜尋優先佇列，包含與參考模型比對的隨機測試 |
+| `unit_nineslice` | 介面圖片切成九塊：四角大小不變、高解析度圖片、比四角還小的框 |
 | `unit_run_options` | 決定性模式參數、PNG 截圖編碼、固定步長時鐘、輸入腳本解析、手把死區、游標速度與按鍵配置 |
 | `unit_sound` | 音效 API（SDL3_mixer）：播放一次 / 迴圈 / 暫停 / 停止、音量線性、左右聲道定位、釋放資源；3D 音效的距離衰減、依聽者方向定位、都卜勒、移動聽者；輸出限幅器（小聲不變、大聲不削波並會恢復、多個大聲音效同時播放不削波）；不需要音效卡 |
 | `unit_heap` | GameOS 記憶體堆積：`gos_Malloc` / `new` 依目前 heap 記錄、`gos_DestroyMemoryHeap(heap, false)` 釋放剩餘配置、`(heap, true)` 只回報洩漏且區塊仍可用 |
@@ -84,6 +85,8 @@ python3 scripts/build_language_pack.py game --all   # 全部語言包；字型�
 ### 環境變數
 
 遊戲讀的每個 `MC2_*` 變數都列在 `GameOS/include/gos_env.h`（`GOS_ENV_LIST`，附用途），程式一律用 `gos_Env(GosEnv::名稱)` 讀。ctest `env_vars`（`scripts/check_env_vars.py`）在遊戲程式直接 `getenv("MC2_...")`，或腳本、workflow、文件用了清單沒有的變數時失敗。大多是測試或除錯用；`MC2_GAME_MODE` 會改變房間規則（只給測試用）。
+
+介面圖片：ctest `ui_skin_docs`（`scripts/check_ui_skin.py`）在 `gui/uiskin_elements.h` 的元件和 `doc/<lang>/modding.md` 的表格不一致時失敗。
 
 任務腳本函式：ctest `script_functions`（`scripts/check_script_functions.py`）檢查 `code/ablmc2.cpp` 提供給腳本的每個函式，取用的參數和傳回的結果要和宣告相同；不同時腳本直譯器會讀錯位置。流程 `script_functions` 再於執行中的任務裡全部呼叫一次。
 

@@ -1,0 +1,12 @@
+FITini
+
+; The same for the state that cannot be clicked
+[Skin]
+ul Text = 0xff8c9298
+f MarginLeft = 16.0
+f MarginTop = 16.0
+f MarginRight = 16.0
+f MarginBottom = 16.0
+f Scale = 0.5
+
+FITend

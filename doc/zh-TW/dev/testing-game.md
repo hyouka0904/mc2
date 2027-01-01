@@ -93,6 +93,7 @@ scripts/run_flow_tests.py game --only pause_menu      # 只跑指定的流程
 | `update_options` | 同一個更新，改從選項 > 遊戲的按鈕：直接下載，回到主選單後詢問是否安裝 |
 | `update_bad_package` | 套件和 `SHA256SUMS.txt` 對不上：顯示失敗對話框，不安裝，檔案保持原樣 |
 | `mp_mode` | 自己開房間，打開房間的遊戲模式選單選合作（F13）：房間載入第一張合作地圖，LOAD MAP 只列出合作地圖（只有一個分組） |
+| `ui_skin_files` | Mod 帶介面圖片（F18），其中三個檔案是壞的：每個都在記錄檔寫出原因並略過，遊戲照常進行；好的那張有用上 |
 | `mp_player_prefs` | 自己開房間並打開玩家設定：改名字（最後用數字鍵盤打數字：Num Lock 關時不出字，打開後出數字）、填單位名稱、選底色與條紋色和徽章、Accept；`options.cfg` 要存著新的名字與單位名稱、顏色和徽章。再次打開時，Main Menu 按鈕開出系統選單 |
 | `mp_player_prefs_ime` | 玩家名稱用按鍵加輸入法輸入（腳本的 `text`）：中文會加進去，放不下的整段組字被拒絕，`options.cfg` 存 UTF-8 名稱 |
 | `mission_commands` | mc2_01：框選、移動、跑步、三個指令頁、守衛、點小地圖、方向鍵捲動、停止；被追蹤的單位必須移動（`MC2_TRACK_UNITS`） |

@@ -1,6 +1,7 @@
 //***************************************************************************
 // Pixel icons of the hold-Tab stats panel (F12) and the co-op results
-// screen: 11 x 11 cells, one colour, drawn as rectangles.
+// screen: 11 x 11 cells, one colour, drawn as rectangles unless a picture
+// replaces them (gui/uiskin.h).
 //***************************************************************************
 
 #ifndef STATSICONS_H

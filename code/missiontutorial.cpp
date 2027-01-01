@@ -7,6 +7,7 @@
 #include "utilities.h"
 #include "../res/resource.h"
 #include "coop/tutorial.h"
+#include "uiskin.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -26,9 +27,7 @@ bool g_eventSeen = false;
 // the font system has shut down
 aFont* g_font = nullptr;
 
-const DWORD kFrame = 0xffffd000;	// as the room's cards
-const DWORD kBorder = 0xffff941e;
-const DWORD kText = 0xffffffff;
+const DWORD kTimeLeft = 0xffff941e;
 const DWORD kHint = 0xffb0b0b0;
 
 bool Showing() { return g_key >= 0 && g_step < g_cards.count; }
@@ -113,8 +112,7 @@ void MissionTutorialRender()
 	GUI_RECT frame = {sw / 2, 40, sw / 2, 40};
 	if (framed) {
 		frame = GUI_RECT{s.x * sw / 800, s.y * sh / 600, (s.x + s.w) * sw / 800, (s.y + s.h) * sh / 600};
-		drawEmptyRect(frame, kFrame, kFrame);
-		drawEmptyRect({frame.left - 1, frame.top - 1, frame.right + 1, frame.bottom + 1}, kFrame, kFrame);
+		uiskin::Draw(uiskin::TUTORIAL_FRAME, frame);
 	}
 	// the card: under the frame, else above it; unframed at the top centre
 	char text[1024], format[64], hint[96];
@@ -131,14 +129,14 @@ void MissionTutorialRender()
 	top = std::max<long>(top, 8);
 	long left = framed ? std::min<long>(std::max<long>(frame.left, 8), sw - width - 8) : (sw - width) / 2;
 	const GUI_RECT card = {left, top, left + width, top + height};
-	drawRect(card, 0xe0000000);
-	drawEmptyRect(card, kBorder, kBorder);
-	font.render(text, left + padding, top + padding, inner, textH + 4, kText, false, 0);
+	uiskin::Draw(uiskin::MISSION_CARD, card);
+	font.render(text, left + padding, top + padding, inner, textH + 4, uiskin::TextColor(uiskin::MISSION_CARD), false, 0);
 	// a bar under the hint: the time left
 	font.render(hint, left + padding, top + 2 * padding + textH + 4, inner, hintH + 4, kHint, false, 0);
 	if (seconds > 0) {
 		const float frac = std::min(1.0f, shown / (float)seconds);
 		const long barTop = card.bottom - 4;
-		drawRect({left + 1, barTop, left + 1 + (long)((width - 2) * (1.0f - frac)), card.bottom - 1}, kBorder);
+		uiskin::Draw(uiskin::BAR_FILL, {left + 1, barTop, left + 1 + (long)((width - 2) * (1.0f - frac)), card.bottom - 1},
+					 kTimeLeft);
 	}
 }

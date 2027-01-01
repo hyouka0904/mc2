@@ -1,0 +1,12 @@
+FITini
+
+; Text colour and corners are not taken from button.fit: this picture is its own
+[Skin]
+ul Text = 0xffffffff
+f MarginLeft = 16.0
+f MarginTop = 16.0
+f MarginRight = 16.0
+f MarginBottom = 16.0
+f Scale = 0.5
+
+FITend

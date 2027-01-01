@@ -1478,6 +1478,18 @@ FLOWS["mp_mode"] = {
     "expect": ["[room] mode 60155 map coop01", "[room] map list: 1 headings",
                "[gen] made gen1_e00000002_03", "[gen] made gen1_r00000002_03"],
 }
+# Interface pictures (F18, gui/uiskin.cpp) from a mod with broken files: each
+# is refused with a reason and its element keeps its colours; the good 24 bit
+# one is used. (screenshots ui_skin_* show a working set)
+UI_SKIN_REFUSED = ["dropdown.tga", "chat_target_chosen.tga", "question.fit"]
+FLOWS["ui_skin_files"] = {
+    "args": ["-mods", os.path.join(REPO, "tests", "fixtures", "skin_mods")],
+    "env": {"MC2_GAME_MODE": "coop"},
+    "script": host_room(),
+    "frames": 1300,
+    "expect": ["[skin] data/art/ui/%s: not used" % f for f in UI_SKIN_REFUSED] +
+              ["[skin] data/art/ui/button.tga: 6x5"],
+}
 # Hold-Tab match stats panel (F12): shown while Tab is held, gone on release;
 # Q switches the control panel tab (it was Tab)
 FLOWS["match_stats"] = {

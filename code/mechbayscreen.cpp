@@ -10,6 +10,7 @@ MechBayScreen.cpp			: Implementation of the MechBayScreen component.
 #include"logisticsdata.h"
 #include"logisticsmechicon.h"
 #include "../res/resource.h"
+#include "uiskin.h"
 #include"simplecamera.h"
 #include"platform_windows.h"
 #include"gamesound.h"
@@ -286,14 +287,13 @@ void MechBayScreen::render(int xOffset, int yOffset)
 		// No deployment team, weight limit or money here: one panel with
 		// what to do instead.
 		GUI_RECT panel = { 18 + xOffset, 58 + yOffset, 536 + xOffset, 292 + yOffset };
-		drawRect( panel, 0xff000000 );
-		drawEmptyRect( panel, 0xff925300, 0xff925300 );
+		uiskin::Draw( uiskin::DESIGN_HINT, panel );
 		GUI_RECT money = { 440 + xOffset, 4 + yOffset, 612 + xOffset, 40 + yOffset };
 		drawRect( money, 0xff000000 );
 		char hint[512];
 		cLoadString( IDS_MECH_DESIGNS_HINT, hint, sizeof( hint ) - 1 );
 		textObjects[1].font.render( hint, panel.left + 20, panel.top + 90, panel.right - panel.left - 40, 60,
-			0xffc66600, false, 2 );
+			uiskin::TextColor( uiskin::DESIGN_HINT ), false, 2 );
 	}
 	else
 	{

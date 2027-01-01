@@ -13,6 +13,7 @@
 #include "coop/run_game.h"
 #include "../res/resource.h"
 #include "gos_env.h"
+#include "uiskin.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -56,10 +57,6 @@ aFont* fonts = nullptr;
 void Fill (long x, long y, long w, long h, DWORD color) {
 	GUI_RECT r = { x, y, x + w, y + h };
 	drawRect(r, color);
-}
-
-void Frame (long x, long y, long w, long h, DWORD color) {
-	drawEmptyRect(GUI_RECT{ x, y, x + w, y + h }, color, color);
 }
 
 void Text (aFont& font, const char* s, long x, long y, long w, DWORD color, int align) {
@@ -191,14 +188,15 @@ void Render (void) {
 	TextId(fontLarge, IDS_RESULTS_TITLE, 24, 10, 390, 0xffff9628, 0);
 	Fill(16, 96, 768, 371, 0xff040608);
 	Fill(500, 380, 284, 90, 0xff040608);
+	uiskin::Draw(uiskin::RESULTS_PANEL, GUI_RECT{ 16, 96, 784, 467 });
 
 	// Banner: outcome, mode and map, then the mission's numbers
-	const DWORD bannerBack = success ? 0xff142818 : 0xff2a1410;
+	const uiskin::Element banner = success ? uiskin::RESULTS_WON : uiskin::RESULTS_LOST;
 	const DWORD bannerLine = success ? 0xff5ac85a : 0xffd04a3a;
-	const DWORD outcome = success ? 0xff78eb78 : 0xffff6a50;
-	Fill(16, 96, 768, 54, bannerBack);
+	uiskin::Draw(banner, GUI_RECT{ 16, 96, 784, 150 });
 	Fill(16, 150, 768, 2, bannerLine);
-	TextId(fontTitle, success ? IDS_RESULTS_SUCCESS : IDS_RESULTS_FAILED, 30, 102, 280, outcome, 0);
+	TextId(fontTitle, success ? IDS_RESULTS_SUCCESS : IDS_RESULTS_FAILED, 30, 102, 280,
+		uiskin::TextColor(banner), 0);
 	ModeLine(buf, sizeof(buf));
 	Text(fontSmall, buf, 32, 132, 280, 0xffbed2dc, 0);
 
@@ -259,22 +257,20 @@ void Render (void) {
 		const DWORD color = MPlayer->colors[p.baseColor[BASECOLOR_SELF]] | 0xff000000;
 		const bool self = (card.cid == MPlayer->commanderID);
 
-		Fill(x, y, cw, ch, 0xff0e1218);
-		Frame(x, y, cw, ch, 0xff3c5064);
+		uiskin::Draw(uiskin::RESULTS_CARD, GUI_RECT{ x, y, x + cw, y + ch });
 		Fill(x, y, cw, 4, color);
-		Text(fontMedium, p.name, x + 10, y + 10, cw - 20, self ? 0xffffe080 : 0xffebf0f5, 0);
+		Text(fontMedium, p.name, x + 10, y + 10, cw - 20, self ? 0xffffe080 : uiskin::TextColor(uiskin::RESULTS_CARD), 0);
 
 		// the award
 		const long ay = y + (twoRows ? 30 : 38);
 		const long ah = twoRows ? 34 : 50;
-		Fill(x + 8, ay, cw - 16, ah, 0xff241c0c);
-		Frame(x + 8, ay, cw - 16, ah, 0xffffa020);
+		uiskin::Draw(uiskin::RESULTS_AWARD, GUI_RECT{ x + 8, ay, x + cw - 8, ay + ah });
 		const long ipx = twoRows ? 2 : 3;
 		const long isz = kStatIconCells * ipx;
 		DrawStatIcon(kAwardIcon[card.award], x + 15, ay + (ah - isz) / 2, ipx);
 		const long tx = x + 22 + isz;
 		TextId(twoRows ? fontMedium : fontLarge, kAwardTitle[card.award], tx, ay + (twoRows ? 2 : 6), x + cw - 12 - tx,
-			0xffffbe46, 0);
+			uiskin::TextColor(uiskin::RESULTS_AWARD), 0);
 		// small cards: the line only when it fits on one line (it would run
 		// over the box)
 		cLoadString(kAwardLine[card.award], buf, sizeof(buf));
@@ -288,16 +284,19 @@ void Render (void) {
 			FormatNumber(card.value[k], buf, sizeof(buf));
 			if (!twoRows) {
 				const long ry = sy + k * 30;
-				Fill(x + 8, ry, cw - 16, 28, (k % 2) ? 0xff0e1218 : 0xff141a22);
+				const uiskin::Element line = (k % 2) ? uiskin::RESULTS_ROW_ODD : uiskin::RESULTS_ROW;
+				uiskin::Draw(line, GUI_RECT{ x + 8, ry, x + cw - 8, ry + 28 });
 				DrawStatIcon(kStatIcon[k], x + 14, ry + 9, 1);
-				TextId(fontSmall, kStatLabel[k], x + 32, ry + 8, 80, 0xffaab9c8, 0);
-				Text(fontMedium, buf, x + 96, ry + 6, cw - 108, top ? 0xffffd250 : 0xffebf0f5, 1);
+				TextId(fontSmall, kStatLabel[k], x + 32, ry + 8, 80, uiskin::TextColor(line), 0);
+				Text(fontMedium, buf, x + 96, ry + 6, cw - 108,
+					top ? 0xffffd250 : uiskin::TextColor(uiskin::RESULTS_CARD), 1);
 			}
 			else {
 				const long half = (cw - 16) / 2;
 				const long rx = x + 8 + (k % 2) * half, ry = sy + (k / 2) * 18;
 				DrawStatIcon(kStatIcon[k], rx, ry + 3, 1);
-				Text(fontSmall, buf, rx + 14, ry + 2, half - 18, top ? 0xffffd250 : 0xffebf0f5, 0);
+				Text(fontSmall, buf, rx + 14, ry + 2, half - 18,
+					top ? 0xffffd250 : uiskin::TextColor(uiskin::RESULTS_CARD), 0);
 			}
 		}
 		if (!twoRows) {
@@ -308,8 +307,8 @@ void Render (void) {
 			cLoadString(IDS_RESULTS_SHARE, fmt, sizeof(fmt));
 			snprintf(buf, sizeof(buf), fmt, (int)pct);
 			Text(fontSmall, buf, x + 10, by, cw - 20, 0xff96aab9, 0);
-			Fill(x + 10, by + 17, cw - 20, 5, 0xff28303a);
-			Fill(x + 10, by + 17, (cw - 20) * pct / 100, 5, color);
+			uiskin::Draw(uiskin::SHARE_BAR, GUI_RECT{ x + 10, by + 17, x + cw - 10, by + 22 });
+			uiskin::Draw(uiskin::BAR_FILL, GUI_RECT{ x + 10, by + 17, x + 10 + (cw - 20) * pct / 100, by + 22 }, color);
 		}
 	}
 }

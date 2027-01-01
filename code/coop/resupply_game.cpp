@@ -18,6 +18,7 @@
 #include "team.h"
 #include "mover.h"
 #include "../res/resource.h"
+#include "uiskin.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -328,10 +329,12 @@ void DrawResupply(aFont& font)
 			continue;
 		// an amber box with a dark lid, the charges left under it
 		GUI_RECT box = {x - size, y - size, x + size, y + size};
-		drawRect(box, 0xffd08a10);
-		GUI_RECT lid = {x - size, y - size, x + size, y - size / 2};
-		drawRect(lid, 0xff5a3a08);
-		drawEmptyRect(box, 0xff000000, 0xff000000);
+		if (!uiskin::DrawPicture(uiskin::ICON_SUPPLY_CRATE, box)) {
+			drawRect(box, 0xffd08a10);
+			GUI_RECT lid = {x - size, y - size, x + size, y - size / 2};
+			drawRect(lid, 0xff5a3a08);
+			drawEmptyRect(box, 0xff000000, 0xff000000);
+		}
 		snprintf(text, sizeof(text), format, c.charges);
 		const long w = (long)font.width(text) + 4;
 		font.render(text, x - w / 2, y + size + 2, w, (long)font.height() + 2, 0xffffd060, false, 2);

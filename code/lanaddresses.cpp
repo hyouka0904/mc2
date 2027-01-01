@@ -5,6 +5,7 @@
 #include "asystem.h"
 #include "net/gos_net.h"
 #include "userinput.h"
+#include "uiskin.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -52,12 +53,11 @@ void RenderLanAddressList(aText& line)
     left = std::max<long>(left, 2);
 
     const GUI_RECT bounds = {left, top, left + width, top + height};
-    drawRect(bounds, 0xf0000000);
-    drawEmptyRect(bounds, 0xffff941e, 0xffff941e); // orange
+    uiskin::Draw(uiskin::ADDRESS_LIST, bounds);
     long y = top + padding;
     for (size_t i = 0; i < itfs.size(); ++i, y += rowHeight) {
         // The default-route address comes first: brighter than the rest.
-        const DWORD color = i == 0 ? 0xffffffff : 0xffb0b0b0;
+        const DWORD color = i == 0 ? uiskin::TextColor(uiskin::ADDRESS_LIST) : 0xffb0b0b0;
         font.render(itfs[i].address.c_str(), left + padding, y, addressWidth + gap, rowHeight, color, false, 0);
         font.render(itfs[i].name.c_str(), left + padding + addressWidth + gap, y, nameWidth + 16, rowHeight,
                     color, false, 0);

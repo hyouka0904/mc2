@@ -14,7 +14,9 @@
 #  unit_savelayout    in-mission save structures keep their sizes
 #  unit_netlayout     LAN wire structures match the protocol stamp
 #  env_vars           every MC2_* variable is listed in gos_env.h and read through gos_Env
+#  ui_skin_docs       interface elements that take pictures: code and modding pages agree
 #  script_functions   functions of mission scripts take and give what they declare
+#  unit_nineslice     cutting interface pictures in nine
 #  unit_coopconfig    new LAN modes' settings (data/coop)
 #  unit_foggrid       fog of war grid: marking, rows for clients (M4 G9)
 #  unit_mapgen        map generator: 200 seeds pass, determinism, golden
@@ -101,6 +103,10 @@ mc2_add_unit_test(unit_run_options
 mc2_add_unit_test(unit_bot_proto
     SOURCES unit/test_bot_proto.cpp ${MC2_GAMEOS_DIR}/bot/bot_proto.cpp
     INCLUDES ${MC2_GAMEOS_DIR} ${CMAKE_SOURCE_DIR}/GameOS/include)
+
+mc2_add_unit_test(unit_nineslice
+    SOURCES unit/test_nineslice.cpp
+    INCLUDES ${CMAKE_SOURCE_DIR}/gui)
 
 mc2_add_unit_test(unit_pqueue
     SOURCES unit/test_pqueue.cpp ${CMAKE_SOURCE_DIR}/mclib/pqueue.cpp
@@ -287,6 +293,8 @@ if(Python3_FOUND)
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_translations.py --self-test)
     add_test(NAME env_vars
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_env_vars.py ${CMAKE_SOURCE_DIR})
+    add_test(NAME ui_skin_docs
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_ui_skin.py ${CMAKE_SOURCE_DIR})
     add_test(NAME script_functions
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_script_functions.py ${CMAKE_SOURCE_DIR})
     add_test(NAME shader_validation

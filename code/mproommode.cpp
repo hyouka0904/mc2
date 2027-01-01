@@ -22,6 +22,7 @@
 #include "gos_script.h"
 #include <SDL3/SDL.h>
 #include "mploadmap.h"
+#include "uiskin.h"
 
 #define MP_LOAD_MAP 101
 
@@ -119,8 +120,7 @@ void MPParameterScreen::renderLoadoutView()
     }
     const int rows = (kinds + 1) / 2;
     const GUI_RECT box = {30, 96, 485, std::min(410, 96 + 12 + line * (rows + 4) + 12)};
-    drawRect(box, 0xff000000);
-    drawEmptyRect(box, 0xffc66600, 0xffc66600);
+    uiskin::Draw(uiskin::LOADOUT, box);
     const char* owner = "";
     long count = 0;
     const MC2Player* players = MPlayer->getPlayers(count);
@@ -138,7 +138,7 @@ void MPParameterScreen::renderLoadoutView()
         cLoadString(mech.chassisNameID, chassis, sizeof(chassis) - 1);
     cLoadString(IDS_COOP_LOADOUT_VIEW_INFO, format, sizeof(format) - 1);
     snprintf(text, sizeof(text), format, chassis, (int)mech.tonnage, mech.cost);
-    font.render(text, left, y, width, line, 0xffffffff, false, 0);
+    font.render(text, left, y, width, line, uiskin::TextColor(uiskin::LOADOUT), false, 0);
     y += line + 4;
     // the components in two columns
     cLoadString(IDS_COOP_LOADOUT_VIEW_COUNT, format, sizeof(format) - 1);
@@ -255,36 +255,39 @@ void MPParameterScreen::renderModeSelector()
     const long x = userInput->getMouseX(), y = userInput->getMouseY();
     const bool host = MPlayer->isHost() && !MPlayer->missionSettings.inProgress;
     const bool hovered = host && x >= box.left && x < box.right && y >= box.top && y < box.bottom;
-    const DWORD border = !host ? 0xff858585 : (hovered || modeListOpen) ? 0xffffb14a : 0xffff941e;
-    drawRect(box, 0xe0000000);
-    drawEmptyRect(box, border, border);
+    const uiskin::Element look = uiskin::State(uiskin::DROPDOWN, uiskin::DROPDOWN_HOVER, uiskin::DROPDOWN_DISABLED, host,
+                                               hovered || modeListOpen);
+    uiskin::Draw(look, box);
     char text[128];
     cLoadString(key, text, sizeof(text) - 1);
     const long padding = 4, rowHeight = box.bottom - box.top;
-    const DWORD textColor = host ? 0xffff941e : 0xffc0c0c0;
     hoverLabelFont.render(text, box.left + padding, box.top + 3, box.right - box.left - padding - 14,
-                          rowHeight - 3, textColor, false, 0);
+                          rowHeight - 3, uiskin::TextColor(look), false, 0);
     // the map name ends where the box starts (for the others too)
     textObjects[1].resize(std::max(0L, box.left - 4 - textObjects[1].globalLeft()), (long)textObjects[1].height());
     if (!host)
         return;
     // a small down arrow
     const long ax = box.right - 9, ay = box.top + rowHeight / 2 - 2;
-    for (long i = 0; i < 4; i++)
-        drawRect(GUI_RECT{ax - 4 + i, ay + i, ax + 4 - i, ay + i + 1}, border);
+    if (!uiskin::DrawPicture(uiskin::ICON_ARROW_DOWN, GUI_RECT{ax - 4, ay, ax + 4, ay + 4}))
+        for (long i = 0; i < 4; i++)
+            drawRect(GUI_RECT{ax - 4 + i, ay + i, ax + 4 - i, ay + i + 1},
+                     hovered || modeListOpen ? 0xffffb14a : 0xffff941e);
     if (!modeListOpen)
         return;
     const GUI_RECT list = modeListRect(box);
+    uiskin::Draw(uiskin::DROPDOWN_LIST, list);
     for (long i = 0; i < modeCount; i++)
     {
         const GUI_RECT row = {list.left, list.top + i * rowHeight, list.right, list.top + (i + 1) * rowHeight};
         const bool over = x >= row.left && x < row.right && y >= row.top && y < row.bottom;
-        drawRect(row, over ? 0xff6a3000 : 0xf0000000);
+        // inside the list's border
+        if (over)
+            uiskin::Draw(uiskin::DROPDOWN_ROW_HOVER, GUI_RECT{row.left, row.top + (i == 0), row.right - 1, row.bottom});
         cLoadString(modeKeys[i], text, sizeof(text) - 1);
         hoverLabelFont.render(text, row.left + padding, row.top + 3, row.right - row.left - padding,
-                              rowHeight - 3, modeKeys[i] == key ? 0xffffd040 : 0xffff941e, false, 0);
+                              rowHeight - 3, modeKeys[i] == key ? 0xffffd040 : uiskin::TextColor(uiskin::DROPDOWN_LIST), false, 0);
     }
-    drawEmptyRect(list, 0xffff941e, 0xffff941e);
 }
 
 bool MPParameterScreen::updateModeSelector()
@@ -442,7 +445,7 @@ int MPParameterScreen::renderRunPanel(int y, int left, int right)
                 const GUI_RECT r = {left + 16, y, right, y + line + 2};
                 runOfferRect[i] = r;
                 const bool over = mx >= r.left && mx < r.right && my >= r.top && my < r.bottom;
-                drawRect(r, over ? 0xff6a3000 : 0xc0000000);
+                uiskin::Draw(over ? uiskin::SHOP_ITEM_HOVER : uiskin::SHOP_ITEM, r);
                 drawEmptyRect(r, 0xffff941e, 0xffff941e);
                 PairText(text, sizeof(text), run->offerCurse[i], run->offerBless[i]);
                 font.render(text, r.left + 4, r.top + 2, r.right - r.left - 8, line, 0xffff941e, false, 0);
@@ -561,9 +564,10 @@ int MPParameterScreen::renderModPanel(int y, int left, int right, const coop::Ru
             cLoadString(IDS_RUN_REROLL_NONE, text, sizeof(text) - 1);
         const GUI_RECT r = {left + 16, y, std::min(right, left + 16 + (int)font.width(text) + 10), y + line + 2};
         rerollRect = canReroll ? r : GUI_RECT{0, 0, 0, 0};
-        drawRect(r, canReroll && over(r) ? 0xff6a3000 : 0xc0000000);
+        uiskin::Draw(uiskin::State(uiskin::SHOP_ITEM, uiskin::SHOP_ITEM_HOVER, uiskin::SHOP_ITEM_LOCKED, canReroll, over(r)), r);
         drawEmptyRect(r, 0xff808080, 0xff808080);
-        font.render(text, r.left + 4, r.top + 2, r.right - r.left - 8, line, canReroll ? 0xffffffff : 0xff9a9a9a, false, 0);
+        font.render(text, r.left + 4, r.top + 2, r.right - r.left - 8, line,
+                    uiskin::TextColor(canReroll ? uiskin::SHOP_ITEM : uiskin::SHOP_ITEM_LOCKED), false, 0);
         y += line + 6;
     }
     int offers[3];
@@ -595,9 +599,11 @@ int MPParameterScreen::renderModPanel(int y, int left, int right, const coop::Ru
         const GUI_RECT r = {left + 16, y, right, y + h + 2};
         modOfferRect[i] = r;
         const unsigned tierColor[3] = {0xff60ff60, 0xffffe040, 0xffff5040};
-        drawRect(r, modChosen == mod ? 0xff304060 : (over(r) ? 0xff6a3000 : 0xc0000000));
+        // the frame always shows the tier
+        const uiskin::Element shown = unlocked ? uiskin::SHOP_ITEM : uiskin::SHOP_ITEM_LOCKED;
+        uiskin::Draw(modChosen == mod ? uiskin::SHOP_ITEM_CHOSEN : over(r) ? uiskin::SHOP_ITEM_HOVER : shown, r);
         drawEmptyRect(r, tierColor[m->tier], tierColor[m->tier]);
-        font.render(text, r.left + 4, r.top + 2, r.right - r.left - 8, h, unlocked ? 0xffffffff : 0xff9a9a9a, false, 0);
+        font.render(text, r.left + 4, r.top + 2, r.right - r.left - 8, h, uiskin::TextColor(shown), false, 0);
         y += h + 5;
     }
     if (!drop || drop->numMechs <= 0)
@@ -626,9 +632,10 @@ int MPParameterScreen::renderModPanel(int y, int left, int right, const coop::Ru
         }
         const GUI_RECT r = {x, y, x + w, y + line + 2};
         modMechRect[s] = r;
-        drawRect(r, over(r) ? 0xff6a3000 : 0xc0000000);
+        uiskin::Draw(over(r) ? uiskin::SHOP_ITEM_HOVER : uiskin::SHOP_ITEM, r);
         drawEmptyRect(r, 0xff808080, 0xff808080);
-        font.render(text, r.left + 4, r.top + 2, w - 8, line, fitted >= 0 ? 0xffc0ff80 : 0xffffffff, false, 0);
+        font.render(text, r.left + 4, r.top + 2, w - 8, line, fitted >= 0 ? 0xffc0ff80 : uiskin::TextColor(uiskin::SHOP_ITEM),
+                    false, 0);
         x += w + 6;
     }
     return y + line + 8;

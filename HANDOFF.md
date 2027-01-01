@@ -1,7 +1,7 @@
 # 交接資訊（HANDOFF）
 
 > 只記下次接手需要的狀態。改動細節看 `git log`，設計和檔案位置看 [code-map](doc/zh-TW/code-map.md)，計畫看 [ROADMAP](doc/zh-TW/roadmap.md)（各里程碑在 `doc/zh-TW/roadmap/`），新需求看 [BACKLOG](doc/zh-TW/backlog.md)。
-> 最後更新：2026-12-31
+> 最後更新：2027-01-01
 
 ## 任務目標
 
@@ -62,7 +62,11 @@ timeout 1500 python3 scripts/run_e2e.py game --only 'net-*,flows-gl'            
 - ASan＋UBSan 見 `doc/zh-TW/dev/testing.md`「記憶體與未定義行為檢查」（一次最多 3 個聯機情境）。
 - Blender 無介面測試：scratchpad 的 venv 裝 `pip install bpy` 即可（流程見 `doc/zh-TW/modding-tools.md`「用外部軟體修改」）。
 
-## 最近一次結果（2026-12-31）
+## 最近一次結果（2027-01-01）
+
+- F18 介面圖片（完成，未併入 dev）：新增的面板、按鈕、進度條、圖示都能用 `data/art/ui/<元件>.tga`、`.fit` 換掉，遊戲資料夾和 mod 走同一條路；共 53 個元件，清單在 `gui/uiskin_elements.h` 和 `modding.md`「介面圖片」。範例 mod `examples/mods/ui_skin`。
+  - 沒放圖時，新舊程式比對約一千張截圖，只有本來就會變的畫面（戰況、動畫、隨機數字）不同。每個元件放測試圖後都實際畫到過。
+  - ctest 51/51、完整 e2e 54/54。之後只改了戰績圖示圖片的染色，重跑 ctest 和流程 `match_stats` 通過。
 
 - 第二輪架構整理（完成，使用者 2026-12-31 說先不要併入 dev；使用者 2026-12-31 指定）：先重現並修四個 bug，再依序做：支援呼叫、世界建立共用、玩家設定一張表、LAN 訊息目錄、模擬與畫面分開、測試啟動器。遊戲行為不變，每項各自提交。
   - 已修：讀檔後運輸機從頭飛（流程 `save_transport`）、天空 21 讀檔後變色（`load_sky`）、連線位址滿 10 個就不再記新的（聯機情境 `chat`）、options.cfg 過長的位址寫壞記憶體（ASan 重現）。

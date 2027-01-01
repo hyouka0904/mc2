@@ -8,6 +8,7 @@
 #include "mechlopedia.h"
 #include "gamesound.h"
 #include "../res/resource.h"
+#include "uiskin.h"
 
 // Buttons taken from the main menu art (mcl_mm.fit)
 #define MENU_SAVE			92	// "Save game"
@@ -320,8 +321,7 @@ void LogisticsMenu::render()
 
 	GUI_RECT screen = { 0, 0, Environment.screenWidth, Environment.screenHeight };
 	drawRect( screen, kDimColor );
-	drawRect( panel, 0xec000000 );
-	drawEmptyRect( panel, 0xffc66600, 0xffc66600 );	// orange
+	uiskin::Draw( uiskin::SYSTEM_MENU, panel );
 
 	LogisticsScreen::render( 0, 0 );
 

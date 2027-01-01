@@ -9,17 +9,12 @@
 #include "prefs.h"
 #include "../res/resource.h"
 #include "coop/coopconfig.h"
+#include "uiskin.h"
 
 #include <algorithm>
 #include <cstdio>
 
-// Frame and border colours (ARGB, as the text).
-static const DWORD kFrame = 0xffffd000;		// yellow frame
-static const DWORD kBorder = 0xffff941e;		// orange border
-static const DWORD kText = 0xffffffff;
 static const DWORD kHint = 0xffb0b0b0;
-static const DWORD kLabel = 0xffff941e;			// orange label
-static const DWORD kLabelHover = 0xffffb14a;
 
 static const GUI_RECT kAskBox = {170, 200, 630, 370};
 static const GUI_RECT kAskButtons[3] = {
@@ -141,25 +136,23 @@ void ModeTutorial::render()
 	{
 		const GUI_RECT screen = {0, 0, Environment.screenWidth, Environment.screenHeight};
 		drawRect(screen, 0x90000000);
-		drawRect(kAskBox, 0xf0000000);
-		drawEmptyRect(kAskBox, kBorder, kBorder);
+		uiskin::Draw(uiskin::QUESTION, kAskBox);
 		cLoadString(IDS_TUTORIAL_ASK, text, sizeof(text) - 1);
 		const int w = kAskBox.right - kAskBox.left - 40;
-		font.render(text, kAskBox.left + 20, kAskBox.top + 24, w, 90, kText, false, 0);
+		font.render(text, kAskBox.left + 20, kAskBox.top + 24, w, 90, uiskin::TextColor(uiskin::QUESTION), false, 0);
 		const long mx = userInput->getMouseX(), my = userInput->getMouseY();
 		for (int i = 0; i < 3; ++i)
 		{
 			const GUI_RECT& b = kAskButtons[i];
 			gos_ScriptNoteButton(kAskScriptIds[i], (float)b.left, (float)b.top, (float)b.right, (float)b.bottom);
-			const bool hover = Inside(b, mx, my);
-			const DWORD border = hover ? 0xffffb14a : kBorder;
-			drawEmptyRect(b, border, border);
+			const uiskin::Element look = Inside(b, mx, my) ? uiskin::BUTTON_HOVER : uiskin::BUTTON;
+			uiskin::Draw(look, b);
 			cLoadString(kAskLabels[i], text, sizeof(text) - 1);
 			DWORD tw, th;
 			buttonFont.getSize(tw, th, text);
 			const int left = b.left + (b.right - b.left - (int)tw) / 2;
 			const int top = b.top + (b.bottom - b.top - (int)th) / 2;
-			buttonFont.render(text, left, top, b.right - left, b.bottom - top, hover ? kLabelHover : kLabel,
+			buttonFont.render(text, left, top, b.right - left, b.bottom - top, uiskin::TextColor(look),
 							  false, 0);
 		}
 		return;
@@ -178,10 +171,8 @@ void ModeTutorial::render()
 	drawRect({0, frame.bottom, sw, sh}, dim);
 	drawRect({0, frame.top, frame.left, frame.bottom}, dim);
 	drawRect({frame.right, frame.top, sw, frame.bottom}, dim);
-	if (framed) {
-		drawEmptyRect(frame, kFrame, kFrame);
-		drawEmptyRect({frame.left - 1, frame.top - 1, frame.right + 1, frame.bottom + 1}, kFrame, kFrame);
-	}
+	if (framed)
+		uiskin::Draw(uiskin::TUTORIAL_FRAME, frame);
 
 	// the card: under the frame, else above it, else in the middle
 	const long width = 420, padding = 10, inner = width - 2 * padding;
@@ -201,9 +192,8 @@ void ModeTutorial::render()
 	if (!framed)
 		left = (sw - width) / 2;
 	const GUI_RECT card = {left, top, left + width, top + height};
-	drawRect(card, 0xf0000000);
-	drawEmptyRect(card, kBorder, kBorder);
-	font.render(text, left + padding, top + padding, inner, textH + 4, kText, false, 0);
+	uiskin::Draw(uiskin::TUTORIAL_CARD, card);
+	font.render(text, left + padding, top + padding, inner, textH + 4, uiskin::TextColor(uiskin::TUTORIAL_CARD), false, 0);
 	font.render(hint, left + padding, top + 2 * padding + textH + 4, inner, hintH + 4, kHint, false, 0);
 }
 
@@ -211,9 +201,9 @@ void ModeTutorial::renderButton(bool enabled)
 {
 	const GUI_RECT b = {kButtonLeft, kButtonTop, kButtonRight, kButtonBottom};
 	gos_ScriptNoteButton(kTutorialButtonScriptId, (float)b.left, (float)b.top, (float)b.right, (float)b.bottom);
-	const bool hover = enabled && Inside(b, userInput->getMouseX(), userInput->getMouseY());
-	const DWORD border = !enabled ? 0xff858585 : hover ? 0xffffb14a : kBorder;
-	drawEmptyRect(b, border, border);
+	const bool hover = Inside(b, userInput->getMouseX(), userInput->getMouseY());
+	const uiskin::Element look = uiskin::State(uiskin::BUTTON, uiskin::BUTTON_HOVER, uiskin::BUTTON_DISABLED, enabled, hover);
+	uiskin::Draw(look, b);
 	char text[64];
 	cLoadString(IDS_TUTORIAL_BUTTON, text, sizeof(text) - 1);
 	DWORD tw, th;
@@ -221,7 +211,7 @@ void ModeTutorial::renderButton(bool enabled)
 	const int left = b.left + (b.right - b.left - (int)tw) / 2;
 	const int top = b.top + (b.bottom - b.top - (int)th) / 2;
 	buttonFont.render(text, std::max(left, (int)b.left + 2), top, b.right - left + 8, b.bottom - top,
-					  !enabled ? 0xff858585 : hover ? kLabelHover : kLabel, false, 0);
+					  uiskin::TextColor(look), false, 0);
 }
 
 bool ModeTutorial::buttonClicked() const

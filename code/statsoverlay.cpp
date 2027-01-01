@@ -15,14 +15,12 @@
 #include "team.h"
 #include "statsicons.h"
 #include "../res/resource.h"
+#include "uiskin.h"
 #include <cstdio>
 #include <cstring>
 
 namespace {
 
-const DWORD kPanelColor = 0xa0080c10;	// semi-transparent
-const DWORD kBorderColor = 0x60a0c8e6;
-const DWORD kTextColor = 0xffe8e8e8;
 const DWORD kDimColor = 0xff7a7a7a;
 const DWORD kSelfColor = 0xffffe080;
 const DWORD kSelfRowColor = 0x2effd040;
@@ -160,8 +158,7 @@ void DrawSinglePlayer (aFont& font) {
 	const long h = pad + fh + pad + icon + pad + fh + pad / 2 + fh + pad;
 	const long x = (sw - w) / 2;
 	const long y = sh / 5;
-	Fill(x, y, w, h, kPanelColor);
-	drawEmptyRect(GUI_RECT{ x, y, x + w, y + h }, kBorderColor, kBorderColor);
+	uiskin::Draw(uiskin::STATS_PANEL, GUI_RECT{ x, y, x + w, y + h });
 
 	TimeText(buf, sizeof(buf));
 	Text(font, buf, x + pad, y + pad, w - 2 * pad, kHeaderColor, 1);
@@ -175,7 +172,7 @@ void DrawSinglePlayer (aFont& font) {
 		const long cx = x + pad + i * colW;
 		DrawStatIcon(kIcons[i], cx + (colW - icon) / 2, iconY, ipx);
 		FormatNumber(values[i], buf, sizeof(buf));
-		Text(font, buf, cx, iconY + icon + pad, colW, kTextColor, 2);
+		Text(font, buf, cx, iconY + icon + pad, colW, uiskin::TextColor(uiskin::STATS_PANEL), 2);
 		cLoadString(kLabels[i], buf, sizeof(buf));
 		Text(font, buf, cx, iconY + icon + pad + fh + pad / 2, colW, kHeaderColor, 2);
 	}
@@ -209,8 +206,7 @@ void DrawMultiplayer (aFont& font) {
 	// title, icons and their labels (up to two lines), then a line per team and per player
 	const long headH = icon + px + 2 * fh + 2 * px;
 	const long h = pad + rowH + headH + numTeams * rowH + numRows * rowH + pad;
-	Fill(x, y, w, h, kPanelColor);
-	drawEmptyRect(GUI_RECT{ x, y, x + w, y + h }, kBorderColor, kBorderColor);
+	uiskin::Draw(uiskin::STATS_PANEL, GUI_RECT{ x, y, x + w, y + h });
 
 	char buf[160];
 	ModeText(buf, sizeof(buf));
@@ -264,7 +260,7 @@ void DrawMultiplayer (aFont& font) {
 			const bool out = p.leftSession || !HasLiveUnits(cid);
 			if (self)
 				Fill(x + pad, cy, inner, rowH, kSelfRowColor);
-			const DWORD color = out ? kDimColor : (self ? kSelfColor : kTextColor);
+			const DWORD color = out ? kDimColor : (self ? kSelfColor : uiskin::TextColor(uiskin::STATS_PANEL));
 			const long ty = cy + (rowH - fh) / 2;
 			FillPlayerColor(x + pad + 2 * px, cy + (rowH - 4 * px) / 2, 4 * px, 4 * px,
 				MPlayer->colors[p.baseColor[BASECOLOR_SELF]]);
